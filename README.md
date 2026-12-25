@@ -1,13 +1,13 @@
-# 🇮🇹 MONTECITORIO 1.9.1.4 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.1.4.1 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.1.4
-La `1.9.1.4` introduce due perfezionamenti mirati sull'interfaccia della `1.9.1.3` (solo presentazione e layout: logica di gioco, calcoli elettorali, dati e salvataggi su `montecitorio_save_v6` invariati):
+## ✨ Novità principali della Versione 1.9.1.4.1
+La `1.9.1.4.1` sostituisce esclusivamente i **tracciati dei 14 paesi confinanti/vicini sulla mappa** con **confini geografici reali** derivati dal dataset pubblico *Natural Earth 1:50m* (`ne_50m_admin_0_countries`), semplificati con algoritmo Douglas-Peucker e incorporati come SVG inline statico (nessuna dipendenza runtime; layout, menu, pannelli, colori, logica, dati e salvataggi su `montecitorio_save_v6` invariati):
 
-- **Pannelli Menu a Tutto Schermo nell'Area di Lavoro**: aprendo qualsiasi voce dal menu sinistro (o cliccando una regione), il contenuto occupa il 100% dell'area di lavoro a destra del menu con griglie a 2/3 colonne che sfruttano tutto lo spazio disponibile. Il menu verticale sinistro resta sempre visibile e cliccabile per cambiare sezione direttamente senza chiudere. Pulsante **`✕ Chiudi`** grande e ad alto contrasto in alto a destra (oltre a ri-click sulla voce attiva e tasto `Escape`).
-- **Confini Nazionali dell'Italia e Confini tra Paesi Confinanti**: linea nazionale continua più spessa e chiara (`#f8fafc`) lungo tutto il perimetro esterno dell'Italia (arco alpino e coste) più linee di confine marittimo con Francia/Corsica, Tunisia/Malta e Adriatico/Otranto, abbinata a confini sottili e nitidi tra i 14 paesi confinanti in grigio neutro.
-- **Coerenza Completa**: mappa grande a pieno spazio (quando nessun pannello è aperto), menu istituzionale verticale SVG, tema dinamico del partito / neutro Indipendenti, barre fisse, KPI, feed ANSA, Cronometro ancorato in basso e superfici polimorfiche invariati.
+- **14 Paesi Vicini con Forme e Coste Reali**: *Francia (con Corsica), Spagna (con Baleari), Svizzera, Germania, Austria, Slovenia, Ungheria, Croazia (con Istria e arcipelago dalmata), Bosnia, Montenegro, Albania, Grecia (con Peloponneso e isole), Tunisia* e *Malta (con Gozo)* proiettati sullo stesso sistema di coordinate lineari della cartografia ISTAT italiana (`< 1px` di allineamento lungo l'arco alpino).
+- **Nessuna Dipendenza Esterna a Runtime**: i poligoni Natural Earth sono pre-proiettati e incorporati come SVG statico in `js/ui.js` (renderizzati una sola volta per prestazioni fluide).
+- **Tutto il Resto Invariato**: confine nazionale italiano bianco continuo, confini marittimi, pannelli menu a tutto schermo con `✕ Chiudi`, menu sinistro SVG, tema dinamico, KPI, ANSA e Cronometro invariati dalla `1.9.1.4`.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
