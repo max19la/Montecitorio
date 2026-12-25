@@ -21,6 +21,9 @@ import {
   EXEC_DECREES,
   DISTINCT_PALETTE,
   SPLIT_POOLS,
+  REALISTIC_MOVEMENT_CATALOG,
+  generateRealisticPartyIdentity,
+  getAlignmentMeta,
   REGIONAL_PROFILES,
   INITIAL_GOVERNORS,
   getPartySVG,
@@ -90,13 +93,17 @@ const updateAllUI = () => (typeof window !== 'undefined' && window.updateAllUI ?
 const showTab = (...args) => (typeof window !== 'undefined' && window.showTab ? window.showTab(...args) : null);
 const renderMinTab = () => (typeof window !== 'undefined' && window.renderMinTab ? window.renderMinTab() : null);
 
-// PUNTO 30 (1.8): Assegna un roster completo di almeno 18 politici per ogni nuovo partito fondato o nato da scissione
+// PUNTO 30 (1.8) & PUNTO 9 (1.9.1): Assegna un roster completo di almeno 18 politici evitando duplicazioni sul segretario/membri trasferiti
 export function populateNewPartyPoliticians(partyId, targetCount = 18) {
-  const existing = POLITICIANS.filter(p => p.partyId === partyId);
+  const existing = POLITICIANS.filter(p => {
+    const curPid = (game.politicianPartyMap && game.politicianPartyMap[p.id]) ? game.politicianPartyMap[p.id] : p.partyId;
+    return curPid === partyId;
+  });
   const needed = Math.max(0, targetCount - existing.length);
   for (let k = 0; k < needed; k++) {
     generateNewPolitician(partyId);
   }
+  invalidatePoliticianCache();
 }
 
 // PUNTI 3, 15, 16 (1.8.1): Ritiro volontario (Modalità Spettatore) con azzeramento cariche e divieto di assunzione ruoli
@@ -217,9 +224,11 @@ export function updateCustomLogoPreview() {
 
 export function openCustomPartyCreationModal(mode = 'found', parentParty = null, customStances = null) {
   const isSplit = (mode === 'split' && parentParty);
-  const defaultName = isSplit ? `Alternativa ${parentParty.short}` : "Movimento Civico Nazionale";
-  const defaultShort = isSplit ? `A${parentParty.short.slice(0, 3)}` : "MCN";
-  const defaultColor = isSplit ? (parentParty.color || '#2563eb') : '#2563eb';
+  const refIdeo = isSplit ? getPartyIdeoScore(parentParty) : (game.leader?.personalIdeo ?? 2.0);
+  const suggested = generateRealisticPartyIdentity(isSplit ? getIdeoLabel(refIdeo) : getIdeoLabel(refIdeo), game.parties);
+  const defaultName = suggested.name;
+  const defaultShort = suggested.short;
+  const defaultColor = isSplit ? (parentParty.color || suggested.color || '#2563eb') : (suggested.color || '#2563eb');
 
   game.customLogoDraft = {
     bgColor: defaultColor,
@@ -332,8 +341,8 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
   game.funds -= 80;
   game.ap -= 35;
   const newId = 'founded_' + game.turn;
-  const rising = generateNewPolitician(newId);
   const areaStr = getIdeoLabel(game.leader.personalIdeo).replace(/^[^\s]+\s/, '');
+  const splitTpl = generateRealisticPartyIdentity(areaStr, [...game.parties, { name: pName, short: pShort }]);
   const newP = {
     id: newId,
     name: pName,
@@ -356,16 +365,15 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
     credibility: game.leader.prestige,
     cohesion: 92,
     orgStrength: 24,
-    wingLeader: rising.name,
-    wingAge: rising.age,
+    wingLeader: '',
+    wingAge: 42,
     wingName: "Area Civica",
     wingArea: areaStr,
     factions: [
-      { name: `Area Fondatrice (${game.leader.name})`, leader: game.leader.name, share: 70, desc: "Linea ufficiale del fondatore." },
-      { name: "Area Civica", leader: rising.name, share: 30, desc: "Rete territoriale." }
+      { name: `Area Fondatrice (${game.leader.name})`, leader: game.leader.name, share: 70, desc: "Linea ufficiale del fondatore." }
     ],
-    splitName: `Alternativa ${pShort}`,
-    splitShort: `A${pShort.slice(0, 2)}`,
+    splitName: splitTpl.name,
+    splitShort: splitTpl.short,
     bio: `Partito fondato da ${game.leader.name}.`,
     vetoes: [],
     stances: { ...game.personalStances },
@@ -390,14 +398,19 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
   game.selectedDossierPartyId = newId;
   syncPlayerFlagshipIssues(newP);
   document.body.classList.remove('theme-ind');
-  const pPol = POLITICIANS.find(x => x.isPlayer || x.name === game.leader.name);
+  const pPol = ensurePlayerInPoliticians();
   if (pPol) {
     pPol.partyId = newId;
     if (!game.politicianPartyMap) game.politicianPartyMap = {};
     game.politicianPartyMap[pPol.id] = newId;
   }
-  // PUNTO 30: 18 politici per il nuovo partito
+  const rising = generateNewPolitician(newId);
+  newP.wingLeader = rising.name;
+  newP.wingAge = rising.age;
+  newP.factions.push({ name: "Area Civica", leader: rising.name, share: 30, desc: "Rete territoriale." });
+  // PUNTO 30: 18 politici per il nuovo partito (incluso il segretario fondatore senza duplicati)
   populateNewPartyPoliticians(newId, 18);
+  invalidatePoliticianCache();
   assignDefaultRegionalCandidatesForPlayer(true);
   recordPoliticianHistory(game.leader.name, `Fonda il nuovo partito politico ${pName} (${pShort})`, `Segretario Fondatore ${pShort}`);
   recalcPolls(true);
@@ -1386,14 +1399,24 @@ export function nextTurns(days) {
       }
     }
 
-    /* PUNTO 4 (v6.2) & PUNTO 13 (1.9): SCRUTINIO FINALE DEL REFERENDUM POPOLARE + COOLDOWN DI 1 ANNO (365 GIORNI) */
-export function resolveActiveReferendumModal(ref) {
+    /* PUNTO 4 (v6.2), PUNTO 13 (1.9) & PUNTI 5, 8 (1.9.1): SCRUTINIO FINALE DEL REFERENDUM CON VOTO DEL GIOCATORE E SCHIERAMENTI */
+export function resolveActiveReferendumModal(ref, hasVotedCitizen = false) {
+      if (!ref) return;
+      if (!hasVotedCitizen && !game.isImprisoned && !game.inExile) {
+        openReferendumCitizenVotingBoothModal(ref, (choice) => {
+          ref.citizenVote = choice;
+          if (!ref.playerSide) ref.playerSide = choice;
+          resolveActiveReferendumModal(ref, true);
+        });
+        return;
+      }
       const p = getP();
-      const finalYes = Math.max(8, Math.min(92, Math.round((ref.yesPct ?? 50) + (Math.random() * 8 - 4))));
-      const finalNo = 100 - finalYes;
-      const won = finalYes >= 50;
+      const voteDelta = ref.citizenVote === 'yes' ? 0.3 : (ref.citizenVote === 'no' ? -0.3 : 0);
+      const finalYes = +Math.max(8, Math.min(92, (ref.yesPct ?? 50) + (Math.random() * 7.6 - 3.8) + voteDelta)).toFixed(1);
+      const finalNo = +(100 - finalYes).toFixed(1);
+      const won = finalYes > 50.0 || (finalYes === 50.0 && ref.citizenVote === 'yes');
       const campDaysLabel = ref.totalDays || (game.stateForm === 'assembleare' ? 15 : 30);
-      const playerSide = ref.playerSide || (ref.launchedByPlayer ? 'yes' : null);
+      const playerSide = ref.playerSide || ref.citizenVote || (ref.launchedByPlayer ? 'yes' : null);
       const playerWonSide = (playerSide === 'yes' && won) || (playerSide === 'no' && !won);
       const playerLostSide = (playerSide === 'yes' && !won) || (playerSide === 'no' && won);
 
@@ -1482,10 +1505,11 @@ export function resolveActiveReferendumModal(ref) {
       const resBody = `
         Si sono chiuse le urne dopo i <strong>${campDaysLabel} giorni di Campagna Referendaria</strong> su: <strong>${ref.targetLabel}</strong>.<br><br>
         ${ref.yesExplanation ? `
-        <div style="background:var(--bg-2); border:1px solid var(--border); border-radius:8px; padding:10px; margin:10px 0; font-size:12px;">
-          <div><strong style="color:#34d399;">Votare SÌ comportava:</strong> ${ref.yesExplanation}</div>
-          <div style="margin-top:4px;"><strong style="color:#f87171;">Votare NO comportava:</strong> ${ref.noExplanation}</div>
+        <div style="background:var(--bg-2); border:1px solid var(--border); border-radius:10px; padding:12px; margin:10px 0; font-size:12.5px; line-height:1.55;">
+          <div><strong style="color:#34d399;">Votare SÌ comportava:</strong> ${ref.yesAlignmentLabel ? `<span style="font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:5px; background:rgba(255,255,255,0.08); margin-right:4px;">${ref.yesAlignmentLabel}</span>` : ''}${ref.yesExplanation}</div>
+          <div style="margin-top:6px;"><strong style="color:#f87171;">Votare NO comportava:</strong> ${ref.noAlignmentLabel ? `<span style="font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:5px; background:rgba(255,255,255,0.08); margin-right:4px;">${ref.noAlignmentLabel}</span>` : ''}${ref.noExplanation}</div>
         </div>` : ''}
+        ${ref.citizenVote ? `<div style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.45); border-radius:8px; padding:8px 11px; margin:8px 0; font-size:12.5px;">🗳️ <strong>Il tuo voto registrato nell'urna:</strong> <strong style="color:${ref.citizenVote === 'yes' ? '#34d399' : '#f87171'};">${ref.citizenVote === 'yes' ? 'SÌ' : 'NO'}</strong> (incluso nello scrutinio finale).</div>` : ''}
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center; margin:10px 0;">
           <div class="box" style="border-color:${won?'#10b981':'var(--border)'}; margin-bottom:0;">
             <div style="font-size:11px; color:var(--muted);">VOTI FAVOREVOLI (SÌ)</div>
@@ -1507,7 +1531,11 @@ export function resolveActiveReferendumModal(ref) {
       updateAllUI();
     }
 
-export function generateNewPolitician(partyId) {
+export function generateNewPolitician(partyId, opts = {}) {
+      const { pushToRoster = true } = opts || {};
+      const takenNames = new Set(POLITICIANS.map(x => normPolName(x.name)));
+      if (game?.leader?.name) takenNames.add(normPolName(game.leader.name));
+      (game?.parties || []).forEach(pt => { if (pt?.leader) takenNames.add(normPolName(pt.leader)); });
       let fullName = '';
       let attempts = 0;
       let fn = 'Marco', ln = 'Rossi';
@@ -1516,9 +1544,14 @@ export function generateNewPolitician(partyId) {
         ln = NEW_LAST_NAMES[Math.floor(Math.random() * NEW_LAST_NAMES.length)];
         fullName = `${fn} ${ln}`;
         attempts++;
-      } while (POLITICIANS.some(x => x.name.toLowerCase() === fullName.toLowerCase()) && attempts < 250);
-      if (POLITICIANS.some(x => x.name.toLowerCase() === fullName.toLowerCase())) {
-        fullName = `${fn} ${ln} ${['Jr.', 'II', 'Berti', 'Neri', 'Galli'][game.turn % 5]}`;
+      } while (takenNames.has(normPolName(fullName)) && attempts < 250);
+      if (takenNames.has(normPolName(fullName))) {
+        const suffixes = ['Berti', 'Neri', 'Galli', 'Riva', 'Mori', 'Conti', 'Villa', 'Fanti'];
+        let sIdx = 0;
+        do {
+          fullName = `${fn} ${ln}-${suffixes[sIdx % suffixes.length]}${sIdx >= suffixes.length ? sIdx : ''}`;
+          sIdx++;
+        } while (takenNames.has(normPolName(fullName)));
       }
       const minObj = MINISTRIES[Math.floor(Math.random() * MINISTRIES.length)];
       const pObj = game.parties.find(x => x.id === partyId);
@@ -1526,7 +1559,7 @@ export function generateNewPolitician(partyId) {
       const compVal = 74 + Math.floor(Math.random() * 18);
       const cloutVal = 68 + Math.floor(Math.random() * 20);
       const newPol = {
-        id:'gen_' + game.turn + '_' + Math.floor(Math.random()*9999),
+        id:'gen_' + game.turn + '_' + Math.floor(Math.random()*999999),
         name:fullName,
         age:34 + Math.floor(Math.random() * 16),
         gender:['Giulia','Chiara','Elena','Francesca','Sara','Martina','Valentina','Federica','Alessia','Beatrice','Silvia','Laura','Roberta','Anna','Claudia','Monica','Paola','Serena','Ilaria','Camilla','Veronica','Arianna','Irene','Marta','Elisa','Caterina','Lucia','Giorgia','Sofia','Alice'].includes(fn) ? 'F' : 'M',
@@ -1545,7 +1578,10 @@ export function generateNewPolitician(partyId) {
         bio:`Dirigente politico emergente di ${pObj ? pObj.name : 'area istituzionale'}.`,
         history:[`${fmtDate(game.date)}: Eletto nei quadri dirigenti di ${pObj ? pObj.name : 'Area Tecnica'}`]
       };
-      POLITICIANS.push(newPol);
+      if (pushToRoster) {
+        POLITICIANS.push(newPol);
+        invalidatePoliticianCache();
+      }
       return newPol;
     }
 
@@ -1621,10 +1657,11 @@ export function annualAgingAndSuccession() {
         // PUNTO 33 (1.8): Il giocatore non viene mai sostituito automaticamente!
         if (pol.isPlayer || pol.name === game.leader.name) return;
         if (pol.age >= 79 && Math.random() < (pol.age - 76) * 0.07) {
-          const replacement = generateNewPolitician(pol.partyId);
+          const replacement = generateNewPolitician(pol.partyId, { pushToRoster: false });
           addFeed(`🌱 <strong>Ricambio Generazionale:</strong> Si ritira per motivi d'età <strong>${pol.name} (${pol.age}a)</strong>; emerge <strong>${replacement.name} (${replacement.age}a)</strong>.`);
           MINISTRIES.forEach(m => { if (game.cabinet[m.id]?.id === pol.id) game.cabinet[m.id] = replacement; });
           POLITICIANS[idx] = replacement;
+          invalidatePoliticianCache();
         }
       });
     }
@@ -1876,20 +1913,25 @@ export function triggerRegimeOverthrow() {
 
 export function spawnNewAiMovement() {
       if (game.isDictatorship || game.parties.length >= 27) return null;
-      const movementCatalog = [
-        { name: "Cantiere Riformista Europeo", short: "CRE", area: "Centro", ideo: 2.0, color: "#0284c7", sym: "eu_stars", flags: ['industry', 'eu', 'edu'] },
-        { name: "Alleanza Civica per il Lavoro", short: "ACL", area: "Centro-Sinistra", ideo: 1.4, color: "#16a34a", sym: "olive", flags: ['work', 'welfare', 'energy'] },
-        { name: "Fronte Sovrano Nazionale", short: "FSN", area: "Destra", ideo: 3.3, color: "#1e40af", sym: "waving_flag", flags: ['imm', 'tax', 'inst'] },
-        { name: "Movimento Territori & Autonomie", short: "MTA", area: "Centro-Destra", ideo: 2.5, color: "#d97706", sym: "cross_shield", flags: ['infra', 'inst', 'tax'] },
-        { name: "Ecologisti & Futuro Civico", short: "EFC", area: "Sinistra", ideo: 1.0, color: "#059669", sym: "olive", flags: ['energy', 'rights', 'welfare'] },
-        { name: "Unione Popolare Repubblicana", short: "UPR", area: "Centro", ideo: 2.1, color: "#7c3aed", sym: "five_stars", flags: ['justice', 'tax', 'edu'] },
-        { name: "Democrazia del Lavoro", short: "DDL", area: "Sinistra", ideo: 0.9, color: "#e11d48", sym: "gear_ring", flags: ['work', 'pensions', 'welfare'] },
-        { name: "Patto Liberale Produttivo", short: "PLP", area: "Centro-Destra", ideo: 2.7, color: "#0891b2", sym: "eagle", flags: ['tax', 'industry', 'infra'] }
-      ];
-      const available = movementCatalog.filter(m => !game.parties.some(p => p.short === m.short || p.name === m.name));
-      if (available.length === 0) return null;
-      const tpl = available[Math.floor(Math.random() * available.length)];
-      const newId = `mov_${tpl.short.toLowerCase()}_${game.turn}`;
+      const available = REALISTIC_MOVEMENT_CATALOG.filter(m => !game.parties.some(p => p.short === m.short || p.name === m.name));
+      let tpl;
+      if (available.length > 0) {
+        tpl = available[Math.floor(Math.random() * available.length)];
+      } else {
+        const areas = [
+          { fam: 'centro', label: 'Centro', ideo: 2.0, flags: ['industry', 'eu', 'edu'], sym: 'eu_stars' },
+          { fam: 'centrosinistra', label: 'Centro-Sinistra', ideo: 1.4, flags: ['work', 'welfare', 'energy'], sym: 'olive' },
+          { fam: 'destra', label: 'Destra', ideo: 3.3, flags: ['imm', 'tax', 'inst'], sym: 'waving_flag' },
+          { fam: 'centrodestra', label: 'Centro-Destra', ideo: 2.6, flags: ['tax', 'infra', 'industry'], sym: 'cross_shield' },
+          { fam: 'sinistra', label: 'Sinistra', ideo: 1.0, flags: ['energy', 'rights', 'welfare'], sym: 'olive' },
+          { fam: 'autonomisti', label: 'Centro-Destra', ideo: 2.5, flags: ['inst', 'infra', 'tax'], sym: 'cross_shield' }
+        ];
+        const pickArea = areas[Math.floor(Math.random() * areas.length)];
+        const genId = generateRealisticPartyIdentity(pickArea.fam, game.parties);
+        tpl = { name: genId.name, short: genId.short, area: pickArea.label, ideo: pickArea.ideo, color: genId.color, sym: pickArea.sym, flags: pickArea.flags };
+      }
+      const newId = `mov_${tpl.short.toLowerCase().replace(/[^a-z0-9]/g, '')}_${game.turn}`;
+      const splitTpl = generateRealisticPartyIdentity(tpl.area, [...game.parties, { name: tpl.name, short: tpl.short }]);
 
       // Scegli un leader civico / personalità libera da cariche o genera un volto nuovo emergente
       const busyLeaderNames = new Set(game.parties.flatMap(pt => [normPolName(pt.leader), normPolName(pt.wingLeader)]).filter(Boolean));
@@ -1903,12 +1945,6 @@ export function spawnNewAiMovement() {
         !(game.pastPresidents || []).some(pp => normPolName(pp) === normPolName(pol.name)) &&
         Math.abs((pol.compass?.ideoScore ?? 2.0) - tpl.ideo) <= 0.75
       );
-      const founderPol = freeCivicLeader || generateNewPolitician(newId);
-      founderPol.partyId = newId;
-      if (!game.politicianPartyMap) game.politicianPartyMap = {};
-      game.politicianPartyMap[founderPol.id] = newId;
-      const wingPol = generateNewPolitician(newId);
-
       const baseStanceVal = Math.max(0, Math.min(4, Math.round(tpl.ideo)));
       const stances = {};
       DOSSIERS.forEach(d => {
@@ -1922,11 +1958,11 @@ export function spawnNewAiMovement() {
         id: newId,
         name: tpl.name,
         short: tpl.short,
-        leader: founderPol.name,
-        leaderAge: founderPol.age,
+        leader: '',
+        leaderAge: 48,
         leaderTrust: 86,
         personalParty: true,
-        founderLeader: founderPol.name,
+        founderLeader: '',
         nextCongYear: game.date.getFullYear() + 3,
         area: tpl.area,
         coalId: 'none',
@@ -1940,17 +1976,14 @@ export function spawnNewAiMovement() {
         credibility: 76,
         cohesion: 88,
         orgStrength: 42,
-        wingLeader: wingPol.name,
-        wingAge: wingPol.age,
+        wingLeader: '',
+        wingAge: 42,
         wingName: "Rete Civica Territoriale",
         wingArea: tpl.area,
-        factions: [
-          { name: `Comitato Promotore (${founderPol.name})`, leader: founderPol.name, share: 68, desc: "Guida politica del nuovo movimento." },
-          { name: "Rete Civica Territoriale", leader: wingPol.name, share: 32, desc: "Amministratori e circoli civici." }
-        ],
-        splitName: `Riformisti ${tpl.short}`,
-        splitShort: `R${tpl.short.slice(0, 2)}`,
-        bio: `Nuovo movimento politico fondato da ${founderPol.name} nell'area ${tpl.area}.`,
+        factions: [],
+        splitName: splitTpl.name,
+        splitShort: splitTpl.short,
+        bio: `Nuovo movimento politico nell'area ${tpl.area}.`,
         vetoes: [],
         stances,
         baseStances: { ...stances },
@@ -1961,6 +1994,22 @@ export function spawnNewAiMovement() {
       };
 
       game.parties.push(newMov);
+      const founderPol = freeCivicLeader || generateNewPolitician(newId);
+      founderPol.partyId = newId;
+      if (!game.politicianPartyMap) game.politicianPartyMap = {};
+      game.politicianPartyMap[founderPol.id] = newId;
+      const wingPol = generateNewPolitician(newId);
+      newMov.leader = founderPol.name;
+      newMov.leaderAge = founderPol.age;
+      newMov.founderLeader = founderPol.name;
+      newMov.wingLeader = wingPol.name;
+      newMov.wingAge = wingPol.age;
+      newMov.bio = `Nuovo movimento politico fondato da ${founderPol.name} nell'area ${tpl.area}.`;
+      newMov.factions = [
+        { name: `Comitato Promotore (${founderPol.name})`, leader: founderPol.name, share: 68, desc: "Guida politica del nuovo movimento." },
+        { name: "Rete Civica Territoriale", leader: wingPol.name, share: 32, desc: "Amministratori e circoli civici." }
+      ];
+
       game.blocSympathy[newId] = {};
       BLOCS.forEach(b => {
         let totalB = 0;
@@ -1974,6 +2023,7 @@ export function spawnNewAiMovement() {
       });
       game.parties.forEach(pt => { if (pt.id !== newId) adjPairRel(newId, pt.id, 55); });
       populateNewPartyPoliticians(newId, 18);
+      invalidatePoliticianCache();
       recordPoliticianHistory(founderPol.name, `Fonda il nuovo movimento nazionale ${newMov.name} (${newMov.short})`, `Segretario Fondatore ${newMov.short}`);
       recalcDynamicVetoes();
       recalcPolls(true);
@@ -2253,11 +2303,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         ['eu','rights','tax','inst'].forEach(k => { newStances[k] = Math.max(0, Math.min(4, (newStances[k] ?? 2) + shiftDir)); });
       }
 
-      const newLeaderName = isPlayerSplitting ? game.leader.name : (parentParty.wingLeader || generateNewPolitician(splitId).name);
-      const newLeaderAge = isPlayerSplitting ? game.leader.age : (parentParty.wingAge || 46);
-      const risingWing = generateNewPolitician(splitId);
-
-      // Selezione procedurale autentica da SPLIT_POOLS per famiglia ideologica
+      // Selezione procedurale autentica e casuale da SPLIT_POOLS / generatore realistico
       let fam = 'destra';
       if (parentParty.id === 'm5s') fam = 'm5s';
       else if (['svp','scn','liga'].includes(parentParty.id)) fam = 'autonomisti';
@@ -2269,23 +2315,21 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         else if (score < 2.95) fam = 'centrodestra';
         else fam = 'destra';
       }
-      const pool = (typeof SPLIT_POOLS !== 'undefined' && SPLIT_POOLS[fam]) ? SPLIT_POOLS[fam] : [];
-      const unusedEntry = pool.find(item => !game.parties.some(p => p.short === item.short || p.name === item.name)) || pool[0];
-
-      const splitChosenName = customName || (unusedEntry ? unusedEntry.name : `Alternativa ${parentParty.short}`);
-      const splitChosenShort = customShort || (unusedEntry ? unusedEntry.short : `N${parentParty.short.slice(0,2)}`);
-      const splitChosenColor = (customLogoCfg && customLogoCfg.bgColor) || (unusedEntry && unusedEntry.color) || uniqueColor;
-      const splitWingName = (unusedEntry && unusedEntry.wing) || "Area Riformista";
+      const generatedSplit = generateRealisticPartyIdentity(fam, game.parties);
+      const splitChosenName = customName || generatedSplit.name;
+      const splitChosenShort = customShort || generatedSplit.short;
+      const splitChosenColor = (customLogoCfg && customLogoCfg.bgColor) || generatedSplit.color || uniqueColor;
+      const splitWingName = generatedSplit.wing || "Area Riformista";
 
       const newParty = {
         id:splitId,
         name:splitChosenName,
         short:splitChosenShort,
-        leader:newLeaderName,
-        leaderAge:newLeaderAge,
+        leader:'',
+        leaderAge:46,
         leaderTrust:88,
         personalParty:true,
-        founderLeader:newLeaderName,
+        founderLeader:'',
         nextCongYear:game.date.getFullYear() + 3,
         area:getIdeoLabel(getPartyIdeoScore({stances:newStances})).replace(/^[^\s]+\s/, ''),
         coalId:'none',
@@ -2298,17 +2342,14 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         credibility:76,
         cohesion:90,
         orgStrength:56,
-        wingLeader:risingWing.name,
-        wingAge:risingWing.age,
+        wingLeader:'',
+        wingAge:42,
         wingName:splitWingName,
         wingArea:parentParty.area,
-        factions:[
-          { name:`Area Fondatrice (${newLeaderName})`, leader:newLeaderName, share:70, desc:"Nucleo guida della scissione." },
-          { name:"Circoli Territoriali", leader:risingWing.name, share:30, desc:"Rete locale del nuovo partito." }
-        ],
+        factions:[],
         splitName:splitChosenName,
         splitShort:splitChosenShort,
-        bio:`Partito nato dalla scissione da ${parentParty.name} guidata da ${newLeaderName}.`,
+        bio:`Partito nato dalla scissione da ${parentParty.name}.`,
         vetoes:[parentParty.id],
         stances:newStances,
         baseStances:{ ...newStances },
@@ -2323,6 +2364,33 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
       parentParty.vetoes.push(newParty.id);
 
       game.parties.push(newParty);
+
+      let leaderPolObj = null;
+      if (isPlayerSplitting) {
+        leaderPolObj = ensurePlayerInPoliticians();
+      } else if (parentParty.wingLeader) {
+        leaderPolObj = POLITICIANS.find(x => normPolName(x.name) === normPolName(parentParty.wingLeader));
+      }
+      if (!leaderPolObj) {
+        leaderPolObj = generateNewPolitician(splitId);
+      }
+      const newLeaderName = isPlayerSplitting ? game.leader.name : leaderPolObj.name;
+      const newLeaderAge = isPlayerSplitting ? game.leader.age : (leaderPolObj.age || parentParty.wingAge || 46);
+      if (!game.politicianPartyMap) game.politicianPartyMap = {};
+      leaderPolObj.partyId = splitId;
+      game.politicianPartyMap[leaderPolObj.id] = splitId;
+
+      const risingWing = generateNewPolitician(splitId);
+      newParty.leader = newLeaderName;
+      newParty.leaderAge = newLeaderAge;
+      newParty.founderLeader = newLeaderName;
+      newParty.wingLeader = risingWing.name;
+      newParty.wingAge = risingWing.age;
+      newParty.bio = `Partito nato dalla scissione da ${parentParty.name} guidata da ${newLeaderName}.`;
+      newParty.factions = [
+        { name:`Area Fondatrice (${newLeaderName})`, leader:newLeaderName, share:70, desc:"Nucleo guida della scissione." },
+        { name:"Circoli Territoriali", leader:risingWing.name, share:30, desc:"Rete locale del nuovo partito." }
+      ];
       game.blocSympathy[newParty.id] = {};
       BLOCS.forEach(b => {
         game.blocSympathy[newParty.id][b.id] = (game.blocSympathy[parentParty.id][b.id] || 15) * splitShare;
@@ -2352,9 +2420,8 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         parentParty.wingAge = newWingForParent.age;
       }
 
-      // PUNTO 16 (1.7): Trasferimento effettivo dei politici nel nuovo partito scissionista + aggiornamento storico e affiliazione!
+      // PUNTO 16 (1.7) & PUNTO 9 (1.9.1): Trasferimento effettivo dei politici senza duplicare il segretario
       if (!game.politicianPartyMap) game.politicianPartyMap = {};
-      const leaderPolObj = POLITICIANS.find(x => x.name === newLeaderName || (isPlayerSplitting && x.isPlayer));
       if (leaderPolObj) {
         leaderPolObj.partyId = newParty.id;
         game.politicianPartyMap[leaderPolObj.id] = newParty.id;
@@ -2362,11 +2429,13 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
       recordPoliticianHistory(newLeaderName, `Guida la scissione da ${parentParty.short} e fonda ${newParty.name} (${newParty.short})`, `Segretario Fondatore ${newParty.short}`);
       recordPoliticianHistory(risingWing.name, `Cofondatore e Capocorrente di ${newParty.name} (${newParty.short})`, `Capocorrente ${newParty.short}`);
 
-      // Trasferisce esponenti dal partito madre al nuovo partito scissionista
-      const defectingPols = POLITICIANS.filter(x => x.partyId === parentParty.id && x.name !== parentParty.leader && !x.isPlayer).slice(0, 4);
+      // Trasferisce esponenti dal partito madre al nuovo partito scissionista (escludendo segretario madre e nuovo segretario)
+      const defectingPols = POLITICIANS.filter(x => {
+        const curPid = (game.politicianPartyMap && game.politicianPartyMap[x.id]) ? game.politicianPartyMap[x.id] : x.partyId;
+        return curPid === parentParty.id && normPolName(x.name) !== normPolName(parentParty.leader) && normPolName(x.name) !== normPolName(newLeaderName) && !x.isPlayer;
+      }).slice(0, 4);
       defectingPols.forEach(dp => {
         dp.partyId = newParty.id;
-        if (!game.politicianPartyMap) game.politicianPartyMap = {};
         game.politicianPartyMap[dp.id] = newParty.id;
         recordPoliticianHistory(dp.name, `Lascia ${parentParty.short} e aderisce alla scissione di ${newParty.name} (${newParty.short})`, `Dirigente Nazionale ${newParty.short}`);
         generateNewPolitician(parentParty.id);
@@ -2374,6 +2443,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
 
       // PUNTO 30 (1.8): Assegna un roster completo di 18 politici per il nuovo partito scissionista
       populateNewPartyPoliticians(newParty.id, 18);
+      invalidatePoliticianCache();
       if (isPlayerSplitting) {
         assignDefaultRegionalCandidatesForPlayer(true);
       }
@@ -2724,6 +2794,13 @@ export function triggerWorldEvent() {
       else if (daysToQuirinale <= 60 && daysToQuirinale >= 0) milestoneRole = 'milestone_quirinale';
       else if (game.govStability <= 42 && !game.isDictatorship) milestoneRole = 'milestone_crisis';
 
+      const escapeEvHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const renderEventNarrative = (bodyText, kicker) => `
+        <div class="ev-meta-line">📅 ${fmtDate(game.date)} • ${escapeEvHtml(kicker || 'Dispaccio da Palazzo')}</div>
+        <p class="ev-narrative">${escapeEvHtml(bodyText)}</p>
+        <div class="ev-choices-label">Scegli la tua linea d'azione:</div>
+      `;
+
       if (milestoneRole && !isExile) {
         const msPool = WORLD_EVENTS.filter(e => e.role === milestoneRole && !game.seenEvents.has(e.id));
         if (msPool.length > 0) {
@@ -2731,13 +2808,13 @@ export function triggerWorldEvent() {
           game.seenEvents.add(msEv.id);
           document.getElementById('mTag').textContent = msEv.tag;
           document.getElementById('mTitle').textContent = msEv.title;
-          document.getElementById('mBody').textContent = msEv.body;
+          document.getElementById('mBody').innerHTML = renderEventNarrative(msEv.body, 'Snodo Istituzionale');
           const box = document.getElementById('mChoices');
           box.innerHTML = '';
           msEv.c.forEach(ch => {
             const btn = document.createElement('button');
             btn.className = 'm-btn';
-            btn.innerHTML = `<strong>${ch.l}</strong><span>${ch.d}</span>`;
+            btn.innerHTML = `<strong>${escapeEvHtml(ch.l)}</strong><span>${escapeEvHtml(ch.d)}</span>`;
             btn.onclick = () => { ch.f(game, p); recalcPolls(true); closeModal(); updateAllUI(); };
             box.appendChild(btn);
           });
@@ -2779,13 +2856,13 @@ export function triggerWorldEvent() {
 
       document.getElementById('mTag').textContent = ev.tag;
       document.getElementById('mTitle').textContent = ev.title;
-      document.getElementById('mBody').textContent = ev.body;
+      document.getElementById('mBody').innerHTML = renderEventNarrative(ev.body, 'Cronaca & Scelte di Governo');
       const box = document.getElementById('mChoices');
       box.innerHTML = '';
       ev.c.forEach(ch => {
         const btn = document.createElement('button');
         btn.className = 'm-btn';
-        btn.innerHTML = `<strong>${ch.l}</strong><span>${ch.d}</span>`;
+        btn.innerHTML = `<strong>${escapeEvHtml(ch.l)}</strong><span>${escapeEvHtml(ch.d)}</span>`;
         btn.onclick = () => { ch.f(game); addFeed(`Evento "${ev.title}": hai scelto <em>${ch.l}</em>.`); closeModal(); updateAllUI(); };
         box.appendChild(btn);
       });
@@ -2915,6 +2992,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const n = normPolName(pc.name);
         if (seenCandNorms.has(n)) return;
         seenCandNorms.add(n);
+        const normTrust = Math.max(78, Math.min(90, Math.round(pc.trust || 84)));
         superPartesPool.push({
           id: linkedPol?.id || pc.id,
           name: pc.name,
@@ -2924,12 +3002,12 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           partyBadge: pc.area || 'Personalità Super Partes (Nessun incarico di partito)',
           area: pc.area || 'Personalità Super Partes',
           idealIdeo: pc.idealIdeo ?? linkedPol?.compass?.ideoScore ?? 2.0,
-          trust: pc.trust || 86,
+          trust: normTrust,
           desc: pc.desc || linkedPol?.bio || `${pc.name}, statista super partes della Repubblica.`
         });
       });
 
-      // 2. Statisti, giuristi ed economisti Super Partes dal roster POLITICIANS (920 profili)
+      // 2. Statisti, giuristi ed economisti Super Partes dal roster POLITICIANS (scala trust omogenea 78..90)
       POLITICIANS.forEach(pol => {
         if (pol.isPlayer) return;
         if (!isSuperPartesEligible(pol.name, pol)) return;
@@ -2937,6 +3015,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const n = normPolName(pol.name);
         if (seenCandNorms.has(n)) return;
         seenCandNorms.add(n);
+        const normTrust = Math.max(78, Math.min(90, Math.round((pol.clout || 80) * 0.48 + (pol.comp || 82) * 0.40 + 8)));
         superPartesPool.push({
           id: pol.id,
           name: pol.name,
@@ -2946,15 +3025,66 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           partyBadge: `${pol.role || 'Statista'} — Super Partes (Fuori dai partiti)`,
           area: `${pol.role || 'Statista'} — Super Partes`,
           idealIdeo: pol.compass?.ideoScore ?? 2.0,
-          trust: Math.max(78, Math.round(((pol.clout || 80) + (pol.comp || 84)) / 2)),
+          trust: normTrust,
           desc: pol.bio || `${pol.name}, personalità istituzionale libera da cariche di partito.`
         });
       });
 
-      // Seleziona 8-9 profili autorevoli e ben distribuiti lungo l'arco costituzionale
-      const baseCandidates = superPartesPool
-        .sort((a, b) => (b.trust || 80) - (a.trust || 80))
-        .slice(0, 9);
+      // Selezione bilanciata per area (progressista / centrale / moderata) e variabile ad ogni elezione
+      const weightedPick = (arr, k) => {
+        const pool = [...arr];
+        const out = [];
+        while (pool.length > 0 && out.length < k) {
+          const weights = pool.map(c => Math.max(1, (c.trust || 82) - 70 + Math.random() * 14));
+          const sumW = weights.reduce((s, w) => s + w, 0);
+          let r = Math.random() * sumW;
+          let pickIdx = 0;
+          for (let i = 0; i < pool.length; i++) {
+            r -= weights[i];
+            if (r <= 0) { pickIdx = i; break; }
+          }
+          out.push(pool.splice(pickIdx, 1)[0]);
+        }
+        return out;
+      };
+
+      if (ballotNum === 1 || !game.activeQuirinaleElection || !Array.isArray(game.activeQuirinaleElection.candidates) || game.activeQuirinaleElection.candidates.length === 0) {
+        const leftBand = superPartesPool.filter(c => c.idealIdeo <= 1.78);
+        const centerBand = superPartesPool.filter(c => c.idealIdeo > 1.78 && c.idealIdeo < 2.22);
+        const rightBand = superPartesPool.filter(c => c.idealIdeo >= 2.22);
+        const chosen = [
+          ...weightedPick(leftBand, 3),
+          ...weightedPick(centerBand, 3),
+          ...weightedPick(rightBand, 2)
+        ];
+        // Completa fino a 8 se una fascia ha pochi profili liberi
+        const chosenIds = new Set(chosen.map(c => c.id));
+        const rest = superPartesPool.filter(c => !chosenIds.has(c.id));
+        if (chosen.length < 8) chosen.push(...weightedPick(rest, 8 - chosen.length));
+        // Mescola ordine per evitare bias posizionale
+        for (let i = chosen.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+        }
+        const momentumMap = {};
+        chosen.forEach(c => {
+          momentumMap[c.id] = +(Math.random() * 10 - 5).toFixed(2);
+        });
+        game.activeQuirinaleElection = {
+          candidates: chosen,
+          momentumMap,
+          prevVotes: {},
+          coalTargets: {}
+        };
+      }
+
+      const qState = game.activeQuirinaleElection;
+      const baseCandidates = qState.candidates.filter(c => isSuperPartesEligible(c.name, POLITICIANS.find(x => x.id === c.id)));
+      if (baseCandidates.length < 4) {
+        // Fallback di sicurezza se un candidato scelto avesse assunto un incarico nel frattempo
+        baseCandidates.splice(0, baseCandidates.length, ...weightedPick(superPartesPool, 8));
+        qState.candidates = baseCandidates;
+      }
 
       // Candidatura del giocatore AMMESSA SOLO se >= 50 anni (Art. 84 Cost.) E libero da ruoli di partito o di governo (Indipendente Super Partes o Presidente uscente al 1° mandato)
       const playerOfficeNow = getPersonCurrentOffice(game.leader.name);
@@ -2988,10 +3118,41 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const aiSupport = {};
       allCandidates.forEach(c => aiSupport[c.id] = []);
 
+      // Calcola il baricentro e il candidato naturale di ciascuna coalizione/partito con seggi
+      const coalCenterMap = {};
+      const coalCounts = {};
+      game.parties.filter(p => p.seats > 0).forEach(p => {
+        const cid = (p.coalId && p.coalId !== 'none') ? p.coalId : `solo_${p.id}`;
+        coalCenterMap[cid] = (coalCenterMap[cid] || 0) + getPartyIdeoScore(p) * p.seats;
+        coalCounts[cid] = (coalCounts[cid] || 0) + p.seats;
+      });
+      Object.keys(coalCenterMap).forEach(cid => { coalCenterMap[cid] /= (coalCounts[cid] || 1); });
+
+      const scoreCandForIdeo = (cand, targetIdeo) => {
+        const dist = Math.abs(cand.idealIdeo - targetIdeo);
+        const mom = (qState.momentumMap?.[cand.id] || 0) * 0.04;
+        const prevBoost = Math.min(0.45, ((qState.prevVotes?.[cand.id] || 0) / 400) * 0.7);
+        const trustMod = ((cand.trust || 82) - 82) * 0.025;
+        return -dist * 1.15 + mom + prevBoost + trustMod;
+      };
+
+      const partyPreferred = {};
       game.parties.filter(p => p.id !== player.id && p.seats > 0).forEach(p => {
+        const cid = (p.coalId && p.coalId !== 'none') ? p.coalId : `solo_${p.id}`;
         const pIdeo = getPartyIdeoScore(p);
-        const bestCand = [...baseCandidates].sort((a,b) => Math.abs(a.idealIdeo - pIdeo) - Math.abs(b.idealIdeo - pIdeo))[0];
-        if (bestCand && aiSupport[bestCand.id]) aiSupport[bestCand.id].push(p);
+        let bestCand = null;
+        if (ballotNum <= 3 && qState.coalTargets[cid]) {
+          bestCand = baseCandidates.find(c => c.id === qState.coalTargets[cid]) || null;
+        }
+        if (!bestCand) {
+          const refIdeo = (ballotNum <= 3) ? (pIdeo * 0.35 + (coalCenterMap[cid] ?? pIdeo) * 0.65) : pIdeo;
+          bestCand = [...baseCandidates].sort((a, b) => scoreCandForIdeo(b, refIdeo) - scoreCandForIdeo(a, refIdeo))[0];
+          if (bestCand && ballotNum === 1) qState.coalTargets[cid] = bestCand.id;
+        }
+        if (bestCand) {
+          partyPreferred[p.id] = bestCand;
+          if (aiSupport[bestCand.id]) aiSupport[bestCand.id].push(p);
+        }
       });
 
       // Calcolo bonus di convergenza: a partire dal 4° scrutinio il Parlamento converge verso una figura condivisa
@@ -3026,26 +3187,26 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       box.innerHTML = '';
 
       const computedCands = allCandidates.map(cand => {
-        let baseSup = aiSupport[cand.id] || [];
-        let baseVotes = baseSup.reduce((s,p) => s + p.seats, 0);
-        let allies = [];
+        const baseSup = aiSupport[cand.id] || [];
+        const baseVotes = baseSup.reduce((s, p) => s + p.seats, 0);
+        const allies = [];
         if (cand.isPlayer) {
-          const prestigeReach = 0.8 + (game.leader.prestige / 95) + (ballotNum >= 4 ? 0.55 : 0);
-          allies = game.parties.filter(p => p.id !== player.id && p.seats > 0 && !getBetrayal(player.id, p.id) && (
+          const prestigeReach = 0.65 + (game.leader.prestige / 140) + (ballotNum >= 4 ? 0.45 : 0);
+          game.parties.filter(p => p.id !== player.id && p.seats > 0 && !getBetrayal(player.id, p.id) && (
             (player.coalId !== 'none' && p.coalId === player.coalId) ||
-            (getPairRel(player.id, p.id) >= 55 && Math.abs(getPartyIdeoScore(p) - myIdeo) <= prestigeReach)
-          ));
-        } else {
-          const reach = 1.25 + (ballotNum >= 4 ? 0.65 : 0);
-          allies = game.parties.filter(p => p.id !== player.id && p.seats > 0 && !baseSup.includes(p) && Math.abs(getPartyIdeoScore(p) - cand.idealIdeo) <= reach);
+            (getPairRel(player.id, p.id) >= 58 && Math.abs(getPartyIdeoScore(p) - myIdeo) <= prestigeReach)
+          )).forEach(p => allies.push(p));
         }
         const playerContributedSeats = isExtraParliamentary ? 0 : player.seats;
-        const prestigeVotes = cand.isPlayer ? Math.round(game.leader.prestige * 0.65) : Math.round((cand.trust || 75) * 0.45);
-        const estTotal = Math.min(385, baseVotes + allies.reduce((s,p)=>s+p.seats,0) + (cand.isPlayer ? playerContributedSeats : 0) + prestigeVotes + convergenceBonus);
+        const prevV = qState.prevVotes?.[cand.id] || 0;
+        const momBonus = Math.round(qState.momentumMap?.[cand.id] || 0);
+        const estBase = ballotNum === 1 ? (baseVotes + (cand.isPlayer ? playerContributedSeats + allies.reduce((s, p) => s + Math.round(p.seats * 0.5), 0) : 0)) : Math.max(baseVotes, prevV);
+        const estTotal = Math.max(0, Math.min(390, estBase + momBonus));
         return { cand, baseSup, allies, estTotal };
       });
 
       const electWinner = (winnerCand, votes, noteTxt = '') => {
+        game.activeQuirinaleElection = null;
         const prevPresName = game.president?.name;
         const isReelected = Boolean(prevPresName && normPolName(winnerCand.name) === normPolName(prevPresName));
         if (prevPresName && !isReelected) {
@@ -3109,71 +3270,84 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
             addFeed(`📣 <strong>DICHIARAZIONE PUBBLICA:</strong> Da esponente extraparlamentare, ${game.leader.name} rilascia un endorsement pubblico a favore di <strong>${cand.name}</strong> per il Quirinale!`);
           }
 
-          // Simulazione dello scrutinio segreto dell'intero Parlamento (400 Grandi Elettori)
+          // Simulazione realistica dello scrutinio segreto dell'intero Parlamento (400 Grandi Elettori)
           const candidateVotes = {};
           computedCands.forEach(c => { candidateVotes[c.cand.id] = 0; });
           let blankVotes = 0;
 
-          // 1. I seggi del giocatore vanno al candidato scelto solo se ha seggi parlamentari
+          // 1. I seggi del giocatore vanno al candidato scelto (solo se parlamentare)
           if (!isExtraParliamentary && player.seats > 0) {
             candidateVotes[cand.id] = (candidateVotes[cand.id] || 0) + player.seats;
           }
 
-          // 2. Convergenza parlamentare progressiva e fine degli scrutini infiniti
-          // Nei ballottaggi 4-6, i partiti convergono rapidamente sui 2 candidati più votati
-          const topTwo = [...computedCands].sort((a,b) => b.estTotal - a.estTotal).slice(0, 2);
-          const topOne = topTwo[0]?.cand;
-          const topTwoCand = topTwo[1]?.cand;
+          // 2. Identifica i fronti più votati nello scrutinio precedente (o i candidati di coalizione al 1° turno)
+          const rankedByPrev = [...computedCands].sort((a, b) => {
+            const av = (qState.prevVotes?.[a.cand.id] || a.estTotal) + (qState.momentumMap?.[a.cand.id] || 0) * 3;
+            const bv = (qState.prevVotes?.[b.cand.id] || b.estTotal) + (qState.momentumMap?.[b.cand.id] || 0) * 3;
+            return bv - av;
+          });
+          const finalists = rankedByPrev.slice(0, ballotNum >= 4 ? 2 : 3).map(x => x.cand);
 
           game.parties.filter(p => p.id !== player.id && p.seats > 0).forEach(p => {
             const pIdeo = getPartyIdeoScore(p);
+            const samePlayerCoal = (!isExtraParliamentary && player.coalId && player.coalId !== 'none' && p.coalId === player.coalId);
+            const sniperRate = ballotNum <= 3 ? (0.10 + Math.random() * 0.08) : (0.06 + Math.random() * 0.08);
 
-            // Nei primi 2 scrutini, tatticismo con schede bianche
-            if (ballotNum <= 2 && Math.random() < 0.25) {
-              blankVotes += p.seats;
+            // Nei primi 3 scrutini: voti di bandiera per coalizione, franchi tiratori e tatticismo
+            if (ballotNum <= 3) {
+              if (ballotNum <= 2 && Math.random() < 0.20) {
+                blankVotes += p.seats;
+                return;
+              }
+              let target = partyPreferred[p.id] || baseCandidates[0];
+              if (samePlayerCoal && Math.abs(cand.idealIdeo - pIdeo) <= 0.95 && !getBetrayal(player.id, p.id) && Math.random() < 0.78) {
+                target = cand;
+              }
+              const snipers = Math.round(p.seats * sniperRate);
+              const loyalVotes = Math.max(0, p.seats - snipers);
+              if (target) candidateVotes[target.id] = (candidateVotes[target.id] || 0) + loyalVotes;
+              // I franchi tiratori disperdono su un altro candidato vicino o scheda bianca
+              const strayCands = allCandidates.filter(x => !target || x.id !== target.id);
+              const strayTarget = strayCands.length > 0 && Math.random() < 0.55
+                ? strayCands.sort((a, b) => Math.abs(a.idealIdeo - pIdeo) - Math.abs(b.idealIdeo - pIdeo))[0]
+                : null;
+              if (strayTarget) candidateVotes[strayTarget.id] = (candidateVotes[strayTarget.id] || 0) + snipers;
+              else blankVotes += snipers;
               return;
             }
 
-            // Dal 4° scrutinio in poi: polarizzazione sui 2 candidati di vertice
-            if (ballotNum >= 4) {
-              const d1 = Math.abs(topOne.idealIdeo - pIdeo);
-              const d2 = topTwoCand ? Math.abs(topTwoCand.idealIdeo - pIdeo) : 999;
-              const chosenTarget = (d1 <= d2) ? topOne : topTwoCand;
-              // Snipers minimi (1-3%)
-              const snipers = Math.round(p.seats * 0.02);
-              blankVotes += snipers;
-              const loyal = Math.max(0, p.seats - snipers);
-              candidateVotes[chosenTarget.id] = (candidateVotes[chosenTarget.id] || 0) + loyal;
-              return;
+            // Dal 4° scrutinio: convergenza progressiva sui finalisti reali basata su affinità ideologica, momentum e voto dello scrutinio precedente
+            let pool = finalists.length >= 2 ? finalists : allCandidates;
+            if (samePlayerCoal && Math.abs(cand.idealIdeo - pIdeo) <= 1.0 && !getBetrayal(player.id, p.id) && Math.random() < 0.75) {
+              pool = [cand];
             }
-
-            // Scrutini 1-3: voto al candidato più vicino
-            let bestMatch = null, minDist = 999;
-            computedCands.forEach(c => {
-              const dist = Math.abs(c.cand.idealIdeo - pIdeo);
-              if (dist < minDist) { minDist = dist; bestMatch = c.cand; }
-            });
-            const snipers = Math.round(p.seats * 0.05);
-            blankVotes += snipers;
+            const pick = [...pool].sort((a, b) => {
+              const sa = -Math.abs(a.idealIdeo - pIdeo) * 1.1 + (qState.momentumMap?.[a.id] || 0) * 0.08 + ((qState.prevVotes?.[a.id] || 0) / 400) * 0.6 + (Math.random() * 0.35);
+              const sb = -Math.abs(b.idealIdeo - pIdeo) * 1.1 + (qState.momentumMap?.[b.id] || 0) * 0.08 + ((qState.prevVotes?.[b.id] || 0) / 400) * 0.6 + (Math.random() * 0.35);
+              return sb - sa;
+            })[0];
+            const snipers = Math.round(p.seats * sniperRate);
             const loyalVotes = Math.max(0, p.seats - snipers);
-            if (bestMatch && minDist <= 1.6) {
-              candidateVotes[bestMatch.id] = (candidateVotes[bestMatch.id] || 0) + loyalVotes;
-            } else {
-              blankVotes += loyalVotes;
-            }
+            if (pick) candidateVotes[pick.id] = (candidateVotes[pick.id] || 0) + loyalVotes;
+            blankVotes += snipers;
           });
 
-          // PUNTO 6 (1.8.2): Garanzia costituzionale al 5°-6° scrutinio:
-          // Se si è arrivati al 5° scrutinio senza vincitore, scatta l'intesa tra le forze parlamentari sul candidato di garanzia istituzionale
-          if (ballotNum >= 5) {
-            let maxVotes = Math.max(...Object.values(candidateVotes));
+          // Dal 6° scrutinio: intesa trasversale risolutiva sul candidato più votato o sul secondo se il primo non sfonda
+          if (ballotNum >= 6) {
+            const maxVotes = Math.max(...Object.values(candidateVotes));
             if (maxVotes < quorum) {
-              const boostNeed = (quorum - maxVotes) + Math.floor(Math.random() * 18) + 6;
-              const bestCandToElect = (cand.isPlayer && (candidateVotes[cand.id] || 0) >= 120) ? cand : (topOne || cand);
-              candidateVotes[bestCandToElect.id] = (candidateVotes[bestCandToElect.id] || 0) + boostNeed;
+              const rankedNow = computedCands
+                .map(c => ({ cand: c.cand, votes: candidateVotes[c.cand.id] || 0 }))
+                .sort((a, b) => b.votes - a.votes);
+              const compromisePool = rankedNow.slice(0, Math.min(3, rankedNow.length));
+              const bridgePick = compromisePool[Math.floor(Math.random() * compromisePool.length)]?.cand || cand;
+              const boostNeed = (quorum - (candidateVotes[bridgePick.id] || 0)) + Math.floor(Math.random() * 20) + 5;
+              candidateVotes[bridgePick.id] = (candidateVotes[bridgePick.id] || 0) + boostNeed;
               blankVotes = Math.max(0, blankVotes - boostNeed);
             }
           }
+
+          qState.prevVotes = { ...candidateVotes };
 
           // Trova il candidato con il maggior numero di voti in questo scrutinio
           let topCandObj = null, topVotes = -1;
@@ -4887,6 +5061,8 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       const curOpt = law.options.find(o => o.idx === (game.lawStates[law.id] ?? law.currentIdx)) || law.options[0];
       const cleanTarget = opt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
       const cleanCur = curOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
+      const yesMeta = getAlignmentMeta(opt.alignment ?? opt.targetStance ?? 2);
+      const noMeta = getAlignmentMeta(curOpt.alignment ?? curOpt.targetStance ?? 2);
       const isGovSponsored = !!(p.inGov || normPolName(game.currentPM) === normPolName(game.leader.name) || getPlayerMinistry());
 
       game.activeReferendum = {
@@ -4897,12 +5073,17 @@ export function launchHotLawReferendum(lawId, targetIdx) {
         title: law.title,
         targetLabel: `${cleanTarget} (${opt.label})`,
         currentLabel: `${cleanCur} (${curOpt.label})`,
+        yesAlignment: yesMeta.key,
+        yesAlignmentLabel: yesMeta.proposalLabel,
+        noAlignment: noMeta.key,
+        noAlignmentLabel: noMeta.label,
         yesExplanation: `Introduce la riforma: "${cleanTarget}" — ${opt.label}`,
         noExplanation: `Mantiene la normativa attuale: "${cleanCur}" — ${curOpt.label}`,
         sponsoredByGov: isGovSponsored,
         sponsorPartyId: p.id,
         launchedByPlayer: true,
         playerSide: 'yes',
+        citizenVote: null,
         totalDays: campDays,
         daysLeft: campDays,
         yesPct: initYesPct,
@@ -4913,7 +5094,7 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       const rr = document.getElementById('refRibbon');
       if (rr) rr.style.display = 'block';
 
-      addFeed(`🗳️ <strong>INDETTO REFERENDUM POPOLARE SU "${law.title.toUpperCase()}"!</strong> La Corte di Cassazione convalida le firme: parte la <strong>Campagna Referendaria di ${campDays} giorni</strong> verso <em>${cleanTarget}</em> (SÌ iniziale nei sondaggi: ${initYesPct}%)!`, 'ok');
+      addFeed(`🗳️ <strong>INDETTO REFERENDUM POPOLARE SU "${law.title.toUpperCase()}"!</strong> La Corte di Cassazione convalida le firme: parte la <strong>Campagna Referendaria di ${campDays} giorni</strong> verso <em>${cleanTarget}</em> (${yesMeta.label}, SÌ iniziale: ${initYesPct}%)!`, 'ok');
       setTicker(`CAMPAGNA REFERENDARIA (${campDays} GIORNI): Urne convocate su "${law.title}" (${cleanTarget})!`);
 
       document.getElementById('mTag').textContent = `CORTE SUPREMA DI CASSAZIONE • UFFICIO CENTRALE PER IL REFERENDUM`;
@@ -4921,11 +5102,11 @@ export function launchHotLawReferendum(lawId, targetIdx) {
         `🗳️ Referendum Popolare Ammesso: ${law.title}`,
         `<div style="font-size:13px; line-height:1.55; color:var(--text);">
           L'Ufficio Centrale della Cassazione e la Corte Costituzionale hanno dichiarato ammissibile il quesito referendario promosso da <strong>${game.leader.name}</strong>!<br><br>
-          <div style="background:var(--bg-2); border:1px solid #8b5cf6; border-radius:8px; padding:10px; margin-bottom:10px;">
-            <div><strong style="color:#34d399;">✅ Se vince il SÌ:</strong> ${game.activeReferendum.yesExplanation}</div>
-            <div style="margin-top:4px;"><strong style="color:#f87171;">❌ Se vince il NO:</strong> ${game.activeReferendum.noExplanation}</div>
+          <div style="background:var(--bg-2); border:1px solid #8b5cf6; border-radius:10px; padding:12px; margin-bottom:10px;">
+            <div><strong style="color:#34d399;">✅ Se vince il SÌ</strong> <span style="font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:5px; color:${yesMeta.color}; background:${yesMeta.bg}; border:1px solid ${yesMeta.border}; margin:0 4px;">${yesMeta.proposalLabel}</span> ${game.activeReferendum.yesExplanation}</div>
+            <div style="margin-top:6px;"><strong style="color:#f87171;">❌ Se vince il NO</strong> <span style="font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:5px; color:${noMeta.color}; background:${noMeta.bg}; border:1px solid ${noMeta.border}; margin:0 4px;">SCHIERAMENTO: ${noMeta.label}</span> ${game.activeReferendum.noExplanation}</div>
           </div>
-          • <strong>Durata Campagna Referendaria:</strong> <strong>${campDays} giorni</strong> (fai avanzare il calendario fino al giorno dello scrutinio)<br>
+          • <strong>Durata Campagna Referendaria:</strong> <strong>${campDays} giorni</strong> (al termine voterai personalmente in cabina elettorale prima dello scrutinio!)<br>
           • <strong>Sondaggio Iniziale SWG:</strong> <strong style="color:#34d399;">SÌ ${initYesPct}%</strong> vs <strong style="color:#f87171;">NO ${(100 - initYesPct).toFixed(1)}%</strong><br>
           • Puoi tenere fino a <strong>${maxRallies} grandi comizi nazionali</strong> nella scheda <em>Temi Caldi & Referendum</em> per spostare l'opinione pubblica!
         </div>`,
@@ -5466,29 +5647,48 @@ export function proposeConstitutionalReform(targetFormId) {
       updateAllUI();
     }
 
-export function runConstitutionalReferendum(sf, parlYesSeats) {
+export function runConstitutionalReferendum(sf, parlYesSeats, hasVotedCitizen = false, citizenVote = null) {
+      const sfMeta = getAlignmentMeta(sf.alignment ?? sf.targetStance ?? 2);
+      if (!hasVotedCitizen && !game.isImprisoned && !game.inExile) {
+        openReferendumCitizenVotingBoothModal({
+          title: `Referendum Costituzionale: ${sf.name}`,
+          targetLabel: `Passaggio a ${sf.icon} ${sf.name}`,
+          yesAlignment: sfMeta.key,
+          yesAlignmentLabel: sfMeta.proposalLabel,
+          noAlignment: 'centro',
+          noAlignmentLabel: '⚖️ MANTENIMENTO ASSETTO VIGENTE',
+          yesExplanation: sf.desc || `Entra in vigore l'ordinamento: ${sf.name}`,
+          noExplanation: 'Resta in vigore la forma di Stato costituzionale attuale'
+        }, (choice) => {
+          runConstitutionalReferendum(sf, parlYesSeats, true, choice);
+        });
+        return;
+      }
       const p = getP();
       const baseYes = (parlYesSeats / 400) * 100;
       const leaderFactor = (game.leader.prestige - 52) * 0.22 + (p.poll - 14) * 0.25;
       const qFactor = (game.president.trust - 55) * 0.12;
-      const yesPct = Math.max(24, Math.min(78, +(baseYes + leaderFactor + qFactor + (Math.random() * 8 - 4)).toFixed(1)));
+      const voteDelta = citizenVote === 'yes' ? 0.3 : (citizenVote === 'no' ? -0.3 : 0);
+      const yesPct = Math.max(24, Math.min(78, +(baseYes + leaderFactor + qFactor + (Math.random() * 8 - 4) + voteDelta).toFixed(1)));
       const noPct = +(100 - yesPct).toFixed(1);
-      const passed = yesPct > 50.0;
+      const passed = yesPct > 50.0 || (yesPct === 50.0 && citizenVote === 'yes');
 
       if (passed) {
         applyStateFormChange(sf, { deferDirectElection: true });
         game.leader.prestige = Math.min(100, game.leader.prestige + 12);
-        addFeed(`🗳️ <strong>TRIONFO AL REFERENDUM COSTITUZIONALE (${yesPct}% SÌ):</strong> I cittadini approvano il passaggio a <strong>${sf.name}</strong>!`);
+        addFeed(`🗳️ <strong>TRIONFO AL REFERENDUM COSTITUZIONALE (${yesPct}% SÌ):</strong> I cittadini approvano il passaggio a <strong>${sf.name}</strong>!`, 'ok');
       } else {
         game.leader.prestige = Math.max(15, game.leader.prestige - 10);
         if (p.inGov) game.govStability = Math.max(15, game.govStability - 20);
-        addFeed(`🗳️ <strong>REFERENDUM COSTITUZIONALE BOCCIATO (${noPct}% NO):</strong> Gli elettori respingono la riforma <em>"${sf.name}"</em>.`);
+        addFeed(`🗳️ <strong>REFERENDUM COSTITUZIONALE BOCCIATO (${noPct}% NO):</strong> Gli elettori respingono la riforma <em>"${sf.name}"</em>.`, 'cr');
       }
 
       openModal(
         passed ? `🎉 Referendum Costituzionale Approvato (${yesPct}% SÌ)!` : `❌ Referendum Costituzionale Respinto (${noPct}% NO)`,
         `<div style="font-size:13px; color:var(--text);">
           Quesito Costituzionale: <strong>Passaggio a ${sf.icon} ${sf.name}</strong>
+          <span style="display:inline-block; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:5px; color:${sfMeta.color}; background:${sfMeta.bg}; border:1px solid ${sfMeta.border}; margin-left:6px;">${sfMeta.proposalLabel}</span>
+          ${citizenVote ? `<div style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.45); border-radius:8px; padding:8px 11px; margin-top:10px; font-size:12.5px;">🗳️ <strong>Il tuo voto registrato nell'urna:</strong> <strong style="color:${citizenVote === 'yes' ? '#34d399' : '#f87171'};">${citizenVote === 'yes' ? 'SÌ' : 'NO'}</strong></div>` : ''}
           <div style="display:flex; justify-content:space-around; background:rgba(8,13,24,0.85); border:1px solid var(--bd); border-radius:9px; padding:12px; margin:12px 0;">
             <div style="text-align:center;"><div style="font-size:11px; color:var(--muted);">SÌ (RIFORMA)</div><div style="font-size:26px; font-weight:900; color:#34d399;">${yesPct}%</div></div>
             <div style="text-align:center;"><div style="font-size:11px; color:var(--muted);">NO (STATUS QUO)</div><div style="font-size:26px; font-weight:900; color:#f87171;">${noPct}%</div></div>
@@ -6266,10 +6466,15 @@ export function launchExitReferendum(type) {
           targetLabel: "Denuncia dei Trattati UE e ritorno alla sovranità monetaria nazionale",
           yesExplanation: "Uscita dell'Italia dall'Unione Europea e ripristino della sovranità monetaria",
           noExplanation: "Conferma della permanenza dell'Italia nell'Unione Europea e nell'Eurozona",
+          yesAlignment: 'destra',
+          yesAlignmentLabel: '🦅 PROPOSTA SOVRANISTA (DESTRA / RADICALE)',
+          noAlignment: 'centro',
+          noAlignmentLabel: '🇪🇺 FRONTE EUROPEISTA (CENTRO / CENTRO-SINISTRA)',
           sponsoredByGov: true,
           sponsorPartyId: p.id,
           launchedByPlayer: true,
           playerSide: 'yes',
+          citizenVote: null,
           totalDays: campDays,
           daysLeft: campDays,
           yesPct: initYes,
@@ -6301,10 +6506,15 @@ export function launchExitReferendum(type) {
           targetLabel: "Uscita dal Patto Atlantico e proclamazione della neutralità strategica",
           yesExplanation: "Denuncia del Trattato Nord-Atlantico e neutralità militare della Repubblica",
           noExplanation: "Conferma dell'appartenenza dell'Italia all'Alleanza Atlantica NATO",
+          yesAlignment: 'sinistra',
+          yesAlignmentLabel: '🚩 PROPOSTA NEUTRALISTA / SOVRANISTA',
+          noAlignment: 'centro',
+          noAlignmentLabel: '🛡️ FRONTE ATLANTISTA (CENTRO / CENTRO-DESTRA)',
           sponsoredByGov: true,
           sponsorPartyId: p.id,
           launchedByPlayer: true,
           playerSide: 'yes',
+          citizenVote: null,
           totalDays: campDays,
           daysLeft: campDays,
           yesPct: initYes,
@@ -6483,105 +6693,198 @@ export function assignDefaultRegionalCandidatesForPlayer(force = false) {
       }
     }
 
-/* PUNTO 8 (1.8.2): TUTTI I CANDIDATI REGIONALI DISPONIBILI AL VOTO (CDX, CSX, M5S, TERZO POLO, CIVICI/AUTONOMISTI E CANDIDATO DESIGNATO) */
+/* PUNTI 3 & 7 (1.9.1): CANDIDATI REGIONALI CON PARTITI REALI, COLORI REALI E CALCOLO COERENTE COI SONDAGGI E LA FORZA TERRITORIALE */
 export function getRegionalCandidatesForElection(regId) {
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
       const rPolls = game.regionPolls?.[regId] || {};
-      const norm = (s) => String(s || '').replace(/\s*\(Tecnico\)|\s*\(Indip\.\)|\s*\(Bis\)/gi, '').trim().toLowerCase();
+      const norm = normPolName;
       const incumbentTermLimitReached = (gov && (gov.termsServed || 1) >= 2);
+      const activeParties = game.parties.filter(p => p && p.id !== 'ind');
+      const regShare = (pt) => Math.max(0.1, Number(rPolls[pt.id] ?? pt.poll ?? 0.2));
 
-      // Ripartizione partiti nei 5 poli tradizionali regionali italiani
-      const cdxParties = game.parties.filter(p => p.coalId === 'cdx' || ['fdi','lega','fi','nm'].includes(p.id));
-      const csxParties = game.parties.filter(p => p.coalId === 'csx' || ['pd','avs','piueu'].includes(p.id));
-      const m5sParties = game.parties.filter(p => p.id === 'm5s');
-      const thirdParties = game.parties.filter(p => ['azione','iv'].includes(p.id));
-      const altParties = game.parties.filter(p => !cdxParties.includes(p) && !csxParties.includes(p) && !m5sParties.includes(p) && !thirdParties.includes(p));
+      // 1. Raggruppa dinamicamente per coalizione reale (nessuna etichetta generica e nessun doppio conteggio)
+      const coalBuckets = new Map();
+      const nonAligned = [];
+      for (const pt of activeParties) {
+        if (pt.coalId && pt.coalId !== 'none') {
+          if (!coalBuckets.has(pt.coalId)) coalBuckets.set(pt.coalId, []);
+          coalBuckets.get(pt.coalId).push(pt);
+        } else {
+          nonAligned.push(pt);
+        }
+      }
 
-      const sumPoll = (list) => list.reduce((s, p) => s + (rPolls[p.id] ?? p.poll ?? 1), 0);
-      const cdxBase = Math.max(18, sumPoll(cdxParties));
-      const csxBase = Math.max(16, sumPoll(csxParties));
-      const m5sBase = Math.max(8, sumPoll(m5sParties));
-      const thirdBase = Math.max(6, sumPoll(thirdParties));
-      const altBase = Math.max(4, sumPoll(altParties));
+      const buildCandidateForGroup = (partyList, coalKey) => {
+        const sortedList = [...partyList].sort((a, b) => regShare(b) - regShare(a));
+        const leadParty = sortedList[0];
+        if (!leadParty) return null;
+        const leadShare = regShare(leadParty);
+        const coalPollSum = sortedList.reduce((s, p) => s + regShare(p), 0);
+        const pIds = new Set(sortedList.map(p => p.id));
+        const incInCoal = Boolean(gov && pIds.has(gov.partyId));
+        const incParty = incInCoal ? sortedList.find(p => p.id === gov.partyId) : null;
+        const customInCoal = Boolean(gov?.customCandidate && pIds.has(gov.customCandidate.partyId));
 
-      const isGovCDX = ['cdx','fdi','lega','fi','nm'].includes(String(gov?.partyId || gov?.coalId || '').toLowerCase());
-      const isGovCSX = ['csx','pd','avs','piueu'].includes(String(gov?.partyId || gov?.coalId || '').toLowerCase());
+        let chosenObj = null;
 
-      const pickCand = (partyList, coalLabel, coalColor, defaultFallbackId, isGovMatch) => {
-        const hasManualOverrideForPolo = Boolean(
-          gov?.customCandidate?.isManual &&
-          (gov.customCandidate.coalId === coalLabel || partyList.some(p => p.id === gov.customCandidate.partyId))
-        );
-        // 1. Incumbent ricandidabile (salvo scelta manuale esplicita del giocatore per questo polo)
-        if (gov && !incumbentTermLimitReached && isGovMatch && !hasManualOverrideForPolo) {
-          const incPol = POLITICIANS.find(x => x.id === gov.polId || norm(x.name) === norm(gov.name));
-          if (incPol && !getPersonCurrentOffice(incPol, 'gov:' + regId)) {
-            const isNative = (incPol.region === regId);
-            return { polId: incPol.id, name: incPol.name, partyId: incPol.partyId || gov.partyId, coalId: coalLabel, isIncumbent: true, region: incPol.region, isNative, label: coalLabel, color: coalColor };
+        // a) Scelta manuale esplicita del giocatore appartenente a questa coalizione / partito
+        if (customInCoal && gov.customCandidate.isManual) {
+          const cPol = POLITICIANS.find(x => x.id === gov.customCandidate.polId || norm(x.name) === norm(gov.customCandidate.name));
+          const candParty = sortedList.find(p => p.id === gov.customCandidate.partyId) || leadParty;
+          const isNative = Boolean(cPol?.region === regId || gov.customCandidate.isNative);
+          const isInc = Boolean(gov && !incumbentTermLimitReached && norm(gov.name) === norm(gov.customCandidate.name));
+          chosenObj = {
+            polId: gov.customCandidate.polId,
+            name: gov.customCandidate.name,
+            partyId: candParty.id,
+            region: cPol?.region || regId,
+            isNative,
+            isIncumbent: isInc
+          };
+        }
+
+        // b) Governatore uscente ricandidabile se ha ancora peso credibile nella coalizione
+        if (!chosenObj && gov && !incumbentTermLimitReached && incParty) {
+          const credibleIncumbent = (incParty.id === leadParty.id) || (regShare(incParty) >= leadShare * 0.45 && (gov.approval ?? 55) >= 46);
+          if (credibleIncumbent) {
+            const incPol = POLITICIANS.find(x => x.id === gov.polId || norm(x.name) === norm(gov.name));
+            if (incPol && !getPersonCurrentOffice(incPol, 'gov:' + regId)) {
+              chosenObj = {
+                polId: incPol.id,
+                name: incPol.name,
+                partyId: incParty.id,
+                region: incPol.region || regId,
+                isNative: incPol.region === regId,
+                isIncumbent: true
+              };
+            }
           }
         }
-        // 2. Candidato custom (manuale o predefinito radicato del Segretario) per questo polo
-        if (gov?.customCandidate && (gov.customCandidate.coalId === coalLabel || partyList.some(p => p.id === gov.customCandidate.partyId))) {
-          const cPol = POLITICIANS.find(x => x.id === gov.customCandidate.polId || norm(x.name) === norm(gov.customCandidate.name));
-          const isNative = (cPol?.region === regId || gov.customCandidate.isNative);
-          const isInc = Boolean(gov && !incumbentTermLimitReached && norm(gov.name) === norm(gov.customCandidate.name));
-          return { ...gov.customCandidate, coalId: coalLabel, isIncumbent: isInc, region: cPol?.region || regId, isNative, label: coalLabel, color: coalColor };
+
+        // c) Candidato predefinito del Segretario solo se guida il partito leader (o almeno il 75% dello stesso)
+        if (!chosenObj && customInCoal && !gov.customCandidate.isManual) {
+          const cParty = sortedList.find(p => p.id === gov.customCandidate.partyId);
+          if (cParty && (cParty.id === leadParty.id || regShare(cParty) >= leadShare * 0.75)) {
+            const cPol = POLITICIANS.find(x => x.id === gov.customCandidate.polId || norm(x.name) === norm(gov.customCandidate.name));
+            chosenObj = {
+              polId: gov.customCandidate.polId,
+              name: gov.customCandidate.name,
+              partyId: cParty.id,
+              region: cPol?.region || regId,
+              isNative: Boolean(cPol?.region === regId || gov.customCandidate.isNative),
+              isIncumbent: false
+            };
+          }
         }
-        // 3. Politico reale del roster, con preferenza nativo della regione (Punto 9: 20/20 completato!)
-        const topParty = [...partyList].sort((a,b) => (rPolls[b.id] || b.poll) - (rPolls[a.id] || a.poll))[0] || { id: defaultFallbackId, short: defaultFallbackId.toUpperCase() };
-        const pIds = new Set(partyList.map(p => p.id));
-        const regNativePol = POLITICIANS.find(x => pIds.has(x.partyId) && x.region === regId && !getPersonCurrentOffice(x) && norm(x.name) !== norm(gov?.name));
-        const regPartyPol = POLITICIANS.find(x => x.partyId === topParty.id && !getPersonCurrentOffice(x) && norm(x.name) !== norm(gov?.name));
-        const chosenPol = regNativePol || regPartyPol || POLITICIANS.find(x => pIds.has(x.partyId) && !getPersonCurrentOffice(x)) || POLITICIANS.find(x => x.partyId === topParty.id);
-        const isNative = (chosenPol?.region === regId);
+
+        // d) Cerca prima nel partito più forte nella regione, poi negli alleati in ordine decrescente di consenso
+        if (!chosenObj) {
+          for (const pt of sortedList) {
+            const eligibleInParty = POLITICIANS.filter(x => {
+              const curPid = (game.politicianPartyMap && game.politicianPartyMap[x.id]) ? game.politicianPartyMap[x.id] : x.partyId;
+              if (curPid !== pt.id) return false;
+              if (norm(x.name) === norm(gov?.name)) return false;
+              if (!isCandidateEligibleForGovernorship(x.name, regId)) return false;
+              const off = getPersonCurrentOffice(x);
+              return !off || off === `Presidente della Regione ${regId}`;
+            }).sort((a, b) => {
+              const aNat = a.region === regId ? 1 : 0;
+              const bNat = b.region === regId ? 1 : 0;
+              if (bNat !== aNat) return bNat - aNat;
+              return ((b.comp || 75) + (b.clout || 75)) - ((a.comp || 75) + (a.clout || 75));
+            });
+            if (eligibleInParty.length > 0) {
+              const best = eligibleInParty[0];
+              chosenObj = {
+                polId: best.id,
+                name: best.name,
+                partyId: pt.id,
+                region: best.region || regId,
+                isNative: best.region === regId,
+                isIncumbent: false
+              };
+              break;
+            }
+          }
+        }
+
+        const finalParty = game.parties.find(p => p.id === chosenObj?.partyId) || leadParty;
+        if (!chosenObj) {
+          chosenObj = {
+            polId: `cand_${finalParty.id}_${regId}`,
+            name: `Candidato ${finalParty.short}`,
+            partyId: finalParty.id,
+            region: regId,
+            isNative: false,
+            isIncumbent: false
+          };
+        }
+
+        const orgVal = (typeof game.regOrg?.[regId] === 'object' ? game.regOrg[regId]?.[finalParty.id] : 50) ?? 50;
+        const orgMult = 0.92 + (Math.max(0, Math.min(100, orgVal)) / 100) * 0.16;
+        const nativeBonus = chosenObj.isNative ? (coalPollSum * 0.07 + 1.0) : 0;
+        const incBonus = chosenObj.isIncumbent ? (((gov?.approval ?? 55) - 52) * 0.14) : 0;
+        const baseShare = Math.max(0.4, coalPollSum * orgMult + nativeBonus + incBonus);
+        const coalName = (coalKey && coalKey !== 'none' && sortedList.length > 1) ? getCoalName(coalKey) : null;
 
         return {
-          polId: chosenPol ? chosenPol.id : `cand_${topParty.id}_${regId}`,
-          name: chosenPol ? chosenPol.name : `Esponente Regionale ${topParty.short || coalLabel}`,
-          partyId: chosenPol ? chosenPol.partyId : topParty.id,
-          coalId: coalLabel,
-          isIncumbent: false,
-          region: chosenPol?.region || regId,
-          isNative,
-          label: coalLabel,
-          color: coalColor
+          ...chosenObj,
+          partyName: finalParty.name,
+          partyShort: finalParty.short,
+          color: finalParty.color || '#64748b',
+          coalId: coalKey || 'none',
+          coalName,
+          coalPollSum: +coalPollSum.toFixed(1),
+          label: `${finalParty.name} (${finalParty.short})`,
+          baseShare: +baseShare.toFixed(2)
         };
       };
 
-      const cdxCand = pickCand(cdxParties, 'Coalizione Centrodestra', '#2563eb', 'fdi', isGovCDX);
-      const csxCand = pickCand(csxParties, 'Coalizione Centrosinistra', '#ef4444', 'pd', isGovCSX);
-      const m5sCand = pickCand(m5sParties.length ? m5sParties : [{ id: 'm5s', short: 'M5S', poll: 10 }], 'Movimento 5 Stelle', '#eab308', 'm5s', gov?.partyId === 'm5s');
-      const thirdCand = pickCand(thirdParties.length ? thirdParties : [{ id: 'azione', short: 'Azione', poll: 4 }], 'Polo Moderato & Riformista', '#06b6d4', 'azione', ['azione','iv'].includes(gov?.partyId));
-      const altCand = pickCand(altParties.length ? altParties : [{ id: 'dsp', short: 'Civica Territoriale', poll: 2 }], 'Polo Civico & Territoriale', '#8b5cf6', 'dsp', false);
+      const list = [];
+      // Coalizioni attive (una lista/candidato per coalizione)
+      const sortedCoals = [...coalBuckets.entries()].sort((a, b) =>
+        b[1].reduce((s, p) => s + regShare(p), 0) - a[1].reduce((s, p) => s + regShare(p), 0)
+      );
+      for (const [cid, members] of sortedCoals) {
+        const c = buildCandidateForGroup(members, cid);
+        if (c) list.push(c);
+      }
 
-      const list = [
-        { ...cdxCand, baseShare: cdxBase + (cdxCand.isNative ? 4.5 : 0) },
-        { ...csxCand, baseShare: csxBase + (csxCand.isNative ? 4.5 : 0) },
-        { ...m5sCand, baseShare: m5sBase + (m5sCand.isNative ? 4.5 : 0) },
-        { ...thirdCand, baseShare: thirdBase + (thirdCand.isNative ? 4.5 : 0) },
-        { ...altCand, baseShare: altBase + (altCand.isNative ? 4.5 : 0) }
-      ];
+      // Partiti non coalizzati: corrono individualmente col proprio nome e colore reali (MAI sommati in un finto "Polo Civico")
+      const sortedNonAligned = [...nonAligned].sort((a, b) => regShare(b) - regShare(a));
+      let minorAdded = 0;
+      for (const pt of sortedNonAligned) {
+        const share = regShare(pt);
+        const mustInclude = (pt.id === game.playerPartyId) || (gov && gov.partyId === pt.id) || (gov?.customCandidate?.partyId === pt.id);
+        if (!mustInclude && share < 2.5) {
+          if (list.length >= 4 || minorAdded >= 2) continue;
+          minorAdded++;
+        }
+        const c = buildCandidateForGroup([pt], 'none');
+        if (c) list.push(c);
+      }
 
-      // Se il giocatore ha designato un custom candidate e non è ancora incluso nella lista
-      if (gov?.customCandidate && !list.some(c => c.polId === gov.customCandidate.polId || norm(c.name) === norm(gov.customCandidate.name))) {
-        const cPol = POLITICIANS.find(x => x.id === gov.customCandidate.polId || norm(x.name) === norm(gov.customCandidate.name));
-        const isNative = (cPol?.region === regId);
-        const pt = game.parties.find(x => x.id === gov.customCandidate.partyId);
+      // Se il giocatore è Indipendente e si è candidato personalmente in questa regione
+      if (gov?.customCandidate?.partyId === 'ind' && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
         list.push({
-          polId: gov.customCandidate.polId,
+          polId: gov.customCandidate.polId || 'player_leader_pol',
           name: gov.customCandidate.name,
-          partyId: gov.customCandidate.partyId || 'ind',
-          coalId: gov.customCandidate.coalId || 'LISTA_PROPRIA',
-          label: `Candidato Ufficiale ${pt ? pt.short : 'Indipendente'}`,
+          partyId: 'ind',
+          partyName: 'Indipendente',
+          partyShort: 'IND',
+          coalId: 'none',
+          coalName: null,
+          coalPollSum: 0,
+          label: 'Lista Indipendente (IND)',
           isIncumbent: false,
-          region: cPol?.region || regId,
-          isNative,
-          color: pt?.color || '#10b981',
-          baseShare: Math.max(10, ((rPolls[pt?.id] || pt?.poll || 5) * 1.5) + (isNative ? 4.5 : 0))
+          region: game.leader?.region || regId,
+          isNative: Boolean(gov.customCandidate.isNative),
+          color: '#f8fafc',
+          baseShare: Math.max(4, +((game.leader?.prestige || 60) * 0.16).toFixed(2))
         });
       }
 
-      return list;
+      return list.sort((a, b) => b.baseShare - a.baseShare);
     }
 
 export function openRegionalElectionModal(regId, isEarly = false) {
@@ -6601,16 +6904,15 @@ export function openRegionalElectionModal(regId, isEarly = false) {
           I cittadini di <strong>${regId}</strong> sono chiamati alle urne per eleggere a <strong>turno unico</strong> il <strong>Presidente della Giunta Regionale (Governatore)</strong> e il Consiglio Regionale (Premio di Maggioranza al 55-60% dei seggi).<br>
           • <strong>Governatore Uscente:</strong> <strong>${gov.name}</strong> (${(game.parties.find(x=>x.id===gov.partyId)?.short)||gov.partyId.toUpperCase()} — Mandati svolti: <strong>${gov.termsServed || 1}/2</strong> — Gradimento: <strong>${gov.approval}%</strong>)<br>
           ${(gov.termsServed || 1) >= 2 ? `<span style="color:#f87171; font-weight:800;">🔒 Limite dei 2 mandati consecutivi raggiunto (L. 165/2004): l'uscente non è ricandidabile.</span><br>` : ''}
-          <div style="margin:12px 0; display:grid; grid-template-columns:repeat(${cands.length},1fr); gap:8px;">
+          <div style="margin:12px 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px;">
             ${cands.map(c => {
               const estPct = ((c.baseShare / totalBase) * 100).toFixed(1);
-              const pt = game.parties.find(x => x.id === c.partyId);
-              return `<div class="box" style="margin:0; padding:10px; border-top:3px solid ${c.color};">
-                <div style="font-size:10px; text-transform:uppercase; font-weight:800; color:${c.color};">${c.label}</div>
-                <div style="font-size:14px; font-weight:900; margin:4px 0;">${c.name} ${c.isIncumbent ? '👑' : ''}</div>
-                <div style="font-size:11px; color:var(--muted);">Partito: <strong style="color:${pt?.color||'#fff'};">${pt?.short||c.partyId.toUpperCase()}</strong></div>
-                ${c.isNative ? `<div style="font-size:10px; color:#34d399; font-weight:800;">🏡 Radicato in ${regId} (+4.5%)</div>` : ''}
-                <div style="font-size:15px; font-weight:900; color:var(--gold-lt); margin-top:4px;">~${estPct}%</div>
+              return `<div class="box" style="margin:0; padding:10px; border-top:3.5px solid ${c.color};">
+                <div style="font-size:10.5px; text-transform:uppercase; font-weight:800; color:${c.color};">${c.partyName || c.label} (${c.partyShort || c.partyId.toUpperCase()})</div>
+                <div style="font-size:14px; font-weight:900; margin:4px 0; color:#fff;">${c.name} ${c.isIncumbent ? '👑' : ''}</div>
+                ${c.coalName ? `<div style="font-size:10.5px; color:var(--muted);">Coalizione: <strong>${c.coalName}</strong></div>` : `<div style="font-size:10.5px; color:var(--muted);">Corsa autonoma</div>`}
+                ${c.isNative ? `<div style="font-size:10px; color:#34d399; font-weight:800;">🏡 Radicato in ${regId}</div>` : ''}
+                <div style="font-size:16px; font-weight:900; color:var(--gold-lt); margin-top:5px;">~${estPct}%</div>
               </div>`;
             }).join('')}
           </div>
@@ -6663,20 +6965,23 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       const isPlayerResident = (game.leader.region === regId);
       if (isPlayerResident && !hasVotedCitizen && !game.isImprisoned && !game.inExile) {
         openRegionalCitizenVotingBoothModal(regId, cands, (votedCand) => {
-          runRegionalElectionVote(regId, cands, playerBoost + 0.1, true);
+          runRegionalElectionVote(regId, cands, playerBoost, true, votedCand);
         });
         return;
       }
+      const votedCandObj = arguments.length >= 5 ? arguments[4] : null;
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
       const p = getP();
-      const myCoal = String(p.coalId || '').toLowerCase() === 'cdx' ? 'CDX' : (String(p.coalId || '').toLowerCase() === 'csx' ? 'CSX' : 'TERZO');
+      const myCoal = (p && p.coalId && p.coalId !== 'none') ? String(p.coalId).toLowerCase() : null;
 
       let sum = 0;
       const scored = cands.map(c => {
-        let s = c.baseShare + (Math.random() * 3.2 - 1.6);
-        if (c.isIncumbent && (gov?.approval || 55) >= 56) s += 2.4;
-        if (String(c.coalId).toUpperCase() === myCoal || c.partyId === game.playerPartyId) s += playerBoost;
-        s = Math.max(2.5, s);
+        // Oscillazione elettorale proporzionale e realistica (nessun ribaltamento sistematico dei piccoli partiti)
+        let s = c.baseShare * (1 + (Math.random() * 0.12 - 0.06)) + (Math.random() * 1.4 - 0.7);
+        const matchesPlayer = (c.partyId === game.playerPartyId) || (myCoal && String(c.coalId || '').toLowerCase() === myCoal);
+        if (matchesPlayer) s += playerBoost;
+        if (votedCandObj && (votedCandObj.polId === c.polId || votedCandObj.name === c.name)) s += 0.15;
+        s = Math.max(0.4, s);
         sum += s;
         return { ...c, rawScore: s };
       });
@@ -6701,7 +7006,7 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
         name: winner.name,
         age: wPol?.age || gov?.age || 54,
         partyId: winner.partyId,
-        coalId: String(winner.coalId || 'CDX').toUpperCase(),
+        coalId: winner.coalId || 'none',
         approval: 62,
         termsServed: newTermsServed,
         majorityPct: winner.finalPct,
@@ -6716,26 +7021,30 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       enforceSingleOfficeRule();
       syncAllPoliticianCareersWithCurrentState();
       const winParty = game.parties.find(x => x.id === winner.partyId);
+      const winPartyLabel = winParty ? `${winParty.name} (${winParty.short})` : (winner.partyName || winner.partyId.toUpperCase());
 
-      addFeed(`🏛️ <strong>ELEZIONI REGIONALI ${regId.toUpperCase()}:</strong> <strong>${winner.name}</strong> (${winParty ? winParty.short : winner.partyId.toUpperCase()}, ${winner.label}) è eletto <strong>Presidente della Regione ${regId}</strong> col <strong>${winner.finalPct}%</strong> contro ${runnerUp.name} (${runnerUp.finalPct}%)!`, 'ok');
-      setTicker(`REGIONALI ${regId.toUpperCase()}: Vince ${winner.name} (${winner.finalPct}%) eletto Governatore!`);
+      addFeed(`🏛️ <strong>ELEZIONI REGIONALI ${regId.toUpperCase()}:</strong> <strong>${winner.name}</strong> (${winPartyLabel}${winner.coalName ? ` — ${winner.coalName}` : ''}) è eletto <strong>Presidente della Regione ${regId}</strong> col <strong>${winner.finalPct}%</strong> contro ${runnerUp.name} (${runnerUp.finalPct}%)!`, 'ok');
+      setTicker(`REGIONALI ${regId.toUpperCase()}: Vince ${winner.name} (${winParty?.short || winner.partyShort}, ${winner.finalPct}%) eletto Governatore!`);
 
       document.getElementById('mTag').textContent = `SCRUTINIO DEFINITIVO VIMINALE • REGIONE ${regId.toUpperCase()}`;
       document.getElementById('mTitle').textContent = `👑 ${winner.name} eletto Presidente della Regione ${regId} (${winner.finalPct}%)`;
       document.getElementById('mBody').innerHTML = `
         <div style="font-size:13px; line-height:1.55;">
-          Lo spoglio delle sezioni elettorali in <strong>${regId}</strong> è concluso. Grazie al premio di maggioranza regionale, la coalizione vincente ottiene il <strong>60% dei seggi nel Consiglio Regionale</strong>.<br>
+          Lo spoglio delle sezioni elettorali in <strong>${regId}</strong> è concluso. Grazie al premio di maggioranza regionale, la forza o coalizione vincente ottiene il <strong>60% dei seggi nel Consiglio Regionale</strong>.<br>
           ${oldGovName && oldGovName !== winner.name ? `<div style="margin-top:6px; color:#fbbf24; font-weight:800;">⚡ RIBALTONE IN GIUNTA: ${winner.name} subentra all'uscente ${oldGovName}!</div>` : `<div style="margin-top:6px; color:#34d399; font-weight:800;">✅ CONFERMA IN GIUNTA: ${winner.name} guida la Regione per il quinquennio ${curYear}–${curYear+5}.</div>`}
           <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
             ${scored.map((c, idx) => {
               const pt = game.parties.find(x => x.id === c.partyId);
-              return `<div style="background:var(--bg-2); border:1px solid ${idx===0?'var(--gold-bd)':'var(--border)'}; border-radius:8px; padding:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                  <strong>${idx===0?'🏆 ':''}${c.name} <span style="font-size:11px; color:${pt?.color||'#94a3b8'};">(${pt?.short||c.partyId.toUpperCase()} — ${c.label})</span></strong>
+              const pName = pt?.name || c.partyName || c.partyId.toUpperCase();
+              const pShort = pt?.short || c.partyShort || c.partyId.toUpperCase();
+              const pColor = pt?.color || c.color;
+              return `<div style="background:var(--bg-2); border:1px solid ${idx===0?'var(--gold-bd)':'var(--border)'}; border-left:4px solid ${pColor}; border-radius:8px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px; flex-wrap:wrap;">
+                  <strong>${idx===0?'🏆 ':''}${c.name} <span style="font-size:11.5px; color:${pColor};">(${pName} — ${pShort}${c.coalName ? ` • ${c.coalName}` : ''})</span></strong>
                   <span style="font-size:15px; font-weight:900; color:${idx===0?'#34d399':'var(--text)'};">${c.finalPct}%</span>
                 </div>
                 <div style="height:7px; background:#0f172a; border-radius:4px; overflow:hidden;">
-                  <div style="height:100%; width:${c.finalPct}%; background:${c.color};"></div>
+                  <div style="height:100%; width:${c.finalPct}%; background:${pColor};"></div>
                 </div>
               </div>`;
             }).join('')}
@@ -7208,23 +7517,74 @@ export function checkAiPartySplit(p) {
 }
 
 
-/* PUNTI 2 & 3 (1.8.2): CABINA ELETTORALE DEL CITTADINO - TESTO PULITO SENZA UNITÀ RIDONDANTI E TUTTI I PARTITI PRESENTI */
+/* PUNTI 2 & 3 (1.8.2) & PUNTO 3 (1.9.1): CABINA ELETTORALE REGIONALE CON PARTITI E COLORI REALI */
 export function openRegionalCitizenVotingBoothModal(regId, cands, onVoted) {
   openModal(
     `🗳️ Cabina Elettorale di ${regId} — Esercizio del Voto di Cittadino`,
-    `<div style="font-size:13px; line-height:1.55; color:var(--text);">
+    `<div style="font-size:13.5px; line-height:1.6; color:var(--text);">
       Sei regolarmente iscritto nelle liste elettorali della Regione <strong>${regId}</strong> (tua regione di residenza).<br><br>
       Entri nella cabina del tuo seggio elettorale con scheda e matita copiativa per esprimere il tuo <strong>voto personale e segreto</strong> per il Presidente della Giunta Regionale.<br><br>
-      Traccia il segno sulla lista o sul candidato Governatore prescelto:
+      Traccia il segno sul candidato Governatore e sul partito prescelto:
     </div>`,
-    cands.map(cand => ({
-      label: `🗳️ Vota ${cand.name} (${cand.label || cand.partyId.toUpperCase()})`,
-      fn: () => {
-        addFeed(`🗳️ <strong>VOTO REGIONALE ESPRESSO:</strong> Nella cabina di ${regId} hai espresso il tuo voto per <strong>${cand.name}</strong>.`, 'ok');
-        closeModal();
-        if (onVoted) onVoted(cand);
+    cands.map(cand => {
+      const pName = cand.partyName || cand.label || cand.partyId.toUpperCase();
+      const pShort = cand.partyShort || cand.partyId.toUpperCase();
+      return {
+        label: `🗳️ Vota ${cand.name} — <span style="color:${cand.color || '#93c5fd'};">${pName} (${pShort})</span>${cand.coalName ? ` • ${cand.coalName}` : ''}`,
+        fn: () => {
+          addFeed(`🗳️ <strong>VOTO REGIONALE ESPRESSO:</strong> Nella cabina di ${regId} hai espresso il tuo voto per <strong>${cand.name}</strong> (${pName} — ${pShort}).`, 'ok');
+          closeModal();
+          if (onVoted) onVoted(cand);
+        }
+      };
+    })
+  );
+}
+
+/* PUNTO 5 & PUNTO 8 (1.9.1): CABINA ELETTORALE DEL CITTADINO PER I REFERENDUM */
+export function openReferendumCitizenVotingBoothModal(ref, onVoted) {
+  const mTagEl = document.getElementById('mTag');
+  if (mTagEl) mTagEl.textContent = 'CABINA ELETTORALE • REFERENDUM POPOLARE';
+  const yesAlign = ref.yesAlignmentLabel || 'PROPOSTA DEL SÌ';
+  const noAlign = ref.noAlignmentLabel || 'FRONTE DEL NO';
+  const yesExp = ref.yesExplanation || `Approva: ${ref.targetLabel || ref.title}`;
+  const noExp = ref.noExplanation || 'Mantiene la normativa attuale vigente';
+
+  openModal(
+    `🗳️ Cabina Elettorale — ${ref.title}`,
+    `<div style="font-size:14px; line-height:1.65; color:var(--text);">
+      <div class="ev-meta-line">📅 ${fmtDate(game.date)} • Seggio Elettorale — Scheda Referendaria Personale</div>
+      È il giorno dello spoglio per il <strong>${ref.title}</strong>.<br>
+      Prima che la Corte di Cassazione chiuda lo scrutinio, esprimi il tuo <strong>voto personale e segreto</strong> sulla scheda referendaria:
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+        <div style="background:rgba(16,185,129,0.10); border:1px solid rgba(16,185,129,0.45); border-radius:10px; padding:10px 12px;">
+          <div style="font-size:11px; font-weight:800; color:#34d399; letter-spacing:0.4px;">✅ VOTARE SÌ • ${yesAlign}</div>
+          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${yesExp}</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.10); border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:10px 12px;">
+          <div style="font-size:11px; font-weight:800; color:#f87171; letter-spacing:0.4px;">❌ VOTARE NO • ${noAlign}</div>
+          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${noExp}</div>
+        </div>
+      </div>
+    </div>`,
+    [
+      {
+        label: `✅ Vota SÌ — Approva la proposta (${yesAlign})`,
+        fn: () => {
+          addFeed(`🗳️ <strong>SCHEDA REFERENDARIA NELL'URNA:</strong> Hai votato <strong>SÌ</strong> al referendum <em>"${ref.title}"</em>.`, 'ok');
+          closeModal();
+          if (onVoted) onVoted('yes');
+        }
+      },
+      {
+        label: `❌ Vota NO — Respingi la proposta (${noAlign})`,
+        fn: () => {
+          addFeed(`🗳️ <strong>SCHEDA REFERENDARIA NELL'URNA:</strong> Hai votato <strong>NO</strong> al referendum <em>"${ref.title}"</em>.`, 'ok');
+          closeModal();
+          if (onVoted) onVoted('no');
+        }
       }
-    }))
+    ]
   );
 }
 

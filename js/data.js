@@ -719,7 +719,7 @@ export const INITIAL_PARTIES = [
           { name:"I Gabbiani (Destra Sociale)", leader:"Fabio Rampelli", share:24, desc:"Radici sociali, intervento pubblico e identità militante." },
           { name:"Ala Atlantista & Produttiva", leader:"Guido Crosetto", share:18, desc:"Dialogo con imprese, difesa ed establishment internazionale." }
         ],
-        splitName:"Alleanza Nazionale Conservatrice", splitShort:"ANC", bio:"Primo partito italiano e guida del Governo. Conservatore nazionale (ECR).",
+        splitName:"Nazione Futura", splitShort:"NF", bio:"Primo partito italiano e guida del Governo. Conservatore nazionale (ECR).",
         vetoes:['pd','avs','m5s','dsp','pap','prc','ptd'], stances:{tax:3,work:2,pensions:2,welfare:2,rights:3,imm:3,justice:3,inst:3,eu:3,foreign:3,energy:3,infra:3,edu:3,industry:3} },
 
       { id:'pd', name:"Partito Democratico", short:"PD", leader:"Elly Schlein", leaderAge:41, leaderTrust:76, nextCongYear:2027, area:"Centro-Sinistra", coalId:"csx", color:"#ef4444", poll:21.2, seats:85, inGov:false, credibility:79, cohesion:74, orgStrength:85,
@@ -729,7 +729,7 @@ export const INITIAL_PARTIES = [
           { name:"Energia Popolare (Riformisti)", leader:"Stefano Bonaccini", share:32, desc:"Ala governista dei sindaci e amministratori, vicina ai ceti produttivi." },
           { name:"Corrente Pragmatica del Sud", leader:"Vincenzo De Luca", share:20, desc:"Realismo amministrativo, sicurezza, fondi Sud e lotta alle correnti romane." }
         ],
-        splitName:"Cantiere Riformista Democratico", splitShort:"CRD", bio:"Perno dell'opposizione progressista (S&D).",
+        splitName:"Prossima Italia", splitShort:"PRI", bio:"Perno dell'opposizione progressista (S&D).",
         vetoes:['fdi','lega','fn','dsp','itx','cpi','fnv'], stances:{tax:1,work:1,pensions:1,welfare:1,rights:1,imm:1,justice:1,inst:1,eu:1,foreign:2,energy:1,infra:1,edu:1,industry:1} },
 
       { id:'m5s', name:"Movimento 5 Stelle", short:"M5S", leader:"Giuseppe Conte", leaderAge:62, leaderTrust:80, nextCongYear:2028, area:"Movimento", coalId:"csx", color:"#eab308", poll:11.4, seats:51, inGov:false, credibility:75, cohesion:76, orgStrength:71,
@@ -740,7 +740,7 @@ export const INITIAL_PARTIES = [
           { name:"Ortodossi delle Origini", leader:"Beppe Grillo", share:24, desc:"Ritorno allo spirito originario anti-casta, limite dei 2 mandati e democrazia diretta." },
           { name:"Ala Territoriale & Nord", leader:"Chiara Appendino", share:22, desc:"Radicamento locale, alleanze strutturali e attenzione alle PMI." }
         ],
-        splitName:"Rete Civica Cinque Stelle", splitShort:"RC5", bio:"Forza popolare progressista attenta al welfare, alla legalità e alla pace.",
+        splitName:"Voce Libera", splitShort:"VL", bio:"Forza popolare progressista attenta al welfare, alla legalità e alla pace.",
         vetoes:['fdi','fi','lega','fn','iv','cpi','fnv'], stances:{tax:1,work:1,pensions:1,welfare:1,rights:1,imm:2,justice:1,inst:1,eu:1,foreign:1,energy:1,infra:1,edu:1,industry:1} },
 
       { id:'fi', name:"Forza Italia", short:"FI", leader:"Antonio Tajani", leaderAge:73, leaderTrust:81, nextCongYear:2027, area:"Centro-Destra", coalId:"cdx", color:"#38bdf8", poll:9.1, seats:45, inGov:true, credibility:82, cohesion:82, orgStrength:76,
@@ -750,7 +750,7 @@ export const INITIAL_PARTIES = [
           { name:"Ala Liberale & Diritti", leader:"Marina Berlusconi", share:26, desc:"Garantismo liberale, apertura sui diritti civili e tutela d'impresa." },
           { name:"Governatori & Mezzogiorno", leader:"Roberto Occhiuto", share:22, desc:"Riformismo amministrativo e rilancio infrastrutturale del Sud." }
         ],
-        splitName:"Popolari e Liberali per l'Italia", splitShort:"PLI", bio:"Pilastro liberale, garantista e popolare (PPE) del Centrodestra.",
+        splitName:"Italia Moderata", splitShort:"IM", bio:"Pilastro liberale, garantista e popolare (PPE) del Centrodestra.",
         vetoes:['avs','m5s','dsp','pap','prc','cpi','fnv'], stances:{tax:3,work:2,pensions:3,welfare:2,rights:2,imm:2,justice:3,inst:2,eu:2,foreign:2,energy:2,infra:3,edu:2,industry:2} },
 
       { id:'lega', name:"Lega per Salvini Premier", short:"Lega", leader:"Matteo Salvini", leaderAge:53, leaderTrust:70, nextCongYear:2027, area:"Destra", coalId:"cdx", color:"#16a34a", poll:8.3, seats:63, inGov:true, credibility:75, cohesion:68, orgStrength:82,
@@ -770,7 +770,7 @@ export const INITIAL_PARTIES = [
           { name:"Europa Verde", leader:"Angelo Bonelli", share:36, desc:"Transizione ecologica radicale, stop fossili e tutela del territorio." },
           { name:"Movimenti & Antagonismo", leader:"Ilaria Salis", share:18, desc:"Diritto all'abitare, antifascismo militante e abolizione carceri dure." }
         ],
-        splitName:"Federazione Eco-Socialista", splitShort:"FES", bio:"Polo rosso-verde eco-socialista della sinistra radicale.",
+        splitName:"RossoVerde", splitShort:"RV", bio:"Polo rosso-verde eco-socialista della sinistra radicale.",
         vetoes:['fdi','lega','fi','fn','iv','azione','itx','cpi','fnv'], stances:{tax:0,work:0,pensions:1,welfare:0,rights:0,imm:0,justice:1,inst:1,eu:1,foreign:0,energy:0,infra:0,edu:0,industry:0} },
 
       { id:'fn', name:"Futuro Nazionale", short:"FN", leader:"Roberto Vannacci", leaderAge:58, leaderTrust:88, nextCongYear:2029, area:"Estrema Destra", coalId:"none", color:"#6366f1", poll:3.1, seats:3, inGov:false, credibility:72, cohesion:84, orgStrength:55,
@@ -781,7 +781,7 @@ export const INITIAL_PARTIES = [
           { name:"Nucleo Famiglia & Tradizione", leader:"Simone Pillon", share:20, desc:"Difesa oltranzista di vita, famiglia naturale e radici cristiane." },
           { name:"Comitati Sovranisti", leader:"Claudio Borghi", share:12, desc:"Critica all'Eurozona e recupero della sovranità monetaria." }
         ],
-        splitName:"Destra Identitaria Nazionale", splitShort:"DIN", bio:"Movimento della destra identitaria, sovranista e nazionalista.",
+        splitName:"Fiamma Sovrana", splitShort:"FS", bio:"Movimento della destra identitaria, sovranista e nazionalista.",
         vetoes:['pd','avs','m5s','piueu','iv','pap','prc'], stances:{tax:3,work:3,pensions:3,welfare:3,rights:4,imm:4,justice:4,inst:4,eu:4,foreign:4,energy:4,infra:3,edu:4,industry:3} },
 
       { id:'azione', name:"Azione", short:"AZ", leader:"Carlo Calenda", leaderAge:53, leaderTrust:82, nextCongYear:2028, area:"Centro", coalId:"pld_c", color:"#06b6d4", poll:3.0, seats:9, inGov:false, credibility:77, cohesion:78, orgStrength:58,
@@ -792,7 +792,7 @@ export const INITIAL_PARTIES = [
           { name:"Area Moderata & Territori", leader:"Ettore Rosato", share:22, desc:"Dialogo coi moderati e radicamento parlamentare." },
           { name:"Liberali Europei", leader:"Elena Bonetti", share:14, desc:"Family Act, scuola e pari opportunità." }
         ],
-        splitName:"Patto Repubblicano Riformista", splitShort:"PRR", bio:"Partito liberal-riformista, industriale e pragmatico.",
+        splitName:"Officina Riformista", splitShort:"OR", bio:"Partito liberal-riformista, industriale e pragmatico.",
         vetoes:['m5s','avs','fn','dsp','lega','pap','prc','cpi','fnv'], stances:{tax:2,work:2,pensions:2,welfare:2,rights:2,imm:2,justice:2,inst:2,eu:1,foreign:2,energy:2,infra:2,edu:2,industry:2} },
 
       { id:'iv', name:"Italia Viva", short:"IV", leader:"Matteo Renzi", leaderAge:51, leaderTrust:84, nextCongYear:2028, area:"Centro", coalId:"csx", color:"#ec4899", poll:2.1, seats:6, inGov:false, credibility:70, cohesion:79, orgStrength:54,
@@ -803,7 +803,7 @@ export const INITIAL_PARTIES = [
           { name:"Ala Parlamentare", leader:"Maria Elena Boschi", share:22, desc:"Diritti civili, riforme istituzionali e dialogo col centrosinistra." },
           { name:"Liberi & Moderati", leader:"Raffaella Paita", share:12, desc:"Infrastrutture, sblocco cantieri e logistica." }
         ],
-        splitName:"Democratici Liberali Riformisti", splitShort:"DLR", bio:"Forza centrista riformista e garantista fondata da Matteo Renzi.",
+        splitName:"Scelta Liberale", splitShort:"SL", bio:"Forza centrista riformista e garantista fondata da Matteo Renzi.",
         vetoes:['fn','dsp','avs','pap','prc','cpi','fnv'], stances:{tax:2,work:2,pensions:2,welfare:2,rights:1,imm:2,justice:2,inst:3,eu:1,foreign:2,energy:2,infra:2,edu:2,industry:2} },
 
       { id:'piueu', name:"+Europa", short:"+EU", leader:"Riccardo Magi", leaderAge:50, leaderTrust:78, nextCongYear:2027, area:"Centro-Sinistra", coalId:"csx", color:"#3b82f6", poll:1.6, seats:2, inGov:false, credibility:76, cohesion:80, orgStrength:48,
@@ -824,7 +824,7 @@ export const INITIAL_PARTIES = [
           { name:"Centro Meridionalista", leader:"Mara Carfagna", share:28, desc:"Tutela del Sud, diritti costituzionali ed europeismo PPE." },
           { name:"Autonomisti & Civici", leader:"Giovanni Toti", share:16, desc:"Sviluppo infrastrutturale e liste civiche regionali." }
         ],
-        splitName:"Centro Popolare Italiano", splitShort:"CPI", bio:"Quarta gamba centrista e cattolico-popolare del Centrodestra.",
+        splitName:"Centro d'Italia", splitShort:"CdI", bio:"Quarta gamba centrista e cattolico-popolare del Centrodestra.",
         vetoes:['avs','m5s','dsp','pap','prc'], stances:{tax:2,work:2,pensions:2,welfare:2,rights:3,imm:2,justice:2,inst:2,eu:2,foreign:2,energy:2,infra:2,edu:3,industry:2} },
 
       { id:'pld', name:"Partito Liberaldemocratico", short:"PLD", leader:"Luigi Marattin", leaderAge:47, leaderTrust:81, nextCongYear:2028, area:"Centro", coalId:"pld_c", color:"#f59e0b", poll:0.6, seats:1, inGov:false, credibility:74, cohesion:85, orgStrength:42,
@@ -834,7 +834,7 @@ export const INITIAL_PARTIES = [
           { name:"Riformisti di Mercato", leader:"Luigi Marattin", share:65, desc:"Taglio spesa improduttiva, concorrenza, merito e fisco pro-crescita." },
           { name:"Liberali Garantisti", leader:"Andrea Marcucci", share:35, desc:"Cultura liberale ed europeismo." }
         ],
-        splitName:"Alleanza Liberale Democratica", splitShort:"ALD", bio:"Forza liberale di mercato e riformista.",
+        splitName:"Impresa & Libertà", splitShort:"IeL", bio:"Forza liberale di mercato e riformista.",
         vetoes:['m5s','avs','dsp','fn','pap','prc','cpi','fnv'], stances:{tax:2,work:3,pensions:2,welfare:2,rights:1,imm:2,justice:2,inst:2,eu:2,foreign:2,energy:2,infra:2,edu:2,industry:2} },
 
       { id:'scn', name:"Sud chiama Nord", short:"ScN", leader:"Cateno De Luca", leaderAge:54, leaderTrust:86, nextCongYear:2029, area:"Movimento", coalId:"none", color:"#ca8a04", poll:0.5, seats:1, inGov:false, credibility:71, cohesion:86, orgStrength:46,
@@ -872,7 +872,7 @@ export const INITIAL_PARTIES = [
           { name:"Coordinamento Anticapitalista", leader:"Marta Collot", share:60, desc:"Salario minimo 12€, esproprio grandi rendite, stop armi e NATO." },
           { name:"Case del Popolo & Sud", leader:"Giuliano Granato", share:40, desc:"Mutualismo, lotte operaie e conflitto sociale." }
         ],
-        splitName:"Unione Popolare Anticapitalista", splitShort:"UPA", bio:"Movimento della sinistra radicale, comunista e anticapitalista.",
+        splitName:"Riscatto Sociale", splitShort:"RS", bio:"Movimento della sinistra radicale, comunista e anticapitalista.",
         vetoes:['fdi','lega','fi','fn','azione','iv','pld','nm','cpi','fnv','itx'], stances:{tax:0,work:0,pensions:0,welfare:0,rights:0,imm:0,justice:0,inst:0,eu:0,foreign:0,energy:0,infra:0,edu:0,industry:0} },
 
       { id:'prc', name:"Rifondazione Comunista", short:"PRC", leader:"Maurizio Acerbo", leaderAge:60, leaderTrust:79, nextCongYear:2028, area:"Estrema Sinistra", coalId:"none", color:"#b91c1c", poll:0.4, seats:0, inGov:false, credibility:71, cohesion:80, orgStrength:46,
@@ -910,7 +910,7 @@ export const INITIAL_PARTIES = [
           { name:"Popolari di Centro", leader:"Clemente Mastella", share:55, desc:"Centralità parlamentare, moderatismo democristiano e radicamento al Sud." },
           { name:"Unione di Centro (Scudo Crociato)", leader:"Lorenzo Cesa", share:45, desc:"Valori cristiano-democratici e alleanza col centrodestra." }
         ],
-        splitName:"Unione Cristiano-Democratica", splitShort:"UCD", bio:"Polo democristiano e centrista erede della tradizione dello Scudo Crociato.",
+        splitName:"Scudo d'Italia", splitShort:"SdI", bio:"Polo democristiano e centrista erede della tradizione dello Scudo Crociato.",
         vetoes:['avs','pap','prc','dsp','cpi','fnv'], stances:{tax:2,work:2,pensions:2,welfare:2,rights:3,imm:2,justice:2,inst:2,eu:2,foreign:2,energy:2,infra:2,edu:3,industry:2} },
 
       { id:'itx', name:"Italexit per l'Italia", short:"ITX", leader:"Gianluigi Paragone", leaderAge:55, leaderTrust:82, nextCongYear:2029, area:"Estrema Destra", coalId:"none", color:"#0d9488", poll:0.2, seats:0, inGov:false, credibility:66, cohesion:80, orgStrength:39,
@@ -920,7 +920,7 @@ export const INITIAL_PARTIES = [
           { name:"Uscita dall'UE & Lira", leader:"Gianluigi Paragone", share:70, desc:"Referendum immediato per uscire da UE ed Eurozona, difesa PMI." },
           { name:"Libertà Costituzionali", leader:"Nunzia Schilirò", share:30, desc:"Opposizione ai vincoli sovranazionali." }
         ],
-        splitName:"Alleanza per l'Indipendenza Monetaria", splitShort:"AIM", bio:"Movimento sovranista ed euroscettico per l'uscita dell'Italia dall'UE.",
+        splitName:"Lira & Sovranità", splitShort:"L&S", bio:"Movimento sovranista ed euroscettico per l'uscita dell'Italia dall'UE.",
         vetoes:['pd','piueu','azione','iv','fi','avs'], stances:{tax:4,work:3,pensions:3,welfare:3,rights:3,imm:4,justice:3,inst:3,eu:4,foreign:4,energy:4,infra:3,edu:3,industry:4} },
 
       { id:'cpi', name:"CasaPound Italia", short:"CPI", leader:"Gianluca Iannone", leaderAge:53, leaderTrust:88, nextCongYear:2029, area:"Estrema Destra", coalId:"none", color:"#f87171", poll:0.2, seats:0, inGov:false, credibility:64, cohesion:90, orgStrength:48,
@@ -949,7 +949,7 @@ export const INITIAL_PARTIES = [
           { name:"Reddito di Maternità", leader:"Mario Adinolfi", share:72, desc:"Reddito di maternità universale, difesa della vita e stop aborto ed eutanasia." },
           { name:"Associazioni Cattoliche", leader:"Nicola Di Matteo", share:28, desc:"Impegno cristiano in politica." }
         ],
-        splitName:"Unione Cattolica per la Famiglia", splitShort:"UCF", bio:"Movimento cristiano-conservatore focalizzato su natalità e principi non negoziabili.",
+        splitName:"Radici e Famiglia", splitShort:"ReF", bio:"Movimento cristiano-conservatore focalizzato su natalità e principi non negoziabili.",
         vetoes:['avs','piueu','pd','pap','prc','iv'], stances:{tax:3,work:2,pensions:3,welfare:3,rights:4,imm:3,justice:3,inst:3,eu:3,foreign:3,energy:3,infra:3,edu:4,industry:3} }
     ];
 
@@ -1011,108 +1011,108 @@ INITIAL_PARTIES.forEach(p => {
 export const HOT_LAWS = [
       { id:'law_cannabis', title:'1. Cannabis e Droghe Leggere', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 LEGALE E VENDITA DI STATO', label:'Legalizzazione completa, vendita controllata (getito +€ 2.5mld) e autocoltivazione libera', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'giovani',9); shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-7); } },
-          { idx:1, status:'🟡 ILLEGALE (Uso personale depenalizzato — DPR 309/90)', label:'vendita vietata, sanzioni amministrative per uso personale e stretta su Cannabis Light', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',5); } },
-          { idx:2, status:'🔴 TOLLERANZA ZERO E CARCERE', label:'Pugno di ferro: arresto anche per piccole dosi, ritiro patente a vita e chiusura negozi canapa', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',8); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
+          { idx:0, alignment:'sinistra', status:'🟢 LEGALE E VENDITA DI STATO', label:'Legalizzazione completa, vendita controllata (getito +€ 2.5mld) e autocoltivazione libera', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'giovani',9); shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-7); } },
+          { idx:1, alignment:'centro', status:'🟡 ILLEGALE (Uso personale depenalizzato — DPR 309/90)', label:'vendita vietata, sanzioni amministrative per uso personale e stretta su Cannabis Light', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',5); } },
+          { idx:2, alignment:'destra', status:'🔴 TOLLERANZA ZERO E CARCERE', label:'Pugno di ferro: arresto anche per piccole dosi, ritiro patente a vita e chiusura negozi canapa', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',8); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
         ]
       },
       { id:'law_marriage', title:'2. Matrimonio Egualitario e Adozioni', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 MATRIMONIO EGUALITARIO E ADOZIONI LEGALI', label:'Piena equiparazione del matrimonio per tutte le coppie e diritto all’adozione piena', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',10); shiftBloc(pid,'cattolici',-8); } },
-          { idx:1, status:'🟡 SOLO UNIONI CIVILI (Legge Cirinnà 76/2016 — No Adozioni)', label:'Unioni Civili riconosciute tra persone dello stesso sesso, ma senza adozioni né matrimonio', targetStance:2, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',4); } },
-          { idx:2, status:'🔴 ABOLIZIONE UNIONI CIVILI (Solo Famiglia Tradizionale)', label:'Abrogazione della Legge Cirinnà e riconoscimento esclusivo della famiglia naturale fondata sul matrimonio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-10); } }
+          { idx:0, alignment:'sinistra', status:'🟢 MATRIMONIO EGUALITARIO E ADOZIONI LEGALI', label:'Piena equiparazione del matrimonio per tutte le coppie e diritto all’adozione piena', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',10); shiftBloc(pid,'cattolici',-8); } },
+          { idx:1, alignment:'centro', status:'🟡 SOLO UNIONI CIVILI (Legge Cirinnà 76/2016 — No Adozioni)', label:'Unioni Civili riconosciute tra persone dello stesso sesso, ma senza adozioni né matrimonio', targetStance:2, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',4); } },
+          { idx:2, alignment:'destra', status:'🔴 ABOLIZIONE UNIONI CIVILI (Solo Famiglia Tradizionale)', label:'Abrogazione della Legge Cirinnà e riconoscimento esclusivo della famiglia naturale fondata sul matrimonio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-10); } }
         ]
       },
       { id:'law_eutanasia', title:'3. Eutanasia Legale e Fine Vita', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 EUTANASIA LEGALE NEL SSN', label:'Legge sul Fine Vita: eutanasia legale e suicidio medicalmente assistito garantito dal SSN', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
-          { idx:1, status:'🟡 SOLO SENTENZA CORTE COST. (Nessuna legge organica)', label:'vuoto legislativo colmato solo dai criteri ristretti della Consulta (Caso Cappato/Dj Fabo)', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🔴 DIVIETO PENALE ASSOLUTO DI FINE VITA', label:'Divieto totale di ogni forma di suicidio assistito e obbligo di mantenimento vitale', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',8); shiftBloc(pid,'identitari',6); } }
+          { idx:0, alignment:'sinistra', status:'🟢 EUTANASIA LEGALE NEL SSN', label:'Legge sul Fine Vita: eutanasia legale e suicidio medicalmente assistito garantito dal SSN', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
+          { idx:1, alignment:'centro', status:'🟡 SOLO SENTENZA CORTE COST. (Nessuna legge organica)', label:'vuoto legislativo colmato solo dai criteri ristretti della Consulta (Caso Cappato/Dj Fabo)', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 DIVIETO PENALE ASSOLUTO DI FINE VITA', label:'Divieto totale di ogni forma di suicidio assistito e obbligo di mantenimento vitale', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',8); shiftBloc(pid,'identitari',6); } }
         ]
       },
       { id:'law_weapons', title:'4. Diritto alle Armi e Legittima Difesa', dossier:'justice', currentIdx:1,
         options:[
-          { idx:0, status:'🔴 RESTRIZIONE SEVERA ARMI PRIVATE', label:'Divieto porto d’armi per difesa/caccia privata e inasprimento controlli psicofisici', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-8); } },
-          { idx:1, status:'🟡 PORTO D’ARMI REGOLAMENTATO E LEGITTIMA DIFESA (L. 36/2019)', label:'licenza di Prefettura/Questura rigorosa e presunzione di legittima difesa domiciliare', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🟢 LIBERO PORTO D’ARMI E DIFESA INVIOLABILE ("Stand Your Ground")', label:'Liberalizzazione dell’acquisto di armi per i cittadini incensurati e non punibilità totale in casa/negozio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-9); } }
+          { idx:0, alignment:'sinistra', status:'🔴 RESTRIZIONE SEVERA ARMI PRIVATE', label:'Divieto porto d’armi per difesa/caccia privata e inasprimento controlli psicofisici', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-8); } },
+          { idx:1, alignment:'centro', status:'🟡 PORTO D’ARMI REGOLAMENTATO E LEGITTIMA DIFESA (L. 36/2019)', label:'licenza di Prefettura/Questura rigorosa e presunzione di legittima difesa domiciliare', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🟢 LIBERO PORTO D’ARMI E DIFESA INVIOLABILE ("Stand Your Ground")', label:'Liberalizzazione dell’acquisto di armi per i cittadini incensurati e non punibilità totale in casa/negozio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-9); } }
         ]
       },
       { id:'law_citizenship', title:'5. Cittadinanza (Ius Sanguinis vs Ius Soli / Scholae)', dossier:'imm', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 IUS SOLI / IUS SCHOLAE (5 Anni) IN VIGORE', label:'Cittadinanza italiana per chi nasce in Italia o completa 5 anni di scuola (dimezzato a 5 anni anche per gli adulti)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'identitari',-9); } },
-          { idx:1, status:'🟡 IUS SANGUINIS E 10 ANNI DI RESIDENZA (Legge 91/1992)', label:'cittadinanza per discendenza di sangue, a 18 anni per i nati in Italia o dopo 10 anni di residenza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🔴 STRETTA NAZIONALISTA (15 Anni + Revoca Cittadinanza)', label:'Innalzamento a 15 anni con esame severo di lingua/cultura e revoca immediata per qualsiasi reato', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); } }
+          { idx:0, alignment:'sinistra', status:'🟢 IUS SOLI / IUS SCHOLAE (5 Anni) IN VIGORE', label:'Cittadinanza italiana per chi nasce in Italia o completa 5 anni di scuola (dimezzato a 5 anni anche per gli adulti)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'identitari',-9); } },
+          { idx:1, alignment:'centro', status:'🟡 IUS SANGUINIS E 10 ANNI DI RESIDENZA (Legge 91/1992)', label:'cittadinanza per discendenza di sangue, a 18 anni per i nati in Italia o dopo 10 anni di residenza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 STRETTA NAZIONALISTA (15 Anni + Revoca Cittadinanza)', label:'Innalzamento a 15 anni con esame severo di lingua/cultura e revoca immediata per qualsiasi reato', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); } }
         ]
       },
       { id:'law_minwage', title:'6. Salario Minimo Legale Orario', dossier:'work', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 SALARIO MINIMO LEGALE IN VIGORE (10 €/ora)', label:'Soglia minima inderogabile per legge a 10 €/ora indicizzata all’inflazione per tutti i lavoratori', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',9); shiftBloc(pid,'fragili_sud',9); shiftBloc(pid,'giovani',8); shiftBloc(pid,'piva',-6); } },
-          { idx:1, status:'🔴 ASSENTE (Solo Contrattazione Nazionale CCNL)', label:'nessun salario minimo orario per legge; retribuzioni fissate dai contratti collettivi', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',5); } }
+          { idx:0, alignment:'sinistra', status:'🟢 SALARIO MINIMO LEGALE IN VIGORE (10 €/ora)', label:'Soglia minima inderogabile per legge a 10 €/ora indicizzata all’inflazione per tutti i lavoratori', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',9); shiftBloc(pid,'fragili_sud',9); shiftBloc(pid,'giovani',8); shiftBloc(pid,'piva',-6); } },
+          { idx:1, alignment:'destra', status:'🔴 ASSENTE (Solo Contrattazione Nazionale CCNL)', label:'nessun salario minimo orario per legge; retribuzioni fissate dai contratti collettivi', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',5); } }
         ]
       },
       { id:'law_nuclear', title:'7. Centrali Nucleari in Italia', dossier:'energy', currentIdx:1,
         options:[
-          { idx:0, status:'🔴 VIETATO IN ITALIA (Referendum 1987 e 2011)', label:'divieto di produzione elettronucleare sul suolo nazionale; puntare solo su rinnovabili', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',7); } },
-          { idx:1, status:'🟢 LEGALE — PIANO REATTORI NUCLEARI SMR AVVIATO', label:'Ritorno al Nucleare di nuova generazione (SMR/4ª Gen): tagli strutturali al costo energia (+0.3% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.3).toFixed(2)); shiftBloc(pid,'manager',9); shiftBloc(pid,'piva',7); shiftBloc(pid,'progressisti',-7); } }
+          { idx:0, alignment:'sinistra', status:'🔴 VIETATO IN ITALIA (Referendum 1987 e 2011)', label:'divieto di produzione elettronucleare sul suolo nazionale; puntare solo su rinnovabili', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',7); } },
+          { idx:1, alignment:'destra', status:'🟢 LEGALE — PIANO REATTORI NUCLEARI SMR AVVIATO', label:'Ritorno al Nucleare di nuova generazione (SMR/4ª Gen): tagli strutturali al costo energia (+0.3% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.3).toFixed(2)); shiftBloc(pid,'manager',9); shiftBloc(pid,'piva',7); shiftBloc(pid,'progressisti',-7); } }
         ]
       },
       { id:'law_gpa', title:'8. Gestazione per Altri (Maternità Surrogata)', dossier:'rights', currentIdx:2,
         options:[
-          { idx:0, status:'🟢 GPA SOLIDALE REGOLAMENTATA', label:'Regolamentazione della Gestazione per Altri in forma rigorosamente solidale e gratuita', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'cattolici',-9); } },
-          { idx:1, status:'🟡 VIETATA IN ITALIA (Legge 40/2004)', label:'Vietata solo sul territorio italiano senza perseguibilità per chi vi ricorre legalmente all’estero', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🔴 REATO UNIVERSALE (Legge Varchi 2024 — Punibile anche all’estero)', label:'la maternità surrogata è reato universale perseguibile penalmente anche se praticata all’estero', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'identitari',8); } }
+          { idx:0, alignment:'sinistra', status:'🟢 GPA SOLIDALE REGOLAMENTATA', label:'Regolamentazione della Gestazione per Altri in forma rigorosamente solidale e gratuita', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'cattolici',-9); } },
+          { idx:1, alignment:'centro', status:'🟡 VIETATA IN ITALIA (Legge 40/2004)', label:'Vietata solo sul territorio italiano senza perseguibilità per chi vi ricorre legalmente all’estero', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 REATO UNIVERSALE (Legge Varchi 2024 — Punibile anche all’estero)', label:'la maternità surrogata è reato universale perseguibile penalmente anche se praticata all’estero', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'identitari',8); } }
         ]
       },
       { id:'law_prostitution', title:'9. Prostituzione e Case Chiuse (Legge Merlin)', dossier:'rights', currentIdx:0,
         options:[
-          { idx:0, status:'🟡 CASE CHIUSE VIETATE, NON REATO (Legge Merlin 1958)', label:'esercizio individuale non reato ma non tassato/regolamentato; vietate le case di tolleranza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:1, status:'🟢 REGOLAMENTAZIONE E TASSAZIONE (Abrogazione Legge Merlin)', label:'Riapertura regolamentata, controlli sanitari, tutela previdenziale e tassazione (+€ 3 mld all’Erario)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'piva',6); shiftBloc(pid,'cattolici',-7); } },
-          { idx:2, status:'🔴 MODELLO NORDICO / PROIBIZIONISTA (Multa e Reato per i Clienti)', label:'Criminalizzazione penale del cliente e divieto assoluto su strada e al chiuso', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',6); } }
+          { idx:0, alignment:'centro', status:'🟡 CASE CHIUSE VIETATE, NON REATO (Legge Merlin 1958)', label:'esercizio individuale non reato ma non tassato/regolamentato; vietate le case di tolleranza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:1, alignment:'destra', status:'🟢 REGOLAMENTAZIONE E TASSAZIONE (Abrogazione Legge Merlin)', label:'Riapertura regolamentata, controlli sanitari, tutela previdenziale e tassazione (+€ 3 mld all’Erario)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'piva',6); shiftBloc(pid,'cattolici',-7); } },
+          { idx:2, alignment:'sinistra', status:'🔴 MODELLO NORDICO / PROIBIZIONISTA (Multa e Reato per i Clienti)', label:'Criminalizzazione penale del cliente e divieto assoluto su strada e al chiuso', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',6); } }
         ]
       },
       { id:'law_abortion', title:'10. Interruzione Volontaria di Gravidanza (Legge 194)', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 LEGGE 194 POTENZIATA (Obbligo Medici Non Obiettori)', label:'Diritto garantito in ogni ospedale con concorsi riservati a medici non obiettori e pillola RU486 in consultorio', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
-          { idx:1, status:'🟢 LEGALE ENTRO 90 GIORNI CON OBIEZIONE DI COSCIENZA (L. 194/1978)', label:'aborto legale entro i primi 90 giorni con diritto all’obiezione di coscienza per i medici', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🔴 FORTE RESTRIZIONE L. 194 E QUOZIENTE NATALITÀ', label:'Restrizione severa dell’accesso all’IVG, ascolto obbligatorio del battito e fondi alle associazioni pro-vita', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
+          { idx:0, alignment:'sinistra', status:'🟢 LEGGE 194 POTENZIATA (Obbligo Medici Non Obiettori)', label:'Diritto garantito in ogni ospedale con concorsi riservati a medici non obiettori e pillola RU486 in consultorio', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
+          { idx:1, alignment:'centro', status:'🟢 LEGALE ENTRO 90 GIORNI CON OBIEZIONE DI COSCIENZA (L. 194/1978)', label:'aborto legale entro i primi 90 giorni con diritto all’obiezione di coscienza per i medici', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 FORTE RESTRIZIONE L. 194 E QUOZIENTE NATALITÀ', label:'Restrizione severa dell’accesso all’IVG, ascolto obbligatorio del battito e fondi alle associazioni pro-vita', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
         ]
       },
       { id:'law_41bis', title:'11. Ergastolo Ostativo e Carcere Duro (Art. 41-bis)', dossier:'justice', currentIdx:1,
         options:[
-          { idx:0, status:'🟡 SUPERAMENTO ERGASTOLO OSTATIVO (Riforma Garantista)', label:'Possibilità di permessi premio su valutazione del giudice anche senza collaborazione (linea CEDU)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',6); shiftBloc(pid,'identitari',-8); } },
-          { idx:1, status:'🟢 41-BIS ED ERGASTOLO OSTATIVO BLINDATI', label:'carcere duro 41-bis intangibile per mafia e terrorismo e stretta sui benefici penitenziari', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); } }
+          { idx:0, alignment:'sinistra', status:'🟡 SUPERAMENTO ERGASTOLO OSTATIVO (Riforma Garantista)', label:'Possibilità di permessi premio su valutazione del giudice anche senza collaborazione (linea CEDU)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',6); shiftBloc(pid,'identitari',-8); } },
+          { idx:1, alignment:'destra', status:'🟢 41-BIS ED ERGASTOLO OSTATIVO BLINDATI', label:'carcere duro 41-bis intangibile per mafia e terrorismo e stretta sui benefici penitenziari', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); } }
         ]
       },
       { id:'law_autonomy', title:'12. Autonomia Differenziata delle Regioni', dossier:'inst', currentIdx:1,
         options:[
-          { idx:0, status:'🔴 ABROGATA (Stato Unitario e Fondo Perequativo Sud)', label:'Abrogazione della Legge Calderoli: scuola, sanità, energia e trasporti restano uniformi a livello nazionale', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'fragili_sud',10); shiftBloc(pid,'impiegati',7); } },
-          { idx:1, status:'🟡 LEGGE CALDEROLI CON VINCOLI CONSULTA SUI LEP', label:'legge approvata ma subordinata al finanziamento integrale dei Livelli Essenziali delle Prestazioni (LEP)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🟢 FEDERALISMO FISCALE PIENO (23 Materie e Gettito alle Regioni)', label:'Devoluzione immediata di 23 materie e trattenimento del gettito fiscale nelle Regioni del Nord', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'manager',7); shiftBloc(pid,'fragili_sud',-11); } }
+          { idx:0, alignment:'sinistra', status:'🔴 ABROGATA (Stato Unitario e Fondo Perequativo Sud)', label:'Abrogazione della Legge Calderoli: scuola, sanità, energia e trasporti restano uniformi a livello nazionale', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'fragili_sud',10); shiftBloc(pid,'impiegati',7); } },
+          { idx:1, alignment:'centro', status:'🟡 LEGGE CALDEROLI CON VINCOLI CONSULTA SUI LEP', label:'legge approvata ma subordinata al finanziamento integrale dei Livelli Essenziali delle Prestazioni (LEP)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🟢 FEDERALISMO FISCALE PIENO (23 Materie e Gettito alle Regioni)', label:'Devoluzione immediata di 23 materie e trattenimento del gettito fiscale nelle Regioni del Nord', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'manager',7); shiftBloc(pid,'fragili_sud',-11); } }
         ]
       },
       { id:'law_magistrates', title:'13. Separazione delle Carriere dei Magistrati (PM e Giudici)', dossier:'justice', currentIdx:0,
         options:[
-          { idx:0, status:'🟡 CARRIERA UNICA E CSM UNICO (Assetto Costituzionale Storico)', label:'PM e Giudici appartengono a un unico ordine giudiziario con un solo CSM', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',6); } },
-          { idx:1, status:'🟢 SEPARAZIONE CARRIERE, DOPPIO CSM A SORTEGGIO E ALTA CORTE', label:'Riforma Nordio in vigore: carriere separate tra PM e Giudici, due CSM estratti a sorte e Alta Corte disciplinare', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'manager',8); shiftBloc(pid,'piva',7); } }
+          { idx:0, alignment:'sinistra', status:'🟡 CARRIERA UNICA E CSM UNICO (Assetto Costituzionale Storico)', label:'PM e Giudici appartengono a un unico ordine giudiziario con un solo CSM', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',6); } },
+          { idx:1, alignment:'destra', status:'🟢 SEPARAZIONE CARRIERE, DOPPIO CSM A SORTEGGIO E ALTA CORTE', label:'Riforma Nordio in vigore: carriere separate tra PM e Giudici, due CSM estratti a sorte e Alta Corte disciplinare', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'manager',8); shiftBloc(pid,'piva',7); } }
         ]
       },
       { id:'law_rdc', title:'14. Reddito di Cittadinanza vs Assegno di Inclusione', dossier:'welfare', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 REDDITO DI CITTADINANZA UNIVERSALE RIPRISTINATO', label:'Ripristino del sussidio universale contro la povertà anche per gli occupabili (+0.5% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.5).toFixed(1); shiftBloc(pid,'fragili_sud',12); shiftBloc(pid,'giovani',6); shiftBloc(pid,'piva',-7); } },
-          { idx:1, status:'🟡 ASSEGNO DI INCLUSIONE (Solo Fragili/Non Occupabili)', label:'abolito il RdC per gli occupabili; attivo l’Assegno di Inclusione per famiglie con minori, disabili o over-60', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',6); } }
+          { idx:0, alignment:'sinistra', status:'🟢 REDDITO DI CITTADINANZA UNIVERSALE RIPRISTINATO', label:'Ripristino del sussidio universale contro la povertà anche per gli occupabili (+0.5% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.5).toFixed(1); shiftBloc(pid,'fragili_sud',12); shiftBloc(pid,'giovani',6); shiftBloc(pid,'piva',-7); } },
+          { idx:1, alignment:'destra', status:'🟡 ASSEGNO DI INCLUSIONE (Solo Fragili/Non Occupabili)', label:'abolito il RdC per gli occupabili; attivo l’Assegno di Inclusione per famiglie con minori, disabili o over-60', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',6); } }
         ]
       },
       { id:'law_wealth_tax', title:'15. Patrimoniale sulle Grandi Ricchezze vs Flat Tax', dossier:'tax', currentIdx:1,
         options:[
-          { idx:0, status:'🟢 TASSA PATRIMONIALE 2% OLTRE 1 MILIONE DI EURO', label:'Imposta progressiva sui grandi patrimoni mobiliari e immobiliari per finanziare sanità e salari (-0.5% deficit)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit-0.5).toFixed(1); shiftBloc(pid,'operai',8); shiftBloc(pid,'antagonisti',10); shiftBloc(pid,'manager',-10); shiftBloc(pid,'piva',-7); } },
-          { idx:1, status:'🟡 IRPEF A 3 ALIQUOTE + FLAT TAX PARTITE IVA FINO A 85.000€', label:'IRPEF su 3 scaglioni per dipendenti/pensionati e regime forfettario al 15% per autonomi', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, status:'🟢 FLAT TAX UNIVERSALE AL 15% PER TUTTI', label:'Tassa piatta al 15% per famiglie, dipendenti e imprese (+0.7% deficit, +0.2% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.7).toFixed(1); g.gdp=Math.min(3.5,+(g.gdp+0.2).toFixed(2)); shiftBloc(pid,'piva',10); shiftBloc(pid,'manager',8); } }
+          { idx:0, alignment:'sinistra', status:'🟢 TASSA PATRIMONIALE 2% OLTRE 1 MILIONE DI EURO', label:'Imposta progressiva sui grandi patrimoni mobiliari e immobiliari per finanziare sanità e salari (-0.5% deficit)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit-0.5).toFixed(1); shiftBloc(pid,'operai',8); shiftBloc(pid,'antagonisti',10); shiftBloc(pid,'manager',-10); shiftBloc(pid,'piva',-7); } },
+          { idx:1, alignment:'centro', status:'🟡 IRPEF A 3 ALIQUOTE + FLAT TAX PARTITE IVA FINO A 85.000€', label:'IRPEF su 3 scaglioni per dipendenti/pensionati e regime forfettario al 15% per autonomi', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🟢 FLAT TAX UNIVERSALE AL 15% PER TUTTI', label:'Tassa piatta al 15% per famiglie, dipendenti e imprese (+0.7% deficit, +0.2% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.7).toFixed(1); g.gdp=Math.min(3.5,+(g.gdp+0.2).toFixed(2)); shiftBloc(pid,'piva',10); shiftBloc(pid,'manager',8); } }
         ]
       },
       { id:'law_greendeal', title:'16. Bando Auto Benzina/Diesel 2035 e Case Green', dossier:'energy', currentIdx:0,
         options:[
-          { idx:0, status:'🟢 DIRETTIVA UE GREEN DEAL ATTIVA (Stop Motori Termici 2035)', label:'recepimento degli obiettivi europei di decarbonizzazione auto ed edilizia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'giovani',6); } },
-          { idx:1, status:'🔴 DEROGA NAZIONALE (Neutralità Tecnologica, Biocarburanti e No Bando)', label:'Sospensione unilaterale dei divieti su auto diesel/benzina e caldaie per tutelare la filiera automotive', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',6); shiftBloc(pid,'piva',7); shiftBloc(pid,'identitari',7); } }
+          { idx:0, alignment:'sinistra', status:'🟢 DIRETTIVA UE GREEN DEAL ATTIVA (Stop Motori Termici 2035)', label:'recepimento degli obiettivi europei di decarbonizzazione auto ed edilizia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'giovani',6); } },
+          { idx:1, alignment:'destra', status:'🔴 DEROGA NAZIONALE (Neutralità Tecnologica, Biocarburanti e No Bando)', label:'Sospensione unilaterale dei divieti su auto diesel/benzina e caldaie per tutelare la filiera automotive', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',6); shiftBloc(pid,'piva',7); shiftBloc(pid,'identitari',7); } }
         ]
       }
     ];
@@ -1147,19 +1147,67 @@ export const FOREIGN_POWERS = [
 
     /* ORDINAMENTI COSTITUZIONALI DELLO STATO ITALIANO (PUNTI 5 & 17) */
 export const STATE_FORMS = [
-      { id:'parlamentare', name:'Repubblica Parlamentare (Costituzione 1948)', icon:'🏛️', targetStance:1,
+      { id:'parlamentare', alignment:'centro', name:'Repubblica Parlamentare (Costituzione 1948)', icon:'🏛️', targetStance:1,
         desc:'Assetto classico: i cittadini eleggono il Parlamento; il Parlamento elegge il Presidente della Repubblica (ogni 7 anni) e vota la fiducia al Governo.' },
-      { id:'presidenziale', name:'Repubblica Presidenziale (Elezione Diretta del Presidente della Repubblica)', icon:'🦅', targetStance:4,
+      { id:'presidenziale', alignment:'destra', name:'Repubblica Presidenziale (Elezione Diretta del Presidente della Repubblica)', icon:'🦅', targetStance:4,
         desc:'Riforma radicale: i cittadini italiani eleggono DIRETTAMENTE alle urne il Presidente della Repubblica (con ballottaggio), che diventa anche Capo del Governo senza bisogno di fiducia parlamentare (+18% Stabilità)!' },
-      { id:'premierato', name:'Premierato Elettivo Diretto', icon:'👑', targetStance:3,
+      { id:'premierato', alignment:'destra', name:'Premierato Elettivo Diretto', icon:'👑', targetStance:3,
         desc:'Elezione diretta del Primo Ministro sulla scheda elettorale con premio di maggioranza blindato del 55% dei seggi (220 deputati) e divieto di ribaltoni o governi tecnici (+14% Stabilità).' },
-      { id:'cancellierato', name:'Cancellierato Proporzionale con Sfiducia Costruttiva', icon:'⚖️', targetStance:2,
+      { id:'cancellierato', alignment:'centro', name:'Cancellierato Proporzionale con Sfiducia Costruttiva', icon:'⚖️', targetStance:2,
         desc:'Modello tedesco: sistema proporzionale con sbarramento al 4% e sfiducia costruttiva (il Parlamento può sfiduciare il Premier solo eleggendone simultaneamente un altro, +15% Stabilità).' },
-      { id:'federale', name:'Repubblica Federale delle Regioni', icon:'🦁', targetStance:3,
+      { id:'federale', alignment:'destra', name:'Repubblica Federale delle Regioni', icon:'🦁', targetStance:3,
         desc:'Forte federalismo fiscale e legislativo alle 20 Regioni (+0.3% PIL strutturale, ma tensioni perequative).' },
-      { id:'assembleare', name:'Repubblica Popolare Assembleare & Democrazia Diretta', icon:'🚩', targetStance:0,
+      { id:'assembleare', alignment:'sinistra', name:'Repubblica Popolare Assembleare & Democrazia Diretta', icon:'🚩', targetStance:0,
         desc:'Monocameralismo puro, referendum propositivi vincolanti senza quorum e controllo pubblico dei settori strategici.' }
     ];
+
+export function getAlignmentMeta(alignmentOrStance) {
+  let key = 'centro';
+  if (typeof alignmentOrStance === 'string') {
+    const low = alignmentOrStance.toLowerCase();
+    if (low.includes('sinistr')) key = 'sinistra';
+    else if (low.includes('destr')) key = 'destra';
+    else key = 'centro';
+  } else if (typeof alignmentOrStance === 'number') {
+    if (alignmentOrStance <= 1) key = 'sinistra';
+    else if (alignmentOrStance >= 3) key = 'destra';
+    else key = 'centro';
+  }
+  if (key === 'sinistra') {
+    return {
+      key: 'sinistra',
+      icon: '🚩',
+      label: 'SINISTRA',
+      proposalLabel: '🚩 PROPOSTA DI SINISTRA',
+      color: '#fb7185',
+      bg: 'rgba(244, 63, 94, 0.16)',
+      border: 'rgba(244, 63, 94, 0.55)',
+      order: 0
+    };
+  }
+  if (key === 'destra') {
+    return {
+      key: 'destra',
+      icon: '🔷',
+      label: 'DESTRA',
+      proposalLabel: '🔷 PROPOSTA DI DESTRA',
+      color: '#60a5fa',
+      bg: 'rgba(59, 130, 246, 0.16)',
+      border: 'rgba(59, 130, 246, 0.55)',
+      order: 2
+    };
+  }
+  return {
+    key: 'centro',
+    icon: '⚖️',
+    label: 'CENTRO',
+    proposalLabel: '⚖️ PROPOSTA DI CENTRO',
+    color: '#fbbf24',
+    bg: 'rgba(245, 158, 11, 0.15)',
+    border: 'rgba(245, 158, 11, 0.52)',
+    order: 1
+  };
+}
 
 export const PRES_CANDIDATES = [
       { id:'draghi_p', name:"Mario Draghi", age:79, area:"Super Partes (Area Liberale)", idealIdeo:2.0, trust:88, desc:"Già Presidente BCE e Presidente del Consiglio: autorevolezza internazionale (-20 pt Spread)." },
@@ -2752,260 +2800,188 @@ export const EXEC_DECREES = [
 // =========================================================================
 export const SPLIT_POOLS = {
   "destra": [
-    {
-      "name": "Alleanza Nazionale Conservatrice",
-      "short": "ANC",
-      "area": "Destra Nazionale"
-    },
-    {
-      "name": "Destra Sociale Italiana",
-      "short": "DSI",
-      "area": "Destra Sociale"
-    },
-    {
-      "name": "Cantiere Tricolore",
-      "short": "CT",
-      "area": "Conservatori Nazionali"
-    },
-    {
-      "name": "Unione per la Patria",
-      "short": "UpP",
-      "area": "Destra Sovranista"
-    },
-    {
-      "name": "Identità e Tradizione Italiana",
-      "short": "ITI",
-      "area": "Conservatori Identitari"
-    },
-    {
-      "name": "Patto Conservatore",
-      "short": "PC",
-      "area": "Destra Riformatrice"
-    },
-    {
-      "name": "Comunità Nazionale",
-      "short": "CN",
-      "area": "Destra Sociale"
-    },
-    {
-      "name": "Futuro Conservatore",
-      "short": "FC",
-      "area": "Destra Europea"
-    }
+    { name: "Prima l'Italia", short: "PLI", area: "Destra Sovranista", color: "#1e40af", wing: "Ala Identitaria" },
+    { name: "Fiamma Sovrana", short: "FS", area: "Destra Nazionale", color: "#1d4ed8", wing: "Nucleo Militante" },
+    { name: "Destra d'Italia", short: "DdI", area: "Destra Sociale", color: "#1e3a8a", wing: "Destra Sociale" },
+    { name: "Nazione Futura", short: "NF", area: "Conservatori", color: "#312e81", wing: "Area Conservatrice" },
+    { name: "Rotta Tricolore", short: "RT", area: "Destra Nazionale", color: "#2563eb", wing: "Circoli Patriottici" },
+    { name: "Italia Fiera", short: "IF", area: "Destra Sovranista", color: "#3730a3", wing: "Fronte Territoriale" },
+    { name: "Linea Sovrana", short: "LS", area: "Destra Identitaria", color: "#4338ca", wing: "Ala Radici" },
+    { name: "Patria e Merito", short: "PeM", area: "Conservatori", color: "#1e293b", wing: "Area Produttiva" },
+    { name: "Ordine e Confini", short: "OeC", area: "Destra Sicurezza", color: "#334155", wing: "Comitati Sicurezza" },
+    { name: "Sovranità", short: "SOV", area: "Destra Sovranista", color: "#4f46e5", wing: "Nucleo Nazionale" }
   ],
   "centrodestra": [
-    {
-      "name": "Popolari e Liberali",
-      "short": "PeL",
-      "area": "Centro-Destra Popolare"
-    },
-    {
-      "name": "Unione dei Moderati",
-      "short": "UdM",
-      "area": "Centro-Destra Moderato"
-    },
-    {
-      "name": "Riformisti Azzurri",
-      "short": "RA",
-      "area": "Centro-Destra Liberale"
-    },
-    {
-      "name": "Centro Popolare Europeo",
-      "short": "CPE",
-      "area": "Popolari PPE"
-    },
-    {
-      "name": "Alleanza Liberale e Popolare",
-      "short": "ALP",
-      "area": "Centro-Destra"
-    },
-    {
-      "name": "Cristiano-Democratici per l'Italia",
-      "short": "CDI",
-      "area": "Centro Cattolico"
-    },
-    {
-      "name": "Polo Civico Moderato",
-      "short": "PCM",
-      "area": "Moderati di Governo"
-    }
+    { name: "Italia Moderata", short: "IM", area: "Centro-Destra", color: "#0284c7", wing: "Ala Amministratori" },
+    { name: "Centro d'Italia", short: "CdI", area: "Centro-Destra", color: "#0369a1", wing: "Circoli Cattolici" },
+    { name: "Impresa & Libertà", short: "IeL", area: "Centro-Destra Liberale", color: "#0891b2", wing: "Tavolo Imprese" },
+    { name: "Valore Italia", short: "VI", area: "Moderati", color: "#0ea5e9", wing: "Area Riformatrice" },
+    { name: "Moderati in Campo", short: "MiC", area: "Centro-Destra", color: "#38bdf8", wing: "Rete dei Sindaci" },
+    { name: "Scudo d'Italia", short: "SdI", area: "Centro Cattolico", color: "#2563eb", wing: "Ala Comunitaria" },
+    { name: "Italia Concreta", short: "IC", area: "Moderati di Governo", color: "#0e7490", wing: "Area Produttiva" },
+    { name: "Radici e Famiglia", short: "ReF", area: "Cattolici Liberali", color: "#1d4ed8", wing: "Forum Famiglie" },
+    { name: "Libera Impresa", short: "LI", area: "Centro-Destra", color: "#0284c7", wing: "Partite IVA" },
+    { name: "Forza Territori", short: "FT", area: "Centro-Destra", color: "#06b6d4", wing: "Amministratori Locali" }
   ],
   "centro": [
-    {
-      "name": "Patto Repubblicano",
-      "short": "PR",
-      "area": "Centro Riformista"
-    },
-    {
-      "name": "Alleanza Riformista Europea",
-      "short": "ARE",
-      "area": "Liberal-Democratici"
-    },
-    {
-      "name": "Democratici Liberali",
-      "short": "DL",
-      "area": "Centro Liberale"
-    },
-    {
-      "name": "Cantiere Riformatore",
-      "short": "CR",
-      "area": "Riformisti di Centro"
-    },
-    {
-      "name": "Unione Repubblicana e Civica",
-      "short": "URC",
-      "area": "Laici e Riformisti"
-    },
-    {
-      "name": "Iniziativa Liberale Italiana",
-      "short": "ILI",
-      "area": "Liberali Europeisti"
-    },
-    {
-      "name": "Rete Civica Riformista",
-      "short": "RCR",
-      "area": "Centro Moderato"
-    }
+    { name: "Italia Aperta", short: "IA", area: "Centro Liberale", color: "#f59e0b", wing: "Ala Garantista" },
+    { name: "Orizzonte Europeo", short: "OE", area: "Europeisti", color: "#06b6d4", wing: "Circoli Federalisti" },
+    { name: "Futura", short: "FUT", area: "Centro Riformista", color: "#0891b2", wing: "Generazione 2040" },
+    { name: "Officina Riformista", short: "OR", area: "Riformisti", color: "#0d9488", wing: "Laboratorio Politiche" },
+    { name: "Scelta Liberale", short: "SL", area: "Liberali", color: "#d97706", wing: "Rete Imprese" },
+    { name: "Più Italia", short: "+IT", area: "Liberal-Riformisti", color: "#0284c7", wing: "Ala Civica" },
+    { name: "Riforma Italia", short: "RI", area: "Centro", color: "#ca8a04", wing: "Area Costituzionale" },
+    { name: "Alba Liberale", short: "ALi", area: "Centro Liberale", color: "#eab308", wing: "Club Einaudi" },
+    { name: "Spazio Civico", short: "SCv", area: "Centro Pragmatico", color: "#14b8a6", wing: "Sindaci Civici" },
+    { name: "Svolta", short: "SVL", area: "Riformisti", color: "#f97316", wing: "Ala Giovani" }
   ],
   "centrosinistra": [
-    {
-      "name": "Articolo Primo - Laburisti",
-      "short": "AP",
-      "area": "Centro-Sinistra Laburista"
-    },
-    {
-      "name": "Cantiere Riformista Democratico",
-      "short": "CRD",
-      "area": "Riformisti Progressisti"
-    },
-    {
-      "name": "Alleanza Socialdemocratica",
-      "short": "ASD",
-      "area": "Socialdemocratici"
-    },
-    {
-      "name": "Unione Democratica e Sociale",
-      "short": "UDS",
-      "area": "Centro-Sinistra"
-    },
-    {
-      "name": "Rete Democratica Progressista",
-      "short": "RDP",
-      "area": "Progressisti"
-    },
-    {
-      "name": "Sinistra Riformista Europea",
-      "short": "SRE",
-      "area": "Socialisti Europei"
-    },
-    {
-      "name": "Laboratorio Ulivo",
-      "short": "LU",
-      "area": "Democratici Riformisti"
-    }
+    { name: "Campo Progressista", short: "CP", area: "Centro-Sinistra", color: "#dc2626", wing: "Rete Progressista" },
+    { name: "Prossima Italia", short: "PRI", area: "Centro-Sinistra", color: "#e11d48", wing: "Ala Riformista" },
+    { name: "Nuovo Ulivo", short: "NU", area: "Riformisti", color: "#16a34a", wing: "Sindaci Ulivisti" },
+    { name: "Lavoro e Diritti", short: "LeD", area: "Laburisti", color: "#be123c", wing: "Rete Sindacale" },
+    { name: "Italia Giusta", short: "IG", area: "Progressisti", color: "#ef4444", wing: "Area Diritti" },
+    { name: "Articolo Uno", short: "Art1", area: "Socialisti Riformisti", color: "#b91c1c", wing: "Ala Lavoro" },
+    { name: "Cantiere Sociale", short: "CS", area: "Centro-Sinistra", color: "#15803d", wing: "Welfare e Sanità" },
+    { name: "Sinistra Aperta", short: "SA", area: "Progressisti", color: "#f43f5e", wing: "Area Europea" },
+    { name: "Coraggio Italia", short: "CIt", area: "Riformisti", color: "#ea580c", wing: "Generazione Nuova" },
+    { name: "Rete Progressista", short: "RP", area: "Centro-Sinistra", color: "#059669", wing: "Territori e Clima" }
   ],
   "sinistra": [
-    {
-      "name": "Sinistra del Lavoro",
-      "short": "SdL",
-      "area": "Sinistra Laburista"
-    },
-    {
-      "name": "Alleanza Eco-Socialista",
-      "short": "AES",
-      "area": "Eco-Socialisti"
-    },
-    {
-      "name": "Unione Popolare di Sinistra",
-      "short": "UPS",
-      "area": "Sinistra Radicale"
-    },
-    {
-      "name": "Federazione Rosso-Verde",
-      "short": "FRV",
-      "area": "Ecologisti e Sinistra"
-    },
-    {
-      "name": "Partito del Lavoro e dei Diritti",
-      "short": "PLv",
-      "area": "Sinistra Sociale"
-    },
-    {
-      "name": "Sinistra Costituzionale",
-      "short": "SC",
-      "area": "Sinistra Democratica"
-    },
-    {
-      "name": "Rete Anticapitalista Unitaria",
-      "short": "RAU",
-      "area": "Estrema Sinistra"
-    }
+    { name: "Terra e Lavoro", short: "TeL", area: "Sinistra Sociale", color: "#b91c1c", wing: "Delegati Fabbrica" },
+    { name: "RossoVerde", short: "RV", area: "Eco-Socialisti", color: "#059669", wing: "Collettivi Clima" },
+    { name: "Sinistra Viva", short: "SV", area: "Sinistra", color: "#dc2626", wing: "Circoli del Lavoro" },
+    { name: "Fabbrica Comune", short: "FC", area: "Sinistra di Classe", color: "#991b1b", wing: "Base Operaia" },
+    { name: "Riscatto Sociale", short: "RS", area: "Sinistra Radicale", color: "#e11d48", wing: "Movimento Casa" },
+    { name: "Pane e Rose", short: "PeR", area: "Sinistra", color: "#be123c", wing: "Mutualismo Civico" },
+    { name: "Onda Verde", short: "OV", area: "Ecologisti", color: "#10b981", wing: "Fridays & Territori" },
+    { name: "Lavoro Vivo", short: "LV", area: "Laburisti Radicali", color: "#ef4444", wing: "Precari e Ricerca" },
+    { name: "Azione Comune", short: "AC", area: "Sinistra", color: "#f43f5e", wing: "Assemblee Locali" },
+    { name: "Fronte del Lavoro", short: "FdL", area: "Sinistra di Classe", color: "#7f1d1d", wing: "Sindacalismo Base" }
   ],
   "m5s": [
-    {
-      "name": "Rete Civica Cinque Stelle",
-      "short": "RC5",
-      "area": "Civismo Progressista"
-    },
-    {
-      "name": "Alleanza per i Beni Comuni",
-      "short": "ABC",
-      "area": "Ecologia e Legalità"
-    },
-    {
-      "name": "Democrazia Diretta Italiana",
-      "short": "DDI",
-      "area": "Movimento Civico"
-    },
-    {
-      "name": "Cittadini per la Costituzione",
-      "short": "CpC",
-      "area": "Movimentismo"
-    },
-    {
-      "name": "Cantiere Civico 2050",
-      "short": "CC5",
-      "area": "Progressisti Civici"
-    },
-    {
-      "name": "Movimento Liberi Cittadini",
-      "short": "MLC",
-      "area": "Impegno Civico"
-    }
+    { name: "Voce Libera", short: "VL", area: "Civismo", color: "#eab308", wing: "Attivisti Locali" },
+    { name: "Controcorrente", short: "CTC", area: "Anti-Sistema", color: "#ca8a04", wing: "Gruppi Territoriali" },
+    { name: "Cinque Punti", short: "5P", area: "Movimento Civico", color: "#d97706", wing: "Ala Origini" },
+    { name: "Italia dal Basso", short: "IdB", area: "Partecipazione", color: "#f59e0b", wing: "Comitati Civici" },
+    { name: "Bene Comune", short: "BC", area: "Civismo Verde", color: "#16a34a", wing: "Acqua e Ambiente" },
+    { name: "Nuova Voce", short: "NV", area: "Movimento", color: "#eab308", wing: "Rete Giovani" },
+    { name: "Piazza Pulita", short: "PP", area: "Legalità", color: "#0ea5e9", wing: "Fronte Legalità" },
+    { name: "Senza Padroni", short: "SP", area: "Movimento", color: "#b45309", wing: "Ortodossi" },
+    { name: "Lista Civica 2050", short: "LC50", area: "Ecologia Civica", color: "#059669", wing: "Comuni Virtuosi" },
+    { name: "Reset", short: "RST", area: "Movimento", color: "#d97706", wing: "Area Digitale" }
   ],
   "autonomisti": [
-    {
-      "name": "Liga Veneta Autonoma",
-      "short": "LVA",
-      "area": "Autonomisti del Nord"
-    },
-    {
-      "name": "Patto per il Nord",
-      "short": "PpN",
-      "area": "Federalisti"
-    },
-    {
-      "name": "Autonomie e Territori",
-      "short": "AeT",
-      "area": "Regionalisti"
-    },
-    {
-      "name": "Alleanza Federalista",
-      "short": "AF",
-      "area": "Autonomisti"
-    },
-    {
-      "name": "Unione dei Comuni e del Sud",
-      "short": "UCS",
-      "area": "Meridionalisti"
-    },
-    {
-      "name": "Federazione delle Autonomie",
-      "short": "FdA",
-      "area": "Autonomie Locali"
-    }
+    { name: "Vento del Nord", short: "VdN", area: "Autonomisti del Nord", color: "#16a34a", wing: "Amministratori Veneti" },
+    { name: "Autonomia Nord", short: "AN", area: "Federalisti", color: "#15803d", wing: "Lombardia e Veneto" },
+    { name: "Mezzogiorno Vivo", short: "MV", area: "Meridionalisti", color: "#ca8a04", wing: "Sindaci del Sud" },
+    { name: "Patto per il Sud", short: "PpS", area: "Meridionalisti", color: "#d97706", wing: "Rete Regioni Sud" },
+    { name: "Alpi Libere", short: "AL", area: "Autonomisti Alpini", color: "#64748b", wing: "Valli Alpine" },
+    { name: "Fronte delle Autonomie", short: "FdA", area: "Autonomie Locali", color: "#0d9488", wing: "Statuti Speciali" },
+    { name: "Liga del Nord", short: "LdN", area: "Autonomisti", color: "#16a34a", wing: "Tradizione Nord" },
+    { name: "Casa delle Regioni", short: "CdR", area: "Regionalisti", color: "#0284c7", wing: "Governatori e Comuni" },
+    { name: "Borghi e Territori", short: "BeT", area: "Localisti", color: "#b45309", wing: "Piccoli Comuni" },
+    { name: "Terre d'Italia", short: "TdI", area: "Regionalisti", color: "#0f766e", wing: "Aree Interne" }
   ]
 };
+
+// Catalogo ricco per nuovi movimenti IA (brevi, realistici, stile partiti italiani reali)
+export const REALISTIC_MOVEMENT_CATALOG = [
+  { name: "Officina Riformista", short: "OR", area: "Centro", ideo: 2.0, color: "#0284c7", sym: "eu_stars", flags: ['industry', 'eu', 'edu'] },
+  { name: "Lavoro e Diritti", short: "LeD", area: "Centro-Sinistra", ideo: 1.4, color: "#16a34a", sym: "olive", flags: ['work', 'welfare', 'energy'] },
+  { name: "Prima l'Italia", short: "PLI", area: "Destra", ideo: 3.3, color: "#1e40af", sym: "waving_flag", flags: ['imm', 'tax', 'inst'] },
+  { name: "Casa delle Regioni", short: "CdR", area: "Centro-Destra", ideo: 2.5, color: "#d97706", sym: "cross_shield", flags: ['infra', 'inst', 'tax'] },
+  { name: "Onda Verde", short: "OV", area: "Sinistra", ideo: 1.0, color: "#059669", sym: "olive", flags: ['energy', 'rights', 'welfare'] },
+  { name: "Scelta Liberale", short: "SL", area: "Centro", ideo: 2.1, color: "#0891b2", sym: "eagle", flags: ['tax', 'industry', 'infra'] },
+  { name: "Terra e Lavoro", short: "TeL", area: "Sinistra", ideo: 0.9, color: "#e11d48", sym: "five_stars", flags: ['work', 'pensions', 'welfare'] },
+  { name: "Italia Concreta", short: "IC", area: "Centro-Destra", ideo: 2.7, color: "#0369a1", sym: "shield", flags: ['tax', 'industry', 'justice'] },
+  { name: "Futura", short: "FUT", area: "Centro", ideo: 1.9, color: "#7c3aed", sym: "eu_stars", flags: ['edu', 'energy', 'eu'] },
+  { name: "Vento del Nord", short: "VdN", area: "Centro-Destra", ideo: 2.8, color: "#15803d", sym: "cross_shield", flags: ['inst', 'tax', 'infra'] },
+  { name: "Mezzogiorno Vivo", short: "MV", area: "Centro-Sinistra", ideo: 1.5, color: "#ca8a04", sym: "olive", flags: ['infra', 'welfare', 'work'] },
+  { name: "Controcorrente", short: "CTC", area: "Movimento", ideo: 1.7, color: "#f59e0b", sym: "five_stars", flags: ['justice', 'welfare', 'inst'] },
+  { name: "Impresa & Libertà", short: "IeL", area: "Centro-Destra", ideo: 2.6, color: "#0e7490", sym: "eagle", flags: ['tax', 'industry', 'work'] },
+  { name: "Rotta Tricolore", short: "RT", area: "Destra", ideo: 3.4, color: "#1d4ed8", sym: "waving_flag", flags: ['imm', 'foreign', 'inst'] },
+  { name: "Italia Aperta", short: "IA", area: "Centro", ideo: 2.0, color: "#06b6d4", sym: "eu_stars", flags: ['rights', 'eu', 'edu'] },
+  { name: "Pane e Rose", short: "PeR", area: "Sinistra", ideo: 0.8, color: "#be123c", sym: "olive", flags: ['work', 'welfare', 'rights'] },
+  { name: "Bene Comune", short: "BC", area: "Movimento", ideo: 1.6, color: "#10b981", sym: "olive", flags: ['energy', 'welfare', 'justice'] },
+  { name: "Patto per il Sud", short: "PpS", area: "Centro", ideo: 2.1, color: "#b45309", sym: "cross_shield", flags: ['infra', 'work', 'welfare'] }
+];
+
+// Fallback componibile privo di parole burocratiche generiche
+const _REALISTIC_PARTY_PREFIXES = {
+  destra: ["Rotta", "Fiamma", "Scudo", "Nazione", "Fronte", "Ordine", "Linea", "Baluardo"],
+  centrodestra: ["Impresa", "Valore", "Cantiere", "Centro", "Forza", "Scelta", "Moderati", "Terra"],
+  centro: ["Orizzonte", "Officina", "Spazio", "Svolta", "Rotta", "Slancio", "Italia", "Progetto"],
+  centrosinistra: ["Campo", "Prossima", "Nuovo", "Cantiere", "Rete", "Coraggio", "Svolta", "Onda"],
+  sinistra: ["Onda", "Terra", "Fabbrica", "Riscatto", "Lavoro", "Piazza", "Azione", "Voce"],
+  m5s: ["Voce", "Piazza", "Svolta", "Contro", "Rete", "Reset", "Civici", "Cinque"],
+  autonomisti: ["Vento", "Alpi", "Borghi", "Terre", "Liga", "Casa", "Patto", "Autonomia"]
+};
+const _REALISTIC_PARTY_SUFFIXES = {
+  destra: ["Tricolore", "Sovrana", "d'Italia", "Fiera", "e Confini", "e Merito", "Nazionale", "di Destra"],
+  centrodestra: ["e Libertà", "Concreta", "Italia", "in Campo", "e Territori", "Moderata", "Azzurra", "Produttiva"],
+  centro: ["Aperta", "Riformista", "Europeo", "Liberale", "Civico", "2040", "2050", "Italia"],
+  centrosinistra: ["Progressista", "Italia", "Ulivo", "e Diritti", "Giusta", "Sociale", "Aperta", "Verde"],
+  sinistra: ["e Lavoro", "Comune", "Viva", "Verde", "Sociale", "Libera", "dal Basso", "Rossi"],
+  m5s: ["Libera", "Pulita", "Comune", "dal Basso", "2050", "Civica", "Punti", "Diretta"],
+  autonomisti: ["del Nord", "del Sud", "Libere", "e Territori", "delle Regioni", "Alpina", "Veneta", "Sarda"]
+};
+
+function _resolvePartyFamKey(areaOrFam = 'centro') {
+  const s = String(areaOrFam || '').toLowerCase().trim();
+  if (SPLIT_POOLS[s]) return s;
+  if (s.includes('autonom') || s.includes('region') || s.includes('nord') || s.includes('sud') || s.includes('meridion')) return 'autonomisti';
+  if (s.includes('m5s') || s.includes('moviment') || s.includes('civis')) return 'm5s';
+  if (s.includes('estrema destra') || (s.includes('destra') && !s.includes('centro'))) return 'destra';
+  if (s.includes('centro-destra') || s.includes('centrodestra') || s.includes('moderat')) return 'centrodestra';
+  if (s.includes('estrema sinistra') || (s.includes('sinistra') && !s.includes('centro'))) return 'sinistra';
+  if (s.includes('centro-sinistra') || s.includes('centrosinistra') || s.includes('progress') || s.includes('labur')) return 'centrosinistra';
+  return 'centro';
+}
+
+function _buildShortFromPartyName(name) {
+  const skip = new Set(['d', 'l', 'di', 'del', 'della', 'delle', 'dei', 'per', 'e', 'il', 'la', 'in', 'dal', 'al', 'allo', '&']);
+  const tokens = String(name || '')
+    .replace(/['’]/g, ' ')
+    .split(/\s+/)
+    .map(t => t.replace(/[^A-Za-z0-9À-ÿ]/g, ''))
+    .filter(t => t && !skip.has(t.toLowerCase()));
+  if (tokens.length === 1) return tokens[0].slice(0, 3).toUpperCase();
+  return tokens.map(t => t[0]).join('').slice(0, 4).toUpperCase() || 'MOV';
+}
+
+export function generateRealisticPartyIdentity(areaOrFam = 'centro', existingParties = []) {
+  const fam = _resolvePartyFamKey(areaOrFam);
+  const usedNames = new Set((existingParties || []).map(p => String(p?.name || '').toLowerCase().trim()));
+  const usedShorts = new Set((existingParties || []).map(p => String(p?.short || '').toLowerCase().trim()));
+
+  const pool = SPLIT_POOLS[fam] || SPLIT_POOLS.centro;
+  const unused = pool.filter(item =>
+    !usedNames.has(item.name.toLowerCase().trim()) &&
+    !usedShorts.has(item.short.toLowerCase().trim())
+  );
+  if (unused.length > 0) {
+    return { ...unused[Math.floor(Math.random() * unused.length)] };
+  }
+
+  // Fallback vario ma breve, realistico e mai generico
+  const prefs = _REALISTIC_PARTY_PREFIXES[fam] || _REALISTIC_PARTY_PREFIXES.centro;
+  const suffs = _REALISTIC_PARTY_SUFFIXES[fam] || _REALISTIC_PARTY_SUFFIXES.centro;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const pf = prefs[Math.floor(Math.random() * prefs.length)];
+    const sf = suffs[Math.floor(Math.random() * suffs.length)];
+    if (pf.toLowerCase() === sf.toLowerCase()) continue;
+    const candidateName = `${pf} ${sf}`.trim();
+    const candidateShort = _buildShortFromPartyName(candidateName);
+    if (!usedNames.has(candidateName.toLowerCase()) && !usedShorts.has(candidateShort.toLowerCase())) {
+      return { name: candidateName, short: candidateShort, area: fam, color: DISTINCT_PALETTE[Math.floor(Math.random() * DISTINCT_PALETTE.length)], wing: "Rete Territoriale" };
+    }
+  }
+  const yr = 2030 + Math.floor(Math.random() * 15);
+  const pf = prefs[Math.floor(Math.random() * prefs.length)];
+  const candidateName = `${pf} ${yr}`;
+  return { name: candidateName, short: _buildShortFromPartyName(pf).slice(0, 2) + String(yr).slice(-2), area: fam, color: DISTINCT_PALETTE[Math.floor(Math.random() * DISTINCT_PALETTE.length)], wing: "Circoli Locali" };
+}
 
 // =========================================================================
 // PROFILI TERRITORIALI E POLARIZZAZIONE REGIONALE REALISTICA (PUNTO 4)

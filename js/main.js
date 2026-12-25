@@ -23,7 +23,8 @@ import {
   LOGO_BANNERS,
   LOGO_SYMBOLS,
   resetBasePoliticians,
-  getDefaultFlagshipIssuesForParty
+  getDefaultFlagshipIssuesForParty,
+  generateRealisticPartyIdentity
 } from './data.js';
 
 import {
@@ -62,6 +63,7 @@ import {
   renderSetupParties,
   loadOfficialISTATGeoJSON,
   initCustomSelectEngine,
+  initGlobalSearchEngine,
   applyDynamicPartyTheme,
   updateAllUI,
   addFeed,
@@ -303,21 +305,18 @@ export function startGame() {
           const areaMapVal = { "Estrema Sinistra":0, "Sinistra":1, "Centro-Sinistra":1, "Movimento":2, "Centro":2, "Centro-Destra":3, "Destra":3, "Estrema Destra":4 };
           const defVal = areaMapVal[cArea] ?? 2;
           const stances = {}; DOSSIERS.forEach(d => stances[d.key] = defVal);
+          const genSplit = generateRealisticPartyIdentity(cArea, [...game.parties, { name: cName, short: cShort }]);
           const customP = {
             id:'custom', name:cName, short:cShort, leader:name, leaderAge:age, leaderTrust:88, nextCongYear:2029,
             personalParty:true, founderLeader:name, customLogoCfg,
             area:cArea, coalId:'none', color:cColor, emblemType:1, poll:0.4, initialPoll:0.4, seats:0, inGov:false,
-            credibility:68, cohesion:88, orgStrength:24, wingLeader:"Marco Cappato", wingAge:55, wingName:"Ala Radicale", wingArea:cArea,
+            credibility:68, cohesion:88, orgStrength:24, wingLeader:'', wingAge:42, wingName:"Ala Riformatrice", wingArea:cArea,
             factions:[
-              { name:`Area Fondatrice (${name})`, leader:name, share:65, desc:"Corrente guida del partito." },
-              { name:"Ala Riformatrice", leader:"Marco Cappato", share:22, desc:"Spinta tematica e referendaria." },
-              { name:"Circoli Territoriali", leader:"Amministratori Locali", share:13, desc:"Rete civica regionale." }
+              { name:`Area Fondatrice (${name})`, leader:name, share:65, desc:"Corrente guida del partito." }
             ],
-            splitName:"Cantiere Riformatore Italiano", splitShort:"CRI", bio:`Partito fondato da ${name}.`, vetoes:[], stances, baseStances:{...stances}, baseIdeo:defVal, flagshipIssues: getDefaultFlagshipIssuesForParty(cArea), lowPollWeeks:0, newlyFoundedGraceWeeks:52
+            splitName:genSplit.name, splitShort:genSplit.short, bio:`Partito fondato da ${name}.`, vetoes:[], stances, baseStances:{...stances}, baseIdeo:defVal, flagshipIssues: getDefaultFlagshipIssuesForParty(cArea), lowPollWeeks:0, newlyFoundedGraceWeeks:52
           };
           game.parties.push(customP);
-          // PUNTO 30 (1.8): Popola il nuovo partito con una gerarchia di 18 parlamentari e dirigenti
-          populateNewPartyPoliticians('custom', 18);
           game.playerPartyId = 'custom';
           game.partyRole = 'secretary';
           game.funds = 120;
@@ -329,6 +328,16 @@ export function startGame() {
             ]
           };
           game.personalStances = { ...stances };
+          // Assicura che il segretario fondatore sia inserito una sola volta nel roster prima di generare gli altri 17 esponenti
+          ensurePlayerInPoliticians();
+          const wingPol = Engine.generateNewPolitician('custom');
+          customP.wingLeader = wingPol.name;
+          customP.wingAge = wingPol.age;
+          customP.factions.push(
+            { name:"Ala Riformatrice", leader:wingPol.name, share:22, desc:"Spinta tematica e referendaria." },
+            { name:"Circoli Territoriali", leader:"Amministratori Locali", share:13, desc:"Rete civica regionale." }
+          );
+          populateNewPartyPoliticians('custom', 18);
         } else {
           game.playerPartyId = selectedStartPartyId;
           const p = game.parties.find(x => x.id === selectedStartPartyId);
@@ -437,6 +446,7 @@ targetScope.resignPlayerOffice = State.resignPlayerOffice;
 targetScope.updateSetupLogoPreview = UI.updateSetupLogoPreview;
 targetScope.openRegionalCitizenVotingBoothModal = Engine.openRegionalCitizenVotingBoothModal;
 targetScope.openNationalCitizenVotingBoothModal = Engine.openNationalCitizenVotingBoothModal;
+targetScope.openReferendumCitizenVotingBoothModal = Engine.openReferendumCitizenVotingBoothModal;
 targetScope.isVicePremier = State.isVicePremier;
 targetScope.toggleVicePremier = State.toggleVicePremier;
 targetScope.toggleVicePremierAction = Engine.toggleVicePremierAction;
@@ -458,6 +468,11 @@ export function bootstrapApp() {
     initCustomSelectEngine();
   } catch (err) {
     console.error('Errore initCustomSelectEngine:', err);
+  }
+  try {
+    initGlobalSearchEngine();
+  } catch (err) {
+    console.error('Errore initGlobalSearchEngine:', err);
   }
   try {
     initSetupUI();

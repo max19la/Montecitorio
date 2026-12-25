@@ -6,33 +6,37 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9 — Simulatore Politico & Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.1 — Simulatore Politico & Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-0: #050811;
-      --bg-1: #0b1222;
-      --bg-2: #121d35;
-      --bg-3: #1b2b4d;
-      --gold: #eab308;
-      --gold-lt: #fef08a;
-      --gold-bd: rgba(234, 179, 8, 0.42);
+      --bg-0: #050914;
+      --bg-1: #0b1325;
+      --bg-2: #121f3a;
+      --bg-3: #1b2d52;
+      --gold: #d4af37;
+      --gold-lt: #fde68a;
+      --gold-bd: rgba(212, 175, 55, 0.44);
       --party-color: #2563eb;
       --party-rgb: 37, 99, 235;
-      --party-glow: rgba(var(--party-rgb), 0.38);
+      --party-glow: rgba(var(--party-rgb), 0.36);
       --party-soft: rgba(var(--party-rgb), 0.16);
       --party-border: rgba(var(--party-rgb), 0.62);
       --it-g: #009246;
       --it-w: #f8fafc;
       --it-r: #ce2b37;
       --txt: #f8fafc;
+      --text: #eef2f9;
+      --text-bright: #ffffff;
+      --text-muted: #94a3b8;
       --muted: #cbd5e1;
       --acc: #38bdf8;
       --ok: #10b981;
       --err: #ef4444;
       --warn: #f59e0b;
-      --bd: rgba(255, 255, 255, 0.12);
-      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --bd: rgba(255, 255, 255, 0.13);
+      --border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     *, *::before, *::after {
@@ -60,19 +64,20 @@
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px;
-      line-height: 1.52;
+      line-height: 1.58;
       background-color: var(--bg-0);
       background-image:
-        radial-gradient(circle at 12% 4%, rgba(var(--party-rgb), 0.32) 0%, transparent 42%),
-        radial-gradient(circle at 88% 92%, rgba(234, 179, 8, 0.15) 0%, transparent 46%),
-        radial-gradient(circle at 50% 0%, #162647 0%, var(--bg-0) 78%),
-        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+        radial-gradient(circle at 12% 4%, rgba(var(--party-rgb), 0.24) 0%, transparent 44%),
+        radial-gradient(circle at 88% 92%, rgba(212, 175, 55, 0.13) 0%, transparent 46%),
+        radial-gradient(circle at 50% 0%, #14223f 0%, var(--bg-0) 76%),
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
       background-attachment: fixed;
-      color: var(--txt);
+      color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
       transition: background-image 0.45s ease, background-color 0.45s ease;
     }
 
@@ -217,14 +222,14 @@
     }
 
     .glass {
-      background: linear-gradient(165deg, rgba(16, 26, 48, 0.92) 0%, rgba(8, 13, 26, 0.96) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: linear-gradient(165deg, rgba(16, 26, 48, 0.94) 0%, rgba(8, 14, 27, 0.97) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-top: 3px solid var(--party-color);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: var(--glass-highlight), 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 28px rgba(var(--party-rgb), 0.08);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--glass-highlight), 0 18px 44px rgba(0, 0, 0, 0.56), 0 0 24px rgba(var(--party-rgb), 0.07);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
       transition: border-color 0.3s ease, box-shadow 0.3s ease;
       min-width: 0;
       animation: fadeSlideIn 0.24s ease-out;
@@ -232,21 +237,22 @@
 
     .sec-hdr {
       font-family: 'Cinzel', serif;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--gold-lt);
-      padding: 4px 0 10px 10px;
+      padding: 6px 10px 10px 12px;
       margin-bottom: 14px;
-      border-left: 3px solid var(--gold);
-      border-bottom: 1px solid rgba(234, 179, 8, 0.24);
+      border-left: 3.5px solid var(--gold);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.26);
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      letter-spacing: 0.45px;
-      background: linear-gradient(90deg, rgba(234, 179, 8, 0.07) 0%, transparent 70%);
-      border-radius: 2px 0 0 0;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.10) 0%, transparent 78%);
+      border-radius: 4px 4px 0 0;
     }
 
     .fld { margin-bottom: 12px; }
@@ -736,33 +742,35 @@
     .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 
     .box, .manifesto-box, .law-card {
-      background: linear-gradient(165deg, rgba(20, 31, 56, 0.88) 0%, rgba(10, 17, 32, 0.94) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(165deg, rgba(18, 30, 54, 0.90) 0%, rgba(9, 16, 31, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
       min-width: 0;
       overflow-wrap: break-word;
-      box-shadow: var(--glass-highlight), 0 8px 22px rgba(0, 0, 0, 0.3);
+      box-shadow: var(--glass-highlight), 0 8px 22px rgba(0, 0, 0, 0.32);
       transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .law-card:hover {
-      border-color: rgba(234, 179, 8, 0.4) !important;
-      box-shadow: var(--glass-highlight), 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+      border-color: rgba(212, 175, 55, 0.45) !important;
+      box-shadow: var(--glass-highlight), 0 12px 28px rgba(0, 0, 0, 0.46) !important;
     }
 
     .box h4 {
-      font-size: 14.5px;
-      margin-bottom: 6px;
-      color: var(--txt);
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--text-bright);
       line-height: 1.35;
+      letter-spacing: -0.01em;
     }
 
     .box p {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     /* GRIGLIA PROGRAMMA A 5 POSIZIONI CON ORIENTAMENTO POLITICO ESPLICITO */
@@ -854,84 +862,374 @@
     }
 
     .f-item {
-      background: linear-gradient(145deg, rgba(19, 29, 51, 0.92), rgba(11, 18, 34, 0.92));
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: linear-gradient(145deg, rgba(17, 27, 49, 0.94), rgba(10, 17, 32, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-left: 4px solid var(--party-color);
-      padding: 9px 11px;
-      border-radius: 9px;
+      padding: 10px 12px;
+      border-radius: 10px;
       font-size: 12.5px;
-      line-height: 1.45;
+      line-height: 1.52;
+      color: var(--text);
       overflow-wrap: break-word;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .f-item.ai { border-left-color: #38bdf8; }
-    .f-item.cr { border-left-color: var(--err); }
-    .f-dt, .f-date { font-size: 10.5px; color: var(--gold-lt); font-weight: 800; margin-bottom: 3px; }
+    .f-item.ok { border-left-color: #10b981; background: linear-gradient(145deg, rgba(16, 185, 129, 0.09), rgba(10, 17, 32, 0.95)); }
+    .f-item.ai { border-left-color: #38bdf8; background: linear-gradient(145deg, rgba(56, 189, 248, 0.08), rgba(10, 17, 32, 0.95)); }
+    .f-item.cr { border-left-color: #ef4444; background: linear-gradient(145deg, rgba(239, 68, 68, 0.11), rgba(10, 17, 32, 0.95)); }
+    .f-dt, .f-date { font-size: 10.5px; color: var(--gold-lt); font-weight: 800; letter-spacing: 0.03em; margin-bottom: 4px; text-transform: uppercase; }
 
-    /* MODAL */
+    /* MODAL & INTERFACCIA EVENTI (RESTYLING 1.9.1) */
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(2, 5, 12, 0.86);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(2, 6, 16, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 5000;
-      padding: 16px;
+      padding: 18px;
     }
 
     .modal-bg.open { display: flex; }
 
     .modal-w {
-      background: linear-gradient(165deg, #0d1528 0%, #070c18 100%);
-      border: 1.5px solid var(--party-color);
-      border-top: 3px solid var(--gold-lt);
-      border-radius: 18px;
-      max-width: 900px;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(var(--party-rgb), 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 90% 100%, rgba(212, 175, 55, 0.10) 0%, transparent 42%),
+        linear-gradient(170deg, #101b33 0%, #070d1b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top: 3.5px solid var(--gold);
+      border-radius: 20px;
+      max-width: 920px;
       width: 100%;
-      padding: 22px;
+      padding: 26px 28px;
       max-height: 92vh;
       overflow-y: auto;
-      box-shadow: var(--glass-highlight), 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 40px var(--party-soft);
+      box-shadow: var(--glass-highlight), 0 32px 90px rgba(0, 0, 0, 0.92), 0 0 42px var(--party-soft);
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+
+    .m-hdr {
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .m-tag {
-      display: inline-block;
-      background: var(--party-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(212, 175, 55, 0.14);
       color: var(--gold-lt);
-      border: 1px solid var(--party-border);
+      border: 1px solid var(--gold-bd);
       font-size: 10.5px;
       font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 99px;
+      padding: 4px 12px;
+      border-radius: 999px;
       text-transform: uppercase;
-      margin-bottom: 8px;
-      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      letter-spacing: 0.75px;
     }
 
-    .m-list { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+    #mTitle {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(19px, 2.2vw, 24px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.28;
+      letter-spacing: 0.2px;
+      margin: 0;
+    }
+
+    #mBody {
+      background: rgba(9, 16, 32, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 3.5px solid var(--gold);
+      border-radius: 13px;
+      padding: 16px 19px;
+      font-size: 14.5px;
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .ev-meta-line {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold-lt);
+      margin-bottom: 8px;
+    }
+
+    .ev-narrative {
+      font-size: 15px;
+      line-height: 1.72;
+      color: #f1f5f9;
+      margin: 0 0 12px 0;
+    }
+
+    .ev-choices-label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #93c5fd;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
+    }
+
+    .m-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+      counter-reset: mchoice;
+    }
 
     .m-btn {
-      background: linear-gradient(145deg, rgba(19, 29, 51, 0.95), rgba(13, 21, 38, 0.95));
+      position: relative;
+      counter-increment: mchoice;
+      background: linear-gradient(145deg, rgba(20, 32, 58, 0.96), rgba(12, 21, 40, 0.96));
       border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--txt);
-      padding: 12px 15px;
-      border-radius: 11px;
+      border-left: 3px solid rgba(56, 189, 248, 0.45);
+      color: var(--text);
+      padding: 14px 16px 14px 52px;
+      border-radius: 12px;
       text-align: left;
       cursor: pointer;
-      font-size: 13px;
-      line-height: 1.45;
-      transition: all 0.16s ease;
+      font-size: 13.5px;
+      line-height: 1.48;
+      transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: var(--glass-highlight), 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .m-btn::before {
+      content: counter(mchoice);
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--gold-bd);
+      color: var(--gold-lt);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .m-btn:hover {
       border-color: var(--gold-lt);
-      background: rgba(28, 42, 72, 0.95);
-      transform: translateX(3px);
+      border-left-color: var(--gold-lt);
+      background: linear-gradient(145deg, rgba(30, 48, 84, 0.98), rgba(18, 30, 56, 0.98));
+      transform: translateX(4px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
-    .m-btn strong { display: block; color: var(--gold-lt); font-size: 14px; margin-bottom: 4px; }
+
+    .m-btn:hover::before {
+      background: var(--gold);
+      color: #050914;
+      border-color: var(--gold-lt);
+    }
+
+    .m-btn strong {
+      display: block;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.38;
+      margin-bottom: 0;
+    }
+
+    .m-btn span {
+      display: block;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    /* PUNTO 10 (1.9.1): BARRA DI RICERCA GLOBALE LIVE POLITICI & PARTITI */
+    .global-search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      max-width: 330px;
+      min-width: 190px;
+    }
+
+    #globalSearchInput {
+      width: 100%;
+      padding: 8px 32px 8px 13px;
+      background: rgba(7, 13, 27, 0.94);
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      border-radius: 999px;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+
+    #globalSearchInput::placeholder {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    #globalSearchInput:focus {
+      border-color: var(--gold-lt);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22);
+    }
+
+    .gs-clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 11px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gs-clear-btn:hover {
+      background: rgba(239, 68, 68, 0.35);
+      color: #fff;
+    }
+
+    .global-search-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      min-width: 300px;
+      max-height: 410px;
+      overflow-y: auto;
+      background: linear-gradient(170deg, #0f1a33 0%, #070d1b 100%);
+      border: 1px solid var(--gold-bd);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88);
+      z-index: 4900;
+    }
+
+    .gs-section-hdr {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-lt);
+      padding: 6px 8px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 3px;
+    }
+
+    .gs-res-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.13s ease;
+    }
+
+    .gs-res-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(212, 175, 55, 0.45);
+    }
+
+    .gs-res-logo {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gs-res-avatar {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1.5px solid #94a3b8;
+      background: rgba(255, 255, 255, 0.06);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .gs-res-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.28;
+    }
+
+    .gs-res-main strong {
+      font-size: 13px;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gs-res-main small {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gs-res-kind {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-lt);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      flex-shrink: 0;
+    }
+
+    .gs-res-kind.gs-res-pol {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .gs-empty {
+      padding: 14px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
 
     /* PUNTO 13: SELETTORE CUSTOM INTEGRATO NEL MOTORE DI GIOCO (SOSTITUISCE IL MENU NATIVO MACOS) */
     select {
@@ -1106,17 +1404,14 @@
       filter: drop-shadow(0 0 6px var(--gold-lt));
     }
 
-    /* OVERRIDE AUTOMATICO DEI MICRO-FONT INLINE */
-    [style*="font-size:8.5px"], [style*="font-size:9px"], [style*="font-size:9.5px"] {
-      font-size: 11.5px !important;
-      line-height: 1.4 !important;
-    }
-    [style*="font-size:10px"], [style*="font-size:10.5px"] {
-      font-size: 12px !important;
-      line-height: 1.45 !important;
-    }
-    [style*="font-size:11px"], [style*="font-size:11.5px"] {
-      font-size: 12.5px !important;
+    /* OVERRIDE LEGGIBILITÀ MINIMA (SENZA APPIATTIRE LA GERARCHIA TIPOGRAFICA) */
+    .p-card { font-size: 12.5px; }
+    .global-search-wrap { order: 0; }
+    @media (max-width: 860px) {
+      .global-search-wrap { max-width: 100%; width: 100%; order: 3; }
+      .global-search-dropdown { min-width: 0; }
+      .modal-w { padding: 18px 16px; }
+      .m-btn { padding: 12px 12px 12px 44px; }
     }
 
     #mobileZoneBar {
@@ -1198,28 +1493,26 @@
   <!-- SCHERMATA MENU PRINCIPALE -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9</div>
-      <h1>MONTECITORIO 1.9</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.1</div>
+      <h1>MONTECITORIO 1.9.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- SEZIONE NOVITÀ DELL'AGGIORNAMENTO (1.9) + GUIDA NUOVI GIOCATORI (FORMATO CONCISO) -->
+    <!-- SEZIONE NOVITÀ DELL'AGGIORNAMENTO (1.9.1) + GUIDA NUOVI GIOCATORI -->
     <div class="setup-info-bar">
       <div class="glass" style="border-top-color:var(--gold);">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9</span>
-          <span style="font-size:11px; color:var(--ok); font-weight:800;">19 Risoluzioni &amp; Riforme Strutturali</span>
+          <span>🔥 Novità della Versione 1.9.1</span>
+          <span style="font-size:11px; color:var(--ok); font-weight:800;">10 Aggiornamenti &amp; Risoluzioni</span>
         </div>
-        <div style="font-size:12.5px; color:var(--muted); line-height:1.5; max-height:215px; overflow-y:auto; padding-right:6px;">
-          <div style="color:var(--gold-lt); font-weight:800; font-size:11.5px; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">✨ Realismo Costituzionale, Quirinale &amp; Governi (1.9)</div>
-          • <strong>Quirinale Rigorosamente Super Partes</strong>: i Segretari di partito e i titolari di cariche esecutive non possono candidarsi al Colle senza lasciare gli incarichi; aggiunti 23 statisti super partes (920 politici totali) ed elezioni solo a scadenza, dimissioni o impedimento.<br>
-          • <strong>Formazione Governo, Cencelli D'Hondt &amp; Vicepremier</strong>: solo il Premier incaricato compone il CdM; dicasteri chiave distribuiti equamente tra gli alleati (Palazzo Chigi pesato 4.5) e Segretari alleati (es. Tajani, Salvini) garantiti Ministri e Vicepremier.<br>
-          • <strong>Crisi di Governo, Elezioni Anticipate &amp; Decreti Salva-Conti</strong>: eliminato il loop dei governi tecnici bimestrali e il bug <em>"In Consultazione"</em>; introdotti 3 Decreti Salva-Conti per risanare Deficit, Debito e Spread, con scioglimento anticipato realistico.<br>
-          • <strong>Permessi Rigorosi per Ogni Ruolo &amp; 6 Forme di Stato Vive</strong>: azioni filtrate sul ruolo reale ricoperto e impatto profondo di Presidenzialismo (Coabitazione), Premierato, Cancellierato, Federalismo e Assemblearismo.<br>
-          <div style="color:#38bdf8; font-weight:800; font-size:11px; text-transform:uppercase; letter-spacing:0.6px; margin:8px 0 3px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1);">🛠️ Partiti Vivi, Referendum, Regioni &amp; Pop-Up (1.9)</div>
-          • <strong>Temi Bandiera Specifici &amp; Candidati Regionali Radicati</strong>: ogni partito parte coi propri 3 Temi Bandiera identitari e, da Segretario, schiera già di default in tutte le 20 Regioni l'esponente più radicato sul territorio.<br>
-          • <strong>Referendum Ripristinati &amp; Pop-Up Esiti</strong>: risolto il blocco dei referendum popolari e aggiunti pop-up dettagliati per Congressi/Primarie e candidature.<br>
-          • <strong>Ecosistema Decennale Dinamico</strong>: scissioni organiche, nascita di nuovi movimenti civici/politici, federazioni e riallineamenti di coalizione.
+        <div style="font-size:13px; color:var(--muted); line-height:1.58; max-height:220px; overflow-y:auto; padding-right:6px;">
+          <div style="color:var(--gold-lt); font-weight:800; font-size:11.5px; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">✨ Interfaccia, Ricerca &amp; Qualità Visiva (1.9.1)</div>
+          • <strong>Restyling Visivo Completo</strong>: nuova gerarchia tipografica, contrasto migliorato e schede evento strutturate come dispacci chiari con scelte numerate.<br>
+          • <strong>Ricerca Globale Live</strong>: nuova barra nella topbar per cercare politici e partiti (anche parziale e senza maiuscole/minuscole) e aprirne subito la scheda.<br>
+          <div style="color:#38bdf8; font-weight:800; font-size:11.5px; text-transform:uppercase; letter-spacing:0.6px; margin:8px 0 3px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1);">🛠️ Regioni, Quirinale, Referendum &amp; Partiti (1.9.1)</div>
+          • <strong>Mappa ed Elezioni Regionali</strong>: regioni colorate col partito del Presidente in carica; candidati legati al proprio partito reale con nome e colore autentici e risultati coerenti coi sondaggi territoriali.<br>
+          • <strong>Referendum con Voto Personale e Schieramenti</strong>: etichette esplicite Sinistra / Centro / Destra su ogni proposta e cabina elettorale personale per registrare il tuo voto nello scrutinio.<br>
+          • <strong>Quirinale, Nomi Partiti &amp; Fix Segretario</strong>: elezione presidenziale ribilanciata e variabile, generatore di nomi partiti brevi e realistici, eliminata la duplicazione del segretario nei nuovi partiti.
         </div>
       </div>
 
@@ -1292,8 +1585,8 @@
           <div class="sec-hdr"><span>Dati & Logo Builder del Nuovo Partito</span></div>
           <div style="display:grid; grid-template-columns:1fr 140px; gap:14px; align-items:start;">
             <div class="grid2">
-              <div class="fld"><label>Nome Partito</label><input type="text" id="cName" value="Alleanza Civica Riformista" /></div>
-              <div class="fld"><label>Sigla (max 5)</label><input type="text" id="cShort" value="ACR" maxlength="5" oninput="updateSetupLogoPreview()" /></div>
+              <div class="fld"><label>Nome Partito</label><input type="text" id="cName" value="Italia Aperta" /></div>
+              <div class="fld"><label>Sigla (max 5)</label><input type="text" id="cShort" value="IA" maxlength="5" oninput="updateSetupLogoPreview()" /></div>
               <div class="fld"><label>Collocazione Ideologica</label>
                 <select id="cArea">
                   <option value="Estrema Sinistra">🚩 Estrema Sinistra / Rivoluzionaria</option>
@@ -1350,6 +1643,12 @@
           </div>
           <div id="topSub" style="font-size:11px; color:var(--muted);">Ruolo • Partito</div>
         </div>
+      </div>
+      <!-- RICERCA GLOBALE POLITICI E PARTITI (PUNTO 10 - 1.9.1) -->
+      <div class="global-search-wrap" id="globalSearchWrap">
+        <input type="search" id="globalSearchInput" placeholder="🔍 Cerca politico o partito..." autocomplete="off" spellcheck="false" oninput="onGlobalSearchInput(this.value)" onfocus="onGlobalSearchInput(this.value)" />
+        <button type="button" id="globalSearchClear" class="gs-clear-btn" onclick="clearGlobalSearch()" style="display:none;" title="Pulisci ricerca">✕</button>
+        <div id="globalSearchResults" class="global-search-dropdown" style="display:none;"></div>
       </div>
       <!-- KPI INTERATTIVI CLICCABILI CON SPIEGAZIONE (PUNTO 18) -->
       <div class="kpi-strip">
@@ -1472,9 +1771,11 @@
   <!-- MODAL PRINCIPALE DI GIOCO -->
   <div class="modal-bg" id="modalBg">
     <div class="modal-w">
-      <span class="m-tag" id="mTag">NOTIFICA</span>
-      <h2 id="mTitle" style="margin-bottom:6px; font-size:18px;">Titolo</h2>
-      <div id="mBody" style="font-size:13px; color:var(--muted); line-height:1.5;"></div>
+      <div class="m-hdr">
+        <span class="m-tag" id="mTag">NOTIFICA</span>
+        <h2 id="mTitle">Titolo</h2>
+      </div>
+      <div id="mBody"></div>
       <div class="m-list" id="mChoices"></div>
     </div>
   </div>
