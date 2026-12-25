@@ -117,10 +117,395 @@ const _lastNumMap = new Map();
 const _activeTweens = new Map();
 let _rafId = 0;
 let _kpiTracker = { turn: null, partyId: null, base: {}, delta: { poll: 0, prest: 0, funds: 0, ap: 0 } };
+const MAP_CORNERS_STORAGE_KEY = 'montecitorio_ui_map_corners';
+const CORNER_DOM_IDS = { tl: 'cornerPolls', bl: 'cornerCoals', tr: 'cornerIndicators', br: 'cornerInstitutions' };
+const CORNER_BTN_IDS = { tl: 'btnToggleCornerTl', bl: 'btnToggleCornerBl', tr: 'btnToggleCornerTr', br: 'btnToggleCornerBr' };
+let _mapCornersOpen = { tl: true, bl: true, tr: true, br: true };
+let _pollHistoryRing = [];
+let _countryIndPrev = { turn: null, base: {}, delta: {} };
+let _lastMapCornersSig = '';
 
 export function resetKpiTracker() {
   _kpiTracker = { turn: null, partyId: null, base: {}, delta: { poll: 0, prest: 0, funds: 0, ap: 0 } };
+  _pollHistoryRing = [];
+  _countryIndPrev = { turn: null, base: {}, delta: {} };
+  _lastMapCornersSig = '';
   _lastNumMap.clear();
+}
+
+export function applyMapCornerOpenUI(key, isOpen) {
+  if (!CORNER_DOM_IDS[key]) return;
+  const open = Boolean(isOpen);
+  _mapCornersOpen[key] = open;
+  const box = document.getElementById(CORNER_DOM_IDS[key]);
+  if (box) box.classList.toggle('minimized', !open);
+  const btn = document.getElementById(CORNER_BTN_IDS[key]);
+  if (btn) {
+    btn.textContent = open ? '−' : '+';
+    btn.setAttribute('aria-expanded', String(open));
+    btn.title = open ? 'Minimizza riquadro' : 'Espandi riquadro';
+  }
+}
+
+export function toggleMapCorner(key, forceState, persist = true) {
+  if (!CORNER_DOM_IDS[key]) return;
+  const nextOpen = typeof forceState === 'boolean' ? forceState : !_mapCornersOpen[key];
+  applyMapCornerOpenUI(key, nextOpen);
+  if (persist) {
+    try {
+      localStorage.setItem(MAP_CORNERS_STORAGE_KEY, JSON.stringify(_mapCornersOpen));
+    } catch (_) {}
+  }
+  if (nextOpen) {
+    _lastMapCornersSig = '';
+    renderMapCorners();
+  }
+}
+
+export function initMapCornersState() {
+  let parsed = null;
+  try {
+    const raw = localStorage.getItem(MAP_CORNERS_STORAGE_KEY);
+    if (raw) {
+      const obj = JSON.parse(raw);
+      if (obj && typeof obj === 'object') parsed = obj;
+    }
+  } catch (_) {}
+  const defaultOpen = typeof window === 'undefined' ? true : window.innerWidth >= 1100;
+  ['tl', 'bl', 'tr', 'br'].forEach(k => {
+    applyMapCornerOpenUI(k, parsed ? parsed[k] !== false : defaultOpen);
+  });
+}
+
+export function onCornerCoalitionsClick() {
+  showTab(isPlayerIndLike() ? 'tJoinParty' : 'tCoal');
+}
+
+function fmtShortIt(d) {
+  if (!d || !(d instanceof Date) || isNaN(d.getTime())) return '24 ott 2027';
+  const months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function resolveHolderPartyMeta(holderName, explicitPartyId = null, forceSuperPartes = false) {
+  if (forceSuperPartes) {
+    return { short: 'IND', color: '#e2e8f0', readable: '#e2e8f0' };
+  }
+  const clean = cleanPolDisplayName(holderName);
+  const normName = normPolName(clean);
+  let pid = explicitPartyId || null;
+  const pol = POLITICIANS.find(x => normPolName(x.name) === normName);
+  if (!pid && pol) {
+    pid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
+  }
+  if (pid === 'ind') return { short: 'IND', color: '#e2e8f0', readable: '#e2e8f0' };
+  if (pid === 'tech') return { short: 'TECN.', color: '#94a3b8', readable: '#cbd5e1' };
+  const pt = (game.parties || []).find(x => x.id === pid);
+  if (pt) {
+    return { short: pt.short, color: pt.color, readable: readablePartyColor(pt.color) };
+  }
+  return { short: 'IND', color: '#94a3b8', readable: '#cbd5e1' };
+}
+
+function getStateFormLabel() {
+  if (game.isDictatorship) return game.dictatorshipName || 'Regime autoritario';
+  const map = {
+    parlamentare: 'Repubblica parlamentare',
+    presidenziale: 'Repubblica presidenziale',
+    premierato: 'Premierato elettivo',
+    cancellierato: 'Cancellierato proporzionale',
+    federale: 'Repubblica federale',
+    assembleare: 'Repubblica assembleare'
+  };
+  return map[game.stateForm] || 'Repubblica parlamentare';
+}
+
+function updateCornerTrackers() {
+  const parties = game.parties || [];
+  const curTurn = game.turn || 1;
+  const pollSnap = {};
+  for (let i = 0; i < parties.length; i++) {
+    pollSnap[parties[i].id] = Number(parties[i].poll || 0);
+  }
+  if (_pollHistoryRing.length === 0 || curTurn < _pollHistoryRing[_pollHistoryRing.length - 1].turn) {
+    _pollHistoryRing = [{ turn: curTurn, polls: pollSnap }];
+  } else if (curTurn > _pollHistoryRing[_pollHistoryRing.length - 1].turn) {
+    _pollHistoryRing.push({ turn: curTurn, polls: pollSnap });
+    if (_pollHistoryRing.length > 35) _pollHistoryRing = _pollHistoryRing.slice(-35);
+  }
+
+  const curInd = {
+    stab: game.isDictatorship ? Number(game.revoltRisk || 0) : Number(game.govStability || 0),
+    spread: Number(game.spread || 0),
+    gdp: Number(game.gdp || 0),
+    deficit: Number(game.budget?.deficit || 0),
+    debt: Number(game.budget?.debtToGDP || 0)
+  };
+  if (_countryIndPrev.turn === null || curTurn < _countryIndPrev.turn) {
+    _countryIndPrev = {
+      turn: curTurn,
+      base: { ...curInd },
+      delta: { stab: 0, spread: 0, gdp: 0, deficit: 0, debt: 0 }
+    };
+  } else if (curTurn > _countryIndPrev.turn) {
+    _countryIndPrev.delta = {
+      stab: curInd.stab - _countryIndPrev.base.stab,
+      spread: curInd.spread - _countryIndPrev.base.spread,
+      gdp: curInd.gdp - _countryIndPrev.base.gdp,
+      deficit: curInd.deficit - _countryIndPrev.base.deficit,
+      debt: curInd.debt - _countryIndPrev.base.debt
+    };
+    _countryIndPrev.base = { ...curInd };
+    _countryIndPrev.turn = curTurn;
+  } else {
+    ['stab', 'spread', 'gdp', 'deficit', 'debt'].forEach(k => {
+      const diff = curInd[k] - _countryIndPrev.base[k];
+      if (Math.abs(diff) >= (k === 'stab' || k === 'spread' ? 1 : 0.05)) {
+        _countryIndPrev.delta[k] = diff;
+      }
+    });
+  }
+}
+
+export function renderMapCorners() {
+  const pollsEl = document.getElementById('mcBodyPolls');
+  const coalsEl = document.getElementById('mcBodyCoals');
+  const indEl = document.getElementById('mcBodyIndicators');
+  const instEl = document.getElementById('mcBodyInstitutions');
+  if (!pollsEl || !coalsEl || !indEl || !instEl) return;
+
+  updateCornerTrackers();
+
+  const p = getP();
+  const isInd = isPlayerIndLike(p);
+  const parties = [...(game.parties || [])].sort((a, b) => (b.poll || 0) - (a.poll || 0));
+  const curTurn = game.turn || 1;
+
+  // Trova snapshot di riferimento fino a 30 giorni indietro nella sessione
+  let refSnap = null;
+  if (_pollHistoryRing.length > 1) {
+    const targetTurn = curTurn - 30;
+    for (let i = _pollHistoryRing.length - 1; i >= 0; i--) {
+      if (_pollHistoryRing[i].turn <= targetTurn) { refSnap = _pollHistoryRing[i]; break; }
+    }
+    if (!refSnap) refSnap = _pollHistoryRing[0];
+  }
+
+  const getPollDelta = (pt) => {
+    const refVal = (refSnap && refSnap.polls[pt.id] !== undefined)
+      ? refSnap.polls[pt.id]
+      : (Number.isFinite(pt.initialPoll) ? pt.initialPoll : Number(pt.poll || 0));
+    return Number(pt.poll || 0) - refVal;
+  };
+
+  const coalTotals = {};
+  (game.parties || []).forEach(pt => {
+    if (!pt.coalId || pt.coalId === 'none') return;
+    if (!coalTotals[pt.coalId]) coalTotals[pt.coalId] = { poll: 0, parties: [] };
+    coalTotals[pt.coalId].poll += Number(pt.poll || 0);
+    coalTotals[pt.coalId].parties.push(pt);
+  });
+  const sortedCoals = Object.entries(coalTotals).sort((a, b) => b[1].poll - a[1].poll);
+  sortedCoals.forEach(([, data]) => data.parties.sort((a, b) => (b.poll || 0) - (a.poll || 0)));
+
+  const daysLeft = game.nextElectionDate instanceof Date && game.date instanceof Date
+    ? Math.max(0, Math.ceil((game.nextElectionDate - game.date) / 86400000))
+    : 0;
+  const presTrustOrPrest = Math.round(game.president?.isPlayer ? (game.president.trust ?? 82) : game.leader.prestige);
+  const stateLabel = getStateFormLabel();
+  const isPresidential = game.stateForm === 'presidenziale';
+
+  const sig = JSON.stringify({
+    t: curTurn,
+    pid: p?.id,
+    ind: isInd,
+    pcoal: p?.coalId,
+    open: _mapCornersOpen,
+    pp: parties.slice(0, 6).map(x => `${x.id}:${x.poll.toFixed(1)}:${getPollDelta(x).toFixed(1)}`),
+    myp: !isInd ? `${p?.id}:${(p?.poll || 0).toFixed(1)}:${getPollDelta(p).toFixed(1)}` : presTrustOrPrest,
+    cs: sortedCoals.map(([cid, d]) => `${cid}:${d.poll.toFixed(1)}:${d.parties.map(x => x.short).join(',')}`),
+    mi: [
+      game.isDictatorship ? 1 : 0, game.revoltRisk, game.govStability,
+      Math.round(game.spread), Number(game.gdp).toFixed(1),
+      Number(game.budget?.deficit || 0).toFixed(1), Number(game.budget?.debtToGDP || 0).toFixed(1),
+      daysLeft, _countryIndPrev.delta
+    ],
+    inst: [
+      game.president?.name, game.currentPM, game.chamberSpeaker?.name, game.senateSpeaker?.name,
+      game.leader?.name, stateLabel
+    ]
+  });
+  if (sig === _lastMapCornersSig) return;
+  _lastMapCornersSig = sig;
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+  // 1. ANGOLO ALTO A SINISTRA — CLASSIFICA SONDAGGI
+  const renderPollRow = (pt, rank) => {
+    const diff = getPollDelta(pt);
+    const arrow = diff >= 0.05 ? '▲' : (diff <= -0.05 ? '▼' : '→');
+    const arrowCol = diff >= 0.05 ? '#34d399' : (diff <= -0.05 ? '#f87171' : '#94a3b8');
+    const diffTitle = Math.abs(diff) < 0.05 ? 'Invariato' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
+    const isMine = !isInd && pt.id === p?.id;
+    return `
+      <button type="button" class="mc-row ${isMine ? 'mc-row-highlight' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" title="${esc(pt.name)} — clicca per la scheda partito">
+        <span class="mc-row-left">
+          <span class="mc-rank">${rank}.</span>
+          <span class="mc-swatch" style="background:${pt.color};"></span>
+          <strong style="color:${readablePartyColor(pt.color)}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(pt.short)}</strong>
+        </span>
+        <span class="mc-row-right">
+          <span>${Number(pt.poll || 0).toFixed(1)}%</span>
+          <span class="mc-arrow" style="color:${arrowCol};" title="${diffTitle}">${arrow}</span>
+        </span>
+      </button>
+    `;
+  };
+
+  const top6 = parties.slice(0, 6);
+  const myIdx = !isInd ? parties.findIndex(x => x.id === p?.id) : -1;
+  let pollsHtml = top6.map((pt, idx) => renderPollRow(pt, idx + 1)).join('');
+  if (!isInd && myIdx >= 6) {
+    pollsHtml += `<div class="mc-sep"></div>` + renderPollRow(parties[myIdx], myIdx + 1);
+  } else if (isInd) {
+    pollsHtml += `
+      <div class="mc-sep"></div>
+      <button type="button" class="mc-row" onclick="showTab('tPersonalCard')" title="Apri Scheda personale">
+        <span class="mc-row-left"><span class="mc-label">Gradimento pers.</span></span>
+        <span class="mc-row-right" style="color:#d8b4fe;">${presTrustOrPrest}%</span>
+      </button>
+    `;
+  }
+  pollsEl.innerHTML = pollsHtml;
+
+  // 2. ANGOLO BASSO A SINISTRA — COALIZIONI
+  const coalitionsTitleBtn = document.querySelector('#cornerCoals .mc-title-btn');
+  if (coalitionsTitleBtn) {
+    coalitionsTitleBtn.title = isInd ? 'Apri Affiliati a un partito' : 'Apri Alleanze';
+  }
+  if (sortedCoals.length === 0) {
+    coalsEl.innerHTML = `<div class="mc-label" style="padding:3px 4px;">Nessuna coalizione attiva</div>`;
+  } else {
+    coalsEl.innerHTML = sortedCoals.map(([cid, data]) => {
+      const isMyCoal = !isInd && p?.coalId && p.coalId !== 'none' && cid === p.coalId;
+      const pills = data.parties.map(pt =>
+        `<span class="mc-party-pill" style="color:${readablePartyColor(pt.color)}; border-color:${pt.color}66;">${esc(pt.short)}</span>`
+      ).join('');
+      return `
+        <button type="button" class="mc-row mc-row-coal ${isMyCoal ? 'mc-row-highlight' : ''}" onclick="onCornerCoalitionsClick()" title="${esc(getCoalName(cid))} — clicca per ${isInd ? 'Affiliati a un partito' : 'Alleanze'}">
+          <span class="mc-coal-top">
+            <span class="mc-coal-name">${esc(getCoalName(cid))}</span>
+            <span class="mc-row-right">${data.poll.toFixed(1)}%</span>
+          </span>
+          <span class="mc-coal-pills">${pills}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  // 3. ANGOLO ALTO A DESTRA — INDICATORI DEL PAESE (MAX 6 RIGHE)
+  const fmtIndDelta = (val, decimals, suffix, invertColor) => {
+    if (!Number.isFinite(val) || Math.abs(val) < (decimals > 0 ? 0.05 : 1)) return '';
+    const isGood = invertColor ? val < 0 : val > 0;
+    const col = isGood ? '#34d399' : '#f87171';
+    const sign = val > 0 ? '+' : '';
+    const txt = decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
+    return `<span class="mc-delta" style="color:${col};">${sign}${txt}${suffix}</span>`;
+  };
+  const d = _countryIndPrev.delta;
+  const stabLabel = game.isDictatorship ? 'Rischio rivolta' : 'Stabilità gov.';
+  const stabVal = game.isDictatorship ? `${Math.round(game.revoltRisk)}%` : `${Math.round(game.govStability)}%`;
+  const stabDelta = fmtIndDelta(d.stab, 0, '%', Boolean(game.isDictatorship));
+  const spreadDelta = fmtIndDelta(d.spread, 0, '', true);
+  const gdpVal = `${Number(game.gdp) >= 0 ? '+' : ''}${Number(game.gdp).toFixed(1)}%`;
+  const gdpDelta = fmtIndDelta(d.gdp, 1, '%', false);
+  const defVal = `${Number(game.budget?.deficit || 0).toFixed(1)}%`;
+  const defDelta = fmtIndDelta(d.deficit, 1, '%', true);
+  const debtVal = `${Number(game.budget?.debtToGDP || 0).toFixed(1)}%`;
+  const debtDelta = fmtIndDelta(d.debt, 1, '%', true);
+  const legVal = game.isDictatorship ? 'Sospesa' : `${fmtShortIt(game.nextElectionDate)} (${daysLeft}g)`;
+
+  indEl.innerHTML = `
+    <button type="button" class="mc-row" onclick="showTab('tMin')" title="Apri Governo">
+      <span class="mc-label">${stabLabel}</span>
+      <span class="mc-row-right"><span>${stabVal}</span>${stabDelta}</span>
+    </button>
+    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+      <span class="mc-label">Spread</span>
+      <span class="mc-row-right"><span>${Math.round(game.spread)} pt</span>${spreadDelta}</span>
+    </button>
+    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+      <span class="mc-label">Crescita PIL</span>
+      <span class="mc-row-right"><span>${gdpVal}</span>${gdpDelta}</span>
+    </button>
+    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+      <span class="mc-label">Deficit / PIL</span>
+      <span class="mc-row-right"><span>${defVal}</span>${defDelta}</span>
+    </button>
+    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+      <span class="mc-label">Debito / PIL</span>
+      <span class="mc-row-right"><span>${debtVal}</span>${debtDelta}</span>
+    </button>
+    <button type="button" class="mc-row" onclick="showTab('tMin')" title="Apri Governo">
+      <span class="mc-label">Fine legislatura</span>
+      <span class="mc-row-right" style="font-size:9.8px;">${esc(legVal)}</span>
+    </button>
+  `;
+
+  // 4. ANGOLO BASSO A DESTRA — GOVERNO E ISTITUZIONI
+  const leaderNorm = normPolName(game.leader?.name);
+  const presName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
+  const pmName = cleanPolDisplayName(game.currentPM || 'Giorgia Meloni');
+  const chamName = cleanPolDisplayName(game.chamberSpeaker?.name || 'Lorenzo Fontana');
+  const senName = cleanPolDisplayName(game.senateSpeaker?.name || 'Ignazio La Russa');
+
+  const holders = [
+    {
+      role: 'Pres. Repubblica',
+      name: presName,
+      clickId: game.president?.isPlayer ? 'player_leader_pol' : presName,
+      isMe: Boolean(game.president?.isPlayer || normPolName(presName) === leaderNorm),
+      meta: resolveHolderPartyMeta(presName, isPresidential ? null : 'ind', !isPresidential)
+    },
+    {
+      role: 'Pres. Consiglio',
+      name: pmName,
+      clickId: normPolName(pmName) === leaderNorm ? 'player_leader_pol' : pmName,
+      isMe: normPolName(pmName) === leaderNorm,
+      meta: resolveHolderPartyMeta(pmName, game.isTechnicalGov && game.techGovMode === 'pure_tech' ? 'tech' : null, false)
+    },
+    {
+      role: 'Pres. Camera',
+      name: chamName,
+      clickId: game.chamberSpeaker?.id || chamName,
+      isMe: normPolName(chamName) === leaderNorm,
+      meta: resolveHolderPartyMeta(chamName, game.chamberSpeaker?.partyId, false)
+    },
+    {
+      role: 'Pres. Senato',
+      name: senName,
+      clickId: game.senateSpeaker?.id || senName,
+      isMe: normPolName(senName) === leaderNorm,
+      meta: resolveHolderPartyMeta(senName, game.senateSpeaker?.partyId, false)
+    }
+  ];
+
+  instEl.innerHTML = holders.map(h => `
+    <button type="button" class="mc-row mc-row-inst ${h.isMe ? 'mc-row-highlight' : ''}" onclick="openPoliticianCardModal('${safeAttr(h.clickId)}')" title="${esc(h.role)}: ${esc(h.name)} — clicca per la scheda politico">
+      <span class="mc-inst-top">
+        <span class="mc-inst-role">${esc(h.role)}</span>
+        <span class="mc-party-pill" style="color:${h.meta.readable}; border-color:${h.meta.color}88;">${esc(h.meta.short)}</span>
+      </span>
+      <span class="mc-inst-name">${esc(h.name)}</span>
+    </button>
+  `).join('') + `
+    <div class="mc-sep"></div>
+    <button type="button" class="mc-row mc-row-inst" onclick="showTab('tGov')" title="Apri Ordinamento costituzionale in Economia">
+      <span class="mc-inst-role">Ordinamento</span>
+      <span class="mc-inst-name" style="color:var(--party-readable);">${esc(stateLabel)}</span>
+    </button>
+  `;
 }
 
 function fmtDateLongIt(d) {
@@ -445,7 +830,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.2";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.2.1";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -3823,8 +4208,9 @@ export function updateAllUI() {
         if (rt) rt.innerText = `${game.revoltRisk}%`;
       }
 
-      // Mappa dell'Italia sempre renderizzata (fissa al centro)
+      // Mappa dell'Italia sempre renderizzata (fissa al centro) + 4 angoli
       renderMapTab();
+      renderMapCorners();
 
       // Render lazy del solo pannello sottomenu aperto
       const tabRenderers = {

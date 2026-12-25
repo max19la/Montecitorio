@@ -65,6 +65,10 @@ import {
   initCustomSelectEngine,
   initGlobalSearchEngine,
   initAnsaDrawerState,
+  initMapCornersState,
+  toggleMapCorner,
+  onCornerCoalitionsClick,
+  renderMapCorners,
   resetKpiTracker,
   setActiveTimeButtonUI,
   setTimeSpeedAndAdvance,
@@ -457,6 +461,10 @@ targetScope.setTimeSpeedAndAdvance = setTimeSpeedAndAdvance;
 targetScope.setActiveTimeButtonUI = setActiveTimeButtonUI;
 targetScope.filterJoinPartyList = filterJoinPartyList;
 targetScope.initAnsaDrawerState = initAnsaDrawerState;
+targetScope.initMapCornersState = initMapCornersState;
+targetScope.toggleMapCorner = toggleMapCorner;
+targetScope.onCornerCoalitionsClick = onCornerCoalitionsClick;
+targetScope.renderMapCorners = renderMapCorners;
 targetScope.resetKpiTracker = resetKpiTracker;
 targetScope.openPoliticianCardModal = UI.openPoliticianCardModal;
 targetScope.closePoliticianModal = UI.closePoliticianModal;
@@ -499,6 +507,11 @@ export function bootstrapApp() {
     initAnsaDrawerState();
   } catch (err) {
     console.error('Errore initAnsaDrawerState:', err);
+  }
+  try {
+    initMapCornersState();
+  } catch (err) {
+    console.error('Errore initMapCornersState:', err);
   }
   try {
     initSetupUI();
