@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.2 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.2.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1093,6 +1093,262 @@
       opacity: 1;
       visibility: visible;
       transform: translateY(0);
+    }
+
+    /* QUATTRO ANGOLI MINIMIZZABILI DELLA MAPPA (1.9.2.1) */
+    .map-corner {
+      position: absolute;
+      z-index: 30;
+      width: 232px;
+      pointer-events: auto;
+      background: linear-gradient(170deg, rgba(7, 12, 24, 0.93) 0%, rgba(5, 8, 17, 0.96) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(var(--party-rgb), 0.36);
+      border-top: 2.5px solid var(--party-readable);
+      border-radius: 11px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.68);
+      overflow: hidden;
+      transition: width var(--dur-med) var(--ease-ui), border-color var(--dur-slow) ease;
+    }
+    body.theme-ind .map-corner {
+      background: linear-gradient(170deg, rgba(12, 16, 25, 0.94) 0%, rgba(8, 11, 18, 0.97) 100%);
+      border-color: rgba(226, 232, 240, 0.30);
+      border-top-color: #f8fafc;
+    }
+    .mc-tl { top: 10px; left: 10px; }
+    .mc-bl { bottom: 12px; left: 10px; }
+    .mc-tr { top: 10px; right: 10px; }
+    .mc-br { bottom: 12px; right: 10px; }
+
+    .mc-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px 6px 10px;
+      background: linear-gradient(90deg, rgba(var(--party-rgb), 0.14) 0%, transparent 90%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .map-corner.minimized .mc-hdr {
+      border-bottom: none;
+    }
+    .map-corner.minimized .mc-body {
+      display: none !important;
+    }
+
+    .mc-title-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 0;
+      color: #f8fafc;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      text-align: left;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 140ms ease;
+    }
+    .mc-title-btn:hover {
+      color: var(--party-readable);
+    }
+
+    .mc-toggle-btn {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 130ms ease;
+    }
+    .mc-toggle-btn:hover {
+      background: rgba(var(--party-rgb), 0.24);
+      border-color: var(--party-readable);
+      color: #ffffff;
+    }
+
+    .mc-body {
+      padding: 6px 8px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mc-row {
+      appearance: none;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 3.5px 6px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 11.2px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background 130ms ease, border-color 130ms ease, transform 130ms ease;
+    }
+    .mc-row:hover {
+      background: rgba(var(--party-rgb), 0.14);
+      border-color: rgba(var(--party-rgb), 0.42);
+      color: #ffffff;
+    }
+    .mc-row.mc-row-highlight {
+      background: rgba(var(--party-rgb), 0.20);
+      border-color: var(--party-border);
+      box-shadow: inset 2.5px 0 0 var(--party-readable);
+      font-weight: 800;
+      color: #ffffff;
+    }
+    body.theme-ind .mc-row.mc-row-highlight {
+      background: rgba(226, 232, 240, 0.16);
+      border-color: rgba(248, 250, 252, 0.55);
+      box-shadow: inset 2.5px 0 0 #f8fafc;
+    }
+
+    .mc-row-coal {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+    }
+    .mc-coal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+    .mc-coal-name {
+      font-weight: 700;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mc-coal-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .mc-row-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+    .mc-row-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.8px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .mc-rank {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.8px;
+      font-weight: 700;
+      color: #94a3b8;
+      min-width: 14px;
+      flex-shrink: 0;
+    }
+    .mc-label {
+      color: #cbd5e1;
+      font-size: 10.6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mc-arrow {
+      font-size: 9.5px;
+      line-height: 1;
+      min-width: 10px;
+      text-align: center;
+    }
+    .mc-delta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .mc-row-inst {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1.5px;
+    }
+    .mc-inst-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .mc-inst-role {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mc-inst-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mc-sep {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.10);
+      margin: 2px 2px;
+    }
+    .mc-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .mc-party-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 4.5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid currentColor;
+      line-height: 1.25;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* PANNELLI MENU A TUTTO SCHERMO NELL'AREA DI LAVORO (A DESTRA DEL MENU SINISTRO) */
@@ -2701,6 +2957,11 @@
     }
 
     @media (max-width: 1100px) {
+      .map-corner { width: 196px; }
+      .mc-bl, .mc-br { bottom: 58px; }
+    }
+
+    @media (max-width: 1100px) {
       .topbar {
         grid-template-columns: 1fr auto;
         grid-template-rows: auto auto;
@@ -2733,6 +2994,13 @@
       .map-window .org-ministries-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+    }
+
+    @media (max-width: 960px) {
+      .map-corner { width: 168px; }
+      .mc-title-btn { font-size: 10px; }
+      .mc-row { font-size: 10.5px; padding: 3px 5px; }
+      .mc-bl, .mc-br { bottom: 54px; }
     }
 
     @media (max-width: 860px) {
@@ -2783,21 +3051,21 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.2</div>
-      <h1>MONTECITORIO 1.9.2</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.2.1</div>
+      <h1>MONTECITORIO 1.9.2.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.2 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.2.1 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.2</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Scheletro Nuova Interfaccia di Partita</span>
+          <span>🔥 Novità della Versione 1.9.2.1</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Quattro Angoli Minimizzabili della Mappa</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Cornice a Tre Barre &amp; Barra Superiore Unificata</strong>: la mappa fissa dell'Italia è al centro tra barra superiore (identità, partito, ruolo, data estesa, quattro indicatori cliccabili con variazioni e ricerca globale), nuovo menu sinistro a 3 blocchi (<em>Istituzioni</em>, <em>Partito</em>, <em>Personale</em>) con icone SVG e colonna <em>ANSA — Notizie</em> richiudibile con stato salvato tra sessioni.<br>
-          • <strong>Pulsantiera Tempo in Basso al Centro &amp; Pannelli Sottomenu</strong>: avanzamento temporale ancorato in basso al centro sempre raggiungibile, pannelli sottomenu a tutto spazio centrale con titolo centrato e chiusura tramite <strong>✕</strong>, ri-click o <strong>Escape</strong>; logica, dati e salvataggi invariati.
+          • <strong>Quattro Angoli della Mappa</strong>: aggiunti i quattro riquadri minimizzabili in sovraimpressione agli angoli della mappa centrale (<em>Sondaggi</em>, <em>Coalizioni</em>, <em>Indicatori del paese</em>, <em>Governo e istituzioni</em>), con stato aperto/chiuso salvato tra sessioni e partite.<br>
+          • <strong>Ingressi Diretti &amp; Scheletro Invariato</strong>: ogni riga e intestazione apre la schermata o scheda corrispondente; i riquadri spariscono automaticamente aprendo un pannello sottomenu e riappaiono tornando alla mappa. Logica, dati e salvataggi invariati.
         </div>
       </div>
 
@@ -2915,7 +3183,7 @@
     </div>
   </section>
 
-  <!-- INTERFACCIA PRINCIPALE DI GIOCO (SCHELETRO 1.9.2: TRE BARRE + MAPPA FISSA AL CENTRO) -->
+  <!-- INTERFACCIA PRINCIPALE DI GIOCO (SCHELETRO 1.9.2.1: TRE BARRE + MAPPA CON 4 ANGOLI) -->
   <section id="appView">
     <div id="appShell" class="app-shell">
 
@@ -3247,6 +3515,39 @@
             <div class="map-svg-wrap">
               <svg id="itMapSvg" viewBox="-150 -62 820 715" preserveAspectRatio="xMidYMid meet"></svg>
             </div>
+
+            <aside id="cornerPolls" class="map-corner mc-tl" aria-label="Classifica sondaggi">
+              <div class="mc-hdr">
+                <button type="button" class="mc-title-btn" onclick="showTab('tPanoramica')" title="Apri Panoramica">Sondaggi</button>
+                <button type="button" id="btnToggleCornerTl" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('tl')" aria-expanded="true" title="Minimizza riquadro">−</button>
+              </div>
+              <div id="mcBodyPolls" class="mc-body"></div>
+            </aside>
+
+            <aside id="cornerCoals" class="map-corner mc-bl" aria-label="Coalizioni">
+              <div class="mc-hdr">
+                <button type="button" class="mc-title-btn" onclick="onCornerCoalitionsClick()" title="Apri Alleanze">Coalizioni</button>
+                <button type="button" id="btnToggleCornerBl" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('bl')" aria-expanded="true" title="Minimizza riquadro">−</button>
+              </div>
+              <div id="mcBodyCoals" class="mc-body"></div>
+            </aside>
+
+            <aside id="cornerIndicators" class="map-corner mc-tr" aria-label="Indicatori del paese">
+              <div class="mc-hdr">
+                <button type="button" class="mc-title-btn" onclick="showTab('tGov')" title="Apri Economia">Indicatori del paese</button>
+                <button type="button" id="btnToggleCornerTr" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('tr')" aria-expanded="true" title="Minimizza riquadro">−</button>
+              </div>
+              <div id="mcBodyIndicators" class="mc-body"></div>
+            </aside>
+
+            <aside id="cornerInstitutions" class="map-corner mc-br" aria-label="Governo e istituzioni">
+              <div class="mc-hdr">
+                <button type="button" class="mc-title-btn" onclick="showTab('tMin')" title="Apri Governo">Governo e istituzioni</button>
+                <button type="button" id="btnToggleCornerBr" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('br')" aria-expanded="true" title="Minimizza riquadro">−</button>
+              </div>
+              <div id="mcBodyInstitutions" class="mc-body"></div>
+            </aside>
+
             <div id="mapHoverTooltip" class="map-hover-tooltip"></div>
           </div>
 

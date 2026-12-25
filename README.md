@@ -1,13 +1,13 @@
-# 🇮🇹 MONTECITORIO 1.9.2 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.2.1 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.2
-La `1.9.2` costruisce lo **scheletro della nuova interfaccia di partita** (cornice a tre barre intorno alla mappa centrale fissa, solo presentazione e layout; logica di gioco, calcoli elettorali, `js/data.js`, `js/state.js`, `js/engine.js` e salvataggi su `montecitorio_save_v6` invariati):
+## ✨ Novità principali della Versione 1.9.2.1
+La `1.9.2.1` aggiunge esclusivamente i **quattro angoli minimizzabili della mappa centrale** sopra lo scheletro della `1.9.2` (solo presentazione e layout; logica di gioco, calcoli elettorali, `js/data.js`, `js/state.js`, `js/engine.js` e salvataggi su `montecitorio_save_v6` invariati):
 
-- **Barra Superiore Unificata & Ingressi Cliccabili**: da sinistra a destra identità personale (nome ed età → *Scheda personale*), partito con logo o scritta semplice *Indipendente* senza logo, ruolo attuale cliccabile verso la schermata corrispondente, data estesa centrata, quattro numeri cliccabili con variazioni verde/rosso (*Consenso*, *Gradimento*, *Soldi*, *Cap. politico*), ricerca globale live e toggle ANSA.
-- **Nuovo Menu Sinistro a 3 Blocchi senza Emoji**: icone SVG coerenti e stato attivo nel colore del partito, diviso in **Istituzioni** (*Panoramica, Governo, Parlamento, Regioni, Referendum, Economia, Esteri*), **Partito** (*Il mio partito, Programma, Comunicazione, Congressi e primarie, Tesoreria, Alleanze*; da indipendente *Fonda un partito, Affiliati a un partito, Tesoreria personale*) e **Personale** (*Scheda personale, Carriera, Relazioni, Azioni*).
-- **Pannelli Sottomenu a Tutto Spazio Centrale, ANSA Persistente & Pulsantiera Tempo**: ogni pannello sostituisce la mappa al centro con titolo centrato e chiusura tramite `✕`, ri-click o `Escape` lasciando sempre visibili le tre barre; la colonna **ANSA — Notizie** a destra si chiude/riapre con un click (stato salvato su `montecitorio_ui_ansa_open`) e apre le schermate collegate al click sulle notizie; la pulsantiera tempo (`+1 giorno`, `+7 giorni`, `+30 giorni`) è ancorata in basso al centro.
+- **Quattro Riquadri Minimizzabili agli Angoli della Mappa**: *Sondaggi* (alto a sinistra: primi 6 partiti + partito del giocatore evidenziato e freccia di variazione; da indipendente gradimento personale in coda), *Coalizioni* (basso a sinistra: coalizioni con sigle colorate e `%` complessiva, coalizione del giocatore evidenziata), *Indicatori del paese* (alto a destra: stabilità/rivolta, spread, crescita PIL, deficit/PIL, debito/PIL, fine legislatura con giorni residui) e *Governo e istituzioni* (basso a destra: Presidenti di Repubblica, Consiglio, Camera, Senato con partito/colore e ordinamento vigente).
+- **Persistenza UI Separata & Ingressi Diretti**: stato aperto/chiuso di ciascun angolo salvato su `localStorage` nella chiave separata `montecitorio_ui_map_corners` (senza toccare `montecitorio_save_v6`); ogni riga e intestazione apre la scheda o il sottomenu corrispondente, lasciando libere le regioni centrali della mappa, la colonna ANSA e la pulsantiera tempo. I riquadri spariscono automaticamente aprendo un pannello sottomenu e riappaiono con lo stesso stato al ritorno alla mappa.
+- **Scheletro 1.9.2 Invariato**: cornice a tre barre (barra superiore unificata con ingressi cliccabili e 4 numeri con variazioni, menu sinistro a 3 blocchi con icone SVG senza emoji, colonna *ANSA — Notizie* persistente su `montecitorio_ui_ansa_open`) e pulsantiera tempo ancorata in basso al centro.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
