@@ -409,6 +409,7 @@ export function startGame() {
       const ftd = document.getElementById('floatingTimeDock');
       if (ftd) ftd.style.display = 'flex';
       addFeed(`🏛️ Inizia la carriera politica di <strong>${game.leader.name} (${game.leader.age} anni)</strong> come <strong>${officeLabel}</strong>.`);
+      if (typeof UI.closeOverlayWindow === 'function') UI.closeOverlayWindow(false);
       updateAllUI();
     }
 
