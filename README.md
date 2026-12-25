@@ -1,13 +1,13 @@
-# 🇮🇹 MONTECITORIO 1.9.1.4.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.2 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.1.4.1
-La `1.9.1.4.1` sostituisce esclusivamente i **tracciati dei 14 paesi confinanti/vicini sulla mappa** con **confini geografici reali** derivati dal dataset pubblico *Natural Earth 1:50m* (`ne_50m_admin_0_countries`), semplificati con algoritmo Douglas-Peucker e incorporati come SVG inline statico (nessuna dipendenza runtime; layout, menu, pannelli, colori, logica, dati e salvataggi su `montecitorio_save_v6` invariati):
+## ✨ Novità principali della Versione 1.9.2
+La `1.9.2` costruisce lo **scheletro della nuova interfaccia di partita** (cornice a tre barre intorno alla mappa centrale fissa, solo presentazione e layout; logica di gioco, calcoli elettorali, `js/data.js`, `js/state.js`, `js/engine.js` e salvataggi su `montecitorio_save_v6` invariati):
 
-- **14 Paesi Vicini con Forme e Coste Reali**: *Francia (con Corsica), Spagna (con Baleari), Svizzera, Germania, Austria, Slovenia, Ungheria, Croazia (con Istria e arcipelago dalmata), Bosnia, Montenegro, Albania, Grecia (con Peloponneso e isole), Tunisia* e *Malta (con Gozo)* proiettati sullo stesso sistema di coordinate lineari della cartografia ISTAT italiana (`< 1px` di allineamento lungo l'arco alpino).
-- **Nessuna Dipendenza Esterna a Runtime**: i poligoni Natural Earth sono pre-proiettati e incorporati come SVG statico in `js/ui.js` (renderizzati una sola volta per prestazioni fluide).
-- **Tutto il Resto Invariato**: confine nazionale italiano bianco continuo, confini marittimi, pannelli menu a tutto schermo con `✕ Chiudi`, menu sinistro SVG, tema dinamico, KPI, ANSA e Cronometro invariati dalla `1.9.1.4`.
+- **Barra Superiore Unificata & Ingressi Cliccabili**: da sinistra a destra identità personale (nome ed età → *Scheda personale*), partito con logo o scritta semplice *Indipendente* senza logo, ruolo attuale cliccabile verso la schermata corrispondente, data estesa centrata, quattro numeri cliccabili con variazioni verde/rosso (*Consenso*, *Gradimento*, *Soldi*, *Cap. politico*), ricerca globale live e toggle ANSA.
+- **Nuovo Menu Sinistro a 3 Blocchi senza Emoji**: icone SVG coerenti e stato attivo nel colore del partito, diviso in **Istituzioni** (*Panoramica, Governo, Parlamento, Regioni, Referendum, Economia, Esteri*), **Partito** (*Il mio partito, Programma, Comunicazione, Congressi e primarie, Tesoreria, Alleanze*; da indipendente *Fonda un partito, Affiliati a un partito, Tesoreria personale*) e **Personale** (*Scheda personale, Carriera, Relazioni, Azioni*).
+- **Pannelli Sottomenu a Tutto Spazio Centrale, ANSA Persistente & Pulsantiera Tempo**: ogni pannello sostituisce la mappa al centro con titolo centrato e chiusura tramite `✕`, ri-click o `Escape` lasciando sempre visibili le tre barre; la colonna **ANSA — Notizie** a destra si chiude/riapre con un click (stato salvato su `montecitorio_ui_ansa_open`) e apre le schermate collegate al click sulle notizie; la pulsantiera tempo (`+1 giorno`, `+7 giorni`, `+30 giorni`) è ancorata in basso al centro.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
@@ -74,20 +74,20 @@ Avvia il server HTTP (`http://localhost:8080`), apri i **DevTools** (`Cmd+Option
 - Passa il cursore su una regione: appare il tooltip live con Presidente, partito, gradimento e top 3 sondaggi regionali.
 - Clicca una regione: si apre il **Dossier Regione** a tutto schermo nell'area di lavoro con pulsante `✕ Chiudi` in alto a destra.
 
-### 3. Pannelli Menu a Tutto Schermo con Pulsante `✕ Chiudi`
-- Clicca in sequenza ogni voce del menu a sinistra (*Dashboard, Parlamento, Governo, Regioni, Temi Caldi & Referendum, Partiti, Politici, Economia, Esteri*, più *Programma* e *Comunicazione*): il pannello occupa il 100% dell'area di lavoro a destra del menu con griglie ampie e leggibili, lasciando sempre visibile e cliccabile il menu sinistro.
-- Passa direttamente da una voce a un'altra senza chiudere, poi verifica tutti e 3 i modi di chiusura: pulsante **`✕ Chiudi`** in alto a destra, ri-click sulla voce attiva e tasto **`Escape`**, tornando alla mappa grande centrale.
+### 3. Pannelli Menu a Tutto Spazio Centrale con Titolo Centrato e `✕`
+- Clicca in sequenza ogni voce dei tre blocchi del menu a sinistra (**Istituzioni**: *Panoramica, Governo, Parlamento, Regioni, Referendum, Economia, Esteri*; **Partito**: *Il mio partito, Programma, Comunicazione, Congressi e primarie, Tesoreria, Alleanze* oppure da Indipendente *Fonda un partito, Affiliati a un partito, Tesoreria personale*; **Personale**: *Scheda personale, Carriera, Relazioni, Azioni*): il pannello occupa il 100% dello spazio della mappa centrale, lasciando sempre visibili e cliccabili le tre barre della cornice.
+- Passa direttamente da una voce a un'altra senza chiudere, poi verifica tutti e 3 i modi di chiusura: pulsante **`✕`** in alto a destra, ri-click sulla voce attiva e tasto **`Escape`**, tornando alla mappa grande centrale.
 
 ### 4. Polimorfismo Visivo delle Superfici
 - **Decreto / Legge** (da *Economia* → emana un Decreto o vota un DDL): superficie **Gazzetta Ufficiale** (carta avorio, serif, stemma, timbro Guardasigilli e firme).
 - **Evento / Crisi**: superficie **Dispaccio d'Agenzia** (testata telescrivente, urgenza cromatica, scelte numerate `01`/`02` con `⚡ EFFETTI:`).
-- **Scrutinio / Elezione** (regionale, politica o *Dashboard*): superficie **Tabellone Elettorale** (numeri monospace e barre nei colori dei partiti).
-- **Referendum** (attivo in *Temi & Ref.* e cabina di voto): superficie **Scheda Elettorale** (riquadri fisici `SÌ`/`NO` ed etichette `SINISTRA`/`CENTRO`/`DESTRA`).
-- **Scheda Politico / Partito** (ricerca globale o *Albo* in *Politici*): **Dossier Tecnico** con tabelle dati e bussola cartesiana tecnica.
+- **Scrutinio / Elezione** (regionale, politica o *Panoramica*): superficie **Tabellone Elettorale** (numeri monospace e barre nei colori dei partiti).
+- **Referendum** (attivo in *Referendum* e cabina di voto): superficie **Scheda Elettorale** (riquadri fisici `SÌ`/`NO` ed etichette `SINISTRA`/`CENTRO`/`DESTRA`).
+- **Scheda Politico / Partito** (ricerca globale, *Il mio partito* o *Albo* in *Relazioni*): **Dossier Tecnico** con tabelle dati e bussola cartesiana tecnica.
 - **Governo / Parlamento**: **Palazzo Istituzionale Solenne** con organigramma gerarchico dei 15 dicasteri e delle alte cariche.
 
-### 5. Barra del Tempo Ancorata, Animazioni e ANSA
-- Premi **`+1 Giorno`** e **`+7 Giorni`** dalla barra ancorata in basso (non flottante): KPI e sondaggi si animano con flash verde/rosso sulle variazioni, il nastro ANSA scorre, la colonna ANSA si apre/chiude dal pulsante `ANSA` e la **Console** non mostra errori.
+### 5. Pulsantiera Tempo in Basso al Centro, Variazioni e ANSA Persistente
+- Premi **`+1 giorno`** e **`+7 giorni`** dalla pulsantiera ancorata in basso al centro: i 4 numeri in alto mostrano variazioni in verde/rosso, la data estesa si aggiorna, la colonna **ANSA — Notizie** si apre/chiude con stato salvato in `montecitorio_ui_ansa_open`, il click sulle notizie rilevanti apre la schermata collegata e la **Console** non mostra errori.
 
 ### 6. Salvataggio e Ricaricamento (`localStorage` — `montecitorio_save_v6`)
 1. A partita avviata (es. al **Giorno 8**), esegui in Console:

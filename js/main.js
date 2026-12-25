@@ -64,6 +64,15 @@ import {
   loadOfficialISTATGeoJSON,
   initCustomSelectEngine,
   initGlobalSearchEngine,
+  initAnsaDrawerState,
+  resetKpiTracker,
+  setActiveTimeButtonUI,
+  setTimeSpeedAndAdvance,
+  onTopIdentityClick,
+  onTopPartyClick,
+  onTopRoleClick,
+  onTopDateClick,
+  filterJoinPartyList,
   applyDynamicPartyTheme,
   updateAllUI,
   addFeed,
@@ -410,6 +419,8 @@ export function startGame() {
       if (ftd) ftd.style.display = 'flex';
       addFeed(`🏛️ Inizia la carriera politica di <strong>${game.leader.name} (${game.leader.age} anni)</strong> come <strong>${officeLabel}</strong>.`);
       if (typeof UI.closeOverlayWindow === 'function') UI.closeOverlayWindow(false);
+      resetKpiTracker();
+      setActiveTimeButtonUI(1);
       updateAllUI();
     }
 
@@ -438,6 +449,15 @@ Object.defineProperties(targetScope, {
 
 targetScope.initSetupUI = initSetupUI;
 targetScope.startGame = startGame;
+targetScope.onTopIdentityClick = onTopIdentityClick;
+targetScope.onTopPartyClick = onTopPartyClick;
+targetScope.onTopRoleClick = onTopRoleClick;
+targetScope.onTopDateClick = onTopDateClick;
+targetScope.setTimeSpeedAndAdvance = setTimeSpeedAndAdvance;
+targetScope.setActiveTimeButtonUI = setActiveTimeButtonUI;
+targetScope.filterJoinPartyList = filterJoinPartyList;
+targetScope.initAnsaDrawerState = initAnsaDrawerState;
+targetScope.resetKpiTracker = resetKpiTracker;
 targetScope.openPoliticianCardModal = UI.openPoliticianCardModal;
 targetScope.closePoliticianModal = UI.closePoliticianModal;
 targetScope.formTechnicalGovernment = Engine.formTechnicalGovernment;
@@ -474,6 +494,11 @@ export function bootstrapApp() {
     initGlobalSearchEngine();
   } catch (err) {
     console.error('Errore initGlobalSearchEngine:', err);
+  }
+  try {
+    initAnsaDrawerState();
+  } catch (err) {
+    console.error('Errore initAnsaDrawerState:', err);
   }
   try {
     initSetupUI();
