@@ -1,21 +1,15 @@
-# 🇮🇹 MONTECITORIO 1.9.1.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.1.2 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.1.1
-La `1.9.1.1` introduce un **restyling radicale dell'identità visiva e del layout** (solo presentazione: logica di gioco, calcoli elettorali, dati e salvataggi su `montecitorio_save_v6` invariati):
+## ✨ Novità principali della Versione 1.9.1.2
+La `1.9.1.2` ridisegna da zero il **menu di navigazione istituzionale** (solo presentazione e navigazione: logica di gioco, calcoli elettorali, dati e salvataggi su `montecitorio_save_v6` invariati):
 
-- **Tema Dinamico del Partito**: sfondo a base scura, sfumature, bordi, glow, titoli, pulsanti e accenti si adattano in tempo reale al colore del partito del giocatore (anche nella schermata di setup e nel Logo Builder). Per gli Indipendenti e la Presidenza della Repubblica Super Partes il gioco adotta un tema neutro bianco/grigio istituzionale; per il Regime un tema rosso scuro/ossidiana.
-- **Mappa dell'Italia Fissa al Centro**: la schermata principale di partita è la mappa interattiva delle 20 Regioni, sempre visibile al centro e colorata con il partito del Presidente di Regione in carica. Passando il cursore si apre il tooltip live con Presidente, partito, gradimento e top 3 sondaggi regionali; cliccando si apre il dossier della regione. Le regioni prossime alle urne o con giunta in crisi sono evidenziate visivamente.
-- **Menu come Finestre Singole sopra la Mappa**: ogni voce di menu (*Politici, Comunicazione, Programma, Temi & Ref., Partiti, Governo, Economia, Esteri, Regioni, Parlamento, Dashboard*) apre una sola finestra overlay opaca e leggibile sopra la mappa, con chiusura tramite pulsante `✕ Chiudi [Esc]` o tasto `Escape` e transizioni morbide.
-- **Barre Fisse & Cronometro Ancorato in Basso**: barra superiore sottile con identità/partito, data e ricerca globale; barra KPI sempre visibile; nastro ANSA scorrevole (in pausa al passaggio del mouse) e colonna ANSA richiudibile; barra del tempo (`+1 Giorno`, `+7 Giorni`, `+30 Giorni`) ancorata stabilmente in basso.
-- **Polimorfismo Visivo (6 Superfici Materiali)**:
-  - *Gazzetta Ufficiale* (avorio, serif, stemma della Repubblica, timbro del Guardasigilli e firme) per decreti, leggi e norme vigenti;
-  - *Dispaccio d'Agenzia* (testata telescrivente con 4 livelli d'urgenza e scelte numerate con effetti evidenziati) per eventi e crisi;
-  - *Tabellone Elettorale* (stile maratona TV live con monospace tabellare e barre colorate) per elezioni, scrutini e sondaggi;
-  - *Scheda Elettorale* (riquadri fisici `SÌ`/`NO` ed etichette `SINISTRA`/`CENTRO`/`DESTRA`) per referendum e cabina elettorale;
-  - *Dossier Tecnico* (tabelle dati e bussola cartesiana tecnica `260×260`) per schede politico, partito e albo in *Politici*;
-  - *Palazzo Istituzionale Solenne* (marmo scuro, oro antico e organigramma gerarchico) per Governo, Presidenze Camere e Quirinale.
+- **Nuova Colonna di Navigazione Istituzionale a Sinistra (`aside#instSidebar`)**: componente creato da zero (vecchio `.nav-rail` in basso rimosso), sempre visibile nel proprio spazio dedicato accanto alla mappa centrale senza mai coprire mappa o barre fisse.
+- **11 Icone SVG Inline Originali e Coerenti (Zero Emoji)**: set uniforme (`24×24`, `stroke-width: 1.75`) per le 9 voci principali (*Dashboard, Parlamento, Governo, Regioni, Temi Caldi & Referendum, Partiti, Politici, Economia, Esteri*) più la sezione *Strategia Partito* (*Programma, Comunicazione*).
+- **Stato Attivo Legato al Tema Dinamico**: la voce aperta è evidenziata con barra luminosa, sfondo e bordo derivati da `--party-color` / `--party-rgb` (tema neutro bianco/grigio su `body.theme-ind` per gli Indipendenti), con micro-feedback tattile su hover e click.
+- **Chiusura Completa in 4 Modi**: ri-click sulla voce attiva, pulsante `✕ Chiudi [Esc]`, tasto `Escape` e click fuori dalla finestra sul backdrop.
+- **Barra del Tempo Pulita in Basso**: `footer#bottomDock` resta dedicata unicamente al *Cronometro della Repubblica* (`+1 Giorno`, `+7 Giorni`, `+30 Giorni`), lasciando immutati mappa centrale, barre fisse, feed ANSA, indicatori di partito e superfici polimorfiche introdotti in `1.9.1.1`.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
@@ -82,9 +76,10 @@ Avvia il server HTTP (`http://localhost:8080`), apri i **DevTools** (`Cmd+Option
 - Passa il cursore su una regione: appare il tooltip live con Presidente, partito, gradimento e top 3 sondaggi regionali.
 - Clicca una regione: si apre la finestra **Dossier Regione** con la striscia rapida delle 20 regioni.
 
-### 3. Menu come Finestre Singole sopra la Mappa
-- Apri in sequenza diversi menu (*Governo, Parlamento, Partiti, Politici, Dashboard*): si apre **una sola finestra alla volta** sopra la mappa con fondo pieno e leggibile.
-- Chiudi sia con il pulsante `✕ Chiudi [Esc]` sia con il tasto **`Escape`**: si torna alla mappa centrale libera.
+### 3. Nuovo Menu Istituzionale a Sinistra e Finestre Singole
+- Verifica che il menu verticale a sinistra mostri tutte le voci con icone SVG inline coerenti (zero emoji) ed etichette sempre leggibili, senza mai coprire la mappa centrale né le barre fisse.
+- Clicca in sequenza ogni voce (*Dashboard, Parlamento, Governo, Regioni, Temi Caldi & Referendum, Partiti, Politici, Economia, Esteri*, più *Programma* e *Comunicazione*): si apre **una sola finestra alla volta** e la voce attiva è evidenziata nel colore del partito (o bianco/grigio neutro da Indipendente).
+- Verifica tutti e 4 i modi di chiusura: ri-click sulla voce attiva, pulsante `✕ Chiudi [Esc]`, tasto **`Escape`** e click fuori dalla finestra sul fondale.
 
 ### 4. Polimorfismo Visivo delle Superfici
 - **Decreto / Legge** (da *Economia* → emana un Decreto o vota un DDL): superficie **Gazzetta Ufficiale** (carta avorio, serif, stemma, timbro Guardasigilli e firme).

@@ -330,7 +330,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1.1";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1.2";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -454,12 +454,17 @@ export function closeOverlayWindow(refresh = true) {
         const el = document.getElementById(id);
         if (el) el.classList.remove('win-open');
       });
-      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.inst-nav-btn').forEach(b => {
+        b.classList.remove('is-active');
+        b.removeAttribute('aria-current');
+      });
+      const resetBtn = document.getElementById('btnNavMapReset');
+      if (resetBtn) resetBtn.classList.add('on-map');
       if (refresh) renderMapTab();
     }
 
 export function showTab(tabId, btnEl) {
-      if (btnEl && activeOverlayTab === tabId) {
+      if (btnEl && btnEl.classList && btnEl.classList.contains('inst-nav-btn') && activeOverlayTab === tabId) {
         closeOverlayWindow();
         return;
       }
@@ -470,14 +475,15 @@ export function showTab(tabId, btnEl) {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('win-open', id === tabId);
       });
-      const navBtns = document.querySelectorAll('.nav-item');
-      navBtns.forEach(b => b.classList.remove('active'));
-      if (btnEl) {
-        btnEl.classList.add('active');
-      } else {
-        const idx = ALL_WINDOW_IDS.indexOf(tabId);
-        if (idx >= 0 && navBtns[idx]) navBtns[idx].classList.add('active');
-      }
+      const navBtns = document.querySelectorAll('.inst-nav-btn');
+      navBtns.forEach(b => {
+        const match = b.getAttribute('data-tab') === tabId;
+        b.classList.toggle('is-active', match);
+        if (match) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      const resetBtn = document.getElementById('btnNavMapReset');
+      if (resetBtn) resetBtn.classList.remove('on-map');
       updateAllUI();
     }
 
@@ -811,7 +817,7 @@ export function renderProgTab() {
                 <strong style="color:#fde047; font-size:12.5px;">🔒 Programma Ufficiale di ${p.short} Riservato al Segretario (${polLink(p.leader)})</strong>
                 <p style="font-size:11.5px; margin:2px 0 0 0;">Come <strong>Capocorrente</strong> (Forza Corrente: <strong>${game.leader.internalSupport}%</strong> • Linea Personale: <strong>${getIdeoLabel(game.leader.personalIdeo)}</strong>) non puoi modificare lo Statuto senza mandato congressuale. Rafforza la tua corrente nella scheda <em>Carriera & Correnti</em> e vinci il Congresso Nazionale per conquistare la Segreteria e sbloccare i 14 Dossier ufficiali (oppure guida una Scissione sulla tua piattaforma).</p>
               </div>
-              <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tCareer', document.querySelectorAll('.nav-item')[0])">🗳️ Prepara Sfida Congressuale →</button>
+              <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tCareer')">🗳️ Prepara Sfida Congressuale →</button>
             </div>
           </div>
         ` : ''}
@@ -1801,7 +1807,7 @@ export function renderGovTab() {
               <h4 style="color:var(--gold-lt); margin:0;">🏛️ Decreti-Legge d'Urgenza & Piani Strategici di Palazzo Chigi</h4>
               <p>Azioni esecutive ripetibili del Consiglio dei Ministri per intervenire su economia, salari, sanità, sicurezza e infrastrutture. Per riformare i diritti civili, penali e fiscali usa anche la scheda <strong>⚖️ Temi Caldi & Referendum</strong>.</p>
             </div>
-            <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tLaws', document.querySelectorAll('.nav-item')[3])">⚖️ Vai ai 16 Temi Caldi & Referendum →</button>
+            <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tLaws')">⚖️ Vai ai 16 Temi Caldi & Referendum →</button>
           </div>
           <div class="grid3">
             ${EXEC_DECREES.map(dec => {
@@ -2376,7 +2382,7 @@ export function renderParlTab() {
                 • Partiti messi fuori legge dal Regime: <strong style="color:#fca5a5;">${game.outlawedParties.length}</strong><br>
                 • Rischio Rivolta Popolare: <strong style="color:${game.revoltRisk>=60?'#ef4444':'#fde047'};">${game.revoltRisk}%</strong>
               </p>
-              <button class="btn btn-r" style="width:100%;" onclick="showTab('tCoal', document.querySelectorAll('.nav-item')[4])">
+              <button class="btn btn-r" style="width:100%;" onclick="showTab('tCoal')">
                 🚫 Vai al Tribunale Speciale per Mettere Fuori Legge i Partiti →
               </button>
             ` : `
@@ -2491,15 +2497,17 @@ export function updateAllUI() {
       const isSenSpeaker = (!game.isDictatorship && game.senateSpeaker?.name === game.leader.name);
       const isChamSpeaker = (!game.isDictatorship && game.chamberSpeaker?.name === game.leader.name);
 
-      // Aggiorna dinamicamente le etichette del menu di navigazione in Dittatura o Carcere (indici 0..9 invariati per compatibilità engine.js)
-      const navBtns = document.querySelectorAll('.nav-item');
-      if (navBtns.length >= 10) {
-        navBtns[0].innerHTML = game.isImprisoned ? `⛓️ <span>Rebibbia</span>` : `👤 <span>Politici</span>`;
-        navBtns[4].innerHTML = game.isDictatorship ? `🚫 <span>Fuorilegge</span>` : `🤝 <span>Partiti (${game.parties.length})</span>`;
-        navBtns[5].innerHTML = game.isDictatorship ? `🦅 <span>Giunta</span>` : `🏛️ <span>Governo</span>`;
-        navBtns[8].innerHTML = `🗺️ <span>Regioni</span>`;
-        navBtns[9].innerHTML = game.isDictatorship ? `🦅 <span>Assemblea</span>` : `🪑 <span>Parlamento</span>`;
-      }
+      // Aggiorna dinamicamente le etichette del nuovo menu istituzionale (senza mai rimuovere le icone SVG inline)
+      const setInstNavLabel = (tabId, text) => {
+        const lbl = document.querySelector(`.inst-nav-btn[data-tab="${tabId}"] .inst-nav-label`);
+        if (lbl && lbl.textContent !== text) lbl.textContent = text;
+      };
+      setInstNavLabel('tCareer', game.isImprisoned ? 'Rebibbia' : 'Politici');
+      setInstNavLabel('tCoal', game.isDictatorship ? 'Fuorilegge' : 'Partiti');
+      setInstNavLabel('tMin', game.isDictatorship ? 'Giunta' : 'Governo');
+      setInstNavLabel('tParl', game.isDictatorship ? 'Assemblea' : 'Parlamento');
+      const partiesCountEl = document.getElementById('navPartiesCount');
+      if (partiesCountEl) partiesCountEl.textContent = String((game.parties || []).length);
 
       // Topbar Identity (cliccabile per aprire la scheda del proprio partito — Punto 6)
       const logoEl = document.getElementById('topLogo');
