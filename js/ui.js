@@ -3162,6 +3162,8 @@ export function openModal(title, bodyHtml, actions) {
 export function closeModal() {
       const bg = document.getElementById('modalBg');
       if (bg) bg.classList.remove('open');
+      const tagEl = document.getElementById('mTag');
+      if (tagEl) tagEl.textContent = 'DISPACCIO ISTITUZIONALE';
     }
 
 export function setTicker(txt) {
