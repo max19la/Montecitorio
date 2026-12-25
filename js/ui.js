@@ -330,7 +330,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1.3";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1.4";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1993,6 +1993,12 @@ const NEIGHBOR_COUNTRIES_SVG = [
   { name: "Malta", lx: 328.0, ly: 606.0, d: "M320.1,584.8 L335.2,589.8 L331.4,594.8 L323.9,589.8 Z" }
 ];
 
+const ITALY_MARITIME_BORDERS_SVG = [
+  "M69.8,194.5 L81.0,214.6 L122.5,224.7 L154.5,237.3 L156.4,277.6 L148.8,315.4 L131.1,316.9 L103.6,315.4 L67.9,322.9",
+  "M177.1,463.9 L205.3,501.7 L220.4,526.9 L227.9,562.1 L267.4,594.8 L320.1,568.7 L354.0,570.7 L391.7,579.7",
+  "M295.7,101.3 L282.5,113.9 L288.1,149.2 L322.0,194.5 L374.7,239.8 L435.0,292.7 L487.7,335.5 L500.9,370.7 L502.8,411.0 L493.3,463.9"
+];
+
 export function renderMapTab() {
       const svg = document.getElementById('itMapSvg');
       const side = document.getElementById('mapSide');
@@ -2034,7 +2040,7 @@ export function renderMapTab() {
       };
 
       const existingGroups = typeof svg.querySelectorAll === 'function' ? svg.querySelectorAll('g[data-reg-id]') : [];
-      if (existingGroups.length === regions.length && svg.querySelector?.('#neighborCountriesLayer')) {
+      if (existingGroups.length === regions.length && svg.querySelector?.('#italyNationalBorderLayer')) {
         regions.forEach((r, idx) => {
           const gEl = existingGroups[idx];
           const rp = game.regionPolls[r.id] || {};
@@ -2075,6 +2081,8 @@ export function renderMapTab() {
           <path d="${c.d}" class="neighbor-country" />
           <text x="${c.lx}" y="${c.ly}" class="neighbor-label">${c.name}</text>
         `).join('');
+        const maritimeHtml = ITALY_MARITIME_BORDERS_SVG.map(d => `<path d="${d}" class="italy-maritime-border" />`).join('');
+        const nationalOutlineHtml = regions.map(r => `<path d="${r.path}" class="italy-national-border" />`).join('');
         const italyHtml = regions.map(r => {
           const rp = game.regionPolls[r.id] || {};
           let topP = game.parties[0];
@@ -2111,6 +2119,8 @@ export function renderMapTab() {
           </defs>
           <rect x="-1200" y="-600" width="3000" height="2200" fill="url(#medSeaGrad)" style="pointer-events:none;" />
           <g id="neighborCountriesLayer">${neighborsHtml}</g>
+          <g id="italyMaritimeBorderLayer">${maritimeHtml}</g>
+          <g id="italyNationalBorderLayer">${nationalOutlineHtml}</g>
           <g id="italyRegionsLayer">${italyHtml}</g>
         `;
       }
