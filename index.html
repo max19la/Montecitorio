@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.1.3 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.1.4 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1054,11 +1054,6 @@
       align-items: center;
       justify-content: center;
       padding: 0;
-      transition: padding-left 260ms var(--ease-ui);
-    }
-
-    .stage-main.has-panel-open .map-svg-wrap {
-      padding-left: min(54%, 540px);
     }
 
     #itMapSvg {
@@ -1071,16 +1066,16 @@
 
     .neighbor-country {
       fill: #3d4859;
-      fill-opacity: 0.62;
-      stroke: #64748b;
-      stroke-opacity: 0.48;
-      stroke-width: 0.9;
+      fill-opacity: 0.64;
+      stroke: #cbd5e1;
+      stroke-opacity: 0.52;
+      stroke-width: 1.15;
       stroke-linejoin: round;
       pointer-events: none;
     }
     .neighbor-label {
       fill: #94a3b8;
-      fill-opacity: 0.64;
+      fill-opacity: 0.66;
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       font-size: 9px;
       font-weight: 700;
@@ -1090,13 +1085,31 @@
       pointer-events: none;
       user-select: none;
     }
+    .italy-national-border {
+      fill: none;
+      stroke: #f8fafc;
+      stroke-opacity: 0.94;
+      stroke-width: 4.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+    .italy-maritime-border {
+      fill: none;
+      stroke: #e2e8f0;
+      stroke-opacity: 0.62;
+      stroke-width: 1.45;
+      stroke-dasharray: 5.5 3.5;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
     #italyRegionsLayer {
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.52));
     }
 
     .reg-shape {
-      stroke: #050b16;
-      stroke-width: 1.05;
+      stroke: #07101f;
+      stroke-width: 0.9;
       stroke-linejoin: round;
       cursor: pointer;
       transition: fill 320ms ease, filter 160ms ease, stroke-width 160ms ease, stroke 160ms ease;
@@ -1143,15 +1156,15 @@
       transform: translateY(0);
     }
 
-    /* PANNELLO LATERALE A DESTRA DEL MENU (MAPPA SEMPRE VISIBILE A DESTRA) */
+    /* PANNELLI MENU A TUTTO SCHERMO NELL'AREA DI LAVORO (A DESTRA DEL MENU SINISTRO) */
     .window-backdrop {
       position: absolute;
       inset: 0;
       z-index: 400;
-      background: rgba(3, 7, 16, 0.08);
+      background: #060b17;
       display: flex;
       align-items: stretch;
-      justify-content: flex-start;
+      justify-content: stretch;
       padding: 0;
       opacity: 0;
       visibility: hidden;
@@ -1166,39 +1179,38 @@
 
     .map-window {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: min(58%, 590px);
-      min-width: 380px;
+      inset: 0;
+      width: 100%;
       height: 100%;
+      max-width: none;
+      min-width: 0;
       background: linear-gradient(180deg, var(--win-bg-top) 0%, var(--win-bg-bot) 100%);
-      border-right: 1.5px solid rgba(var(--party-rgb), 0.42);
+      border: none;
       border-top: 3px solid var(--party-readable);
-      border-radius: 0 14px 14px 0;
-      box-shadow: 18px 0 48px rgba(0, 0, 0, 0.78), 0 0 28px rgba(var(--party-rgb), 0.14);
+      border-radius: 0;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transform: translateX(-28px);
-      transition: opacity var(--dur-med) var(--ease-ui), transform 240ms var(--ease-ui), visibility var(--dur-med);
+      transform: translateY(8px);
+      transition: opacity 200ms var(--ease-ui), transform 220ms var(--ease-ui), visibility 200ms;
     }
     .map-window.win-open {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transform: translateX(0);
+      transform: translateY(0);
     }
     .map-window .grid2,
     .map-window .org-speakers-row {
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .map-window .grid3,
     .map-window .org-ministries-grid {
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     /* Tono polimorfico per finestra */
@@ -1252,32 +1264,42 @@
     }
 
     .win-close-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #f8fafc;
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 12px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1.5px solid rgba(248, 113, 113, 0.58);
+      color: #ffffff;
+      padding: 7px 15px;
+      border-radius: 9px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       white-space: nowrap;
       flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
       transition: all var(--dur-fast) ease;
     }
+    .win-close-btn .win-close-x {
+      font-size: 15px;
+      line-height: 1;
+      font-weight: 900;
+    }
     .win-close-btn:hover {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: #f87171;
+      background: rgba(239, 68, 68, 0.38);
+      border-color: #fca5a5;
       color: #ffffff;
+      transform: scale(1.03);
+    }
+    .win-close-btn:active {
+      transform: scale(0.98);
     }
 
     .win-body {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 18px 22px;
+      padding: 20px 26px;
     }
 
     /* Striscia rapida 20 regioni in #tMap */
@@ -2719,7 +2741,9 @@
         bottom: 0;
         box-shadow: -16px 0 40px rgba(0, 0, 0, 0.85);
       }
-      .org-ministries-grid {
+      .org-ministries-grid,
+      .map-window .grid3,
+      .map-window .org-ministries-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -2763,16 +2787,13 @@
         justify-content: center;
       }
       .map-window {
-        width: min(74%, 440px);
-        min-width: 260px;
+        width: 100%;
         height: 100%;
-        border-radius: 0 12px 12px 0;
+        border-radius: 0;
       }
-      .stage-main.has-panel-open .map-svg-wrap {
-        padding-left: min(68%, 400px);
-      }
-      .win-body { padding: 14px; }
+      .win-body { padding: 14px 16px; }
       .grid2, .grid3, .st-grid, .org-speakers-row, .org-ministries-grid,
+      .map-window .grid2, .map-window .grid3, .map-window .org-speakers-row, .map-window .org-ministries-grid,
       #modalBg[data-surface="ballot"] .m-list.ballot-yn-grid,
       .ref-ballot-active .ref-yn-boxes {
         grid-template-columns: 1fr !important;
@@ -2795,23 +2816,22 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.1.3</div>
-      <h1>MONTECITORIO 1.9.1.3</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.1.4</div>
+      <h1>MONTECITORIO 1.9.1.4</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.1.3 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.1.4 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.1.3</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Mappa Protagonista &amp; Pannello Laterale</span>
+          <span>🔥 Novità della Versione 1.9.1.4</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Pannelli Full-Screen &amp; Confini Nazionali</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Mappa dell'Italia Grande e Centrale</strong>: riempie tutta l'area centrale disponibile tra menu sinistro e colonna ANSA, senza spazi vuoti, con le 20 regioni colorate per partito del Presidente in carica.<br>
-          • <strong>Paesi Confinanti e Vicini in Grigio Neutro</strong>: Francia (con Corsica), Svizzera, Austria, Slovenia, Croazia, Spagna, Germania, Ungheria, Bosnia, Montenegro, Albania, Grecia, Tunisia e Malta su mare scuro coerente, per far risaltare l'Italia come unica protagonista colorata.<br>
-          • <strong>Pannelli Laterali a Lato della Mappa</strong>: ogni voce del menu (e il click su una regione) apre un pannello laterale opaco a destra del menu lasciando sempre visibile la mappa a lato; chiusura via ri-click, <code>✕</code>, <code>Esc</code> o click sulla mappa.<br>
-          • <strong>Menu Istituzionale SVG &amp; Tema Dinamico</strong>: colonna sinistra con 11 icone SVG inline coerenti, tema del partito e polimorfismo visivo delle superfici preservati integralmente.
+          • <strong>Pannelli Menu a Tutto Schermo nell'Area di Lavoro</strong>: aprendo una voce dal menu a sinistra (o cliccando una regione), il contenuto occupa l'intera area a destra del menu con griglie ampie e respiro visivo, pulsante <strong>✕ Chiudi</strong> sempre ben visibile in alto a destra, cambio diretto tra sezioni e chiusura anche con ri-click o <code>Esc</code>.<br>
+          • <strong>Confini Nazionali dell'Italia e Confini Europei</strong>: linea continua più spessa e chiara lungo tutto il perimetro dell'Italia (arco alpino e coste) più confini marittimi con Francia/Corsica, Tunisia/Malta e Adriatico/Otranto, insieme ai confini sottili tra i 14 paesi confinanti grigi.<br>
+          • <strong>Mappa Grande Centrale &amp; Menu SVG Istituzionale</strong>: mappa grande a pieno spazio quando nessun pannello è aperto, menu sinistro SVG sempre visibile e cliccabile, tema dinamico e superfici polimorfiche invariati.
         </div>
       </div>
 
@@ -3160,7 +3180,7 @@
           <section id="tCareer" class="map-window" data-win-surface="dossier">
             <div class="win-hdr">
               <div class="win-title">👤 Politici, Carriera, Correnti &amp; Congressi</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cCareer"></div></div>
           </section>
@@ -3168,7 +3188,7 @@
           <section id="tComm" class="map-window" data-win-surface="standard">
             <div class="win-hdr">
               <div class="win-title">📡 Comunicazione, Media &amp; 12 Bacini Sociali</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cComm"></div></div>
           </section>
@@ -3176,7 +3196,7 @@
           <section id="tProg" class="map-window" data-win-surface="standard">
             <div class="win-hdr">
               <div class="win-title">📜 Programma Politico (14 Dossier)</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cProg"></div></div>
           </section>
@@ -3184,7 +3204,7 @@
           <section id="tLaws" class="map-window" data-win-surface="laws">
             <div class="win-hdr">
               <div class="win-title">⚖️ Temi Caldi, Riforme Parlamentari &amp; Referendum</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cLaws"></div></div>
           </section>
@@ -3192,7 +3212,7 @@
           <section id="tCoal" class="map-window" data-win-surface="dossier">
             <div class="win-hdr">
               <div class="win-title">🤝 Partiti della Repubblica &amp; Coalizioni</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cCoal"></div></div>
           </section>
@@ -3200,7 +3220,7 @@
           <section id="tMin" class="map-window" data-win-surface="palace">
             <div class="win-hdr">
               <div class="win-title">🏛️ Palazzo Chigi — Organigramma del Governo &amp; Presidenze Camere</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cMin"></div></div>
           </section>
@@ -3208,7 +3228,7 @@
           <section id="tGov" class="map-window" data-win-surface="gov">
             <div class="win-hdr">
               <div class="win-title">📊 Economia, Legge di Bilancio, Decreti &amp; Ordinamento dello Stato</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cGov"></div></div>
           </section>
@@ -3216,7 +3236,7 @@
           <section id="tForeign" class="map-window" data-win-surface="standard">
             <div class="win-hdr">
               <div class="win-title">🌍 Politica Estera, Unione Europea &amp; NATO</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cForeign"></div></div>
           </section>
@@ -3224,7 +3244,7 @@
           <section id="tMap" class="map-window" data-win-surface="region">
             <div class="win-hdr">
               <div class="win-title">🗺️ Dossier Regione, Giunta Regionale &amp; Elezioni</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body">
               <div id="regQuickBar" class="reg-quick-bar"></div>
@@ -3235,7 +3255,7 @@
           <section id="tParl" class="map-window" data-win-surface="palace">
             <div class="win-hdr">
               <div class="win-title">🪑 Parlamento in Seduta, Emiciclo (400 Deputati) &amp; Colle del Quirinale</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body"><div id="cParl"></div></div>
           </section>
@@ -3243,7 +3263,7 @@
           <section id="tDash" class="map-window" data-win-surface="scoreboard">
             <div class="win-hdr">
               <div class="win-title">📈 Dashboard Nazionale — Sondaggi SWG, Coalizioni &amp; Quadro Istituzionale</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()">✕ Chiudi [Esc]</button>
+              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
             </div>
             <div class="win-body">
               <div class="grid2">
