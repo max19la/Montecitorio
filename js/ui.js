@@ -330,7 +330,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1.2";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1.3";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -450,6 +450,8 @@ export function closeOverlayWindow(refresh = true) {
       activeOverlayTab = null;
       const bd = document.getElementById('windowBackdrop');
       if (bd) bd.classList.remove('has-open-win');
+      const sm = document.getElementById('stageMain');
+      if (sm) sm.classList.remove('has-panel-open');
       ALL_WINDOW_IDS.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('win-open');
@@ -471,6 +473,8 @@ export function showTab(tabId, btnEl) {
       activeOverlayTab = tabId;
       const bd = document.getElementById('windowBackdrop');
       if (bd) bd.classList.add('has-open-win');
+      const sm = document.getElementById('stageMain');
+      if (sm) sm.classList.add('has-panel-open');
       ALL_WINDOW_IDS.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('win-open', id === tabId);
@@ -1972,6 +1976,23 @@ export function renderForeignTab() {
     }
 
 
+const NEIGHBOR_COUNTRIES_SVG = [
+  { name: "Francia", lx: -45.1, ly: 101.3, d: "M-282.3,217.2 L-97.8,262.5 L-101.6,217.2 L-33.8,217.2 L-11.2,222.2 L26.5,227.2 L49.0,207.1 L67.9,192.0 L71.6,176.9 L49.0,161.8 L37.7,136.6 L49.0,111.4 L41.5,91.3 L45.3,76.2 L11.4,71.1 L15.2,56.0 L52.8,10.7 L71.6,0.6 L71.6,-44.7 L94.2,-69.9 L26.5,-95.1 L-33.8,-125.3 L-120.4,-175.6 L-282.3,-105.1 Z M139.4,232.3 L143.2,247.4 L143.2,277.6 L135.6,302.8 L131.9,312.8 L116.8,302.8 L109.3,282.6 L109.3,257.4 L124.3,242.3 L135.6,237.3 Z" },
+  { name: "Spagna", lx: -112.0, ly: 328.0, d: "M-327.5,549.5 L-240.9,504.2 L-207.0,448.8 L-225.8,408.5 L-180.6,348.1 L-131.7,312.8 L-90.3,267.5 L-97.8,262.5 L-282.3,217.2 L-327.5,232.3 Z M-124.2,408.5 L-94.0,388.4 L-86.5,398.4 L-105.3,418.6 Z M-71.4,383.3 L-52.6,388.4 L-60.1,393.4 L-71.4,388.4 Z" },
+  { name: "Svizzera", lx: 94.2, ly: 39.0, d: "M11.4,71.1 L45.3,76.2 L49.0,86.2 L82.9,86.2 L101.8,66.1 L120.6,86.2 L139.4,71.1 L162.0,66.1 L180.8,51.0 L180.8,35.9 L146.9,5.7 L109.3,-4.4 L71.6,0.6 L52.8,10.7 L15.2,56.0 Z" },
+  { name: "Germania", lx: 192.1, ly: -32.0, d: "M71.6,0.6 L109.3,-4.4 L146.9,5.7 L169.5,15.7 L203.4,10.7 L244.8,-4.4 L275.0,5.7 L275.0,-9.5 L293.8,-49.7 L305.1,-59.8 L256.1,-110.2 L199.7,-145.4 L30.2,-145.4 L26.5,-95.1 L94.2,-69.9 L71.6,-44.7 Z" },
+  { name: "Austria", lx: 305.1, ly: 6.0, d: "M146.9,5.7 L169.5,15.7 L203.4,10.7 L244.8,-4.4 L275.0,5.7 L275.0,-9.5 L293.8,-49.7 L320.1,-49.7 L350.3,-69.9 L421.8,-49.7 L429.3,-19.5 L406.7,10.7 L391.7,35.9 L354.0,51.0 L301.3,56.0 L252.4,45.9 L244.8,30.8 L218.5,30.8 L180.8,35.9 L180.8,51.0 L143.2,25.8 Z" },
+  { name: "Slovenia", lx: 344.0, ly: 76.2, d: "M301.3,56.0 L354.0,51.0 L391.7,35.9 L410.5,56.0 L376.6,76.2 L361.6,106.4 L331.4,106.4 L297.5,106.4 L305.1,101.3 L293.8,91.3 L293.8,71.1 Z" },
+  { name: "Ungheria", lx: 486.0, ly: 25.8, d: "M391.7,35.9 L406.7,10.7 L429.3,-19.5 L493.3,-14.5 L557.3,-39.7 L643.9,-19.5 L613.8,61.0 L546.1,76.2 L493.3,86.2 L440.6,76.2 L410.5,56.0 Z" },
+  { name: "Croazia", lx: 386.0, ly: 112.0, d: "M297.5,106.4 L331.4,106.4 L361.6,106.4 L376.6,76.2 L410.5,56.0 L440.6,76.2 L493.3,86.2 L515.9,121.5 L485.8,136.6 L410.5,121.5 L384.1,131.5 L399.2,171.8 L433.1,217.2 L482.0,257.4 L470.7,252.4 L425.6,222.2 L384.1,197.0 L357.8,171.8 L346.5,141.6 L323.9,116.4 L308.8,141.6 L293.8,111.4 Z" },
+  { name: "Bosnia", lx: 452.0, ly: 176.9, d: "M384.1,131.5 L410.5,121.5 L485.8,136.6 L515.9,141.6 L512.2,181.9 L508.4,207.1 L482.0,252.4 L459.5,237.3 L433.1,217.2 L399.2,171.8 Z" },
+  { name: "Montenegro", lx: 516.0, ly: 247.4, d: "M482.0,257.4 L482.0,252.4 L508.4,207.1 L534.8,227.2 L549.8,242.3 L538.5,257.4 L515.9,287.7 L500.9,277.6 Z" },
+  { name: "Albania", lx: 540.0, ly: 327.9, d: "M515.9,287.7 L538.5,257.4 L557.3,282.6 L561.1,322.9 L576.2,353.1 L561.1,388.4 L538.5,398.4 L523.5,378.3 L515.9,353.1 L519.7,317.9 Z" },
+  { name: "Grecia", lx: 602.0, ly: 423.6, d: "M538.5,398.4 L561.1,388.4 L579.9,338.0 L670.3,312.8 L708.0,358.2 L670.3,433.7 L689.1,499.2 L636.4,559.6 L598.8,534.4 L587.5,484.1 L568.6,438.7 L546.1,408.5 Z M527.2,393.4 L538.5,398.4 L542.3,413.6 L534.8,408.5 Z" },
+  { name: "Tunisia", lx: 146.9, ly: 594.8, d: "M101.8,534.4 L154.5,519.3 L173.3,544.5 L203.4,529.4 L184.6,564.6 L184.6,594.8 L203.4,609.9 L188.4,650.2 L165.8,690.5 L218.5,725.8 L162.0,761.0 L79.2,710.7 L94.2,609.9 Z" },
+  { name: "Malta", lx: 328.0, ly: 606.0, d: "M320.1,584.8 L335.2,589.8 L331.4,594.8 L323.9,589.8 Z" }
+];
+
 export function renderMapTab() {
       const svg = document.getElementById('itMapSvg');
       const side = document.getElementById('mapSide');
@@ -2013,7 +2034,7 @@ export function renderMapTab() {
       };
 
       const existingGroups = typeof svg.querySelectorAll === 'function' ? svg.querySelectorAll('g[data-reg-id]') : [];
-      if (existingGroups.length === regions.length) {
+      if (existingGroups.length === regions.length && svg.querySelector?.('#neighborCountriesLayer')) {
         regions.forEach((r, idx) => {
           const gEl = existingGroups[idx];
           const rp = game.regionPolls[r.id] || {};
@@ -2050,7 +2071,11 @@ export function renderMapTab() {
           }
         });
       } else {
-        svg.innerHTML = regions.map(r => {
+        const neighborsHtml = NEIGHBOR_COUNTRIES_SVG.map(c => `
+          <path d="${c.d}" class="neighbor-country" />
+          <text x="${c.lx}" y="${c.ly}" class="neighbor-label">${c.name}</text>
+        `).join('');
+        const italyHtml = regions.map(r => {
           const rp = game.regionPolls[r.id] || {};
           let topP = game.parties[0];
           let topVal = -1;
@@ -2076,6 +2101,18 @@ export function renderMapTab() {
             </g>
           `;
         }).join('');
+        svg.innerHTML = `
+          <defs>
+            <radialGradient id="medSeaGrad" cx="50%" cy="48%" r="65%">
+              <stop offset="0%" stop-color="#0b1d38" />
+              <stop offset="58%" stop-color="#061124" />
+              <stop offset="100%" stop-color="#030812" />
+            </radialGradient>
+          </defs>
+          <rect x="-1200" y="-600" width="3000" height="2200" fill="url(#medSeaGrad)" style="pointer-events:none;" />
+          <g id="neighborCountriesLayer">${neighborsHtml}</g>
+          <g id="italyRegionsLayer">${italyHtml}</g>
+        `;
       }
 
       if (!svg._hoverBound && typeof svg.addEventListener === 'function') {
