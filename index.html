@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.1.4.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.2 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -466,93 +466,147 @@
       position: relative;
     }
 
-    /* 1. BARRA SUPERIORE FISSA E SOTTILE */
+    /* 1. BARRA SUPERIORE UNIFICATA (IDENTITA, PARTITO, RUOLO, DATA, 4 NUMERI, RICERCA, ANSA) */
     .topbar {
-      min-height: 52px;
-      padding: 6px 16px;
+      min-height: 58px;
+      padding: 6px 14px;
       flex-shrink: 0;
       z-index: 2500;
-      background: linear-gradient(90deg, #060a15 0%, rgba(var(--party-raw-rgb), 0.22) 50%, #060a15 100%);
+      background: linear-gradient(90deg, #060a15 0%, rgba(var(--party-raw-rgb), 0.24) 50%, #060a15 100%);
       border-bottom: 1.5px solid var(--party-border);
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.68);
       transition: background var(--dur-slow) ease, border-color var(--dur-slow) ease;
     }
+    body.theme-ind .topbar {
+      background: linear-gradient(90deg, #0b0f17 0%, #171f2e 50%, #0b0f17 100%);
+      border-bottom-color: rgba(226, 232, 240, 0.35);
+    }
 
-    .id-badge {
+    .topbar-left {
       display: flex;
       align-items: center;
-      gap: 9px;
-      flex: 1 1 auto;
-      min-width: 190px;
-      max-width: 390px;
-      overflow: hidden;
-    }
-
-    #topLogo {
-      width: 36px;
-      height: 36px;
-      flex-shrink: 0;
-      filter: drop-shadow(0 0 9px var(--party-glow));
-      transition: transform var(--dur-fast) ease;
-    }
-    #topLogo:hover { transform: scale(1.08); }
-
-    .id-meta {
+      gap: 7px;
       min-width: 0;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
       overflow: hidden;
     }
 
-    .id-title-row {
+    .topbar-center {
       display: flex;
       align-items: center;
-      gap: 5px;
-      flex-wrap: nowrap;
+      justify-content: center;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
       min-width: 0;
-      overflow: hidden;
+    }
+
+    .top-entry-btn {
+      appearance: none;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 5px 10px;
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      max-width: 240px;
+      transition: all var(--dur-fast) ease;
+    }
+    .top-entry-btn:hover {
+      background: rgba(var(--party-rgb), 0.18);
+      border-color: var(--party-readable);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px var(--party-soft);
+    }
+    .top-entry-btn:active {
+      transform: translateY(0) scale(0.985);
+    }
+    body.theme-ind .top-entry-btn:hover {
+      background: rgba(226, 232, 240, 0.16);
+      border-color: #f8fafc;
     }
 
     #topLeader {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
       color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      min-width: 0;
-      flex-shrink: 1;
-      border-bottom: 1px dashed rgba(var(--party-rgb), 0.55);
-      transition: color var(--dur-fast) ease;
     }
-    #topLeader:hover { color: var(--gold-lt); }
 
-    #topSub {
-      font-size: 10.5px;
-      color: var(--muted);
+    #topAge {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-party-logo {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 6px var(--party-glow));
+    }
+    .top-party-logo svg,
+    .top-party-logo img {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .party-name-full,
+    .party-name-short {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .party-name-short {
+      display: none;
+    }
+
+    .top-role-btn {
+      appearance: none;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 195px;
+      flex-shrink: 1;
+      transition: all var(--dur-fast) ease;
+    }
+    .top-role-btn:hover {
+      filter: brightness(1.14);
+      transform: translateY(-1px);
     }
 
     .pill-role {
-      font-size: 9.5px;
-      padding: 2px 7px;
-      border-radius: 99px;
-      font-weight: 800;
       text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 155px;
-      flex-shrink: 1;
-      letter-spacing: 0.35px;
     }
     .r-pm { background: linear-gradient(135deg, rgba(212, 175, 55, 0.34), rgba(180, 126, 20, 0.22)); color: #fde68a; border: 1px solid #d4af37; }
     .r-gov { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid var(--ok); }
@@ -560,67 +614,115 @@
     .r-ind { background: #f8fafc; color: #090d16; border: 1px solid #cbd5e1; font-weight: 900; }
     .r-dict { background: linear-gradient(135deg, #991b1b, #450a0a); color: #fde047; border: 1px solid #ef4444; }
 
-    .top-chrono-cluster {
+    .top-date-center {
+      appearance: none;
+      background: rgba(5, 8, 17, 0.90);
+      border: 1.5px solid var(--party-border);
+      border-radius: 11px;
+      padding: 5px 18px;
+      cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
-      flex-wrap: nowrap;
-      flex-shrink: 0;
+      justify-content: center;
+      line-height: 1.15;
+      min-width: 186px;
+      transition: all var(--dur-fast) ease;
+    }
+    .top-date-center:hover {
+      background: rgba(var(--party-rgb), 0.16);
+      border-color: var(--party-readable);
+      transform: translateY(-1px);
+    }
+    .top-date-weekday {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .date-txt {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
     }
 
-    .time-badge-main {
-      display: inline-flex;
+    .top-metrics-cluster {
+      display: flex;
       align-items: center;
       gap: 6px;
-      background: rgba(5, 8, 17, 0.88);
-      border: 1px solid var(--party-border);
-      padding: 4px 10px;
-      border-radius: 8px;
-    }
-
-    .date-txt {
-      font-family: 'JetBrains Mono', 'Plus Jakarta Sans', monospace;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--party-readable);
-      white-space: nowrap;
-    }
-
-    .turn-counter-pill {
-      font-size: 11px;
-      color: var(--muted);
-      background: rgba(15, 24, 44, 0.9);
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .top-intl-pill {
-      color: #7dd3fc;
-    }
-
-    .top-actions-cluster {
-      display: flex;
-      align-items: center;
-      gap: 8px;
       flex-shrink: 0;
     }
+
+    .top-metric-btn {
+      appearance: none;
+      background: rgba(12, 19, 36, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 2px solid var(--party-readable);
+      border-radius: 9px;
+      padding: 4px 9px;
+      min-width: 78px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-family: inherit;
+      transition: transform var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+    }
+    .top-metric-btn:hover {
+      background: rgba(24, 38, 70, 0.98);
+      border-color: var(--party-readable);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px var(--party-soft);
+    }
+    .top-metric-l {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .top-metric-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .top-metric-v {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      transition: color 180ms ease, text-shadow 180ms ease;
+    }
+    .kpi-delta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-delta.up { color: #34d399; }
+    .kpi-delta.down { color: #f87171; }
 
     .btn-ansa-toggle {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.16);
       color: #cbd5e1;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: all var(--dur-fast) ease;
     }
     .btn-ansa-toggle:hover {
@@ -646,76 +748,6 @@
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
       font-weight: 800;
-    }
-
-    /* 2. BARRA KPI SEMPRE VISIBILE */
-    .kpi-bar {
-      flex-shrink: 0;
-      background: rgba(7, 12, 24, 0.96);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-      padding: 6px 16px;
-      z-index: 2200;
-    }
-
-    .kpi-strip {
-      display: grid;
-      grid-template-columns: repeat(9, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    .kpi {
-      background: linear-gradient(180deg, rgba(17, 27, 49, 0.95), rgba(9, 15, 28, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      border-bottom: 2px solid var(--party-readable);
-      padding: 5px 9px;
-      border-radius: 9px;
-      min-width: 0;
-      cursor: pointer;
-      transition: transform var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease;
-    }
-
-    .kpi:hover {
-      background: linear-gradient(180deg, rgba(26, 40, 72, 0.98), rgba(14, 23, 44, 0.99));
-      transform: translateY(-1.5px);
-      border-color: var(--party-readable);
-      box-shadow: 0 6px 18px var(--party-soft);
-    }
-
-    .kpi-l {
-      font-size: 9px;
-      text-transform: uppercase;
-      color: #94a3b8;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .kpi-l span:first-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .kpi-l .info-dot {
-      color: var(--party-readable);
-      font-size: 9.5px;
-      flex-shrink: 0;
-      opacity: 0.85;
-    }
-
-    .kpi-v {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12.5px;
-      font-weight: 800;
-      margin-top: 1px;
-      letter-spacing: -0.2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-variant-numeric: tabular-nums;
-      transition: color 180ms ease, text-shadow 180ms ease;
     }
 
     .num-flash-up {
@@ -774,9 +806,9 @@
       overflow: hidden;
     }
 
-    /* NUOVO MENU DI NAVIGAZIONE ISTITUZIONALE (COLONNA VERTICALE SINISTRA) */
+    /* NUOVO MENU DI NAVIGAZIONE ISTITUZIONALE (COLONNA VERTICALE SINISTRA A 3 BLOCCHI) */
     .inst-sidebar {
-      width: 232px;
+      width: 224px;
       flex-shrink: 0;
       height: 100%;
       background: linear-gradient(180deg, rgba(10, 17, 34, 0.98) 0%, rgba(6, 10, 21, 0.99) 100%);
@@ -793,70 +825,20 @@
       border-right-color: rgba(226, 232, 240, 0.22);
     }
 
-    .inst-sidebar-hdr {
-      flex-shrink: 0;
-      padding: 11px 12px 9px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      background: linear-gradient(90deg, rgba(var(--party-raw-rgb), 0.16) 0%, rgba(8, 13, 26, 0.65) 100%);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .inst-sidebar-brand {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-    }
-    .inst-brand-crest {
-      width: 20px;
-      height: 20px;
-      color: var(--party-readable);
-      flex-shrink: 0;
-    }
-    .inst-sidebar-title {
-      font-family: 'Cinzel', Georgia, serif;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.9px;
-      color: #e2e8f0;
-      text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .inst-map-reset-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #cbd5e1;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: all var(--dur-fast) ease;
-    }
-    .inst-map-reset-btn:hover {
-      background: rgba(var(--party-rgb), 0.20);
-      border-color: var(--party-readable);
-      color: #ffffff;
-    }
-    .inst-map-reset-btn.on-map {
-      opacity: 0.45;
-      cursor: default;
-    }
-
     .inst-nav-scroll {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 9px 9px 12px;
+      padding: 10px 9px 14px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+    }
+
+    .inst-nav-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .inst-nav-section {
@@ -985,6 +967,7 @@
       min-width: 0;
       height: 100%;
       position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -993,57 +976,13 @@
       transition: background var(--dur-slow) ease;
     }
 
-    .map-hud-tl {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      z-index: 20;
-      background: rgba(8, 14, 27, 0.90);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-left: 3px solid var(--party-readable);
-      border-radius: 11px;
-      padding: 7px 12px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-      pointer-events: auto;
-      transition: opacity var(--dur-med) ease;
-    }
-
-    .map-hud-tr {
-      position: absolute;
-      top: 12px;
-      right: 14px;
-      z-index: 20;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      background: rgba(8, 14, 27, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 10.5px;
-      color: var(--muted);
+    .stage-main.has-panel-open #mapStage {
+      visibility: hidden;
       pointer-events: none;
     }
-
-    .map-hud-bl {
-      position: absolute;
-      bottom: 12px;
-      left: 14px;
-      z-index: 20;
-      background: rgba(8, 14, 27, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 5px 11px;
-      font-size: 11px;
-      color: var(--muted);
-      pointer-events: none;
-      transition: opacity var(--dur-med) ease;
-    }
-
-    .stage-main.has-panel-open .map-hud-tl,
-    .stage-main.has-panel-open .map-hud-tr,
-    .stage-main.has-panel-open .map-hud-bl {
+    .stage-main.has-panel-open #mapHoverTooltip {
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
     }
 
@@ -1237,69 +1176,72 @@
 
     .win-hdr {
       flex-shrink: 0;
-      display: flex;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      padding: 12px 20px;
-      background: linear-gradient(90deg, rgba(var(--party-rgb), 0.14) 0%, rgba(9, 15, 29, 0.98) 65%);
+      padding: 11px 18px;
+      background: linear-gradient(90deg, rgba(var(--party-rgb), 0.14) 0%, rgba(9, 15, 29, 0.98) 50%, rgba(var(--party-rgb), 0.14) 100%);
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
     .map-window[data-win-surface="palace"] .win-hdr {
-      background: linear-gradient(90deg, rgba(212, 175, 55, 0.18) 0%, rgba(16, 17, 29, 0.98) 70%);
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.16) 0%, rgba(16, 17, 29, 0.98) 50%, rgba(212, 175, 55, 0.16) 100%);
       border-bottom: 2px double rgba(212, 175, 55, 0.42);
     }
 
+    .win-hdr-spacer {
+      width: 44px;
+      height: 1px;
+    }
+
     .win-title {
+      justify-self: center;
+      text-align: center;
       font-family: 'Cinzel', Georgia, serif;
-      font-size: 14.5px;
+      font-size: 16px;
       font-weight: 800;
       color: #ffffff;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      gap: 9px;
+      margin: 0;
       min-width: 0;
     }
 
     .win-close-btn {
+      justify-self: end;
+      width: 38px;
+      height: 38px;
+      padding: 0;
       background: rgba(239, 68, 68, 0.18);
-      border: 1.5px solid rgba(248, 113, 113, 0.58);
+      border: 1.5px solid rgba(248, 113, 113, 0.62);
       color: #ffffff;
-      padding: 7px 15px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 800;
+      border-radius: 10px;
+      font-size: 19px;
+      line-height: 1;
+      font-weight: 900;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      white-space: nowrap;
+      justify-content: center;
       flex-shrink: 0;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
       transition: all var(--dur-fast) ease;
-    }
-    .win-close-btn .win-close-x {
-      font-size: 15px;
-      line-height: 1;
-      font-weight: 900;
     }
     .win-close-btn:hover {
       background: rgba(239, 68, 68, 0.38);
       border-color: #fca5a5;
       color: #ffffff;
-      transform: scale(1.03);
+      transform: scale(1.05);
     }
     .win-close-btn:active {
-      transform: scale(0.98);
+      transform: scale(0.96);
     }
 
     .win-body {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 20px 26px;
+      padding: 20px 26px 68px;
     }
 
     /* Striscia rapida 20 regioni in #tMap */
@@ -1333,9 +1275,9 @@
       color: #ffffff;
     }
 
-    /* COLONNA ANSA RICHIUDIBILE */
+    /* COLONNA ANSA RICHIUDIBILE (FINO IN FONDO ALL'INTERFACCIA) */
     .ansa-drawer {
-      width: 308px;
+      width: 300px;
       flex-shrink: 0;
       height: 100%;
       background: linear-gradient(180deg, #09101f 0%, #060a14 100%);
@@ -1354,13 +1296,75 @@
     }
 
     .ansa-drawer-hdr {
-      padding: 10px 12px;
+      padding: 11px 12px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.10);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-shrink: 0;
+    }
+    .ansa-hdr-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .ansa-close-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--dur-fast) ease;
+    }
+    .ansa-close-btn:hover {
+      background: rgba(239, 68, 68, 0.30);
+      border-color: #f87171;
+      color: #ffffff;
+    }
+
+    .ansa-reopen-tab {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 470;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      padding: 12px 5px;
+      background: rgba(10, 17, 34, 0.96);
+      border: 1px solid var(--party-border);
+      border-right: none;
+      border-radius: 10px 0 0 10px;
+      color: var(--party-readable);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: -6px 0 18px rgba(0, 0, 0, 0.55);
+      transition: all var(--dur-fast) ease;
+    }
+    .ansa-reopen-tab:hover {
+      background: rgba(var(--party-rgb), 0.22);
+      color: #ffffff;
+    }
+    #centralStage.ansa-is-collapsed .ansa-reopen-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .feed {
@@ -1383,6 +1387,15 @@
       color: var(--text);
       overflow-wrap: break-word;
       animation: fadeSlideIn var(--dur-med) var(--ease-ui);
+    }
+    .f-item.f-item-clickable {
+      cursor: pointer;
+      transition: transform 130ms ease, border-color 130ms ease, background 130ms ease;
+    }
+    .f-item.f-item-clickable:hover {
+      transform: translateX(-2px);
+      border-color: var(--party-border);
+      background: rgba(20, 32, 58, 0.98);
     }
     .f-item.ok {
       border-left-color: #10b981;
@@ -1423,85 +1436,27 @@
     .f-item.cr .f-date { color: #fca5a5; }
     .f-item.cr .f-date::after { content: "ALLERTA"; background: rgba(239, 68, 68, 0.24); color: #fca5a5; }
 
-    /* 5. NASTRO NOTIZIE ANSA SCORREVOLE */
-    .ticker {
-      flex-shrink: 0;
-      height: 30px;
-      background: #050913;
-      border-top: 1px solid rgba(255, 255, 255, 0.10);
-      padding: 0 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      overflow: hidden;
-      z-index: 2200;
-    }
-    .t-tag {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 9.5px;
-      padding: 2px 8px;
-      border-radius: 5px;
-      flex-shrink: 0;
-      letter-spacing: 0.7px;
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.42);
-    }
-    .ticker-viewport {
-      flex: 1;
-      overflow: hidden;
-      white-space: nowrap;
-    }
-    .ticker-scroll-txt {
-      display: inline-block;
-      padding-right: 48px;
-      font-family: 'JetBrains Mono', 'Plus Jakarta Sans', sans-serif;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #e2e8f0;
-      animation: ansaTickerSlide 26s linear infinite;
-    }
-    .ticker:hover .ticker-scroll-txt {
-      animation-play-state: paused;
-    }
-
-    /* 6. BARRA INFERIORE ANCORATA: CONTROLLI TEMPO (MAI FLOTTANTE) */
-    .bottom-dock {
-      flex-shrink: 0;
-      width: 100%;
-      background: linear-gradient(180deg, #0a1224 0%, #060a14 100%);
-      border-top: 1.5px solid var(--party-border);
-      padding: 6px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      z-index: 2400;
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.72);
-    }
-
-    .time-dock-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: 'Cinzel', Georgia, serif;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.75px;
-      color: var(--muted);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-    .time-dock-brand strong {
-      color: var(--party-readable);
+    /* 5. PULSANTIERA TEMPO ANCORATA IN BASSO AL CENTRO */
+    .time-dock {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 460;
+      background: rgba(7, 12, 24, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--party-border);
+      border-radius: 999px;
+      padding: 5px 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
     }
 
     #floatingTimeDock {
       position: static !important;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-shrink: 0;
       background: transparent;
       box-shadow: none;
@@ -1510,29 +1465,41 @@
     }
 
     .btn-time {
-      padding: 7px 11px;
-      border-radius: 9px;
+      padding: 6px 13px;
+      border-radius: 999px;
       font-weight: 800;
       font-size: 11.5px;
       cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(20, 31, 56, 0.92);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
-      transition: transform var(--dur-fast) var(--ease-ui), filter var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+      transition: transform var(--dur-fast) var(--ease-ui), filter var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease, color var(--dur-fast) ease;
       white-space: nowrap;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px rgba(0, 0, 0, 0.35);
     }
     .btn-time:hover:not(:disabled) {
-      transform: translateY(-1.5px);
-      filter: brightness(1.12);
+      transform: translateY(-1px);
+      color: #ffffff;
+      border-color: var(--party-readable);
     }
     .btn-time:active:not(:disabled) {
-      transform: translateY(0.5px) scale(0.985);
+      transform: translateY(0.5px) scale(0.98);
     }
-    .btn-t1 { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; }
-    .btn-t7 { background: linear-gradient(135deg, #f5d76e, #ca8a04); color: #050811; border-color: #fef08a; }
-    .btn-t30 { background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border-color: #34d399; }
+    .btn-time.is-active {
+      background: linear-gradient(135deg, rgba(var(--party-rgb), 0.95), rgba(var(--party-raw-rgb), 0.85));
+      color: #ffffff;
+      border-color: #ffffff;
+      box-shadow: 0 0 14px var(--party-glow);
+    }
+    body.theme-ind .btn-time.is-active {
+      background: #f8fafc;
+      color: #090d16;
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(248, 250, 252, 0.28);
+    }
 
     /* =====================================================================
        COMPONENTI INTERNI (SONDAGGI, CARTE, PROGRAMMA, LEGGI)
@@ -2581,15 +2548,26 @@
        ===================================================================== */
     .global-search-wrap {
       position: relative;
-      width: 250px;
+      width: 210px;
+      flex-shrink: 1;
       transition: width var(--dur-med) var(--ease-ui);
     }
     .global-search-wrap:focus-within {
-      width: 300px;
+      width: 250px;
+    }
+    .gs-search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: #94a3b8;
+      pointer-events: none;
     }
     #globalSearchInput {
       width: 100%;
-      padding: 6px 30px 6px 12px;
+      padding: 6px 28px 6px 30px;
       background: rgba(6, 10, 22, 0.94);
       border: 1px solid var(--party-border);
       border-radius: 999px;
@@ -2710,35 +2688,44 @@
     /* =====================================================================
        RESPONSIVE DESIGN
        ===================================================================== */
-    @media (max-width: 1400px) {
-      .topbar { padding: 6px 12px; gap: 8px; }
-      .top-intl-pill { display: none; }
-      .global-search-wrap { width: 200px; }
-      .global-search-wrap:focus-within { width: 240px; }
-      .inst-sidebar { width: 214px; }
-      .btn-time { padding: 6px 9px; font-size: 11px; gap: 4px; }
-      #floatingTimeDock { gap: 5px; }
+    @media (max-width: 1360px) {
+      .topbar { padding: 6px 10px; gap: 8px; }
+      .party-name-full { display: none; }
+      .party-name-short { display: inline; }
+      .inst-sidebar { width: 198px; }
+      .ansa-drawer { width: 272px; }
+      .global-search-wrap { width: 170px; }
+      .global-search-wrap:focus-within { width: 215px; }
+      .top-metric-btn { min-width: 70px; padding: 4px 7px; }
+      .top-date-center { min-width: 162px; padding: 4px 12px; }
     }
 
-    @media (max-width: 1220px) {
-      .inst-sidebar { width: 196px; }
+    @media (max-width: 1100px) {
+      .topbar {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+        height: auto;
+        padding: 7px 12px;
+        gap: 6px 10px;
+      }
+      .topbar-left { grid-column: 1; grid-row: 1; }
+      .topbar-center { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+      .topbar-right { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; width: 100%; }
+      .global-search-wrap,
+      .global-search-wrap:focus-within {
+        width: auto;
+        flex: 1;
+        min-width: 160px;
+      }
+      .inst-sidebar { width: 180px; }
       .inst-nav-btn { padding: 7px 8px; font-size: 11.5px; gap: 8px; }
-      .kpi-strip {
-        display: flex;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        padding-bottom: 2px;
-        -webkit-overflow-scrolling: touch;
-      }
-      .kpi {
-        min-width: 108px;
-        flex-shrink: 0;
-      }
       .ansa-drawer {
         position: absolute;
         right: 0;
         top: 0;
         bottom: 0;
+        width: 288px;
+        z-index: 480;
         box-shadow: -16px 0 40px rgba(0, 0, 0, 0.85);
       }
       .org-ministries-grid,
@@ -2748,50 +2735,30 @@
       }
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 860px) {
       .setup-grid, .setup-info-bar { grid-template-columns: 1fr !important; }
       .app-shell {
         height: 100dvh;
         min-height: 540px;
       }
-      .topbar {
-        flex-wrap: wrap;
-        padding: 8px 12px;
-        gap: 8px;
-      }
-      .top-chrono-cluster { display: none; }
-      .top-actions-cluster {
-        width: 100%;
-        justify-content: space-between;
-      }
-      .global-search-wrap,
-      .global-search-wrap:focus-within {
-        width: auto;
-        flex: 1;
-        min-width: 0;
+      .top-metrics-cluster {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
       }
       .global-search-dropdown { min-width: 0; }
-      .map-hud-tr, .map-hud-bl { display: none; }
-      .inst-sidebar { width: 164px; }
-      .inst-sidebar-hdr { padding: 8px 8px 7px; }
-      .inst-sidebar-title { font-size: 9.5px; }
+      .inst-sidebar { width: 156px; }
       .inst-nav-scroll { padding: 7px 6px 10px; }
-      .inst-nav-btn { padding: 6.5px 7px; font-size: 11px; gap: 7px; }
-      .inst-nav-icon { width: 16px; height: 16px; }
-      .time-dock-brand { display: none; }
-      .bottom-dock {
-        justify-content: center;
-        padding: 7px 10px;
-      }
-      #floatingTimeDock {
-        justify-content: center;
-      }
+      .inst-nav-btn { padding: 6px 7px; font-size: 11px; gap: 7px; }
+      .inst-nav-icon { width: 15px; height: 15px; }
+      .time-dock { bottom: 8px; padding: 4px 6px; }
+      .btn-time { padding: 5px 9px; font-size: 11px; }
       .map-window {
         width: 100%;
         height: 100%;
         border-radius: 0;
       }
-      .win-body { padding: 14px 16px; }
+      .win-body { padding: 14px 16px 64px; }
       .grid2, .grid3, .st-grid, .org-speakers-row, .org-ministries-grid,
       .map-window .grid2, .map-window .grid3, .map-window .org-speakers-row, .map-window .org-ministries-grid,
       #modalBg[data-surface="ballot"] .m-list.ballot-yn-grid,
@@ -2816,21 +2783,21 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.1.4.1</div>
-      <h1>MONTECITORIO 1.9.1.4.1</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.2</div>
+      <h1>MONTECITORIO 1.9.2</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.1.4.1 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.2 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.1.4.1</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Confini Geografici Reali (Natural Earth)</span>
+          <span>🔥 Novità della Versione 1.9.2</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Scheletro Nuova Interfaccia di Partita</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Confini Geografici Reali dei 14 Paesi Vicini</strong>: sostituiti i tracciati approssimati con dati pubblici <em>Natural Earth 1:50m</em> (Francia con Corsica, Spagna con Baleari, Svizzera, Germania, Austria, Slovenia, Ungheria, Croazia con isole dalmate, Bosnia, Montenegro, Albania, Grecia con isole ionie, Tunisia e Malta), proiettati con precisione sullo stesso sistema di coordinate ISTAT dell'Italia.<br>
-          • <strong>Pannelli Menu a Tutto Schermo &amp; Confine Nazionale Italiano</strong>: pannelli a tutto schermo nell'area di lavoro con <strong>✕ Chiudi</strong>, confine nazionale italiano continuo più spesso/chiaro e confini marittimi invariati dalla 1.9.1.4.
+          • <strong>Cornice a Tre Barre &amp; Barra Superiore Unificata</strong>: la mappa fissa dell'Italia è al centro tra barra superiore (identità, partito, ruolo, data estesa, quattro indicatori cliccabili con variazioni e ricerca globale), nuovo menu sinistro a 3 blocchi (<em>Istituzioni</em>, <em>Partito</em>, <em>Personale</em>) con icone SVG e colonna <em>ANSA — Notizie</em> richiudibile con stato salvato tra sessioni.<br>
+          • <strong>Pulsantiera Tempo in Basso al Centro &amp; Pannelli Sottomenu</strong>: avanzamento temporale ancorato in basso al centro sempre raggiungibile, pannelli sottomenu a tutto spazio centrale con titolo centrato e chiusura tramite <strong>✕</strong>, ri-click o <strong>Escape</strong>; logica, dati e salvataggi invariati.
         </div>
       </div>
 
@@ -2840,11 +2807,11 @@
           <button class="btn btn-m" style="padding:4px 10px; font-size:11px;" onclick="openTutorialModal()">📚 Apri Manuale Completo</button>
         </div>
         <div style="font-size:12.5px; color:var(--muted); line-height:1.5; max-height:215px; overflow-y:auto; padding-right:6px;">
-          1. <strong>Flusso Giornaliero del Tempo</strong>: usa la barra <em>Cronometro della Repubblica</em> ancorata in basso (<code>+1 Giorno</code>, <code>+7 Giorni</code>, <code>+30 Giorni</code>). Ogni giorno incassi fondi, rigeneri <strong>+3 ⚡ Capitale Politico</strong> e si aggiornano i sondaggi.<br>
-          2. <strong>Indicatori Interattivi (KPI)</strong>: clicca su qualsiasi riquadro nella barra superiore (<em>Consenso, Forza Corrente, Prestigio, Spread, Stabilità</em>) per leggere una spiegazione dettagliata di cosa significa e come migliorarlo!<br>
-          3. <strong>Programma e 12 Bacini Sociali</strong>: ogni Dossier ha 5 posizioni chiaramente marcate da <em>🚩 Estrema Sinistra</em> a <em>🦅 Estrema Destra</em>. Allineati ai bacini elettorali senza tradire bruscamente lo Statuto del tuo partito.<br>
-          4. <strong>Quirinale, Regioni, Congressi e Indipendenti</strong>: clicca qualsiasi regione sulla mappa centrale per aprirne il dossier, oppure usa il menu istituzionale verticale a sinistra per aprire finestre singole sopra la mappa.<br>
-          5. <strong>Governo, Leggi e Politica Estera</strong>: vinci le elezioni per comporre l'organigramma dei 15 Ministri e i Presidenti delle Camere, approvare DDL su carta ufficiale, lanciare Referendum Popolari e guidare la diplomazia internazionale.
+          1. <strong>Flusso Giornaliero del Tempo</strong>: usa la pulsantiera ancorata in basso al centro (<code>+1 giorno</code>, <code>+7 giorni</code>, <code>+30 giorni</code>). Ogni giorno incassi fondi, rigeneri <strong>+3 Capitale Politico</strong> e si aggiornano i sondaggi.<br>
+          2. <strong>Barra Superiore Cliccabile</strong>: nome, partito, ruolo, data e i quattro numeri (<em>Consenso, Gradimento, Soldi, Cap. politico</em>) sono tutti ingressi diretti verso la schermata corrispondente.<br>
+          3. <strong>Nuovo Menu a 3 Blocchi</strong>: naviga tra <em>Istituzioni</em>, <em>Partito</em> (o opzioni da <em>Indipendente</em>) e <em>Personale</em> nella colonna a sinistra; chiudi ogni pannello con <strong>✕</strong>, ri-click o <strong>Escape</strong>.<br>
+          4. <strong>Mappa &amp; ANSA</strong>: clicca qualsiasi regione sulla mappa centrale per aprirne il dossier; la colonna <em>ANSA — Notizie</em> a destra si chiude/riapre con un click e le notizie rilevanti aprono la schermata collegata.<br>
+          5. <strong>Governo, Leggi e Politica Estera</strong>: vinci le elezioni per comporre l'organigramma dei 15 Ministri e i Presidenti delle Camere, approvare DDL, lanciare Referendum Popolari e guidare la diplomazia internazionale.
         </div>
       </div>
     </div>
@@ -2948,401 +2915,540 @@
     </div>
   </section>
 
-  <!-- INTERFACCIA PRINCIPALE DI GIOCO (MAPPA FISSA AL CENTRO + FINESTRE SINGOLE) -->
+  <!-- INTERFACCIA PRINCIPALE DI GIOCO (SCHELETRO 1.9.2: TRE BARRE + MAPPA FISSA AL CENTRO) -->
   <section id="appView">
     <div id="appShell" class="app-shell">
 
-      <!-- 1. BARRA SUPERIORE FISSA E SOTTILE -->
-      <header class="topbar">
-        <div class="id-badge">
-          <div id="topLogo"></div>
-          <div class="id-meta">
-            <div class="id-title-row">
-              <strong id="topLeader">Marco Valeri</strong>
-              <span id="topRole" class="pill-role r-opp">Opposizione</span>
-              <button class="btn" style="padding:2px 8px; font-size:10.5px; flex-shrink:0; white-space:nowrap;" onclick="openTutorialModal()">❓ Guida</button>
-            </div>
-            <div id="topSub">Ruolo • Partito</div>
-          </div>
+      <!-- 1. BARRA SUPERIORE UNIFICATA -->
+      <header id="topBar" class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="topIdentityBtn" class="top-entry-btn" onclick="onTopIdentityClick()" title="Scheda personale">
+            <span id="topLeader">Marco Valeri</span>
+            <span id="topAge">· 44 anni</span>
+          </button>
+
+          <button type="button" id="topPartyBtn" class="top-entry-btn" onclick="onTopPartyClick()" title="Il mio partito">
+            <span id="topLogo" class="top-party-logo"></span>
+            <span id="topPartyName" class="party-name-full">Partito</span>
+            <span id="topPartyShort" class="party-name-short">PRT</span>
+          </button>
+
+          <button type="button" id="topRole" class="top-role-btn pill-role r-opp" onclick="onTopRoleClick()" title="Ruolo attuale">Opposizione</button>
         </div>
 
-        <div class="top-chrono-cluster">
-          <div class="time-badge-main">
-            <span>📅</span>
-            <span class="date-txt" id="topDate">Martedì 03 Nov 2026</span>
-          </div>
-          <span class="turn-counter-pill" id="topTurnPill">Giorno 1 • Repubblica Parlamentare</span>
-          <span class="turn-counter-pill top-intl-pill" id="topIntlPill">🇪🇺 Membro UE • 🛡️ Membro NATO</span>
+        <div class="topbar-center">
+          <button type="button" id="topDateCenter" class="top-date-center" onclick="onTopDateClick()" title="Panoramica e scadenze">
+            <span id="topDateWeekday" class="top-date-weekday">Martedì</span>
+            <span id="topDate" class="date-txt">3 novembre 2026</span>
+          </button>
         </div>
 
-        <div class="top-actions-cluster">
+        <div class="topbar-right">
+          <div class="top-metrics-cluster">
+            <button type="button" id="topKpiPoll" class="top-metric-btn" onclick="showTab('tPanoramica')" title="Consenso nazionale — clicca per Panoramica e sondaggi">
+              <span id="kPollL" class="top-metric-l">Consenso</span>
+              <span class="top-metric-row">
+                <span id="kPoll" class="top-metric-v" style="color:var(--gold-lt);">0.0%</span>
+                <span id="kPollDelta" class="kpi-delta"></span>
+              </span>
+            </button>
+
+            <button type="button" id="topKpiPrestige" class="top-metric-btn" onclick="showTab('tPersonalCard')" title="Gradimento personale — clicca per Scheda personale">
+              <span id="kPrestL" class="top-metric-l">Gradimento</span>
+              <span class="top-metric-row">
+                <span id="kPrest" class="top-metric-v" style="color:#d8b4fe;">75%</span>
+                <span id="kPrestDelta" class="kpi-delta"></span>
+              </span>
+            </button>
+
+            <button type="button" id="topKpiFunds" class="top-metric-btn" onclick="showTab('tTreasury')" title="Soldi — clicca per Tesoreria">
+              <span id="kFundsL" class="top-metric-l">Soldi</span>
+              <span class="top-metric-row">
+                <span id="kFunds" class="top-metric-v" style="color:#34d399;">€ 450k</span>
+                <span id="kFundsDelta" class="kpi-delta"></span>
+              </span>
+            </button>
+
+            <button type="button" id="topKpiAp" class="top-metric-btn" onclick="showTab('tActions')" title="Capitale politico — clicca per Azioni">
+              <span id="kApL" class="top-metric-l">Cap. politico</span>
+              <span class="top-metric-row">
+                <span id="kAP" class="top-metric-v" style="color:#60a5fa;">100</span>
+                <span id="kApDelta" class="kpi-delta"></span>
+              </span>
+            </button>
+          </div>
+
           <div class="global-search-wrap" id="globalSearchWrap">
-            <input type="search" id="globalSearchInput" placeholder="🔍 Cerca politico o partito..." autocomplete="off" spellcheck="false" oninput="onGlobalSearchInput(this.value)" onfocus="onGlobalSearchInput(this.value)" />
+            <svg class="gs-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input type="search" id="globalSearchInput" placeholder="Cerca politico o partito..." autocomplete="off" spellcheck="false" oninput="onGlobalSearchInput(this.value)" onfocus="onGlobalSearchInput(this.value)" />
             <button type="button" id="globalSearchClear" class="gs-clear-btn" onclick="clearGlobalSearch()" style="display:none;" title="Pulisci ricerca">✕</button>
             <div id="globalSearchResults" class="global-search-dropdown" style="display:none;"></div>
           </div>
-          <button type="button" id="btnAnsaToggle" class="btn-ansa-toggle active" onclick="toggleAnsaDrawer()" title="Mostra/Nascondi colonna Cronaca ANSA">📰 <span>ANSA</span> <span id="ansaCountBadge" class="ansa-count-badge">0</span></button>
+
+          <button type="button" id="btnAnsaToggle" class="btn-ansa-toggle active" onclick="toggleAnsaDrawer()" title="Mostra o nascondi colonna ANSA — Notizie">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5h16v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z" />
+              <path d="M8 9h8M8 13h8M8 17h5" />
+            </svg>
+            <span>ANSA</span>
+            <span id="ansaCountBadge" class="ansa-count-badge">0</span>
+          </button>
         </div>
       </header>
 
-      <!-- 2. BARRA KPI SEMPRE VISIBILE -->
-      <div class="kpi-bar">
-        <div class="kpi-strip">
-          <div class="kpi" onclick="explainKPI('poll')" title="Clicca per dettagli sul Consenso"><div class="kpi-l"><span id="kPollL">Consenso</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kPoll" style="color:var(--gold-lt);">0.0%</div></div>
-          <div class="kpi" onclick="explainKPI('internal')" title="Clicca per dettagli sulla Forza Corrente"><div class="kpi-l"><span id="kIntL">Forza Corrente</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kInt" style="color:#34d399;">65%</div></div>
-          <div class="kpi" onclick="explainKPI('trust')" title="Clicca per dettagli sulla Fiducia nel Partito"><div class="kpi-l"><span id="kTrustL">Fiducia Base</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kTrust" style="color:#fde047;">80%</div></div>
-          <div class="kpi" onclick="explainKPI('prestige')" title="Clicca per dettagli sul Prestigio Personale"><div class="kpi-l"><span>Prestigio Pers.</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kPrest" style="color:#d8b4fe;">75%</div></div>
-          <div class="kpi" onclick="explainKPI('funds')" title="Clicca per dettagli sulla Tesoreria"><div class="kpi-l"><span>Tesoreria</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kFunds" style="color:#34d399;">€ 450k</div></div>
-          <div class="kpi" onclick="explainKPI('ap')" title="Clicca per dettagli sul Capitale Politico"><div class="kpi-l"><span>Cap. Politico</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kAP" style="color:#60a5fa;">100 ⚡</div></div>
-          <div class="kpi" onclick="explainKPI('stability')" title="Clicca per dettagli sulla Stabilità di Governo"><div class="kpi-l"><span id="kStabL">Stabilità Gov</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kStab">76%</div></div>
-          <div class="kpi" onclick="explainKPI('macro')" title="Clicca per dettagli su Spread e PIL"><div class="kpi-l"><span>Spread / PIL</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kMacro">126 pt | +0.8%</div></div>
-          <div class="kpi" onclick="explainKPI('legislature')" title="Clicca per dettagli sulla Legislatura e l'Ordinamento"><div class="kpi-l"><span id="kLegL">Fine Legislatura</span><span class="info-dot">ⓘ</span></div><div class="kpi-v" id="kLegV" style="color:var(--gold-lt);">24 Ott 2027</div></div>
-        </div>
-      </div>
-
-      <!-- 3. BANNER CONDIZIONALI -->
+      <!-- BANNER CONDIZIONALI (ALTEZZA ZERO QUANDO INATTIVI) -->
       <div id="campRibbon">🗳️ CAMPAGNA ELETTORALE IN CORSO — MANCANO <span id="campDays">45</span> GIORNI ALLE URNE!</div>
       <div id="refRibbon">🗳️ CAMPAGNA REFERENDARIA IN CORSO: <span id="refRibbonTitle">Referendum Popolare</span> — MANCANO <span id="refRibbonDays">30</span> GIORNI AL VOTO! (SÌ stimato: <span id="refRibbonYes">50%</span>)</div>
       <div id="regimeRibbon">🦅 REGIME AUTORITARIO IN VIGORE — STATO D'ECCEZIONE E PIENI POTERI (Rischio Rivolta: <span id="regRevoltTxt">15%</span>)</div>
 
-      <!-- 4. PALCOSCENICO CENTRALE -->
+      <!-- 2. PALCOSCENICO CENTRALE: BARRA SINISTRA + MAPPA/PANNELLI + ANSA -->
       <div id="centralStage" class="central-stage">
 
-        <!-- (0) MENU DI NAVIGAZIONE ISTITUZIONALE (COLONNA VERTICALE SINISTRA) -->
-        <aside id="instSidebar" class="inst-sidebar" aria-label="Menu istituzionale di Montecitorio">
-          <div class="inst-sidebar-hdr">
-            <div class="inst-sidebar-brand">
-              <svg class="inst-brand-crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 10h18" />
-                <path d="M4 10l8-6 8 6" />
-                <path d="M6 10v8M10 10v8M14 10v8M18 10v8" />
-                <path d="M3 18h18M2 21h20" />
-              </svg>
-              <span class="inst-sidebar-title">Montecitorio</span>
+        <!-- BARRA SINISTRA: NUOVO MENU A 3 BLOCCHI -->
+        <aside id="instSidebar" class="inst-sidebar" aria-label="Menu di navigazione Montecitorio">
+          <nav id="instNavScroll" class="inst-nav-scroll" aria-label="Sezioni della partita">
+            <!-- BLOCCO 1: ISTITUZIONI -->
+            <div id="navBlockInst" class="inst-nav-block">
+              <div class="inst-nav-section">Istituzioni</div>
+
+              <button type="button" class="inst-nav-btn" data-tab="tPanoramica" onclick="showTab('tPanoramica',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                  <rect x="13" y="3" width="8" height="5" rx="1.5" />
+                  <rect x="13" y="10" width="8" height="11" rx="1.5" />
+                  <rect x="3" y="13" width="8" height="8" rx="1.5" />
+                </svg>
+                <span class="inst-nav-label">Panoramica</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tMin" onclick="showTab('tMin',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 9.5L12 4l9 5.5" />
+                  <path d="M4 9.5h16" />
+                  <path d="M6 9.5V18M10 9.5V18M14 9.5V18M18 9.5V18" />
+                  <path d="M3 18h18M2 21h20" />
+                </svg>
+                <span class="inst-nav-label">Governo</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tParl" onclick="showTab('tParl',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 18a9 9 0 0 1 18 0" />
+                  <path d="M6.5 18a5.5 5.5 0 0 1 11 0" />
+                  <path d="M10 18a2 2 0 0 1 4 0" />
+                  <path d="M2 21h20" />
+                  <path d="M12 5v2" />
+                </svg>
+                <span class="inst-nav-label">Parlamento</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tMap" onclick="showTab('tMap',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5z" />
+                  <path d="M9 4v13.5M15 6.5V20" />
+                </svg>
+                <span class="inst-nav-label">Regioni</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tLaws" onclick="showTab('tLaws',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z" />
+                  <path d="M8 11V4h8v7" />
+                  <path d="M10.5 7.5l1.2 1.2 2.3-2.4" />
+                  <path d="M2 11h20" />
+                </svg>
+                <span class="inst-nav-label">Referendum</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tGov" onclick="showTab('tGov',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 20h18" />
+                  <path d="M6 17v-5M11 17V9M16 17v-7" />
+                  <path d="M5 10l5-4 4 2 6-5" />
+                  <path d="M17 3h3v3" />
+                </svg>
+                <span class="inst-nav-label">Economia</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tForeign" onclick="showTab('tForeign',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3.6 9h16.8M3.6 15h16.8" />
+                  <ellipse cx="12" cy="12" rx="4" ry="9" />
+                </svg>
+                <span class="inst-nav-label">Esteri</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
             </div>
-            <button type="button" id="btnNavMapReset" class="inst-map-reset-btn on-map" onclick="closeOverlayWindow()" title="Chiudi finestra e torna alla mappa">Mappa</button>
-          </div>
-
-          <nav class="inst-nav-scroll" aria-label="Sezioni istituzionali">
-            <div class="inst-nav-section">Istituzioni &amp; Paese</div>
-
-            <button type="button" class="inst-nav-btn" data-tab="tDash" onclick="showTab('tDash',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="3" width="8" height="8" rx="1.5" />
-                <rect x="13" y="3" width="8" height="5" rx="1.5" />
-                <rect x="13" y="10" width="8" height="11" rx="1.5" />
-                <rect x="3" y="13" width="8" height="8" rx="1.5" />
-              </svg>
-              <span class="inst-nav-label">Dashboard</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tParl" onclick="showTab('tParl',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 18a9 9 0 0 1 18 0" />
-                <path d="M6.5 18a5.5 5.5 0 0 1 11 0" />
-                <path d="M10 18a2 2 0 0 1 4 0" />
-                <path d="M2 21h20" />
-                <path d="M12 5v2" />
-              </svg>
-              <span class="inst-nav-label">Parlamento</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tMin" onclick="showTab('tMin',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 9.5L12 4l9 5.5" />
-                <path d="M4 9.5h16" />
-                <path d="M6 9.5V18M10 9.5V18M14 9.5V18M18 9.5V18" />
-                <path d="M3 18h18M2 21h20" />
-              </svg>
-              <span class="inst-nav-label">Governo</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tMap" onclick="showTab('tMap',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5z" />
-                <path d="M9 4v13.5M15 6.5V20" />
-              </svg>
-              <span class="inst-nav-label">Regioni</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tLaws" onclick="showTab('tLaws',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z" />
-                <path d="M8 11V4h8v7" />
-                <path d="M10.5 7.5l1.2 1.2 2.3-2.4" />
-                <path d="M2 11h20" />
-              </svg>
-              <span class="inst-nav-label">Temi Caldi &amp; Referendum</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tCoal" onclick="showTab('tCoal',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="5.5" r="2.5" />
-                <circle cx="5.5" cy="17.5" r="2.5" />
-                <circle cx="18.5" cy="17.5" r="2.5" />
-                <path d="M10.6 7.7L6.9 15.3M13.4 7.7l3.7 7.6M8 17.5h8" />
-              </svg>
-              <span class="inst-nav-label">Partiti</span>
-              <span class="inst-nav-meta" id="navPartiesCount">24</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tCareer" onclick="showTab('tCareer',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="7.5" r="3.5" />
-                <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-                <path d="M12 13v3.5" />
-              </svg>
-              <span class="inst-nav-label">Politici</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tGov" onclick="showTab('tGov',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 20h18" />
-                <path d="M6 17v-5M11 17V9M16 17v-7" />
-                <path d="M5 10l5-4 4 2 6-5" />
-                <path d="M17 3h3v3" />
-              </svg>
-              <span class="inst-nav-label">Economia</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" class="inst-nav-btn" data-tab="tForeign" onclick="showTab('tForeign',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M3.6 9h16.8M3.6 15h16.8" />
-                <ellipse cx="12" cy="12" rx="4" ry="9" />
-              </svg>
-              <span class="inst-nav-label">Esteri</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
 
             <div class="inst-nav-divider" role="separator"></div>
-            <div class="inst-nav-section">Strategia Partito</div>
 
-            <button type="button" class="inst-nav-btn" data-tab="tProg" onclick="showTab('tProg',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-                <path d="M15 3v4h4" />
-                <path d="M9 12h6M9 16h4" />
-              </svg>
-              <span class="inst-nav-label">Programma</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
+            <!-- BLOCCO 2A: PARTITO (GIOCATORE AFFILIATO) -->
+            <div id="navBlockPartyMember" class="inst-nav-block">
+              <div class="inst-nav-section">Partito</div>
 
-            <button type="button" class="inst-nav-btn" data-tab="tComm" onclick="showTab('tComm',this)">
-              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="2" />
-                <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7" />
-                <path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13" />
-              </svg>
-              <span class="inst-nav-label">Comunicazione</span>
-              <span class="inst-nav-dot" aria-hidden="true"></span>
-            </button>
+              <button type="button" class="inst-nav-btn" data-tab="tMyParty" onclick="showTab('tMyParty',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+                  <path d="M12 8.5l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3L12 8.5z" />
+                </svg>
+                <span class="inst-nav-label">Il mio partito</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tProg" onclick="showTab('tProg',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+                  <path d="M15 3v4h4" />
+                  <path d="M9 12h6M9 16h4" />
+                </svg>
+                <span class="inst-nav-label">Programma</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tComm" onclick="showTab('tComm',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="2" />
+                  <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7" />
+                  <path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13" />
+                </svg>
+                <span class="inst-nav-label">Comunicazione</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tCongress" onclick="showTab('tCongress',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 5a3 3 0 0 1 6 0v3a3 3 0 0 1-6 0V5z" />
+                  <path d="M7 12h10l-1 8H8l-1-8z" />
+                  <path d="M5 20h14" />
+                </svg>
+                <span class="inst-nav-label">Congressi e primarie</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tTreasury" onclick="showTab('tTreasury',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <ellipse cx="12" cy="6" rx="7" ry="3" />
+                  <path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+                  <path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+                </svg>
+                <span class="inst-nav-label">Tesoreria</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tCoal" onclick="showTab('tCoal',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="5.5" r="2.5" />
+                  <circle cx="5.5" cy="17.5" r="2.5" />
+                  <circle cx="18.5" cy="17.5" r="2.5" />
+                  <path d="M10.6 7.7L6.9 15.3M13.4 7.7l3.7 7.6M8 17.5h8" />
+                </svg>
+                <span class="inst-nav-label">Alleanze</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <!-- BLOCCO 2B: PARTITO (GIOCATORE INDIPENDENTE) -->
+            <div id="navBlockPartyInd" class="inst-nav-block" style="display:none;">
+              <div class="inst-nav-section">Indipendente</div>
+
+              <button type="button" class="inst-nav-btn" data-tab="tFoundParty" onclick="showTab('tFoundParty',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 3v18" />
+                  <path d="M5 4h11l-2 4 2 4H5" />
+                  <path d="M17 15v6M14 18h6" />
+                </svg>
+                <span class="inst-nav-label">Fonda un partito</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tJoinParty" onclick="showTab('tJoinParty',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                  <path d="M10 17l5-5-5-5" />
+                  <path d="M15 12H3" />
+                </svg>
+                <span class="inst-nav-label">Affiliati a un partito</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tTreasury" onclick="showTab('tTreasury',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <ellipse cx="12" cy="6" rx="7" ry="3" />
+                  <path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+                  <path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+                </svg>
+                <span class="inst-nav-label">Tesoreria personale</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="inst-nav-divider" role="separator"></div>
+
+            <!-- BLOCCO 3: PERSONALE -->
+            <div id="navBlockPersonal" class="inst-nav-block">
+              <div class="inst-nav-section">Personale</div>
+
+              <button type="button" class="inst-nav-btn" data-tab="tPersonalCard" onclick="showTab('tPersonalCard',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <circle cx="9.5" cy="10" r="2.2" />
+                  <path d="M6.5 16a3.5 3.5 0 0 1 6 0" />
+                  <path d="M14.5 9.5h4M14.5 13h3" />
+                </svg>
+                <span class="inst-nav-label">Scheda personale</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tCareerHistory" onclick="showTab('tCareerHistory',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8.5" r="4.5" />
+                  <path d="M9 12.5L7.5 21l4.5-2.2L16.5 21 15 12.5" />
+                </svg>
+                <span class="inst-nav-label">Carriera</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tRelations" onclick="showTab('tRelations',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8.5" cy="8" r="3" />
+                  <circle cx="16.5" cy="9" r="2.5" />
+                  <path d="M3.5 19a5 5 0 0 1 10 0" />
+                  <path d="M14 19a4 4 0 0 1 6.5-2.8" />
+                </svg>
+                <span class="inst-nav-label">Relazioni</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tActions" onclick="showTab('tActions',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2" />
+                </svg>
+                <span class="inst-nav-label">Azioni</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+            </div>
           </nav>
         </aside>
 
-        <!-- AREA CENTRALE DEDICATA: MAPPA + PANNELLO LATERALE -->
+        <!-- AREA CENTRALE: MAPPA FISSA + PANNELLI SOTTOMENU + PULSANTIERA TEMPO -->
         <div id="stageMain" class="stage-main">
-        <!-- (A) MAPPA DELL'ITALIA FISSA AL CENTRO -->
-        <div id="mapStage" class="map-stage">
-          <div class="map-hud-tl">
-            <div style="font-family:'Cinzel',serif; font-size:11.5px; font-weight:800; color:var(--party-readable); letter-spacing:0.8px;">🗺️ REPUBBLICA ITALIANA • 20 REGIONI</div>
-            <div id="mapStatus" style="font-size:11.5px; color:var(--text); margin-top:2px;">Conferenza Stato-Regioni</div>
+          <!-- MAPPA DELL'ITALIA FISSA AL CENTRO -->
+          <div id="mapStage" class="map-stage">
+            <div class="map-svg-wrap">
+              <svg id="itMapSvg" viewBox="-150 -62 820 715" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div id="mapHoverTooltip" class="map-hover-tooltip"></div>
           </div>
 
-          <div class="map-hud-tr">
-            <span><strong style="color:var(--party-readable);">●</strong> Colore Partito Presidente</span>
-            <span><strong style="color:#fde047;">◌</strong> Elezioni Vicine</span>
-            <span><strong style="color:#ef4444;">▲</strong> Giunta in Crisi</span>
-          </div>
-
-          <div class="map-hud-bl">
-            Passa il cursore su una Regione per Presidente e Sondaggi • Clicca per aprire la Scheda Regionale
-          </div>
-
-          <div class="map-svg-wrap">
-            <svg id="itMapSvg" viewBox="-150 -62 820 715" preserveAspectRatio="xMidYMid meet"></svg>
-          </div>
-
-          <div id="mapHoverTooltip" class="map-hover-tooltip"></div>
-        </div>
-
-        <!-- (B) FINESTRA SINGOLA OVERLAY SOPRA LA MAPPA -->
-        <div id="windowBackdrop" class="window-backdrop" onclick="if(event.target.id==='windowBackdrop')closeOverlayWindow()">
-          <section id="tCareer" class="map-window" data-win-surface="dossier">
-            <div class="win-hdr">
-              <div class="win-title">👤 Politici, Carriera, Correnti &amp; Congressi</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cCareer"></div></div>
-          </section>
-
-          <section id="tComm" class="map-window" data-win-surface="standard">
-            <div class="win-hdr">
-              <div class="win-title">📡 Comunicazione, Media &amp; 12 Bacini Sociali</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cComm"></div></div>
-          </section>
-
-          <section id="tProg" class="map-window" data-win-surface="standard">
-            <div class="win-hdr">
-              <div class="win-title">📜 Programma Politico (14 Dossier)</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cProg"></div></div>
-          </section>
-
-          <section id="tLaws" class="map-window" data-win-surface="laws">
-            <div class="win-hdr">
-              <div class="win-title">⚖️ Temi Caldi, Riforme Parlamentari &amp; Referendum</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cLaws"></div></div>
-          </section>
-
-          <section id="tCoal" class="map-window" data-win-surface="dossier">
-            <div class="win-hdr">
-              <div class="win-title">🤝 Partiti della Repubblica &amp; Coalizioni</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cCoal"></div></div>
-          </section>
-
-          <section id="tMin" class="map-window" data-win-surface="palace">
-            <div class="win-hdr">
-              <div class="win-title">🏛️ Palazzo Chigi — Organigramma del Governo &amp; Presidenze Camere</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cMin"></div></div>
-          </section>
-
-          <section id="tGov" class="map-window" data-win-surface="gov">
-            <div class="win-hdr">
-              <div class="win-title">📊 Economia, Legge di Bilancio, Decreti &amp; Ordinamento dello Stato</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cGov"></div></div>
-          </section>
-
-          <section id="tForeign" class="map-window" data-win-surface="standard">
-            <div class="win-hdr">
-              <div class="win-title">🌍 Politica Estera, Unione Europea &amp; NATO</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cForeign"></div></div>
-          </section>
-
-          <section id="tMap" class="map-window" data-win-surface="region">
-            <div class="win-hdr">
-              <div class="win-title">🗺️ Dossier Regione, Giunta Regionale &amp; Elezioni</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body">
-              <div id="regQuickBar" class="reg-quick-bar"></div>
-              <div id="mapSide"></div>
-            </div>
-          </section>
-
-          <section id="tParl" class="map-window" data-win-surface="palace">
-            <div class="win-hdr">
-              <div class="win-title">🪑 Parlamento in Seduta, Emiciclo (400 Deputati) &amp; Colle del Quirinale</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body"><div id="cParl"></div></div>
-          </section>
-
-          <section id="tDash" class="map-window" data-win-surface="scoreboard">
-            <div class="win-hdr">
-              <div class="win-title">📈 Dashboard Nazionale — Sondaggi SWG, Coalizioni &amp; Quadro Istituzionale</div>
-              <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi pannello e torna alla mappa (Esc)" aria-label="Chiudi pannello"><span class="win-close-x" aria-hidden="true">✕</span> <span>Chiudi</span></button>
-            </div>
-            <div class="win-body">
-              <div class="grid2">
-                <div class="box" style="margin-bottom:0; border-color:rgba(56,189,248,0.35);">
-                  <div class="sec-hdr" style="color:#7dd3fc; border-left-color:#38bdf8;">
-                    <span>📊 Tabellone Sondaggi SWG (24 Partiti)</span>
-                    <span style="font-size:10px; color:var(--muted);">Clicca per Dossier</span>
-                  </div>
-                  <div id="pollsBox" style="max-height:540px; overflow-y:auto; padding-right:4px;"></div>
-                </div>
-                <div style="display:flex; flex-direction:column; gap:12px;">
-                  <div class="box palace-mini-card" style="margin-bottom:0;">
-                    <div class="sec-hdr" style="color:#fde68a; border-left-color:#d4af37;"><span>🏛️ Colle del Quirinale</span></div>
-                    <div style="font-size:13.5px; font-weight:800; color:#fde68a;" id="qName">Sergio Mattarella (85a)</div>
-                    <div style="font-size:11.5px; color:var(--muted); margin-top:2px;" id="qArea">Presidente della Repubblica — Super Partes</div>
-                    <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-top:7px; padding-top:6px; border-top:1px solid rgba(212,175,55,0.28);">
-                      <span>Scadenza: <strong id="qEnd">02 Feb 2029</strong></span>
-                      <span>Fiducia: <strong id="qTrust" style="color:#34d399;">78%</strong></span>
-                    </div>
-                  </div>
-                  <div class="box" style="margin-bottom:0;">
-                    <div class="sec-hdr"><span>🤝 Coalizioni &amp; Poli Parlamentari</span></div>
-                    <div id="coalsBox" style="font-size:11.5px; display:flex; flex-direction:column; gap:6px;"></div>
-                  </div>
-                  <div class="box" style="margin-bottom:0;">
-                    <div class="sec-hdr"><span>🇮🇹 Quadro Istituzionale della Repubblica</span></div>
-                    <div id="rightKpis" style="font-size:12px; display:flex; flex-direction:column; gap:6px;"></div>
-                  </div>
-                </div>
+          <!-- PANNELLI SOTTOMENU A TUTTO SPAZIO CENTRALE (19 VOCI) -->
+          <div id="windowBackdrop" class="window-backdrop" onclick="if(event.target.id==='windowBackdrop')closeOverlayWindow()">
+            <section id="tPanoramica" class="map-window" data-win-surface="scoreboard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Panoramica</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
               </div>
+              <div class="win-body"><div id="cPanoramica"></div></div>
+            </section>
+
+            <section id="tMin" class="map-window" data-win-surface="palace">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Governo</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cMin"></div></div>
+            </section>
+
+            <section id="tParl" class="map-window" data-win-surface="palace">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Parlamento</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cParl"></div></div>
+            </section>
+
+            <section id="tMap" class="map-window" data-win-surface="region">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Regioni</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body">
+                <div id="regQuickBar" class="reg-quick-bar"></div>
+                <div id="mapSide"></div>
+              </div>
+            </section>
+
+            <section id="tLaws" class="map-window" data-win-surface="laws">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Referendum</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cLaws"></div></div>
+            </section>
+
+            <section id="tGov" class="map-window" data-win-surface="gov">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Economia</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cGov"></div></div>
+            </section>
+
+            <section id="tForeign" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Esteri</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cForeign"></div></div>
+            </section>
+
+            <section id="tMyParty" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Il mio partito</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cMyParty"></div></div>
+            </section>
+
+            <section id="tProg" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Programma</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cProg"></div></div>
+            </section>
+
+            <section id="tComm" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Comunicazione</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cComm"></div></div>
+            </section>
+
+            <section id="tCongress" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Congressi e primarie</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cCongress"></div></div>
+            </section>
+
+            <section id="tTreasury" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title" id="winTitleTreasury">Tesoreria</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cTreasury"></div></div>
+            </section>
+
+            <section id="tCoal" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Alleanze</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cCoal"></div></div>
+            </section>
+
+            <section id="tFoundParty" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Fonda un partito</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cFoundParty"></div></div>
+            </section>
+
+            <section id="tJoinParty" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Affiliati a un partito</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cJoinParty"></div></div>
+            </section>
+
+            <section id="tPersonalCard" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Scheda personale</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cPersonalCard"></div></div>
+            </section>
+
+            <section id="tCareerHistory" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Carriera</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cCareerHistory"></div></div>
+            </section>
+
+            <section id="tRelations" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Relazioni</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cRelations"></div></div>
+            </section>
+
+            <section id="tActions" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Azioni</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cActions"></div></div>
+            </section>
+          </div>
+
+          <!-- PULSANTIERA TEMPO ANCORATA IN BASSO AL CENTRO -->
+          <div id="timeDock" class="time-dock" role="group" aria-label="Controlli avanzamento tempo">
+            <div id="floatingTimeDock">
+              <button type="button" id="btnTime1" class="btn-time btn-t1 is-active" onclick="setTimeSpeedAndAdvance(1)" title="Avanza di 1 giorno">+1 giorno</button>
+              <button type="button" id="btnTime7" class="btn-time btn-t7" onclick="setTimeSpeedAndAdvance(7)" title="Avanza di 7 giorni">+7 giorni</button>
+              <button type="button" id="btnTime30" class="btn-time btn-t30" onclick="setTimeSpeedAndAdvance(30)" title="Avanza di 30 giorni">+30 giorni</button>
             </div>
-          </section>
-        </div>
+          </div>
         </div><!-- /.stage-main -->
 
-        <!-- (C) COLONNA ANSA RICHIUDIBILE -->
-        <aside id="ansaDrawer" class="ansa-drawer open">
+        <!-- LINGUETTA RIAPERTURA RAPIDA ANSA -->
+        <button type="button" id="ansaReopenTab" class="ansa-reopen-tab" onclick="toggleAnsaDrawer(true)" title="Apri ANSA — Notizie">ANSA</button>
+
+        <!-- BARRA DESTRA: ANSA NOTIZIE -->
+        <aside id="ansaDrawer" class="ansa-drawer open" aria-label="ANSA — Notizie">
           <div class="ansa-drawer-hdr">
-            <div style="display:flex; align-items:center; gap:7px;">
-              <span class="t-tag">ANSA</span>
-              <strong style="font-size:11.5px; letter-spacing:0.5px; text-transform:uppercase;">Dispacci &amp; Cronaca</strong>
-            </div>
-            <button type="button" class="win-close-btn" style="padding:2px 8px; font-size:11px;" onclick="toggleAnsaDrawer()" title="Chiudi colonna ANSA">✕</button>
+            <span class="ansa-hdr-title">ANSA — Notizie</span>
+            <button type="button" id="btnAnsaClose" class="ansa-close-btn" onclick="toggleAnsaDrawer(false)" title="Chiudi colonna ANSA" aria-label="Chiudi colonna ANSA">✕</button>
           </div>
           <div class="feed" id="feedBox"></div>
         </aside>
       </div>
-
-      <!-- 5. NASTRO NOTIZIE ANSA SCORREVOLE -->
-      <div class="ticker">
-        <span class="t-tag">DIRETTA ANSA</span>
-        <div class="ticker-viewport">
-          <div id="tickerTxt" class="ticker-scroll-txt">3 Novembre 2026: Riaprono i lavori a Montecitorio, Palazzo Madama e nelle 20 Giunte Regionali.</div>
-        </div>
-      </div>
-
-      <!-- 6. BARRA INFERIORE ANCORATA: CRONOMETRO DELLA REPUBBLICA -->
-      <footer id="bottomDock" class="bottom-dock">
-        <div class="time-dock-brand">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="13" r="8" />
-            <path d="M12 9v4l2.5 2" />
-            <path d="M9 2h6M12 2v3" />
-          </svg>
-          <span>Cronometro della Repubblica</span>
-          <strong>• +3 ⚡/giorno</strong>
-        </div>
-
-        <div id="floatingTimeDock">
-          <div class="ft-info" style="display:none;">
-            <span id="ftDateTxt">📅 Mar 03 Nov 2026</span>
-            <span id="ftTurnTxt">Giorno 1</span>
-            <span id="ftApTxt">100 ⚡</span>
-            <span id="ftFundsTxt">€ 450k</span>
-          </div>
-          <button class="btn-time btn-t1" onclick="nextTurns(1)" title="Avanza di 1 Giorno (+3 ⚡)">▶️ +1 Giorno</button>
-          <button class="btn-time btn-t7" onclick="nextTurns(7)" title="Avanza di 7 Giorni (1 Settimana)">⏩ +7 Giorni</button>
-          <button class="btn-time btn-t30" onclick="nextTurns(30)" title="Avanza di 30 Giorni (1 Mese)">⏭️ +30 Giorni</button>
-        </div>
-      </footer>
     </div>
   </section>
 
