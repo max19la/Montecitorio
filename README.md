@@ -1,15 +1,14 @@
-# 🇮🇹 MONTECITORIO 1.9.1.2 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.1.3 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.1.2
-La `1.9.1.2` ridisegna da zero il **menu di navigazione istituzionale** (solo presentazione e navigazione: logica di gioco, calcoli elettorali, dati e salvataggi su `montecitorio_save_v6` invariati):
+## ✨ Novità principali della Versione 1.9.1.3
+La `1.9.1.3` rende la **mappa dell'Italia la presenza protagonista della schermata di partita**, con i paesi confinanti in grigio neutro e i menu che si aprono come pannelli laterali senza mai coprire interamente la mappa (solo presentazione e layout: logica di gioco, calcoli elettorali, dati e salvataggi su `montecitorio_save_v6` invariati):
 
-- **Nuova Colonna di Navigazione Istituzionale a Sinistra (`aside#instSidebar`)**: componente creato da zero (vecchio `.nav-rail` in basso rimosso), sempre visibile nel proprio spazio dedicato accanto alla mappa centrale senza mai coprire mappa o barre fisse.
-- **11 Icone SVG Inline Originali e Coerenti (Zero Emoji)**: set uniforme (`24×24`, `stroke-width: 1.75`) per le 9 voci principali (*Dashboard, Parlamento, Governo, Regioni, Temi Caldi & Referendum, Partiti, Politici, Economia, Esteri*) più la sezione *Strategia Partito* (*Programma, Comunicazione*).
-- **Stato Attivo Legato al Tema Dinamico**: la voce aperta è evidenziata con barra luminosa, sfondo e bordo derivati da `--party-color` / `--party-rgb` (tema neutro bianco/grigio su `body.theme-ind` per gli Indipendenti), con micro-feedback tattile su hover e click.
-- **Chiusura Completa in 4 Modi**: ri-click sulla voce attiva, pulsante `✕ Chiudi [Esc]`, tasto `Escape` e click fuori dalla finestra sul backdrop.
-- **Barra del Tempo Pulita in Basso**: `footer#bottomDock` resta dedicata unicamente al *Cronometro della Repubblica* (`+1 Giorno`, `+7 Giorni`, `+30 Giorni`), lasciando immutati mappa centrale, barre fisse, feed ANSA, indicatori di partito e superfici polimorfiche introdotti in `1.9.1.1`.
+- **Mappa dell'Italia Grande e a Pieno Spazio**: `#itMapSvg` riempie l'intera area centrale disponibile tra il menu verticale sinistro e la colonna ANSA destra (senza spazi vuoti), con le 20 regioni colorate con il colore del partito del Presidente in carica, badge sigla, hover tooltip live ed evidenziazione voto/crisi.
+- **14 Paesi Confinanti e Vicini in Grigio Neutro**: tracciati geografici SVG inline di *Francia (con Corsica), Svizzera, Austria, Slovenia, Croazia, Spagna (con Baleari), Germania, Ungheria, Bosnia, Montenegro, Albania, Grecia, Tunisia* e *Malta* su mare scuro coerente, con etichette discrete così l'Italia risalta come unico elemento colorato.
+- **Pannelli Laterali a Destra del Menu (Mappa Sempre Visibile)**: cliccando una voce del menu a sinistra o una regione sulla mappa, il contenuto si apre in un pannello laterale opaco e leggibile a sinistra dell'area centrale mentre la mappa scivola morbidamente a lato e resta sempre visibile. Chiusura in 4 modi: ri-click sulla voce attiva, pulsante `✕`, tasto `Escape` o click sulla mappa fuori dal pannello.
+- **Coerenza Completa**: menu istituzionale verticale SVG (`1.9.1.2`), tema dinamico del partito / tema neutro Indipendenti, barre fisse, KPI, feed ANSA, Cronometro ancorato in basso e superfici polimorfiche (`1.9.1.1`) restano invariati.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
@@ -71,15 +70,14 @@ Avvia il server HTTP (`http://localhost:8080`), apri i **DevTools** (`Cmd+Option
 - Avvia la partita e verifica la coerenza del tema nelle barre e nelle finestre.
 - Torna al setup (ricaricando) e seleziona **Crea Personaggio → Indipendente** (o **Sergio Mattarella**): deve attivarsi il tema neutro bianco/grigio istituzionale (`body.theme-ind`), senza colore dominante.
 
-### 2. Mappa delle 20 Regioni Fissa al Centro
-- All'avvio della partita la mappa dell'Italia è al centro, interamente visibile, con ogni regione colorata col partito del **Presidente di Regione in carica** e relativa sigla.
-- Passa il cursore su una regione: appare il tooltip live con Presidente, partito, gradimento e top 3 sondaggi regionali.
-- Clicca una regione: si apre la finestra **Dossier Regione** con la striscia rapida delle 20 regioni.
+### 2. Mappa Grande al Centro e Paesi Confinanti in Grigio
+- All'avvio della partita la mappa dell'Italia riempie l'intera area centrale tra menu sinistro e colonna ANSA, circondata dai 14 paesi confinanti/vicini in grigio neutro su mare scuro, con le 20 regioni colorate per partito del Presidente in carica.
+- Passa il cursore su almeno 3 regioni: appare il tooltip live con Presidente, partito, gradimento e top 3 sondaggi regionali.
+- Clicca una regione: si apre il **Dossier Regione** nel pannello laterale a sinistra lasciando la mappa visibile a destra.
 
-### 3. Nuovo Menu Istituzionale a Sinistra e Finestre Singole
-- Verifica che il menu verticale a sinistra mostri tutte le voci con icone SVG inline coerenti (zero emoji) ed etichette sempre leggibili, senza mai coprire la mappa centrale né le barre fisse.
-- Clicca in sequenza ogni voce (*Dashboard, Parlamento, Governo, Regioni, Temi Caldi & Referendum, Partiti, Politici, Economia, Esteri*, più *Programma* e *Comunicazione*): si apre **una sola finestra alla volta** e la voce attiva è evidenziata nel colore del partito (o bianco/grigio neutro da Indipendente).
-- Verifica tutti e 4 i modi di chiusura: ri-click sulla voce attiva, pulsante `✕ Chiudi [Esc]`, tasto **`Escape`** e click fuori dalla finestra sul fondale.
+### 3. Pannello Laterale a Destra del Menu (Mappa Sempre Visibile)
+- Clicca in sequenza ogni voce del menu a sinistra (*Dashboard, Parlamento, Governo, Regioni, Temi Caldi & Referendum, Partiti, Politici, Economia, Esteri*, più *Programma* e *Comunicazione*): si apre **una sola sezione alla volta** nel pannello laterale opaco mentre la mappa resta sempre visibile a destra.
+- Verifica tutti e 4 i modi di chiusura: ri-click sulla voce attiva, pulsante `✕ Chiudi [Esc]`, tasto **`Escape`** e click sulla mappa fuori dal pannello; alla chiusura la mappa torna a occupare tutto lo spazio centrale con transizione morbida.
 
 ### 4. Polimorfismo Visivo delle Superfici
 - **Decreto / Legge** (da *Economia* → emana un Decreto o vota un DDL): superficie **Gazzetta Ufficiale** (carta avorio, serif, stemma, timbro Guardasigilli e firme).
