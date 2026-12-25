@@ -26,7 +26,8 @@ import {
   LOGO_BANNERS,
   LOGO_SYMBOLS,
   renderCustomPartyLogoSVG,
-  readablePartyColor
+  readablePartyColor,
+  getAlignmentMeta
 } from './data.js';
 
 import {
@@ -247,7 +248,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.1";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -759,7 +760,11 @@ export function renderLawsTab() {
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
               <div>
                 <h4 style="color:#d8b4fe; margin:0;">🗳️ CAMPAGNA REFERENDARIA IN CORSO: ${ref.title.toUpperCase()}</h4>
-                <div style="font-size:11.5px; color:var(--txt); margin-top:2px;">Quesito: <strong>${ref.targetLabel}</strong></div>
+                <div style="font-size:12px; color:var(--txt); margin-top:3px;">Quesito: <strong>${ref.targetLabel}</strong></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                  ${ref.yesAlignmentLabel ? `<span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:6px; background:rgba(16,185,129,0.16); color:#6ee7b7; border:1px solid rgba(16,185,129,0.45);">SÌ • ${ref.yesAlignmentLabel}</span>` : ''}
+                  ${ref.noAlignmentLabel ? `<span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:6px; background:rgba(239,68,68,0.16); color:#fca5a5; border:1px solid rgba(239,68,68,0.45);">NO • ${ref.noAlignmentLabel}</span>` : ''}
+                </div>
               </div>
               <span style="background:#7c3aed; color:#fff; font-weight:900; font-size:11.5px; padding:4px 10px; border-radius:99px;">
                 ⏳ Urne tra ${ref.daysLeft} giorni • SÌ stimato: ${ref.yesPct.toFixed(1)}% • Comizi: ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
@@ -798,6 +803,7 @@ export function renderLawsTab() {
           ${filteredLaws.map(law => {
             const curIdx = game.lawStates[law.id] ?? law.currentIdx;
             const curOpt = law.options.find(o => o.idx === curIdx) || law.options[0];
+            const curAlignMeta = getAlignmentMeta(curOpt.alignment ?? curOpt.targetStance ?? 2);
             const isGreen = curOpt.status.includes('🟢');
             const isRed = curOpt.status.includes('🔴');
             const stColor = isGreen ? '#34d399' : (isRed ? '#f87171' : '#fde047');
@@ -807,45 +813,62 @@ export function renderLawsTab() {
             const dTitle = dObj ? dObj.title : law.dossier.toUpperCase();
             const isInd = (game.partyRole === 'independent' || game.partyRole === 'president_rep' || isSuperPartesPres || p.id === 'ind');
             const myPartyStance = isInd ? (game.personalStances[law.dossier] ?? 2) : (p.stances[law.dossier] ?? Math.round(getPartyIdeoScore(p)));
+            const orderedProposals = law.options
+              .filter(o => o.idx !== curIdx)
+              .sort((a, b) => getAlignmentMeta(a.alignment ?? a.targetStance ?? 2).order - getAlignmentMeta(b.alignment ?? b.targetStance ?? 2).order);
 
             return `
-              <div class="law-card" style="background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; box-shadow:0 8px 24px rgba(0,0,0,0.35);">
-                <div class="law-card-head" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+              <div class="law-card">
+                <div class="law-card-head" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
                   <div>
-                    <div style="font-size:14px; font-weight:800; color:#fff;">${law.title}</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+                    <div style="font-size:15px; font-weight:800; color:#fff;">${law.title}</div>
+                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">
                       Dossier: <strong style="color:#38bdf8;">${dTitle}</strong> • Linea ${isInd ? 'Personale' : `Programma ${p.short}`}: <strong style="color:var(--gold-lt);">${STANCE_LABELS[myPartyStance].short}</strong>
                       ${lawCdLeft > 0 ? ` • <span style="color:#f59e0b; font-weight:800;">⏳ Moratoria Aula: ${lawCdLeft}g</span>` : ''}
                       ${refCdLeft > 0 ? ` • <span style="color:#f87171; font-weight:800;">🔒 Vincolo Ref.: ${refCdLeft}g</span>` : ''}
                     </div>
                   </div>
-                  <span class="law-status-pill" style="background:rgba(255,255,255,0.06); color:${stColor}; border:1px solid ${stColor}66; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;">
-                    VIGENTE
-                  </span>
+                  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
+                    <span class="law-status-pill" style="background:rgba(255,255,255,0.06); color:${stColor}; border:1px solid ${stColor}66; padding:3px 8px; border-radius:6px; font-size:10.5px; font-weight:800;">
+                      VIGENTE
+                    </span>
+                    <span style="font-size:10px; font-weight:800; color:${curAlignMeta.color}; background:${curAlignMeta.bg}; border:1px solid ${curAlignMeta.border}; padding:2px 7px; border-radius:99px;">
+                      ${curAlignMeta.icon} ${curAlignMeta.label}
+                    </span>
+                  </div>
                 </div>
-                <div style="font-size:12px; color:var(--text); background:rgba(8,13,24,0.85); padding:10px 12px; border-radius:8px; border-left:3px solid ${stColor}; margin-bottom:12px;">
-                  <div style="font-size:11px; font-weight:800; color:${stColor}; margin-bottom:2px;">⚖️ NORMATIVA VIGENTE IN ITALIA: ${curOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '')}</div>
+                <div style="font-size:12.5px; color:var(--text); background:rgba(8,13,24,0.85); padding:10px 12px; border-radius:9px; border-left:3.5px solid ${stColor}; margin-bottom:12px; line-height:1.5;">
+                  <div style="font-size:11px; font-weight:800; color:${stColor}; margin-bottom:3px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                    <span>⚖️ NORMATIVA VIGENTE: ${curOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '')}</span>
+                    <span style="color:${curAlignMeta.color};">SCHIERAMENTO: ${curAlignMeta.label}</span>
+                  </div>
                   <div>${curOpt.label.replace(/^Stato attuale:\s*/i, '').replace(/^Proibizionismo attuale:\s*/i, '')}</div>
                 </div>
                 <div style="font-size:11px; color:var(--gold-lt); font-weight:800; letter-spacing:0.5px; margin-bottom:8px;">
                   ${game.isDictatorship ? '⚡ IMPONI MODIFICA PER DECRETO DITTATORIALE:' : '🏛️ PROPOSTE DI RIFORMA PARLAMENTARE O REFERENDUM POPOLARE:'}
                 </div>
                 <div style="display:flex; flex-direction:column; gap:8px;">
-                  ${law.options.filter(o => o.idx !== curIdx).map(opt => {
+                  ${orderedProposals.map(opt => {
                     const targetStance = opt.targetStance ?? 2;
+                    const alignMeta = getAlignmentMeta(opt.alignment ?? targetStance);
                     const myDist = Math.abs(myPartyStance - targetStance);
                     const cleanOptStatus = opt.status.replace(/\s*\(Stato attuale\)|\s*\(Vigente\)/gi, '').replace(/^(?:🟢|🟡|🔴)\s*/u, '');
                     const cleanOptLabel = opt.label.replace(/^Stato attuale:\s*/i, '').replace(/^Proibizionismo attuale:\s*/i, '');
                     const alignBadge = myDist === 0
-                      ? `<div style="font-size:10.5px; color:#34d399; font-weight:800; margin-top:3px;">✅ In Piena Linea col Programma ${isInd ? 'Personale' : `di ${p.short}`} (${STANCE_LABELS[targetStance].short})</div>`
+                      ? `<div style="font-size:11px; color:#34d399; font-weight:800; margin-top:4px;">✅ In Piena Linea col Programma ${isInd ? 'Personale' : `di ${p.short}`} (${STANCE_LABELS[targetStance].short})</div>`
                       : (myDist === 1
-                        ? `<div style="font-size:10.5px; color:#fde047; font-weight:800; margin-top:3px;">⚖️ Compatibile col Programma ${isInd ? 'Personale' : `di ${p.short}`} (${STANCE_LABELS[targetStance].short})</div>`
-                        : `<div style="font-size:10.5px; color:#f87171; font-weight:800; margin-top:3px;">⛔ Contrario al Programma vigente ${isInd ? 'Personale' : `di ${p.short}`} (Richiede ${STANCE_LABELS[targetStance].short})</div>`);
+                        ? `<div style="font-size:11px; color:#fde047; font-weight:800; margin-top:4px;">⚖️ Compatibile col Programma ${isInd ? 'Personale' : `di ${p.short}`} (${STANCE_LABELS[targetStance].short})</div>`
+                        : `<div style="font-size:11px; color:#f87171; font-weight:800; margin-top:4px;">⛔ Contrario al Programma vigente ${isInd ? 'Personale' : `di ${p.short}`} (Richiede ${STANCE_LABELS[targetStance].short})</div>`);
                     return `
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid ${myDist >= 2 && !isInd ? 'rgba(239,68,68,0.35)' : 'var(--bd)'}; border-radius:8px; padding:9px 11px; flex-wrap:wrap;">
-                      <div style="flex:1; min-width:170px;">
-                        <div style="font-size:11.5px; font-weight:800; color:#fff;"><span class="badge" style="background:rgba(56,189,248,0.15); color:#38bdf8; font-size:10px; margin-right:4px;">RIFORMA</span> ${cleanOptStatus}</div>
-                        <div style="font-size:11px; color:var(--muted); margin-top:3px;">${cleanOptLabel}</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:rgba(255,255,255,0.035); border:1px solid ${myDist >= 2 && !isInd ? 'rgba(239,68,68,0.35)' : alignMeta.border}; border-left:3.5px solid ${alignMeta.color}; border-radius:9px; padding:10px 12px; flex-wrap:wrap;">
+                      <div style="flex:1; min-width:190px;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                          <span style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:900; color:${alignMeta.color}; background:${alignMeta.bg}; border:1px solid ${alignMeta.border}; padding:2px 8px; border-radius:99px; letter-spacing:0.3px;">
+                            ${alignMeta.proposalLabel}
+                          </span>
+                        </div>
+                        <div style="font-size:12.5px; font-weight:800; color:#fff;">${cleanOptStatus}</div>
+                        <div style="font-size:12px; color:var(--muted); margin-top:3px; line-height:1.45;">${cleanOptLabel}</div>
                         ${alignBadge}
                       </div>
                       <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -1776,8 +1799,9 @@ export function renderMapTab() {
       // Calcola gli equilibri nella Conferenza Stato-Regioni
       let cdxRegs = 0, csxRegs = 0, autRegs = 0;
       Object.values(game.governors).forEach(g => {
-        if (g.coalId === 'CDX') cdxRegs++;
-        else if (g.coalId === 'CSX') csxRegs++;
+        const cUp = String(g?.coalId || '').toUpperCase();
+        if (cUp === 'CDX') cdxRegs++;
+        else if (cUp === 'CSX') csxRegs++;
         else autRegs++;
       });
 
@@ -1797,16 +1821,18 @@ export function renderMapTab() {
             const v = rp[game.parties[i].id] || 0;
             if (v > topVal) { topVal = v; topP = game.parties[i]; }
           }
-          const gov = game.governors[r.id];
+          const gov = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
           const govParty = game.parties.find(x => x.id === gov?.partyId);
+          const govColor = govParty?.color || '#64748b';
+          const govShort = govParty?.short || (gov?.partyId === 'ind' ? 'IND' : 'CIV');
           const sel = game.selectedMapRegion === r.id;
           const isMyGovReg = (myGov && myGov.regId === r.id);
           const pathEl = gEl.querySelector?.('path');
           if (pathEl) {
-            pathEl.setAttribute('fill', topP.color);
+            pathEl.setAttribute('fill', govColor);
             pathEl.setAttribute('class', `reg-shape ${sel ? 'sel-reg' : ''}`);
             const titleEl = pathEl.querySelector?.('title');
-            if (titleEl) titleEl.textContent = `${r.id}: Governatore ${gov?.name || 'N/D'} (${govParty?.short || 'Civ.'}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)`;
+            if (titleEl) titleEl.textContent = `${r.id}: Presidente ${gov?.name || 'N/D'} (${govParty?.name || govShort}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)`;
           }
           const circEl = gEl.querySelector?.('circle');
           if (circEl) {
@@ -1817,7 +1843,7 @@ export function renderMapTab() {
           const txtEl = gEl.querySelector?.('text');
           if (txtEl) {
             txtEl.setAttribute('fill', isMyGovReg ? '#fde047' : '#fff');
-            txtEl.textContent = topP.short;
+            txtEl.textContent = govShort;
           }
         });
       } else {
@@ -1829,15 +1855,17 @@ export function renderMapTab() {
             const v = rp[game.parties[i].id] || 0;
             if (v > topVal) { topVal = v; topP = game.parties[i]; }
           }
-          const gov = game.governors[r.id];
+          const gov = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
           const govParty = game.parties.find(x => x.id === gov?.partyId);
+          const govColor = govParty?.color || '#64748b';
+          const govShort = govParty?.short || (gov?.partyId === 'ind' ? 'IND' : 'CIV');
           const sel = game.selectedMapRegion === r.id;
           const isMyGovReg = (myGov && myGov.regId === r.id);
           return `
             <g data-reg-id="${r.id.replace(/"/g, '&quot;')}" onclick="game.selectedMapRegion='${r.id.replace(/'/g,"\\'")}';renderMapTab()">
-              <path d="${r.path}" fill="${topP.color}" class="reg-shape ${sel ? 'sel-reg' : ''}"><title>${r.id}: Governatore ${gov?.name || 'N/D'} (${govParty?.short || 'Civ.'}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)</title></path>
+              <path d="${r.path}" fill="${govColor}" class="reg-shape ${sel ? 'sel-reg' : ''}"><title>${r.id}: Presidente ${gov?.name || 'N/D'} (${govParty?.name || govShort}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)</title></path>
               <circle cx="${r.cx}" cy="${r.cy-3}" r="${isMyGovReg ? '10' : '8.5'}" fill="rgba(5,8,17,0.86)" stroke="${isMyGovReg ? '#fde047' : 'rgba(255,255,255,0.45)'}" stroke-width="${isMyGovReg ? '1.6' : '0.7'}" style="pointer-events:none;"/>
-              <text x="${r.cx}" y="${r.cy}" text-anchor="middle" fill="${isMyGovReg ? '#fde047' : '#fff'}" font-size="7" font-weight="800" style="pointer-events:none;">${topP.short}</text>
+              <text x="${r.cx}" y="${r.cy}" text-anchor="middle" fill="${isMyGovReg ? '#fde047' : '#fff'}" font-size="7" font-weight="800" style="pointer-events:none;">${govShort}</text>
             </g>
           `;
         }).join('');
@@ -3141,17 +3169,136 @@ export function setTicker(txt) {
       if (el) el.innerText = txt;
     }
 
-export function addFeed(html) {
+export function addFeed(html, type = '') {
       const box = document.getElementById('feedBox');
       if (!box) return;
       const d = document.createElement('div');
-      d.className = 'f-item';
+      const allowed = type === 'ok' || type === 'cr' || type === 'ai' ? ` ${type}` : '';
+      d.className = `f-item${allowed}`;
       d.innerHTML = `<div class="f-date">📅 ${fmtDate(game.date)}</div><div>${html}</div>`;
       box.prepend(d);
       while (box.children && box.children.length > 120 && typeof box.removeChild === 'function') {
         box.removeChild(box.lastElementChild || box.children[box.children.length - 1]);
       }
     }
+
+// PUNTO 10 (1.9.1): RICERCA GLOBALE LIVE DI POLITICI E PARTITI
+function _normSearch(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+export function clearGlobalSearch() {
+  const inp = document.getElementById('globalSearchInput');
+  const clearBtn = document.getElementById('globalSearchClear');
+  const drop = document.getElementById('globalSearchResults');
+  if (inp) inp.value = '';
+  if (clearBtn) clearBtn.style.display = 'none';
+  if (drop) {
+    drop.innerHTML = '';
+    drop.style.display = 'none';
+  }
+}
+
+export function onGlobalSearchInput(rawVal) {
+  const drop = document.getElementById('globalSearchResults');
+  const clearBtn = document.getElementById('globalSearchClear');
+  const q = _normSearch(rawVal);
+  if (clearBtn) clearBtn.style.display = q.length > 0 ? 'inline-flex' : 'none';
+  if (!drop) return;
+  if (!q) {
+    drop.innerHTML = '';
+    drop.style.display = 'none';
+    return;
+  }
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const partyMatches = (game.parties || [])
+    .filter(pt => pt && (_normSearch(pt.name).includes(q) || _normSearch(pt.short).includes(q)))
+    .sort((a, b) => {
+      const aStarts = _normSearch(a.name).startsWith(q) || _normSearch(a.short).startsWith(q) ? 1 : 0;
+      const bStarts = _normSearch(b.name).startsWith(q) || _normSearch(b.short).startsWith(q) ? 1 : 0;
+      if (bStarts !== aStarts) return bStarts - aStarts;
+      return (b.poll || 0) - (a.poll || 0);
+    });
+
+  const polMatches = POLITICIANS
+    .filter(pol => pol && pol.name && _normSearch(pol.name).includes(q))
+    .sort((a, b) => {
+      const na = _normSearch(a.name);
+      const nb = _normSearch(b.name);
+      const aStarts = na.startsWith(q) || na.split(/\s+/).some(w => w.startsWith(q)) ? 1 : 0;
+      const bStarts = nb.startsWith(q) || nb.split(/\s+/).some(w => w.startsWith(q)) ? 1 : 0;
+      if (bStarts !== aStarts) return bStarts - aStarts;
+      return ((b.clout || b.prestige || 70) + (b.comp || 70)) - ((a.clout || a.prestige || 70) + (a.comp || 70));
+    });
+
+  const shownParties = partyMatches.slice(0, 8);
+  const shownPols = polMatches.slice(0, 18);
+
+  if (shownParties.length === 0 && shownPols.length === 0) {
+    drop.innerHTML = `<div class="gs-empty">Nessun politico o partito trovato per "<strong>${esc(rawVal)}</strong>".</div>`;
+    drop.style.display = 'block';
+    return;
+  }
+
+  let html = '';
+  if (shownParties.length > 0) {
+    html += `<div class="gs-section-hdr">Partiti (${partyMatches.length})</div>`;
+    html += shownParties.map(pt => `
+      <button type="button" class="gs-res-item" onclick="clearGlobalSearch();openPartyInspectorModal('${String(pt.id).replace(/'/g, "\\'")}')">
+        <span class="gs-res-logo">${getPartySVG(pt.id, pt.short, pt.color)}</span>
+        <span class="gs-res-main">
+          <strong style="color:${pt.color};">${esc(pt.name)} <span class="gs-res-short">(${esc(pt.short)})</span></strong>
+          <small>${esc(pt.area || '')} • ${Number(pt.poll || 0).toFixed(1)}% • ${pt.seats || 0} seggi</small>
+        </span>
+        <span class="gs-res-kind">PARTITO</span>
+      </button>
+    `).join('');
+  }
+  if (shownPols.length > 0) {
+    html += `<div class="gs-section-hdr">Politici (${polMatches.length}${polMatches.length > shownPols.length ? ` — mostrati ${shownPols.length}` : ''})</div>`;
+    html += shownPols.map(pol => {
+      const curPid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
+      const pt = (game.parties || []).find(x => x.id === curPid);
+      const pColor = pt?.color || '#94a3b8';
+      const pLabel = pt ? pt.short : (curPid === 'tech' ? 'Super Partes / Tecnico' : 'Indipendente');
+      return `
+        <button type="button" class="gs-res-item" onclick="clearGlobalSearch();openPoliticianCardModal('${String(pol.id).replace(/'/g, "\\'")}')">
+          <span class="gs-res-avatar" style="border-color:${pColor};">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>
+          <span class="gs-res-main">
+            <strong>${esc(pol.name)}</strong>
+            <small><span style="color:${pColor}; font-weight:700;">${esc(pLabel)}</span> • ${pol.region ? esc(pol.region) : 'Nazionale'} • ${pol.age || '?'}a</small>
+          </span>
+          <span class="gs-res-kind gs-res-pol">POLITICO</span>
+        </button>
+      `;
+    }).join('');
+  }
+  drop.innerHTML = html;
+  drop.style.display = 'block';
+}
+
+export function initGlobalSearchEngine() {
+  if (typeof document === 'undefined' || document._montecitorioGlobalSearchBound) return;
+  document._montecitorioGlobalSearchBound = true;
+  document.addEventListener('click', (ev) => {
+    const wrap = document.getElementById('globalSearchWrap');
+    const drop = document.getElementById('globalSearchResults');
+    if (wrap && drop && !wrap.contains(ev.target)) {
+      drop.style.display = 'none';
+    }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      const drop = document.getElementById('globalSearchResults');
+      if (drop) drop.style.display = 'none';
+    }
+  });
+}
 
 export function setMobileZone(zone, btnEl) {
       document.body.classList.remove('mob-view-main', 'mob-view-polls', 'mob-view-news');

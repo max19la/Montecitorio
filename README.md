@@ -1,6 +1,16 @@
-# 🇮🇹 MONTECITORIO 1.9 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.1 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
+
+## ✨ Novità principali della Versione 1.9.1
+- **Restyling visivo completo**: gerarchia tipografica nitida, eventi presentati come dispacci leggibili a colpo d'occhio, scelte numerate ad alto contrasto e coerenza estetica tra tutte le schermate.
+- **Mappa delle 20 Regioni**: colorazione e sigla basate sul partito del **Presidente di Regione in carica**.
+- **Elezioni regionali realistiche**: candidati sempre legati al proprio partito reale con nome e colore autentici (rimosse etichette generiche) e risultati coerenti coi sondaggi e la forza territoriale.
+- **Generatore nomi partiti rinnovato**: nuovi partiti e scissioni con nomi brevi, evocativi e in stile politico italiano.
+- **Referendum con voto del giocatore e schieramenti espliciti**: etichette chiare **Sinistra / Centro / Destra** su ogni proposta e cabina elettorale personale per esprimere il proprio voto (registrato nello scrutinio finale).
+- **Elezione Presidente della Repubblica bilanciata**: scala di autorevolezza omogenea, rosa bilanciata tra le aree e votazioni variabili da partita a partita.
+- **Fix segretario duplicato**: eliminata alla radice la duplicazione del segretario nei nuovi partiti e nel ricambio generazionale.
+- **Ricerca globale live**: barra di ricerca nella topbar per cercare politici e partiti (anche parziale e case-insensitive) e aprirne direttamente la scheda.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
