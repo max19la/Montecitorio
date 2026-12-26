@@ -1270,6 +1270,7 @@ export function nextTurns(days) {
       let justFreedFromPrison = false;
       let finishedRef = null;
       let govFallenReason = null;
+      let pendingQuirinaleSuccession = null;
 
       for (let i = 0; i < days; i++) {
         const modalOpenAtDayStart = Boolean(document.getElementById('modalBg')?.classList.contains('open'));
@@ -1322,7 +1323,11 @@ export function nextTurns(days) {
         });
 
         if (game.date.getFullYear() > prevYear) {
-          annualAgingAndSuccession();
+          const qEv = annualAgingAndSuccession();
+          if (qEv) {
+            pendingQuirinaleSuccession = qEv;
+            break;
+          }
         }
 
         // PUNTO 9 (1.7.1): SIMULAZIONE GIORNALIERA COMPLETA (Fondi, Capitale Politico ⚡, Sondaggi Nazionali e Regionali, Macroeconomia e Dinamiche IA ogni giorno!)
@@ -1384,6 +1389,11 @@ export function nextTurns(days) {
 
       enforceSingleOfficeRule();
       updateAllUI();
+
+      if (pendingQuirinaleSuccession && !game.isDictatorship && !game.isImprisoned) {
+        openQuirinaleSuccessionAnnouncementModal(pendingQuirinaleSuccession);
+        return;
+      }
 
       // Priorità assoluta allo scrutinio di un Referendum giunto al giorno del voto (non viene MAI perso!)
       if (finishedRef) {
@@ -1624,8 +1634,91 @@ export function generateNewPolitician(partyId, opts = {}) {
       return newPol;
     }
 
+export function openQuirinaleSuccessionAnnouncementModal(ev) {
+      if (!ev) return;
+      const isDeath = ev.kind === 'death';
+      const isPlayerResign = ev.kind === 'player_resignation';
+      const dateStr = fmtDate(ev.date instanceof Date ? ev.date : game.date);
+      const ageStr = `${ev.age} anni`;
+      const supplenteName = ev.supplenteName || game.senateSpeaker?.name || 'Il Presidente del Senato';
+      const isPresidential = game.stateForm === 'presidenziale';
+
+      // Notizia ANSA coerente con la sequenza: annuncia l'evento senza spoilerare elezioni già aperte
+      if (isDeath) {
+        addFeed(`🖤 <strong>LUTTO NAZIONALE AL QUIRINALE:</strong> Il ${dateStr} si è spento a ${ageStr} il Presidente della Repubblica <strong>${ev.name}</strong>. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        setTicker(`LUTTO NAZIONALE: Scomparso il Presidente della Repubblica ${ev.name} (${ageStr}). Supplenza a ${supplenteName}.`);
+      } else if (isPlayerResign) {
+        addFeed(`📜 <strong>DIMISSIONI DAL QUIRINALE:</strong> Il ${dateStr} il Presidente della Repubblica <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        setTicker(`QUIRINALE (ART. 86 COST.): Dimissioni del Presidente della Repubblica ${ev.name}. Supplenza a ${supplenteName}.`);
+      } else {
+        addFeed(`🏛️ <strong>DIMISSIONI DAL COLLE DEL QUIRINALE:</strong> Il ${dateStr} il Presidente della Repubblica <strong>${ev.name}</strong> (${ageStr}) rassegna le dimissioni anticipate per motivi d'età. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        setTicker(`QUIRINALE (ART. 86 COST.): Dimissioni anticipate del Presidente della Repubblica ${ev.name}. Supplenza a ${supplenteName}.`);
+      }
+
+      const tagEl = document.getElementById('mTag');
+      if (tagEl) {
+        tagEl.textContent = isDeath ? 'LUTTO NAZIONALE • PALAZZO DEL QUIRINALE' : 'PALAZZO DEL QUIRINALE • ART. 86 COST.';
+      }
+
+      const title = isDeath
+        ? '🖤 Scomparsa del Presidente della Repubblica'
+        : '🏛️ Dimissioni del Presidente della Repubblica';
+
+      const bodyHtml = isDeath
+        ? `<div style="font-size:13.5px; line-height:1.6; color:var(--text);">
+            <div class="box" style="margin-bottom:12px; border-left:3px solid #ef4444; background:rgba(239,68,68,0.08);">
+              <div style="font-size:11.5px; color:#fca5a5; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Comunicato Ufficiale del Quirinale</div>
+              <div style="font-size:15px; font-weight:900; color:#fff;">${ev.name}</div>
+              <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+                • <strong>Data:</strong> ${dateStr}<br>
+                • <strong>Età:</strong> ${ageStr}<br>
+                • <strong>Supplenza (Art. 86 Cost.):</strong> ${supplenteName}
+              </div>
+            </div>
+            Il Paese osserva il lutto nazionale per la scomparsa del Capo dello Stato <strong>${ev.name}</strong>, spentosi il <strong>${dateStr}</strong> all'età di <strong>${ageStr}</strong>.<br><br>
+            Come previsto dall'<strong>Art. 86 della Costituzione</strong>, le funzioni presidenziali sono temporaneamente assunte in supplenza da <strong>${supplenteName}</strong>. Alla chiusura di questo comunicato verrà aperta la votazione per il nuovo Capo dello Stato.
+          </div>`
+        : `<div style="font-size:13.5px; line-height:1.6; color:var(--text);">
+            <div class="box" style="margin-bottom:12px; border-left:3px solid var(--gold); background:rgba(245,158,11,0.08);">
+              <div style="font-size:11.5px; color:var(--gold-lt); font-weight:800; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Comunicato Ufficiale del Quirinale</div>
+              <div style="font-size:15px; font-weight:900; color:#fff;">${ev.name}</div>
+              <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+                • <strong>Data:</strong> ${dateStr}<br>
+                • <strong>Età:</strong> ${ageStr}<br>
+                • <strong>Supplenza (Art. 86 Cost.):</strong> ${supplenteName}
+              </div>
+            </div>
+            Il Presidente della Repubblica <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate in data <strong>${dateStr}</strong>.<br><br>
+            Ai sensi dell'<strong>Art. 86 della Costituzione</strong>, <strong>${supplenteName}</strong> assume temporaneamente la supplenza. Alla chiusura di questo comunicato verrà aperta la votazione per il nuovo Capo dello Stato.
+          </div>`;
+
+      const btnLabel = isPresidential
+        ? 'Chiudi e apri le Elezioni Presidenziali →'
+        : 'Chiudi e convoca il Parlamento per il Quirinale →';
+
+      openModal(title, bodyHtml, [
+        {
+          label: btnLabel,
+          fn: () => {
+            closeModal();
+            addFeed(
+              isPresidential
+                ? `🗳️ <strong>ELEZIONI PRESIDENZIALI ANTICIPATE:</strong> Dopo la cessazione del mandato di <strong>${ev.name}</strong>, si aprono le urne per eleggere il nuovo Presidente della Repubblica.`
+                : `🏛️ <strong>CONVOCATO IL PARLAMENTO IN SEDUTA COMUNE:</strong> Dopo la cessazione del mandato di <strong>${ev.name}</strong>, Montecitorio si riunisce per eleggere il nuovo Presidente della Repubblica.`,
+              'cr'
+            );
+            setTicker(`QUIRINALE: Aperta la votazione per l'elezione del nuovo Presidente della Repubblica.`);
+            updateAllUI();
+            if (game.stateForm === 'presidenziale') openDirectPresidentialElectionModal();
+            else openQuirinaleBallotModal(1);
+          }
+        }
+      ]);
+    }
+
 export function annualAgingAndSuccession() {
       const curYear = game.date.getFullYear();
+      let quirinaleSuccessionEvent = null;
       syncDerivedAgesInState();
 
       // PUNTO 6 (1.9): Le elezioni del Presidente della Repubblica avvengono SOLO a scadenza naturale del settennato, dimissioni per motivi di salute o decesso (Art. 86 Cost.)
@@ -1633,6 +1726,7 @@ export function annualAgingAndSuccession() {
         const presImpedimentProb = (game.president.age - 85) * 0.045;
         if (Math.random() < presImpedimentProb) {
           const outgoingPres = game.president.name;
+          const outgoingAge = game.president.age;
           const isDeath = Math.random() < 0.35;
           if (!Array.isArray(game.pastPresidents)) game.pastPresidents = [];
           if (!game.pastPresidents.includes(outgoingPres)) game.pastPresidents.push(outgoingPres);
@@ -1642,14 +1736,17 @@ export function annualAgingAndSuccession() {
             if (isDeath) { presPol.isDeceased = true; presPol.deceasedYear = curYear; }
             else { presPol.retiredYear = curYear; }
           }
-          recordPoliticianHistory(outgoingPres, isDeath ? `Scomparso durante il mandato al Quirinale all'età di ${game.president.age} anni` : `Rassegna le dimissioni dal Quirinale per motivi d'età (${game.president.age} anni)`, 'Presidente Emerito della Repubblica');
+          recordPoliticianHistory(outgoingPres, isDeath ? `Scomparso durante il mandato al Quirinale all'età di ${outgoingAge} anni` : `Rassegna le dimissioni dal Quirinale per motivi d'età (${outgoingAge} anni)`, 'Presidente Emerito della Repubblica');
           const supplenteName = game.senateSpeaker?.name || 'Il Presidente del Senato';
           game.president.area = `Supplenza ex Art. 86 Cost. (${supplenteName})`;
           game.president.endDate = new Date(game.date.getFullYear(), game.date.getMonth(), game.date.getDate());
-          addFeed(isDeath
-            ? `🖤 <strong>LUTTO NAZIONALE AL QUIRINALE:</strong> Si è spento a ${game.president.age} anni il Presidente della Repubblica <strong>${outgoingPres}</strong>. <strong>${supplenteName}</strong> assume la supplenza ex Art. 86 Cost. e il Presidente della Camera convoca subito il Parlamento in seduta comune!`
-            : `🏛️ <strong>DIMISSIONI DAL COLLE DEL QUIRINALE:</strong> A ${game.president.age} anni il Presidente della Repubblica <strong>${outgoingPres}</strong> rassegna le dimissioni anticipate (supplenza temporanea ex Art. 86 Cost. a <strong>${supplenteName}</strong>). Convocato il Parlamento in seduta comune!`, 'cr');
-          setTicker(`QUIRINALE (ART. 86 COST.): Cessazione anticipata del mandato di ${outgoingPres}. Convocata l'elezione del nuovo Capo dello Stato!`);
+          quirinaleSuccessionEvent = {
+            kind: isDeath ? 'death' : 'resignation',
+            name: outgoingPres,
+            age: outgoingAge,
+            date: new Date(game.date.getTime()),
+            supplenteName
+          };
         }
       }
 
@@ -1805,6 +1902,7 @@ export function annualAgingAndSuccession() {
       }
 
       syncDerivedAgesInState();
+      return quirinaleSuccessionEvent;
     }
 
 export function resolveValidCongressChallenger(party) {
@@ -8127,9 +8225,20 @@ export function openResignationModal() {
         const wasTech = !!game.isTechnicalGov;
         const outgoingName = game.leader.name;
         resignPlayerOffice(off.type);
+        closeModal();
+        if (off.type === 'president') {
+          updateAllUI();
+          openQuirinaleSuccessionAnnouncementModal({
+            kind: 'player_resignation',
+            name: outgoingName,
+            age: getPoliticianAge(outgoingName),
+            date: new Date(game.date.getTime()),
+            supplenteName: game.president?.name || game.senateSpeaker?.name || 'Il Presidente del Senato'
+          });
+          return;
+        }
         addFeed(`📜 <strong>DIMISSIONI FORMALIZZATE:</strong> ${outgoingName} ha rassegnato le dimissioni irrevocabili da <strong>${off.label}</strong>!`, 'cr');
         setTicker(`DIMISSIONI: ${outgoingName} si dimette da ${off.label}.`);
-        closeModal();
         updateAllUI();
 
         if (off.type === 'pm') {
@@ -8138,9 +8247,6 @@ export function openResignationModal() {
           } else if (game.stateForm !== 'presidenziale') {
             openQuirinaleCrisisConsultationsModal(outgoingName, wasTech, { pmResignedVoluntarily: true });
           }
-        } else if (off.type === 'president') {
-          if (game.stateForm === 'presidenziale') openDirectPresidentialElectionModal();
-          else openQuirinaleBallotModal(1);
         }
       }
     }))

@@ -176,8 +176,56 @@ export function applyMapCornerOpenUI(key, isOpen) {
   if (btn) {
     btn.textContent = open ? '−' : '+';
     btn.setAttribute('aria-expanded', String(open));
-    btn.title = open ? 'Minimizza riquadro' : 'Espandi riquadro';
+    btn.setAttribute('aria-label', open ? 'Minimizza riquadro' : 'Espandi riquadro');
   }
+}
+
+function ensureGameHoverTooltipBound() {
+  if (typeof document === 'undefined' || document._gameHoverTipBound) return;
+  document._gameHoverTipBound = true;
+  const hideTip = () => {
+    const tip = document.getElementById('gameHoverTooltip');
+    if (tip) {
+      tip.classList.remove('visible');
+      tip.setAttribute('aria-hidden', 'true');
+    }
+  };
+  const showTip = (ev) => {
+    const tip = document.getElementById('gameHoverTooltip');
+    if (!tip) return;
+    const target = ev.target && ev.target.closest ? ev.target.closest('[data-gtip]') : null;
+    if (!target) {
+      hideTip();
+      return;
+    }
+    const text = target.getAttribute('data-gtip');
+    if (!text) {
+      hideTip();
+      return;
+    }
+    if (tip.textContent !== text) tip.textContent = text;
+    tip.classList.add('visible');
+    tip.setAttribute('aria-hidden', 'false');
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const tw = Math.min(280, tip.offsetWidth || 220);
+    const th = tip.offsetHeight || 34;
+    let x = ev.clientX + 14;
+    let y = ev.clientY - th - 10;
+    if (x + tw > vw - 10) x = Math.max(10, ev.clientX - tw - 14);
+    if (y < 10) y = Math.min(vh - th - 10, ev.clientY + 16);
+    tip.style.left = `${Math.round(x)}px`;
+    tip.style.top = `${Math.round(y)}px`;
+  };
+  document.addEventListener('mouseover', showTip);
+  document.addEventListener('mousemove', showTip);
+  document.addEventListener('mouseout', (ev) => {
+    if (!ev.relatedTarget || !(ev.relatedTarget.closest && ev.relatedTarget.closest('[data-gtip]'))) {
+      hideTip();
+    }
+  });
+  document.addEventListener('click', hideTip, true);
+  window.addEventListener('scroll', hideTip, true);
 }
 
 export function toggleMapCorner(key, forceState, persist = true) {
@@ -394,7 +442,7 @@ export function renderMapCorners() {
     const diffTitle = Math.abs(diff) < 0.05 ? 'Invariato' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
     const isMine = !isInd && pt.id === p?.id;
     return `
-      <button type="button" class="mc-row ${isMine ? 'mc-row-highlight' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" title="${esc(pt.name)} — clicca per la scheda partito">
+      <button type="button" class="mc-row ${isMine ? 'mc-row-highlight' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')">
         <span class="mc-row-left">
           <span class="mc-rank">${rank}.</span>
           <span class="mc-swatch" style="background:${pt.color};"></span>
@@ -402,7 +450,7 @@ export function renderMapCorners() {
         </span>
         <span class="mc-row-right">
           <span>${Number(pt.poll || 0).toFixed(1)}%</span>
-          <span class="mc-arrow" style="color:${arrowCol};" title="${diffTitle}">${arrow}</span>
+          <span class="mc-arrow" style="color:${arrowCol};" data-gtip="Variazione: ${esc(diffTitle)}">${arrow}</span>
         </span>
       </button>
     `;
@@ -416,7 +464,7 @@ export function renderMapCorners() {
   } else if (isInd) {
     pollsHtml += `
       <div class="mc-sep"></div>
-      <button type="button" class="mc-row" onclick="showTab('tPersonalCard')" title="Apri Scheda personale">
+      <button type="button" class="mc-row" onclick="showTab('tPersonalCard')">
         <span class="mc-row-left"><span class="mc-label">Gradimento pers.</span></span>
         <span class="mc-row-right" style="color:#d8b4fe;">${presTrustOrPrest}%</span>
       </button>
@@ -425,10 +473,6 @@ export function renderMapCorners() {
   pollsEl.innerHTML = pollsHtml;
 
   // 2. ANGOLO BASSO A SINISTRA — COALIZIONI
-  const coalitionsTitleBtn = document.querySelector('#cornerCoals .mc-title-btn');
-  if (coalitionsTitleBtn) {
-    coalitionsTitleBtn.title = isInd ? 'Apri Affiliati a un partito' : 'Apri Alleanze';
-  }
   if (sortedCoals.length === 0) {
     coalsEl.innerHTML = `<div class="mc-label" style="padding:3px 4px;">Nessuna coalizione attiva</div>`;
   } else {
@@ -438,7 +482,7 @@ export function renderMapCorners() {
         `<span class="mc-party-pill" style="color:${readablePartyColor(pt.color)}; border-color:${pt.color}66;">${esc(pt.short)}</span>`
       ).join('');
       return `
-        <button type="button" class="mc-row mc-row-coal ${isMyCoal ? 'mc-row-highlight' : ''}" onclick="onCornerCoalitionsClick()" title="${esc(getCoalName(cid))} — clicca per ${isInd ? 'Affiliati a un partito' : 'Alleanze'}">
+        <button type="button" class="mc-row mc-row-coal ${isMyCoal ? 'mc-row-highlight' : ''}" onclick="onCornerCoalitionsClick()">
           <span class="mc-coal-top">
             <span class="mc-coal-name">${esc(getCoalName(cid))}</span>
             <span class="mc-row-right">${data.poll.toFixed(1)}%</span>
@@ -465,27 +509,27 @@ export function renderMapCorners() {
   const legVal = game.isDictatorship ? 'Sospesa' : `${fmtShortIt(game.nextElectionDate)} (${daysLeft}g)`;
 
   indEl.innerHTML = `
-    <button type="button" class="mc-row" onclick="showTab('tMin')" title="Apri Governo">
+    <button type="button" class="mc-row" onclick="showTab('tMin')">
       <span class="mc-label">${stabLabel}</span>
       <span class="mc-row-right"><span>${stabVal}</span>${stabDelta}</span>
     </button>
-    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+    <button type="button" class="mc-row" onclick="showTab('tGov')">
       <span class="mc-label">Spread</span>
       <span class="mc-row-right"><span>${Math.round(game.spread)} pt</span>${spreadDelta}</span>
     </button>
-    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+    <button type="button" class="mc-row" onclick="showTab('tGov')">
       <span class="mc-label">Crescita PIL</span>
       <span class="mc-row-right"><span>${gdpVal}</span>${gdpDelta}</span>
     </button>
-    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+    <button type="button" class="mc-row" onclick="showTab('tGov')">
       <span class="mc-label">Deficit / PIL</span>
       <span class="mc-row-right"><span>${defVal}</span>${defDelta}</span>
     </button>
-    <button type="button" class="mc-row" onclick="showTab('tGov')" title="Apri Economia">
+    <button type="button" class="mc-row" onclick="showTab('tGov')">
       <span class="mc-label">Debito / PIL</span>
       <span class="mc-row-right"><span>${debtVal}</span>${debtDelta}</span>
     </button>
-    <button type="button" class="mc-row" onclick="showTab('tMin')" title="Apri Governo">
+    <button type="button" class="mc-row" onclick="showTab('tMin')">
       <span class="mc-label">Fine legislatura</span>
       <span class="mc-row-right" style="font-size:9.8px;">${esc(legVal)}</span>
     </button>
@@ -530,7 +574,7 @@ export function renderMapCorners() {
   ];
 
   instEl.innerHTML = holders.map(h => `
-    <button type="button" class="mc-row mc-row-inst ${h.isMe ? 'mc-row-highlight' : ''}" onclick="openPoliticianCardModal('${safeAttr(h.clickId)}')" title="${esc(h.role)}: ${esc(h.name)} — clicca per la scheda politico">
+    <button type="button" class="mc-row mc-row-inst ${h.isMe ? 'mc-row-highlight' : ''}" onclick="openPoliticianCardModal('${safeAttr(h.clickId)}')">
       <span class="mc-inst-top">
         <span class="mc-inst-role">${esc(h.role)}</span>
         <span class="mc-party-pill" style="color:${h.meta.readable}; border-color:${h.meta.color}88;">${esc(h.meta.short)}</span>
@@ -539,7 +583,7 @@ export function renderMapCorners() {
     </button>
   `).join('') + `
     <div class="mc-sep"></div>
-    <button type="button" class="mc-row mc-row-inst" onclick="showTab('tGov')" title="Apri Ordinamento costituzionale in Economia">
+    <button type="button" class="mc-row mc-row-inst" onclick="showTab('tGov')">
       <span class="mc-inst-role">Ordinamento</span>
       <span class="mc-inst-name" style="color:var(--party-readable);">${esc(stateLabel)}</span>
     </button>
@@ -742,7 +786,7 @@ export function polLink(nameOrId, customLabel = null, extraStyle = '') {
   }
   const safeArg = raw.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const lbl = customLabel !== null ? customLabel : String(nameOrId);
-  return `<span class="pol-click-link" style="cursor:pointer; text-decoration:underline; text-decoration-color:rgba(253,224,71,0.45); text-underline-offset:2px; ${extraStyle}" onclick="event.stopPropagation();openPoliticianCardModal('${safeArg}')" title="Clicca per aprire la Scheda Biografica e la Bussola 2D di ${raw.replace(/"/g, '&quot;')}">${lbl}</span>`;
+  return `<span class="pol-click-link" style="cursor:pointer; text-decoration:underline; text-decoration-color:rgba(253,224,71,0.45); text-underline-offset:2px; ${extraStyle}" onclick="event.stopPropagation();openPoliticianCardModal('${safeArg}')">${lbl}</span>`;
 }
 
 export function setCharMode(m) {
@@ -868,7 +912,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.4";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.4.1";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1248,7 +1292,7 @@ export function renderPanoramicaTab() {
         const diffTitle = Math.abs(diff) < 0.05 ? 'Invariato' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
         const isMine = !isInd && pt.id === p?.id;
         return `
-          <button type="button" class="pan-row-btn ${isMine ? 'pan-row-me' : ''}" ${isMine && !isPinned ? 'data-my-party="1"' : ''} onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" title="${esc(pt.name)} — clicca per la scheda partito">
+          <button type="button" class="pan-row-btn ${isMine ? 'pan-row-me' : ''}" ${isMine && !isPinned ? 'data-my-party="1"' : ''} onclick="openPartyInspectorModal('${safeAttr(pt.id)}')">
             <span class="mc-row-left">
               <span class="mc-rank">${rank}.</span>
               <span class="mc-swatch" style="background:${pt.color};"></span>
@@ -1256,7 +1300,7 @@ export function renderPanoramicaTab() {
             </span>
             <span class="mc-row-right">
               <span>${Number(pt.poll || 0).toFixed(1)}%</span>
-              <span class="mc-arrow" style="color:${arrowCol};" title="${diffTitle}">${arrow}</span>
+              <span class="mc-arrow" style="color:${arrowCol};" data-gtip="Variazione: ${esc(diffTitle)}">${arrow}</span>
             </span>
           </button>
         `;
@@ -1278,7 +1322,7 @@ export function renderPanoramicaTab() {
               `<span class="mc-party-pill" style="color:${readablePartyColor(pt.color)}; border-color:${pt.color}66;">${esc(pt.short)}</span>`
             ).join('');
             return `
-              <button type="button" class="pan-row-btn pan-row-coal ${isMyCoal ? 'pan-row-me' : ''}" onclick="onCornerCoalitionsClick()" title="${esc(getCoalName(cid))} — ${coalsTitle}">
+              <button type="button" class="pan-row-btn pan-row-coal ${isMyCoal ? 'pan-row-me' : ''}" onclick="onCornerCoalitionsClick()">
                 <span class="pan-coal-top">
                   <span class="pan-coal-name">${esc(getCoalName(cid))}</span>
                   <span class="mc-row-right">${data.poll.toFixed(1)}%</span>
@@ -1288,7 +1332,7 @@ export function renderPanoramicaTab() {
             `;
           }).join('');
 
-      // 3. SETTORE ALTO A SINISTRA — PARLAMENTO (CAMERA / SENATO)
+      // 3. SETTORE ALTO A SINISTRA — PARLAMENTO (CAMERA DEI DEPUTATI)
       const ordSeats = [...(game.parties || [])].filter(pt => pt.seats > 0).sort((a, b) => getPartyIdeoScore(a) - getPartyIdeoScore(b));
       const seatAssign = [];
       ordSeats.forEach(pt => {
@@ -1299,13 +1343,12 @@ export function renderPanoramicaTab() {
       const hemDots = _HEMICYCLE_COORDS.map((coord, i) => {
         const ptObj = seatAssign[i] || { id: 'misto', color: '#64748b', name: 'Gruppo Misto', seats: 0 };
         const isMineDot = !isInd && ptObj.id === p?.id;
-        return `<circle cx="${coord.x}" cy="${coord.y}" r="${isMineDot ? '4.8' : '4.2'}" fill="${ptObj.color}" stroke="${isMineDot ? '#ffffff' : '#050811'}" stroke-width="${isMineDot ? '1.35' : '0.55'}"><title>${esc(ptObj.name)} (${ptObj.seats || 0} seggi)</title></circle>`;
+        return `<circle cx="${coord.x}" cy="${coord.y}" r="${isMineDot ? '4.8' : '4.2'}" fill="${ptObj.color}" stroke="${isMineDot ? '#ffffff' : '#050811'}" stroke-width="${isMineDot ? '1.35' : '0.55'}" data-gtip="${esc(ptObj.name)} (${ptObj.seats || 0} seggi)"></circle>`;
       }).join('');
 
       const chamName = cleanPolDisplayName(game.chamberSpeaker?.name || 'Lorenzo Fontana');
       const chamMeta = resolveHolderPartyMeta(chamName, game.chamberSpeaker?.partyId, false);
       const parlMetaLine = `Camera dei Deputati · Pres. ${esc(chamName)} (${esc(chamMeta.short)})`;
-      const senateDisabledTip = "Senato non modellato separatamente: la simulazione gestisce un'unica distribuzione di 400 seggi alla Camera dei Deputati.";
 
       const legendItems = [...ordSeats].sort((a, b) => (b.seats || 0) - (a.seats || 0));
       if (!isInd && p && !legendItems.some(x => x.id === p.id)) {
@@ -1338,7 +1381,7 @@ export function renderPanoramicaTab() {
         const badgeTxt = `${r.id}: ${gov?.name || 'N/D'} (${govShort})${isAtVote ? ' • AL VOTO' : (isInCrisis ? ' • IN CRISI' : '')}`;
         return `
           <g onclick="event.stopPropagation();onMapRegionClick('${safeAttr(r.id)}')">
-            <path d="${r.path}" fill="${govColor}" class="reg-shape ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}"><title>${esc(badgeTxt)}</title></path>
+            <path d="${r.path}" fill="${govColor}" class="reg-shape ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}" data-gtip="${esc(badgeTxt)}"></path>
             ${showBadge ? `
               <circle cx="${r.cx}" cy="${r.cy - 3}" r="${isMyGovReg ? '11.5' : '9.8'}" fill="rgba(5,8,17,0.86)" stroke="${badgeStroke}" stroke-width="${isAtVote || isInCrisis || isMyGovReg ? '2.2' : '0.9'}" style="pointer-events:none;" />
               <text x="${r.cx}" y="${r.cy + 0.5}" text-anchor="middle" fill="${isAtVote || isMyGovReg ? '#fde047' : '#ffffff'}" font-size="8.2" font-weight="800" style="pointer-events:none;">${esc(govShort.slice(0, 4))}</text>
@@ -1365,7 +1408,7 @@ export function renderPanoramicaTab() {
         ? govParties.map(pt => {
             const sharePct = Math.round(((pt.seats || 0) / totalGovSeats) * 100);
             const isMine = !isInd && pt.id === p?.id;
-            return `<button type="button" class="pan-gov-pill ${isMine ? 'pan-pill-me' : ''}" style="border-color:${pt.color}99; color:${readablePartyColor(pt.color)};" onclick="event.stopPropagation();openPartyInspectorModal('${safeAttr(pt.id)}')" title="${esc(pt.name)} — ${pt.seats} seggi (${sharePct}% coalizione)">${esc(pt.short)} <span style="color:#ffffff;">${pt.seats}s · ${sharePct}%</span></button>`;
+            return `<button type="button" class="pan-gov-pill ${isMine ? 'pan-pill-me' : ''}" style="border-color:${pt.color}99; color:${readablePartyColor(pt.color)};" onclick="event.stopPropagation();openPartyInspectorModal('${safeAttr(pt.id)}')">${esc(pt.short)} <span style="color:#ffffff;">${pt.seats}s · ${sharePct}%</span></button>`;
           }).join('')
         : `<span class="pan-empty-note" style="padding:1px 0;">Esecutivo Tecnico Indipendente (nessun gruppo di partito)</span>`;
 
@@ -1396,7 +1439,7 @@ export function renderPanoramicaTab() {
         const isVacant = curName === 'Vacante' || String(cur.id || '').startsWith('vacant_');
         const meta = resolveHolderPartyMeta(curName, cur.partyId, false);
         return `
-          <button type="button" class="pan-min-row ${isMe ? 'pan-row-me' : ''}" onclick="event.stopPropagation();${isVacant ? "showTab('tMin')" : `openPoliticianCardModal('${safeAttr(clickId)}')`}" title="${esc(minShortLabels[mId] || mId)}: ${esc(curName)}">
+          <button type="button" class="pan-min-row ${isMe ? 'pan-row-me' : ''}" onclick="event.stopPropagation();${isVacant ? "showTab('tMin')" : `openPoliticianCardModal('${safeAttr(clickId)}')`}">
             <span class="pan-min-role">${esc(minShortLabels[mId] || mId)}</span>
             <span class="pan-min-name">${isMe ? 'TU · ' : ''}${esc(curName)}</span>
             <span class="mc-party-pill" style="color:${meta.readable}; border-color:${meta.color}88;">${esc(meta.short)}</span>
@@ -1437,7 +1480,7 @@ export function renderPanoramicaTab() {
         <div class="pan-left-col">
           <div class="pan-card" aria-label="Classifica partiti">
             <div class="pan-sec-hdr">
-              <button type="button" class="pan-sec-hdr-btn" onclick="showTab('tParl')" title="Classifica partiti per sondaggio nazionale">Classifica partiti</button>
+              <button type="button" class="pan-sec-hdr-btn" onclick="showTab('tParl')">Classifica partiti</button>
               <span class="pan-sec-sub">${game.parties.length} partiti</span>
             </div>
             <div class="pan-polls-wrap">
@@ -1449,7 +1492,7 @@ export function renderPanoramicaTab() {
 
           <div class="pan-card" aria-label="Coalizioni">
             <div class="pan-sec-hdr">
-              <button type="button" class="pan-sec-hdr-btn" onclick="onCornerCoalitionsClick()" title="${coalsTitle}">Coalizioni</button>
+              <button type="button" class="pan-sec-hdr-btn" onclick="onCornerCoalitionsClick()">Coalizioni</button>
               <span class="pan-sec-sub">${sortedCoals.length} attive</span>
             </div>
             <div class="pan-list">${coalsHtml}</div>
@@ -1457,13 +1500,10 @@ export function renderPanoramicaTab() {
         </div>
 
         <div class="pan-right-grid">
-          <section class="pan-sector pan-clickable" onclick="showTab('tParl')" title="Apri Parlamento" aria-label="Settore Parlamento">
+          <section class="pan-sector pan-clickable" onclick="showTab('tParl')" aria-label="Settore Parlamento">
             <div class="pan-sec-hdr">
               <button type="button" class="pan-sec-hdr-btn" onclick="event.stopPropagation();showTab('tParl')">Parlamento</button>
-              <div class="pan-chamber-toggle" role="group" aria-label="Camera modellata" onclick="event.stopPropagation()">
-                <button type="button" id="panBtnCamera" class="pan-ch-btn is-active" aria-pressed="true" onclick="event.stopPropagation()" title="Camera dei Deputati (400 seggi, soglia maggioranza 201)">Camera</button>
-                <button type="button" id="panBtnSenato" class="pan-ch-btn" disabled aria-disabled="true" title="${esc(senateDisabledTip)}">Senato</button>
-              </div>
+              <span class="pan-sec-sub">Camera dei Deputati · 400 seggi</span>
             </div>
             <div class="pan-sec-meta" id="panParlMeta">${parlMetaLine}</div>
             <div class="pan-maj-strip">
@@ -1474,7 +1514,7 @@ export function renderPanoramicaTab() {
               </div>
               <div class="pan-maj-bar">
                 <div class="pan-maj-fill" style="width:${majPct}%;"></div>
-                <span class="pan-maj-tick" title="Soglia di maggioranza assoluta: 201 seggi"></span>
+                <span class="pan-maj-tick"></span>
               </div>
             </div>
             <div class="pan-hemicycle-wrap">
@@ -1488,7 +1528,7 @@ export function renderPanoramicaTab() {
             <div class="pan-parl-legend">${parlLegendHtml}</div>
           </section>
 
-          <section class="pan-sector pan-clickable" onclick="showTab('tMap')" title="Apri Regioni" aria-label="Settore Regioni">
+          <section class="pan-sector pan-clickable" onclick="showTab('tMap')" aria-label="Settore Regioni">
             <div class="pan-sec-hdr">
               <button type="button" class="pan-sec-hdr-btn" onclick="event.stopPropagation();showTab('tMap')">Regioni</button>
               <span class="pan-sec-sub"><span style="color:#60a5fa;">CDX ${cdxRegs}</span> · <span style="color:#f87171;">CSX ${csxRegs}</span> · <span style="color:#fde047;">Aut ${autRegs}</span></span>
@@ -1504,13 +1544,13 @@ export function renderPanoramicaTab() {
             </div>
           </section>
 
-          <section class="pan-sector pan-clickable" onclick="showTab('tMin')" title="Apri Governo" aria-label="Settore Governo">
+          <section class="pan-sector pan-clickable" onclick="showTab('tMin')" aria-label="Settore Governo">
             <div class="pan-sec-hdr">
               <button type="button" class="pan-sec-hdr-btn" onclick="event.stopPropagation();showTab('tMin')">Governo</button>
               <span class="pan-status-badge ${govStatusCls}">${esc(govStatusText)}</span>
             </div>
             <div class="pan-gov-parties">${govPartiesHtml}</div>
-            <button type="button" class="pan-pm-card ${isPlayerPM ? 'pan-row-me' : ''}" onclick="event.stopPropagation();openPoliticianCardModal('${safeAttr(pmClickId)}')" title="${esc(pmRoleLabel)}: ${esc(pmDisplayName)} — clicca per la scheda politico">
+            <button type="button" class="pan-pm-card ${isPlayerPM ? 'pan-row-me' : ''}" onclick="event.stopPropagation();openPoliticianCardModal('${safeAttr(pmClickId)}')">
               <span style="min-width:0; display:flex; flex-direction:column;">
                 <span style="font-size:8.5px; font-weight:800; color:var(--party-readable); text-transform:uppercase; letter-spacing:0.05em;">${esc(pmRoleLabel)}</span>
                 <strong style="font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${isPlayerPM ? 'TU · ' : ''}${esc(pmDisplayName)}</strong>
@@ -1522,41 +1562,41 @@ export function renderPanoramicaTab() {
 
           <section class="pan-sector" aria-label="Settore Indicatori">
             <div class="pan-sec-hdr">
-              <button type="button" class="pan-sec-hdr-btn" onclick="showTab('tGov')" title="Apri Economia">Indicatori</button>
+              <button type="button" class="pan-sec-hdr-btn" onclick="showTab('tGov')">Indicatori</button>
               <span class="pan-sec-sub">${esc(getStateFormLabel())}</span>
             </div>
             <div class="pan-ind-grid">
-              <button type="button" class="pan-ind-cell" onclick="showTab('tMin')" title="Apri Governo">
+              <button type="button" class="pan-ind-cell" onclick="showTab('tMin')">
                 <span class="pan-ind-lbl">${stabLabel}</span>
                 <span class="pan-ind-val-row"><span class="pan-ind-val">${stabVal}</span>${stabDelta}</span>
               </button>
-              <button type="button" class="pan-ind-cell" onclick="showTab('tMin')" title="Apri Governo">
+              <button type="button" class="pan-ind-cell" onclick="showTab('tMin')">
                 <span class="pan-ind-lbl">Fine legislatura</span>
                 <span class="pan-ind-val pan-ind-date">${legHtml}</span>
               </button>
-              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')" title="Apri Economia">
+              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')">
                 <span class="pan-ind-lbl">Spread</span>
                 <span class="pan-ind-val-row"><span class="pan-ind-val">${Math.round(game.spread)} pt</span>${spreadDelta}</span>
               </button>
-              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')" title="Apri Economia">
+              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')">
                 <span class="pan-ind-lbl">Crescita PIL</span>
                 <span class="pan-ind-val-row"><span class="pan-ind-val">${gdpVal}</span>${gdpDelta}</span>
               </button>
-              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')" title="Apri Economia">
+              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')">
                 <span class="pan-ind-lbl">Deficit / PIL</span>
                 <span class="pan-ind-val-row"><span class="pan-ind-val">${defVal}</span>${defDelta}</span>
               </button>
-              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')" title="Apri Economia">
+              <button type="button" class="pan-ind-cell" onclick="showTab('tGov')">
                 <span class="pan-ind-lbl">Debito / PIL</span>
                 <span class="pan-ind-val-row"><span class="pan-ind-val">${debtVal}</span>${debtDelta}</span>
               </button>
             </div>
             <div class="pan-intl-row">
-              <button type="button" class="pan-intl-btn ${euCls}" onclick="showTab('tForeign')" title="Apri Esteri — Stato Unione Europea">
+              <button type="button" class="pan-intl-btn ${euCls}" onclick="showTab('tForeign')">
                 <span class="pan-intl-lbl">UE</span>
                 <span class="pan-intl-val" style="color:${euProc ? '#fde68a' : (game.inEU ? '#6ee7b7' : '#fca5a5')};">${esc(euTxt)}</span>
               </button>
-              <button type="button" class="pan-intl-btn ${natoCls}" onclick="showTab('tForeign')" title="Apri Esteri — Stato Alleanza Atlantica NATO">
+              <button type="button" class="pan-intl-btn ${natoCls}" onclick="showTab('tForeign')">
                 <span class="pan-intl-lbl">NATO</span>
                 <span class="pan-intl-val" style="color:${natoProc ? '#fde68a' : (game.inNATO ? '#7dd3fc' : '#fca5a5')};">${esc(natoTxt)}</span>
               </button>
@@ -2493,7 +2533,7 @@ function _legacyRenderCareerTabUnused() {
             return `
               <div class="box" style="border-color:${isSuperPartesPres ? 'var(--bd)' : (isBlocked?'rgba(239,68,68,0.25)':'rgba(16,185,129,0.4)')};">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-                  <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openPartyInspectorModal('${target.id}')" title="Clicca per ispezionare struttura, correnti e programma di ${target.name}">
+                  <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openPartyInspectorModal('${target.id}')">
                     <div style="width:28px; height:28px; flex-shrink:0;">${getPartySVG(target.id,target.short,target.color)}</div>
                     <div>
                       <h4 style="text-decoration:underline; text-decoration-color:rgba(255,255,255,0.25);">${target.name} (${target.poll}%) 🔍</h4>
@@ -2664,7 +2704,7 @@ export function renderProgTab() {
                     <div class="st-opt ${cur===i?'active':''}" style="${lockedOpt && cur!==i ? 'opacity:0.65; cursor:not-allowed;' : ''}" onclick="setStance('${d.key}',${i})">
                       <div class="st-badge ${lbl.cls}">
                         <span>${lbl.short}</span>
-                        ${isBase ? '<span title="Posizione Storica dello Statuto del Partito">🏛️ Statuto</span>' : ''}
+                        ${isBase ? '<span data-gtip="Posizione Storica dello Statuto del Partito">🏛️ Statuto</span>' : ''}
                       </div>
                       <div style="margin-top:3px;">${l}</div>
                     </div>
@@ -3003,7 +3043,7 @@ export function renderCoalTab() {
                 ${coalMembers.map(m => `
                   <span style="display:inline-flex; align-items:center; gap:5px; background:var(--bg-1); border:1px solid ${m.color}; padding:3px 8px; border-radius:99px; font-size:11px;">
                     <span style="cursor:pointer; font-weight:800; color:${m.color};" onclick="openPartyInspectorModal('${m.id}')">${m.short} (${m.poll.toFixed(1)}% • ${m.seats}s) 🔍</span>
-                    ${!isMember && isCoalLeader && m.id !== p.id ? `<button class="btn btn-r" style="padding:1px 6px; font-size:9.5px;" onclick="expelCoalitionMember('${m.id}')" title="Espelli ${m.short} dalla coalizione">✖ Espelli</button>` : ''}
+                    ${!isMember && isCoalLeader && m.id !== p.id ? `<button class="btn btn-r" style="padding:1px 6px; font-size:9.5px;" onclick="expelCoalitionMember('${m.id}')">✖ Espelli</button>` : ''}
                   </span>
                 `).join('')}
               </div>
@@ -3062,7 +3102,7 @@ export function renderCoalTab() {
             return `
               <div class="box" style="border-color:${same?'var(--gold)':'var(--bd)'}; margin-bottom:0;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openPartyInspectorModal('${o.id}')" title="Clicca per aprire la scheda completa di ${o.name}">
+                  <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openPartyInspectorModal('${o.id}')">
                     <div style="width:30px; height:30px;">${getPartySVG(o.id, o.short, o.color)}</div>
                     <div>
                       <strong style="color:${o.color}; font-size:13.5px; text-decoration:underline; text-decoration-color:rgba(255,255,255,0.25);">${o.name} (${o.short}) 🔍</strong>
@@ -3174,7 +3214,7 @@ export function renderMinTab() {
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
             ${govParties.map(pt => `
-              <div style="display:inline-flex; align-items:center; gap:6px; background:var(--bg-0); border:1.5px solid ${pt.color}; padding:4px 9px; border-radius:8px; cursor:pointer; font-size:11.5px;" onclick="openPartyInspectorModal('${pt.id}')" title="Ispeziona ${pt.name}">
+              <div style="display:inline-flex; align-items:center; gap:6px; background:var(--bg-0); border:1.5px solid ${pt.color}; padding:4px 9px; border-radius:8px; cursor:pointer; font-size:11.5px;" onclick="openPartyInspectorModal('${pt.id}')">
                 <span style="width:18px; height:18px; display:inline-flex;">${getPartySVG(pt.id, pt.short, pt.color)}</span>
                 <strong style="color:${pt.color};">${pt.name} (${pt.short})</strong>
                 <span style="color:#fff; font-weight:800;">${pt.seats} seggi</span>
@@ -3205,7 +3245,7 @@ export function renderMinTab() {
                 <strong style="color:#fde68a;">🏛️ Presidente del Senato (Palazzo Madama)</strong>
                 <span style="font-size:10.5px; font-weight:800; color:#7dd3fc;">2ª Carica dello Stato</span>
               </div>
-              <div style="font-size:15px; font-weight:900; color:#fff; margin:5px 0; cursor:pointer;" onclick="openPoliticianCardModal('${game.senateSpeaker?.id || 'larussa'}')" title="Visualizza scheda biografica e bussola 2D">
+              <div style="font-size:15px; font-weight:900; color:#fff; margin:5px 0; cursor:pointer;" onclick="openPoliticianCardModal('${game.senateSpeaker?.id || 'larussa'}')">
                 ${game.senateSpeaker?.name || 'Ignazio La Russa'} (${(game.parties.find(x=>x.id===game.senateSpeaker?.partyId)?.short)||'FdI'}) 🔍
               </div>
               ${needSpeakerSelect ? `
@@ -3228,7 +3268,7 @@ export function renderMinTab() {
                 <strong style="color:#fde68a;">🔔 Presidente della Camera (Montecitorio)</strong>
                 <span style="font-size:10.5px; font-weight:800; color:#7dd3fc;">3ª Carica dello Stato</span>
               </div>
-              <div style="font-size:15px; font-weight:900; color:#fff; margin:5px 0; cursor:pointer;" onclick="openPoliticianCardModal('${game.chamberSpeaker?.id || 'fontana_l'}')" title="Visualizza scheda biografica e bussola 2D">
+              <div style="font-size:15px; font-weight:900; color:#fff; margin:5px 0; cursor:pointer;" onclick="openPoliticianCardModal('${game.chamberSpeaker?.id || 'fontana_l'}')">
                 ${game.chamberSpeaker?.name || 'Lorenzo Fontana'} (${(game.parties.find(x=>x.id===game.chamberSpeaker?.partyId)?.short)||'Lega'}) 🔍
               </div>
               ${needSpeakerSelect ? `
@@ -3326,7 +3366,7 @@ export function renderMinTab() {
                   <div style="display:flex; align-items:center; gap:9px; margin-bottom:6px;">
                     <span class="mini-svg" style="width:26px; height:26px;">${mp ? getPartySVG(mp.id, mp.short, mp.color) : getRepublicSealSVG('#38bdf8', 26)}</span>
                     <div style="min-width:0; flex:1;">
-                      <div style="font-size:13.5px; font-weight:900; color:#fff; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" onclick="openPoliticianCardModal('${cur.id}')" title="Visualizza scheda biografica e bussola 2D di ${cur.name}">
+                      <div style="font-size:13.5px; font-weight:900; color:#fff; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" onclick="openPoliticianCardModal('${cur.id}')">
                         ${isMe ? '👑 ' : ''}${cur.name} (${cur.age}a) ${isMe ? '<span style="font-size:9.5px; color:#fde68a;">[TU]</span>' : ''} 🔍
                       </div>
                       <div style="font-size:11px; color:${mp ? readablePartyColor(mp.color) : '#7dd3fc'}; font-weight:800;">
@@ -3898,7 +3938,7 @@ export function renderMapTab() {
           const ringW = isMyGovReg || isAtVote || isInCrisis ? '1.8' : '0.7';
           return `
             <g data-reg-id="${safeAttr}" onclick="onMapRegionClick('${safeArg}')">
-              <path d="${r.path}" fill="${govColor}" class="reg-shape ${sel ? 'sel-reg' : ''} ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}"><title>${r.id}: Presidente ${gov?.name || 'N/D'} (${govParty?.name || govShort}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)</title></path>
+              <path d="${r.path}" fill="${govColor}" class="reg-shape ${sel ? 'sel-reg' : ''} ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}"></path>
               <circle cx="${r.cx}" cy="${r.cy-3}" r="${isMyGovReg ? '10' : '8.5'}" class="${isAtVote ? 'reg-vote-ring' : ''}" fill="rgba(5,8,17,0.88)" stroke="${ringStroke}" stroke-width="${ringW}" style="pointer-events:none;"/>
               <text x="${r.cx}" y="${r.cy}" text-anchor="middle" fill="${isMyGovReg || isAtVote ? '#fde047' : '#fff'}" font-size="7" font-weight="800" style="pointer-events:none;">${govShort}</text>
             </g>
@@ -4108,7 +4148,7 @@ export function renderMapTab() {
 
         <div style="max-height:210px; overflow-y:auto; font-size:11px; padding-right:4px;">
           ${sorted.map((pt, i) => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 2px; border-bottom:1px solid var(--bd); cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')" title="Clicca per ispezionare ${pt.name}">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 2px; border-bottom:1px solid var(--bd); cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')">
               <span style="color:${pt.color}; font-weight:800; display:flex; align-items:center; gap:5px;">
                 <span style="width:14px; height:14px; display:inline-block;">${getPartySVG(pt.id, pt.short, pt.color)}</span>
                 ${i+1}. ${pt.name} (${pt.short}) ${pt.id === gov.partyId ? '🦁' : ''} 🔍
@@ -4151,7 +4191,7 @@ export function renderParlTab() {
 
       const dots = _HEMICYCLE_COORDS.map((pt, i) => {
         const partyObj = assign[i] || { color: "#64748b", name: "Gruppo Misto" };
-        return `<circle cx="${pt.x}" cy="${pt.y}" r="4.3" fill="${partyObj.color}" stroke="#050811" stroke-width="0.6"><title>${partyObj.name} (${partyObj.seats||0} seggi)</title></circle>`;
+        return `<circle cx="${pt.x}" cy="${pt.y}" r="4.3" fill="${partyObj.color}" stroke="#050811" stroke-width="0.6" data-gtip="${String(partyObj.name || '').replace(/"/g, '&quot;')} (${partyObj.seats||0} seggi)"></circle>`;
       }).join('');
 
       const govS = game.parties.filter(pt => pt.inGov).reduce((s, pt) => s + pt.seats, 0);
@@ -4210,7 +4250,7 @@ export function renderParlTab() {
               <text x="260" y="227" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="800">${game.isDictatorship ? `REGIME (${govS})` : `GOVERNO (${govS})`}</text>
             </svg>
             <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px;">
-              ${ord.map(pt => `<div style="background:var(--bg-2); border:1px solid ${pt.color}; padding:3px 7px; border-radius:5px; font-size:10.5px; cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')" title="Clicca per aprire la scheda di ${pt.name}"><span style="color:${pt.color};">■</span> <strong>${pt.short}:</strong> ${pt.seats} ${pt.inGov?'🟢':''}</div>`).join('')}
+              ${ord.map(pt => `<div style="background:var(--bg-2); border:1px solid ${pt.color}; padding:3px 7px; border-radius:5px; font-size:10.5px; cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')"><span style="color:${pt.color};">■</span> <strong>${pt.short}:</strong> ${pt.seats} ${pt.inGov?'🟢':''}</div>`).join('')}
             </div>
           </div>
 
@@ -4392,7 +4432,6 @@ export function updateAllUI() {
         }
         if (partyNameEl) partyNameEl.textContent = 'Indipendente';
         if (partyShortEl) partyShortEl.textContent = 'Indipendente';
-        if (partyBtn) partyBtn.title = (game.president?.isPlayer && game.stateForm !== 'presidenziale') ? 'Scheda personale' : 'Affiliati a un partito';
       } else {
         if (logoEl) {
           logoEl.style.display = 'inline-flex';
@@ -4405,7 +4444,6 @@ export function updateAllUI() {
         }
         if (partyNameEl) partyNameEl.textContent = p.name;
         if (partyShortEl) partyShortEl.textContent = p.short;
-        if (partyBtn) partyBtn.title = `Il mio partito — ${p.name}`;
       }
 
       // 3. Ruolo attuale (sempre cliccabile verso la schermata corrispondente)
@@ -4414,55 +4452,42 @@ export function updateAllUI() {
         if (game.isImprisoned) {
           roleEl.className = 'top-role-btn pill-role r-opp';
           roleEl.textContent = `Detenuto (${game.prisonDaysLeft}g)`;
-          roleEl.title = 'Apri Scheda personale';
         } else if (game.inExile) {
           roleEl.className = 'top-role-btn pill-role r-opp';
           roleEl.textContent = 'Esule politico';
-          roleEl.title = 'Apri Scheda personale';
         } else if (game.isRetired) {
           roleEl.className = 'top-role-btn pill-role r-ind';
           roleEl.textContent = 'Ritirato';
-          roleEl.title = 'Apri Scheda personale';
         } else if (game.isDictatorship) {
           roleEl.className = 'top-role-btn pill-role r-dict';
           roleEl.textContent = 'Capo del Regime';
-          roleEl.title = 'Apri Governo';
         } else if (game.president?.isPlayer) {
           roleEl.className = 'top-role-btn pill-role r-pm';
           roleEl.textContent = 'Presidente della Repubblica';
-          roleEl.title = 'Apri Parlamento e Quirinale';
         } else if (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) {
           roleEl.className = 'top-role-btn pill-role r-pm';
           roleEl.textContent = game.stateForm === 'cancellierato' ? 'Cancelliere Federale' : 'Presidente del Consiglio';
-          roleEl.title = 'Apri Governo';
         } else if (isSenSpeaker) {
           roleEl.className = 'top-role-btn pill-role r-pm';
           roleEl.textContent = 'Presidente del Senato';
-          roleEl.title = 'Apri Parlamento';
         } else if (isChamSpeaker) {
           roleEl.className = 'top-role-btn pill-role r-pm';
           roleEl.textContent = 'Presidente della Camera';
-          roleEl.title = 'Apri Parlamento';
         } else if (myMin) {
           roleEl.className = 'top-role-btn pill-role r-gov';
           roleEl.textContent = `Ministro ${myMin.ministry.name.replace(/^[^\s]+\s/, '').split(' (')[0]}`;
-          roleEl.title = 'Apri Governo — Il tuo dicastero';
         } else if (myGov) {
           roleEl.className = 'top-role-btn pill-role r-gov';
           roleEl.textContent = `Presidente ${myGov.regId}`;
-          roleEl.title = `Apri Regioni — ${myGov.regId}`;
         } else if (isInd) {
           roleEl.className = 'top-role-btn pill-role r-ind';
           roleEl.textContent = 'Cittadino indipendente';
-          roleEl.title = 'Apri Scheda personale';
         } else if (isSec) {
           roleEl.className = `top-role-btn pill-role ${p.inGov ? 'r-gov' : 'r-opp'}`;
           roleEl.textContent = `Segretario · ${p.short}`;
-          roleEl.title = 'Apri Il mio partito';
         } else {
           roleEl.className = `top-role-btn pill-role ${p.inGov ? 'r-gov' : 'r-opp'}`;
           roleEl.textContent = `Capocorrente · ${p.short}`;
-          roleEl.title = 'Apri Il mio partito';
         }
       }
 
@@ -4509,12 +4534,7 @@ export function updateAllUI() {
         if (isInd) setAnimatedMetric(elPoll, 'kpi_poll', curPollVal, v => `${Math.round(v)}%`);
         else setAnimatedMetric(elPoll, 'kpi_poll', curPollVal, v => `${v.toFixed(1)}%`);
       }
-      const elPollBtn = document.getElementById('topKpiPoll');
-      if (elPollBtn) {
-        elPollBtn.title = isInd
-          ? 'Consenso (gradimento personale da indipendente) — clicca per Panoramica'
-          : `Consenso nazionale ${p.short} (${p.seats} seggi) — clicca per Panoramica`;
-      }
+      ensureGameHoverTooltipBound();
       const elPrest = document.getElementById('kPrest');
       if (elPrest) setAnimatedMetric(elPrest, 'kpi_prest', curPrestVal, v => `${Math.round(v)}%`);
       const elFunds = document.getElementById('kFunds');
@@ -4960,7 +4980,7 @@ export function openPartyInspectorModal(partyId) {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:11px;">
             <span style="color:var(--muted);">Forze della Coalizione:</span>
             ${coalMembers.map(cm => `
-              <span style="cursor:pointer; display:inline-flex; align-items:center; gap:4px; background:var(--bg-0); border:1px solid ${cm.color}88; padding:2px 7px; border-radius:5px; font-weight:800; color:${cm.color};" onclick="openPartyInspectorModal('${cm.id}')" title="Apri scheda di ${cm.name}">
+              <span style="cursor:pointer; display:inline-flex; align-items:center; gap:4px; background:var(--bg-0); border:1px solid ${cm.color}88; padding:2px 7px; border-radius:5px; font-weight:800; color:${cm.color};" onclick="openPartyInspectorModal('${cm.id}')">
                 ${cm.short} <span style="color:#fff; font-weight:600;">(${cm.poll.toFixed(1)}% • ${cm.seats}s)</span>
               </span>
             `).join('')}
@@ -5029,7 +5049,7 @@ export function openPartyInspectorModal(partyId) {
                 <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
                   ${partyPols.map(pol => {
                     const off = getPersonCurrentOffice(pol, null, false);
-                    return `<span style="background:var(--bg-1); border:1px solid var(--bd); padding:2px 6px; border-radius:5px; font-size:10px; color:#fff; cursor:pointer;" onclick="openPoliticianCardModal('${pol.id}')" title="Visualizza scheda e bussola 2D di ${pol.name}">${pol.name} (${pol.age}a)${off ? ` • <strong style="color:var(--gold-lt);">${off}</strong>` : ''} 🔍</span>`;
+                    return `<span style="background:var(--bg-1); border:1px solid var(--bd); padding:2px 6px; border-radius:5px; font-size:10px; color:#fff; cursor:pointer;" onclick="openPoliticianCardModal('${pol.id}')">${pol.name} (${pol.age}a)${off ? ` • <strong style="color:var(--gold-lt);">${off}</strong>` : ''} 🔍</span>`;
                   }).join('')}
                 </div>
               </div>
@@ -5513,7 +5533,6 @@ export function addFeed(html, type = '') {
       d.className = `f-item${allowed}${target ? ' f-item-clickable' : ''}`;
       d.innerHTML = `<div class="f-date">${fmtDate(game.date)}</div><div>${html}</div>`;
       if (target) {
-        d.title = 'Clicca per aprire la schermata collegata';
         d.addEventListener('click', (ev) => {
           if (ev.target && ev.target.closest && ev.target.closest('.pol-click-link, button, a')) return;
           if (target.regId) game.selectedMapRegion = target.regId;
