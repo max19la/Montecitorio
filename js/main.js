@@ -215,6 +215,14 @@ export function startGame() {
       game.politicianPartyMap = {};
       game.betrayalMemory = {};
       game.allySatisfaction = {};
+      game.coalitionCooldowns = {};
+      game.lastAiCoalitionFoundTurn = -365;
+      game.coalitions = {
+        cdx: { id: 'cdx', name: 'Centrodestra', leaderPartyId: 'fdi', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
+        csx: { id: 'csx', name: 'Campo Largo', leaderPartyId: 'pd', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
+        pld_c: { id: 'pld_c', name: 'Polo Liberaldemocratico', leaderPartyId: 'azione', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
+        none: { id: 'none', name: 'Non Coalizzati' }
+      };
       game.seenEvents = new Set();
       game.votedBills = new Set();
       game.flagshipIssues = new Set(['tax', 'work', 'welfare']);
@@ -362,6 +370,8 @@ export function startGame() {
           game.personalStances = { ...stances };
           // Assicura che il segretario fondatore sia inserito una sola volta nel roster prima di generare gli altri 17 esponenti
           ensurePlayerInPoliticians();
+      Engine.ensurePartyRegionalCoverage();
+      Engine.reconcileCoalitionsState(true);
           const wingPol = Engine.generateNewPolitician('custom');
           customP.wingLeader = wingPol.name;
           customP.wingAge = wingPol.age;
@@ -369,7 +379,7 @@ export function startGame() {
             { name:"Ala Riformatrice", leader:wingPol.name, share:22, desc:"Spinta tematica e referendaria." },
             { name:"Circoli Territoriali", leader:"Amministratori Locali", share:13, desc:"Rete civica regionale." }
           );
-          populateNewPartyPoliticians('custom', 18);
+          populateNewPartyPoliticians('custom', 22);
         } else {
           game.playerPartyId = selectedStartPartyId;
           const p = game.parties.find(x => x.id === selectedStartPartyId);
@@ -401,6 +411,8 @@ export function startGame() {
       game.selectedMapRegion = game.leader.region;
       game.selectedDossierPartyId = game.playerPartyId === 'ind' ? 'fdi' : game.playerPartyId;
       ensurePlayerInPoliticians();
+      Engine.ensurePartyRegionalCoverage();
+      Engine.reconcileCoalitionsState(true);
       initRegOrg();
       initDemographicCalibrated();
       initAllPairRelationsAndCabinet();

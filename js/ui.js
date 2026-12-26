@@ -68,7 +68,9 @@ import {
   cleanPolDisplayName,
   normPolName,
   getPoliticianAge,
-  syncDerivedAgesInState
+  syncDerivedAgesInState,
+  isPoliticianActive,
+  getEffectivePoliticianPartyId
 } from './state.js';
 
 import {
@@ -912,7 +914,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.4.1";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.5";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1360,15 +1362,18 @@ export function renderPanoramicaTab() {
       }).join('');
       const majPct = Math.min(100, Math.max(0, (govS / 400) * 100)).toFixed(1);
 
-      // 4. SETTORE ALTO A DESTRA — REGIONI (MINI-MAPPA 20 REGIONI)
-      let cdxRegs = 0, csxRegs = 0, autRegs = 0;
+      // 4. SETTORE ALTO A DESTRA — REGIONI (MINI-MAPPA 20 REGIONI — CONTEGGIO DINAMICO PER COALIZIONI ATTIVE 1.9.5)
+      const regCoalCounts = new Map();
+      let autRegs = 0;
       const microRegs = new Set(["Valle d'Aosta", "Molise", "Basilicata"]);
       const miniMapPaths = regions.map(r => {
         const gov = game.governors?.[r.id] || INITIAL_GOVERNORS[r.id];
-        const cUp = String(gov?.coalId || '').toUpperCase();
-        if (cUp === 'CDX') cdxRegs++;
-        else if (cUp === 'CSX') csxRegs++;
-        else autRegs++;
+        const rawCid = String(gov?.coalId || 'none').toLowerCase();
+        if (rawCid && rawCid !== 'none' && game.coalitions?.[rawCid]) {
+          regCoalCounts.set(rawCid, (regCoalCounts.get(rawCid) || 0) + 1);
+        } else {
+          autRegs++;
+        }
         const mLeft = ((gov?.nextElectionYear || 2028) - curYear) * 12 + ((gov?.nextElectionMonth || 10) - curMonth);
         const isAtVote = !game.isDictatorship && mLeft <= 2;
         const isInCrisis = !game.isDictatorship && (gov?.approval ?? 55) <= 35;
@@ -1531,7 +1536,25 @@ export function renderPanoramicaTab() {
           <section class="pan-sector pan-clickable" onclick="showTab('tMap')" aria-label="Settore Regioni">
             <div class="pan-sec-hdr">
               <button type="button" class="pan-sec-hdr-btn" onclick="event.stopPropagation();showTab('tMap')">Regioni</button>
-              <span class="pan-sec-sub"><span style="color:#60a5fa;">CDX ${cdxRegs}</span> · <span style="color:#f87171;">CSX ${csxRegs}</span> · <span style="color:#fde047;">Aut ${autRegs}</span></span>
+              <span class="pan-sec-sub">${(() => {
+                const topCoals = [...regCoalCounts.entries()].sort((a, b) => b[1] - a[1]);
+                const top2 = topCoals.slice(0, 2);
+                const otherRegs = autRegs + topCoals.slice(2).reduce((s, [, cnt]) => s + cnt, 0);
+                const shortLbl = (cid) => {
+                  if (cid === 'cdx' && (game.coalitions?.cdx?.name || '').toLowerCase() === 'centrodestra') return 'CDX';
+                  if (cid === 'csx' && (game.coalitions?.csx?.name || '').toLowerCase() === 'campo largo') return 'CSX';
+                  const nm = getCoalName(cid);
+                  return nm.length <= 14 ? nm : nm.split(/\s+/).slice(0, 2).join(' ');
+                };
+                const colFor = (cid) => {
+                  const lead = getCoalLeaderParty(cid);
+                  if (lead?.color) return readablePartyColor(lead.color);
+                  return cid === 'cdx' ? '#60a5fa' : (cid === 'csx' ? '#f87171' : '#a78bfa');
+                };
+                const parts = top2.map(([cid, cnt]) => `<span style="color:${colFor(cid)};">${esc(shortLbl(cid))} ${cnt}</span>`);
+                parts.push(`<span style="color:#fde047;">Aut ${otherRegs}</span>`);
+                return parts.join(' · ');
+              })()}</span>
             </div>
             <div class="pan-reg-map-wrap">
               <svg id="panMiniMapSvg" class="pan-mini-map-svg" viewBox="22 16 476 606" preserveAspectRatio="xMidYMid meet" aria-label="Mappa delle 20 regioni italiane">
@@ -3170,10 +3193,11 @@ export function renderMinTab() {
       const needSpeakerSelect = (p.inGov && !game.isImprisoned && !game.isRetired && !isSuperPartesPres && (game.partyRole === 'secretary' || isPlayerPM || game.senateSpeaker?.name === game.leader.name || game.chamberSpeaker?.name === game.leader.name));
       const canReplaceMinisters = (!game.isImprisoned && !game.isRetired && isPlayerPM);
       const lookupOffice = (needSpeakerSelect || canReplaceMinisters) ? buildOfficeLookupMap(false) : null;
-      // SOLO politici appartenenti ai partiti della Maggioranza di Governo!
-      const majorityPols = needSpeakerSelect ? POLITICIANS.filter(x => govPartyIds.has(x.partyId)) : [];
-      // Per i Ministeri: solo politici dei partiti di Maggioranza + Tecnici Indipendenti (calcolato solo se il Premier può rimpastare)
-      const ministerPool = canReplaceMinisters ? POLITICIANS.filter(x => govPartyIds.has(x.partyId) || x.partyId === 'tech') : [];
+      // SOLO politici vivi e attivi appartenenti ai partiti della Maggioranza di Governo (1.9.5)
+      const majorityPols = needSpeakerSelect ? POLITICIANS.filter(x => isPoliticianActive(x) && govPartyIds.has(getEffectivePoliticianPartyId(x))) : [];
+      const senateMajorityPols = needSpeakerSelect ? majorityPols.filter(x => getPoliticianAge(x) >= 40) : [];
+      // Per i Ministeri: solo politici vivi e attivi dei partiti di Maggioranza + Tecnici Indipendenti
+      const ministerPool = canReplaceMinisters ? POLITICIANS.filter(x => isPoliticianActive(x) && (govPartyIds.has(getEffectivePoliticianPartyId(x)) || getEffectivePoliticianPartyId(x) === 'tech')) : [];
 
       box.innerHTML = `
         <div class="palace-header-crest">
@@ -3251,9 +3275,9 @@ export function renderMinTab() {
               ${needSpeakerSelect ? `
                 <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
                   <select id="selCandSenate" style="font-size:11.5px; padding:6px; flex:1;">
-                    ${majorityPols.map(pol => {
+                    ${senateMajorityPols.map(pol => {
                       const busy = lookupOffice(pol, 'senate');
-                      return `<option value="${pol.id}" ${game.senateSpeaker?.id===pol.id?'selected':''} ${busy?'disabled':''}>${pol.name} (${pol.age}a • ${(partyById.get(pol.partyId)?.short)||'Magg.'})${busy?` [Già: ${busy}]`:''}</option>`;
+                      return `<option value="${pol.id}" ${game.senateSpeaker?.id===pol.id?'selected':''} ${busy?'disabled':''}>${pol.name} (${getPoliticianAge(pol)}a • ${(partyById.get(getEffectivePoliticianPartyId(pol))?.short)||'Magg.'})${busy?` [Già: ${busy}]`:''}</option>`;
                     }).join('')}
                   </select>
                   <button class="btn btn-w" style="font-size:11px; white-space:nowrap;" onclick="callSpeakerElectionVote('senate')">
@@ -3276,7 +3300,7 @@ export function renderMinTab() {
                   <select id="selCandChamber" style="font-size:11.5px; padding:6px; flex:1;">
                     ${majorityPols.map(pol => {
                       const busy = lookupOffice(pol, 'chamber');
-                      return `<option value="${pol.id}" ${game.chamberSpeaker?.id===pol.id?'selected':''} ${busy?'disabled':''}>${pol.name} (${pol.age}a • ${(partyById.get(pol.partyId)?.short)||'Magg.'})${busy?` [Già: ${busy}]`:''}</option>`;
+                      return `<option value="${pol.id}" ${game.chamberSpeaker?.id===pol.id?'selected':''} ${busy?'disabled':''}>${pol.name} (${getPoliticianAge(pol)}a • ${(partyById.get(getEffectivePoliticianPartyId(pol))?.short)||'Magg.'})${busy?` [Già: ${busy}]`:''}</option>`;
                     }).join('')}
                   </select>
                   <button class="btn btn-w" style="font-size:11px; white-space:nowrap;" onclick="callSpeakerElectionVote('chamber')">
@@ -3849,18 +3873,33 @@ export function renderMapTab() {
       const isInd = (game.partyRole === 'independent' || game.playerPartyId === 'ind' || p?.id === 'ind' || game.partyRole === 'president_rep' || isSuperPartesPres);
       const myGov = getPlayerGovernorship();
 
-      // Calcola gli equilibri nella Conferenza Stato-Regioni
-      let cdxRegs = 0, csxRegs = 0, autRegs = 0;
+      // Calcola gli equilibri nella Conferenza Stato-Regioni dinamicamente per coalizioni attive (1.9.5)
+      const mapCoalCounts = new Map();
+      let autRegs = 0;
       Object.values(game.governors).forEach(g => {
-        const cUp = String(g?.coalId || '').toUpperCase();
-        if (cUp === 'CDX') cdxRegs++;
-        else if (cUp === 'CSX') csxRegs++;
-        else autRegs++;
+        const cid = String(g?.coalId || 'none').toLowerCase();
+        if (cid && cid !== 'none' && game.coalitions?.[cid]) {
+          mapCoalCounts.set(cid, (mapCoalCounts.get(cid) || 0) + 1);
+        } else {
+          autRegs++;
+        }
       });
 
       const mapStatusEl = document.getElementById('mapStatus');
       if (mapStatusEl) {
-        mapStatusEl.innerHTML = `🏛️ Conferenza Stato-Regioni: <strong style="color:#60a5fa;">CDX ${cdxRegs}</strong> • <strong style="color:#f87171;">CSX ${csxRegs}</strong> • <strong style="color:#fde047;">Aut./Altri ${autRegs}</strong>`;
+        const sortedMapCoals = [...mapCoalCounts.entries()].sort((a, b) => b[1] - a[1]);
+        const top2 = sortedMapCoals.slice(0, 2);
+        const otherRegs = autRegs + sortedMapCoals.slice(2).reduce((s, [, cnt]) => s + cnt, 0);
+        const parts = top2.map(([cid, cnt]) => {
+          const lead = getCoalLeaderParty(cid);
+          const col = lead?.color ? readablePartyColor(lead.color) : (cid === 'cdx' ? '#60a5fa' : '#f87171');
+          const lbl = (cid === 'cdx' && (game.coalitions?.cdx?.name || '').toLowerCase() === 'centrodestra')
+            ? 'CDX'
+            : ((cid === 'csx' && (game.coalitions?.csx?.name || '').toLowerCase() === 'campo largo') ? 'CSX' : getCoalName(cid));
+          return `<strong style="color:${col};">${lbl} ${cnt}</strong>`;
+        });
+        parts.push(`<strong style="color:#fde047;">Aut./Altri ${otherRegs}</strong>`);
+        mapStatusEl.innerHTML = `🏛️ Conferenza Stato-Regioni: ${parts.join(' • ')}`;
       }
 
       const curYear = game.date.getFullYear();
