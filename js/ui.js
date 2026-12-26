@@ -137,11 +137,31 @@ export function resetKpiTracker() {
 }
 
 export function setPanoramicaChamber(chamber) {
-  if (chamber !== 'camera' && chamber !== 'senato') return;
-  if (_panoramicaChamber === chamber) return;
-  _panoramicaChamber = chamber;
-  _lastPanoramicaSig = '';
-  renderPanoramicaTab();
+  // Il motore modella un'unica distribuzione parlamentare (Camera dei Deputati, 400 seggi).
+  if (chamber !== 'camera') return;
+  _panoramicaChamber = 'camera';
+}
+
+function syncPanoramicaPollsOverlay() {
+  const scroller = document.getElementById('panPollsScroll');
+  if (!scroller) return;
+  const fadeEl = document.getElementById('panPollsFade');
+  if (fadeEl) {
+    const hasMoreBelow = (scroller.scrollHeight - scroller.clientHeight) > 4
+      && (scroller.scrollTop + scroller.clientHeight) < (scroller.scrollHeight - 4);
+    fadeEl.classList.toggle('is-visible', hasMoreBelow);
+  }
+  const pinnedEl = document.getElementById('panPollsPinned');
+  if (!pinnedEl) return;
+  const myRow = scroller.querySelector('[data-my-party="1"]');
+  if (!myRow) {
+    pinnedEl.style.display = 'none';
+    return;
+  }
+  const sr = scroller.getBoundingClientRect();
+  const rr = myRow.getBoundingClientRect();
+  const isVisible = sr.height > 0 && rr.bottom > (sr.top + 4) && rr.top < (sr.bottom - 4);
+  pinnedEl.style.display = isVisible ? 'none' : 'flex';
 }
 
 export function applyMapCornerOpenUI(key, isOpen) {
@@ -846,7 +866,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.3";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.3.1";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1159,8 +1179,6 @@ export function renderPanoramicaTab() {
         : (typeof window !== 'undefined' ? Math.max(420, window.innerHeight - 108) : 640);
       const usableH = Math.max(260, stageH - 122);
       const bpKey = winW <= 960 ? 'sm' : (winW <= 1180 ? 'md' : 'lg');
-      const rowPitch = bpKey === 'sm' ? 23 : 25;
-      const maxPartySlots = Math.max(4, Math.min(11, Math.floor(((usableH - 10) * 0.58 - 44) / rowPitch)));
       const minSpace = Math.max(70, (usableH - 10) * 0.50 - 124);
       const maxMinSlots = Math.max(3, Math.min(5, Math.floor(minSpace / (bpKey === 'sm' ? 22 : 25))));
 
@@ -1189,9 +1207,7 @@ export function renderPanoramicaTab() {
 
       const sig = JSON.stringify({
         t: curTurn,
-        ch: _panoramicaChamber,
         bp: bpKey,
-        mp: maxPartySlots,
         mm: maxMinSlots,
         pid: p?.id,
         ind: isInd,
@@ -1221,15 +1237,15 @@ export function renderPanoramicaTab() {
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
-      // 1. BARRA INTERNA SINISTRA — SOPRA: CLASSIFICA PARTITI
-      const renderPanPollRow = (pt, rank) => {
+      // 1. BARRA INTERNA SINISTRA — SOPRA: CLASSIFICA PARTITI (COMPLETA E SCROLLABILE)
+      const renderPanPollRow = (pt, rank, isPinned = false) => {
         const diff = getPollDelta(pt);
         const arrow = diff >= 0.05 ? '▲' : (diff <= -0.05 ? '▼' : '→');
         const arrowCol = diff >= 0.05 ? '#34d399' : (diff <= -0.05 ? '#f87171' : '#94a3b8');
         const diffTitle = Math.abs(diff) < 0.05 ? 'Invariato' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
         const isMine = !isInd && pt.id === p?.id;
         return `
-          <button type="button" class="pan-row-btn ${isMine ? 'pan-row-me' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" title="${esc(pt.name)} — clicca per la scheda partito">
+          <button type="button" class="pan-row-btn ${isMine ? 'pan-row-me' : ''}" ${isMine && !isPinned ? 'data-my-party="1"' : ''} onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" title="${esc(pt.name)} — clicca per la scheda partito">
             <span class="mc-row-left">
               <span class="mc-rank">${rank}.</span>
               <span class="mc-swatch" style="background:${pt.color};"></span>
@@ -1244,14 +1260,10 @@ export function renderPanoramicaTab() {
       };
 
       const myIdx = !isInd ? partiesByPoll.findIndex(x => x.id === p?.id) : -1;
-      let partyRowsHtml = '';
-      if (!isInd && myIdx >= maxPartySlots) {
-        partyRowsHtml = partiesByPoll.slice(0, maxPartySlots - 1).map((pt, idx) => renderPanPollRow(pt, idx + 1)).join('')
-          + `<div class="mc-sep"></div>`
-          + renderPanPollRow(partiesByPoll[myIdx], myIdx + 1);
-      } else {
-        partyRowsHtml = partiesByPoll.slice(0, maxPartySlots).map((pt, idx) => renderPanPollRow(pt, idx + 1)).join('');
-      }
+      const partyRowsHtml = partiesByPoll.map((pt, idx) => renderPanPollRow(pt, idx + 1, false)).join('');
+      const pinnedPartyHtml = (!isInd && myIdx >= 0)
+        ? `<div id="panPollsPinned" class="pan-polls-pinned" style="display:none;"><div class="mc-sep"></div>${renderPanPollRow(partiesByPoll[myIdx], myIdx + 1, true)}</div>`
+        : '';
 
       // 2. BARRA INTERNA SINISTRA — SOTTO: COALIZIONI
       const coalsTitle = isInd ? 'Apri Affiliati a un partito' : 'Apri Alleanze';
@@ -1288,12 +1300,9 @@ export function renderPanoramicaTab() {
       }).join('');
 
       const chamName = cleanPolDisplayName(game.chamberSpeaker?.name || 'Lorenzo Fontana');
-      const senName = cleanPolDisplayName(game.senateSpeaker?.name || 'Ignazio La Russa');
       const chamMeta = resolveHolderPartyMeta(chamName, game.chamberSpeaker?.partyId, false);
-      const senMeta = resolveHolderPartyMeta(senName, game.senateSpeaker?.partyId, false);
-      const parlMetaLine = _panoramicaChamber === 'camera'
-        ? `Camera · Pres. ${esc(chamName)} (${esc(chamMeta.short)})`
-        : `Senato · Pres. ${esc(senName)} (${esc(senMeta.short)}) · Riparto unico 400s`;
+      const parlMetaLine = `Camera dei Deputati · Pres. ${esc(chamName)} (${esc(chamMeta.short)})`;
+      const senateDisabledTip = "Senato non modellato separatamente: la simulazione gestisce un'unica distribuzione di 400 seggi alla Camera dei Deputati.";
 
       const legendItems = [...ordSeats].sort((a, b) => (b.seats || 0) - (a.seats || 0));
       if (!isInd && p && !legendItems.some(x => x.id === p.id)) {
@@ -1419,6 +1428,8 @@ export function renderPanoramicaTab() {
         ? `Ref. NATO (-${ref.daysLeft}g · SÌ ${Number(ref.yesPct || 0).toFixed(0)}%)`
         : (game.inNATO ? `Dentro (${game.defenseSpendGDP}% PIL)` : 'Fuori (Neutrale)');
 
+      const prevScrollTop = document.getElementById('panPollsScroll')?.scrollTop || 0;
+
       box.innerHTML = `
         <div class="pan-left-col">
           <div class="pan-card" aria-label="Classifica partiti">
@@ -1426,7 +1437,11 @@ export function renderPanoramicaTab() {
               <button type="button" class="pan-sec-hdr-btn" onclick="showTab('tParl')" title="Classifica partiti per sondaggio nazionale">Classifica partiti</button>
               <span class="pan-sec-sub">${game.parties.length} partiti</span>
             </div>
-            <div class="pan-list">${partyRowsHtml}</div>
+            <div class="pan-polls-wrap">
+              <div id="panPollsScroll" class="pan-polls-scroll" tabindex="0" aria-label="Classifica completa dei partiti">${partyRowsHtml}</div>
+              <div id="panPollsFade" class="pan-polls-fade" aria-hidden="true"></div>
+            </div>
+            ${pinnedPartyHtml}
           </div>
 
           <div class="pan-card" aria-label="Coalizioni">
@@ -1442,9 +1457,9 @@ export function renderPanoramicaTab() {
           <section class="pan-sector pan-clickable" onclick="showTab('tParl')" title="Apri Parlamento" aria-label="Settore Parlamento">
             <div class="pan-sec-hdr">
               <button type="button" class="pan-sec-hdr-btn" onclick="event.stopPropagation();showTab('tParl')">Parlamento</button>
-              <div class="pan-chamber-toggle" role="group" aria-label="Selettore Camera o Senato" onclick="event.stopPropagation()">
-                <button type="button" id="panBtnCamera" class="pan-ch-btn ${_panoramicaChamber === 'camera' ? 'is-active' : ''}" aria-pressed="${_panoramicaChamber === 'camera'}" onclick="event.stopPropagation();setPanoramicaChamber('camera')">Camera</button>
-                <button type="button" id="panBtnSenato" class="pan-ch-btn ${_panoramicaChamber === 'senato' ? 'is-active' : ''}" aria-pressed="${_panoramicaChamber === 'senato'}" onclick="event.stopPropagation();setPanoramicaChamber('senato')">Senato</button>
+              <div class="pan-chamber-toggle" role="group" aria-label="Camera modellata" onclick="event.stopPropagation()">
+                <button type="button" id="panBtnCamera" class="pan-ch-btn is-active" aria-pressed="true" onclick="event.stopPropagation()" title="Camera dei Deputati (400 seggi, soglia maggioranza 201)">Camera</button>
+                <button type="button" id="panBtnSenato" class="pan-ch-btn" disabled aria-disabled="true" title="${esc(senateDisabledTip)}">Senato</button>
               </div>
             </div>
             <div class="pan-sec-meta" id="panParlMeta">${parlMetaLine}</div>
@@ -1460,11 +1475,11 @@ export function renderPanoramicaTab() {
               </div>
             </div>
             <div class="pan-hemicycle-wrap">
-              <svg id="panHemicycleSvg" class="pan-hemicycle-svg" viewBox="24 8 472 238" preserveAspectRatio="xMidYMid meet" aria-label="Emiciclo parlamentare">
+              <svg id="panHemicycleSvg" class="pan-hemicycle-svg" viewBox="24 8 472 238" preserveAspectRatio="xMidYMid meet" aria-label="Emiciclo Camera dei Deputati">
                 <line x1="260" y1="14" x2="260" y2="236" stroke="#fde047" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.72" />
                 ${hemDots}
                 <rect x="200" y="206" width="120" height="24" rx="6" fill="rgba(7,12,24,0.92)" stroke="${govS >= 201 ? '#10b981' : '#f59e0b'}" stroke-width="1.2" />
-                <text x="260" y="221" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="800" font-family="JetBrains Mono, monospace">${_panoramicaChamber === 'camera' ? 'CAMERA' : 'SENATO'} · ${govS}/${400}</text>
+                <text x="260" y="221" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="800" font-family="JetBrains Mono, monospace">CAMERA · ${govS}/400</text>
               </svg>
             </div>
             <div class="pan-parl-legend">${parlLegendHtml}</div>
@@ -1546,6 +1561,16 @@ export function renderPanoramicaTab() {
           </section>
         </div>
       `;
+
+      const scroller = document.getElementById('panPollsScroll');
+      if (scroller) {
+        if (prevScrollTop > 0) scroller.scrollTop = prevScrollTop;
+        scroller.addEventListener('scroll', syncPanoramicaPollsOverlay, { passive: true });
+        syncPanoramicaPollsOverlay();
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(syncPanoramicaPollsOverlay);
+        }
+      }
     }
 
 export function renderMyPartyTab() {

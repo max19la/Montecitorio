@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.3 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.3.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1626,6 +1626,72 @@
       flex-direction: column;
       gap: 3px;
     }
+    .pan-polls-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pan-polls-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(var(--party-rgb), 0.55) rgba(5, 8, 17, 0.55);
+    }
+    .pan-polls-scroll:focus {
+      outline: none;
+    }
+    .pan-polls-scroll:focus-visible {
+      outline: 1px solid var(--party-readable);
+      border-radius: 6px;
+    }
+    .pan-polls-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .pan-polls-scroll::-webkit-scrollbar-track {
+      background: rgba(5, 8, 17, 0.55);
+      border-radius: 99px;
+    }
+    .pan-polls-scroll::-webkit-scrollbar-thumb {
+      background: rgba(var(--party-rgb), 0.52);
+      border-radius: 99px;
+    }
+    .pan-polls-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(var(--party-rgb), 0.85);
+    }
+    body.theme-ind .pan-polls-scroll {
+      scrollbar-color: rgba(226, 232, 240, 0.45) rgba(7, 10, 16, 0.55);
+    }
+    .pan-polls-fade {
+      position: absolute;
+      left: 0;
+      right: 6px;
+      bottom: 0;
+      height: 22px;
+      background: linear-gradient(180deg, rgba(7, 12, 24, 0) 0%, rgba(7, 12, 24, 0.94) 100%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--dur-fast) ease;
+    }
+    .pan-polls-fade.is-visible {
+      opacity: 1;
+    }
+    .pan-polls-pinned {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-top: 2px;
+      background: linear-gradient(180deg, rgba(7, 12, 24, 0.72) 0%, rgba(7, 12, 24, 0.98) 100%);
+    }
     .pan-row-btn {
       width: 100%;
       min-width: 0;
@@ -1710,8 +1776,13 @@
       letter-spacing: 0.03em;
       transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
     }
-    .pan-ch-btn:hover {
+    .pan-ch-btn:hover:not(:disabled) {
       color: #ffffff;
+    }
+    .pan-ch-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      color: #64748b;
     }
     .pan-ch-btn.is-active {
       background: var(--party-readable);
@@ -3680,21 +3751,21 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.3</div>
-      <h1>MONTECITORIO 1.9.3</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.3.1</div>
+      <h1>MONTECITORIO 1.9.3.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.3 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.3.1 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.3</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Schermata Panoramica a Scorrimento Zero</span>
+          <span>🔥 Novità della Versione 1.9.3.1</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Correzioni Panoramica</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Nuova Panoramica Unica</strong>: barra interna sinistra con <em>Classifica partiti</em> e <em>Coalizioni</em> più quattro settori a destra in griglia 2×2 (<em>Parlamento</em> con emiciclo e selettore Camera/Senato, <em>Regioni</em> con mini-mappa cliccabile, <em>Governo</em> con composizione e ministri chiave, <em>Indicatori</em> del paese con stato <em>UE</em> e <em>NATO</em>), tutto visibile senza scorrimento.<br>
-          • <strong>Fonte Dati Unica &amp; Scheletro Invariato</strong>: stessi numeri e variazioni della barra superiore e dei quattro angoli 1.9.2.1; ogni settore è un ingresso diretto al sottomenu completo. Logica, dati e salvataggi invariati.
+          • <strong>Classifica Partiti Completa e Scrollabile</strong>: nella barra interna sinistra della <em>Panoramica</em> ora scorrono tutti i partiti del gioco (con barra a tema e sfumatura inferiore) mantenendo la schermata ferma e <em>Coalizioni</em> stabile sotto; il partito del giocatore resta sempre visibile (evidenziato nella sua riga se visibile, ancorato in coda senza duplicazioni se fuori vista).<br>
+          • <strong>Selettore Camera / Senato Onesto</strong>: nel settore <em>Parlamento</em> il pulsante <em>Senato</em> è esplicitamente disabilitato con tooltip esplicativo perché il motore simula un'unica distribuzione parlamentare di 400 seggi alla Camera dei Deputati. Logica, dati e salvataggi invariati.
         </div>
       </div>
 
@@ -3812,7 +3883,7 @@
     </div>
   </section>
 
-  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.3: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA) -->
+  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.3.1: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA) -->
   <section id="appView">
     <div id="appShell" class="app-shell">
 
