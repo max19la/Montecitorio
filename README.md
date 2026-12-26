@@ -1,13 +1,15 @@
-# 🇮🇹 MONTECITORIO 1.9.4.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.5 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.4.1
-La `1.9.4.1` introduce tre correzioni mirate mantenendo intatta l'interfaccia, la logica di gioco della `1.9.4` e la compatibilità con i salvataggi su `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.5
+La `1.9.5` interviene su cinque sistemi di logica di lungo periodo preservando interfaccia, bilanciamento `1.9.4` e compatibilità con i salvataggi su `montecitorio_save_v6`:
 
-- **Via i tooltip nativi del browser**: rimossi gli attributi `title` nativi e i `<title>` SVG in tutto il gioco (mappa principale, mini-mappa in Panoramica, emicicli, barra superiore, menu, ANSA, quattro angoli, modali e schede); dove il tooltip nativo era l'unica indicazione (mini-mappa regioni, seggi degli emicicli, frecce di variazione, badge Statuto) è stato sostituito col tooltip del gioco coerente.
-- **Settore Parlamento senza icona Senato disattivata**: rimosso il pulsante Senato disabilitato dal settore Parlamento in Panoramica; il settore mostra chiaramente la Camera dei Deputati (400 seggi, soglia di maggioranza 201), emiciclo, legenda e totali maggioranza/opposizione.
-- **Sequenza successione anticipata al Quirinale**: in caso di morte o dimissioni anticipate del Presidente della Repubblica, compare prima il popup ufficiale dell'evento (con nome, data ed età) e solo dopo la sua chiusura si apre la votazione per il nuovo Capo dello Stato, con feed ANSA coerente alla sequenza.
+- **Coalizioni Dinamiche e Simmetriche**: uscite dai poli per sconfitte elettorali, divergenza ideologica, cannibalizzazione, ambizione di leadership o cambio di segreteria; fondazione di nuovi poli realistici tra partiti non coalizzati; rinomine automatiche al cambio del partito dominante; scioglimento automatico delle coalizioni ridotte a un solo partito o sotto soglia; azioni giocatore coerenti (`Esci dal Polo`, `Fonda Polo` con partner co-fondatore, `Patto di Coalizione`).
+- **Limite Rigoroso dei Due Mandati Regionali (L. 165/2004)**: blocco al terzo mandato consecutivo nella stessa regione su tutti i percorsi (automatico, manuale, indipendente e dimissioni pre-voto), candidato sostituto dello schieramento uscente con bonus/malus di incumbency ridotto del 50%, notizia ANSA dedicata e compatibilità salvataggi.
+- **Filtro Canonico "Vivo e Attivo" per Tutte le Cariche**: nessun politico deceduto o ritirato viene più selezionato per governi tecnici, ministeri, Presidenze di Camera e Senato, Quirinale, Regioni o segreterie; rigenerazione automatica del pool tecnico over 50 e successione completa in carica in caso di decesso.
+- **Copertura Garantita delle 20 Regioni in Ogni Partito**: tutti i partiti (iniziali, scissioni, nuovi movimenti IA o fondati dal giocatore in qualsiasi anno) dispongono sempre di almeno 1 politico vivo e attivo per ognuna delle 20 regioni, mantenuta nel tempo ad armi pari.
+- **Identità Unica del Giocatore Senza Cloni**: sgancio atomico `detachPlayerFromParty()`, ripristino di `ensurePlayerInPoliticians()` in `loadGame()` e riconciliazione globale di `leader`, `wingLeader` e `factions` su tutti i partiti, impedendo che il giocatore riappaia come segretario o capocorrente di un ex partito dopo dimissioni e uscita in qualsiasi ordine.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 

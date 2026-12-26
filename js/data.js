@@ -3034,6 +3034,92 @@ export function generateRealisticPartyIdentity(areaOrFam = 'centro', existingPar
 }
 
 // =========================================================================
+// CATALOGO NOMI REALISTICI PER COALIZIONI (1.9.5 — 5 FASCE SIMMETRICHE)
+// =========================================================================
+export const COALITION_NAME_POOLS = {
+  sinistra: [
+    "Alleanza Progressista",
+    "Unione della Sinistra",
+    "Fronte Popolare Ecologista",
+    "Patto Rosso-Verde",
+    "Cantiere Progressista",
+    "Alleanza del Lavoro e dei Diritti"
+  ],
+  centrosinistra: [
+    "Campo Democratico",
+    "Unione Democratica e Progressista",
+    "Alleanza Riformista Democratica",
+    "Ulivo Democratico",
+    "Patto per l'Italia Progressista",
+    "Coalizione Democratica"
+  ],
+  centro: [
+    "Polo Riformista",
+    "Alleanza Liberaldemocratica",
+    "Patto Repubblicano",
+    "Terzo Polo Riformatore",
+    "Unione Liberale Europea",
+    "Cantiere Riformista"
+  ],
+  centrodestra: [
+    "Polo dei Moderati",
+    "Alleanza Popolare e Liberale",
+    "Unione di Centrodestra",
+    "Casa dei Moderati",
+    "Patto Liberale e Popolare",
+    "Coalizione Moderata"
+  ],
+  destra: [
+    "Alleanza Nazionale Conservatrice",
+    "Polo Conservatore",
+    "Destra Unita",
+    "Patto Sovranista e Conservatore",
+    "Unione Conservatrice",
+    "Blocco Nazionale"
+  ]
+};
+
+export function generateRealisticCoalitionName(memberParties = [], existingNames = [], weightedIdeoScore = null) {
+  let ideo = (weightedIdeoScore !== null && weightedIdeoScore !== undefined) ? Number(weightedIdeoScore) : NaN;
+  if (!Number.isFinite(ideo)) {
+    const list = Array.isArray(memberParties) ? memberParties.filter(Boolean) : [];
+    let sumW = 0;
+    let sumI = 0;
+    for (const pt of list) {
+      const w = Math.max(0.2, Number(pt.poll) || 1);
+      const stVals = pt.stances ? Object.values(pt.stances).map(Number).filter(Number.isFinite) : [];
+      const sc = stVals.length > 0 ? (stVals.reduce((a, b) => a + b, 0) / stVals.length) : (Number(pt.baseIdeo) || 2.0);
+      sumW += w;
+      sumI += sc * w;
+    }
+    ideo = sumW > 0 ? (sumI / sumW) : 2.0;
+  }
+
+  let band = 'centro';
+  if (ideo < 1.30) band = 'sinistra';
+  else if (ideo < 1.82) band = 'centrosinistra';
+  else if (ideo <= 2.18) band = 'centro';
+  else if (ideo <= 2.70) band = 'centrodestra';
+  else band = 'destra';
+
+  const usedSet = new Set((existingNames || []).map(n => String(n || '').trim().toLowerCase()).filter(Boolean));
+  const pool = COALITION_NAME_POOLS[band] || COALITION_NAME_POOLS.centro;
+  const available = pool.filter(name => !usedSet.has(name.toLowerCase()));
+  if (available.length > 0) {
+    return available[Math.floor(Math.random() * available.length)];
+  }
+
+  const sorted = [...(memberParties || [])].filter(Boolean).sort((a, b) => (Number(b.poll) || 0) - (Number(a.poll) || 0));
+  const s1 = sorted[0]?.short || 'A';
+  const s2 = sorted[1]?.short || 'B';
+  for (const base of pool) {
+    const candidate = `${base} (${s1}-${s2})`;
+    if (!usedSet.has(candidate.toLowerCase())) return candidate;
+  }
+  return `${pool[0]} (${s1}-${s2})`;
+}
+
+// =========================================================================
 // PROFILI TERRITORIALI E POLARIZZAZIONE REGIONALE REALISTICA (PUNTO 4)
 // =========================================================================
 export const REGIONAL_PROFILES = {
