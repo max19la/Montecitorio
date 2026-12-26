@@ -66,7 +66,9 @@ import {
   isVicePremier,
   buildOfficeLookupMap,
   cleanPolDisplayName,
-  normPolName
+  normPolName,
+  getPoliticianAge,
+  syncDerivedAgesInState
 } from './state.js';
 
 import {
@@ -866,7 +868,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.3.1";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.4";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1203,6 +1205,7 @@ export function renderPanoramicaTab() {
         const c = game.cabinet?.[id];
         return `${id}:${c?.id || ''}:${c?.name || ''}:${c?.partyId || ''}`;
       });
+      syncDerivedAgesInState();
       const myMin = getPlayerMinistry();
 
       const sig = JSON.stringify({
@@ -2203,6 +2206,7 @@ export function renderActionsTab() {
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const isInd = isPlayerIndLike(p);
       const isSec = (game.partyRole === 'secretary' && !isSuperPartesPres);
+      syncDerivedAgesInState();
       const myMin = getPlayerMinistry();
       const usedToday = Array.isArray(game.turnActionsUsed) ? game.turnActionsUsed.length : 0;
 
@@ -2681,7 +2685,7 @@ export function renderLawsTab() {
 
       const curFilter = game.lawCategoryFilter || 'all';
       const lawCategories = [
-        { id: 'all', label: 'Tutti (16 Temi)' },
+        { id: 'all', label: 'Tutti (22 Temi)' },
         { id: 'diritti', label: 'Diritti Civili (7)' },
         { id: 'economia', label: 'Economia & Welfare (4)' },
         { id: 'giustizia', label: 'Giustizia & Sicurezza (3)' },
@@ -2751,7 +2755,7 @@ export function renderLawsTab() {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <h4 style="color:${game.isDictatorship?'#fca5a5':'var(--gold-lt)'};">
-                ${game.isDictatorship ? '🦅 Codici del Regime & Decreti Dittatoriali sui 16 Temi Sociali e Civili' : '⚖️ Codice dei Diritti & Stato Legale dei 16 Temi Caldi nella Repubblica Italiana'}
+                ${game.isDictatorship ? '🦅 Codici del Regime & Decreti Dittatoriali sui 22 Temi Sociali e Civili' : '⚖️ Codice dei Diritti & Stato Legale dei 22 Temi Caldi nella Repubblica Italiana'}
               </h4>
               <p>
                 ${game.isDictatorship
@@ -3118,6 +3122,7 @@ export function renderMinTab() {
       const totalGovSeats = Math.max(1, govParties.reduce((a,b) => a + b.seats, 0));
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const isPlayerPM = (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
+      syncDerivedAgesInState();
       const myMin = getPlayerMinistry();
       const isPresidential = (game.stateForm === 'presidenziale');
 
@@ -3601,7 +3606,7 @@ export function renderGovTab() {
               <h4 style="color:var(--gold-lt); margin:0;">🏛️ Decreti-Legge d'Urgenza & Piani Strategici di Palazzo Chigi</h4>
               <p>Azioni esecutive ripetibili del Consiglio dei Ministri per intervenire su economia, salari, sanità, sicurezza e infrastrutture. Per riformare i diritti civili, penali e fiscali usa anche la scheda <strong>⚖️ Temi Caldi & Referendum</strong>.</p>
             </div>
-            <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tLaws')">⚖️ Vai ai 16 Temi Caldi & Referendum →</button>
+            <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tLaws')">⚖️ Vai ai 22 Temi Caldi & Referendum →</button>
           </div>
           <div class="grid3">
             ${EXEC_DECREES.map(dec => {
@@ -4024,7 +4029,7 @@ export function renderMapTab() {
                 🦁 Presidente della Regione (Dal ${gov.sinceYear || 2023}) ${isPlayerThisGov ? '• <span style="color:#34d399;">[SEI TU IL GOVERNATORE]</span>' : ''}
               </div>
               <div style="font-size:14px; font-weight:900; color:#fff; margin-top:1px;">
-                ${polLink(gov.name)} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${gov.age || 56}a)</span>
+                ${polLink(gov.name)} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${getPoliticianAge(gov.polId || gov.name)}a)</span>
               </div>
               <div style="font-size:11px; color:var(--muted); margin-top:2px;">
                 Partito: <strong style="color:${govParty.color}; cursor:pointer;" onclick="openPartyInspectorModal('${govParty.id}')">${govParty.name} (${govParty.short})</strong> •
@@ -4342,6 +4347,7 @@ export function updateAllUI() {
 
       const isInd = isPlayerIndLike(p);
       const isSec = (game.partyRole === 'secretary' && !isInd);
+      syncDerivedAgesInState();
       const myMin = getPlayerMinistry();
       const myGov = getPlayerGovernorship();
       const isSenSpeaker = (!game.isDictatorship && game.senateSpeaker?.name === game.leader.name);
@@ -4620,7 +4626,7 @@ export function openPoliticianCardModal(polId) {
     target = {
       id: pPol ? pPol.id : 'player_leader_pol',
       name: game.leader.name,
-      age: game.leader.age || pPol?.age || 49,
+      age: getPoliticianAge(game.leader),
       gender: game.leader.gender || pPol?.gender || 'M',
       region: game.leader.region || pPol?.region || 'Lazio',
       partyId: (game.partyRole === 'independent' || game.partyRole === 'president_rep' ? 'ind' : game.playerPartyId),
@@ -4638,11 +4644,12 @@ export function openPoliticianCardModal(polId) {
     target = getPoliticianById(polId);
     if (!target) {
       const foundParty = game.parties.find(p => p.leader === polId || p.wingLeader === polId);
+      const resolvedFallbackAge = getPoliticianAge(polId);
       if (foundParty) {
         target = {
           id: polId,
           name: polId,
-          age: 54,
+          age: resolvedFallbackAge,
           gender: 'M',
           region: 'Italia',
           partyId: foundParty.id,
@@ -4661,7 +4668,7 @@ export function openPoliticianCardModal(polId) {
         target = {
           id: polId,
           name: polId,
-          age: 55,
+          age: resolvedFallbackAge,
           gender: 'M',
           region: 'Italia',
           partyId: 'ind',
@@ -4676,8 +4683,9 @@ export function openPoliticianCardModal(polId) {
         };
       }
     }
-    // Punto 1 & Punto 4 (1.7.1): Sincronizza sempre lo stato dinamico della partita senza duplicare voci aperte/chiuse
+    // Punto 1 & Punto 4 (1.7.1) + 1.9.4: Fonte unica dell'età tramite getPoliticianAge
     if (target) {
+      target.age = getPoliticianAge(target);
       if (game.politicianPartyMap && game.politicianPartyMap[target.id]) {
         target.partyId = game.politicianPartyMap[target.id];
       }
@@ -4773,8 +4781,11 @@ export function openPoliticianCardModal(polId) {
           <h3 style="margin:2px 0; font-size:20px; color:#fff;">${target.name}</h3>
           <div style="font-size:11.5px; color:var(--muted);">
             <strong style="color:${partyColor};">${partyName}</strong> •
-            <span>${target.age} anni</span> •
+            <span>${getPoliticianAge(target)} anni</span> •
             <span>Regione: <strong>${target.region || 'Nazionale'}</strong></span>
+            ${target.isDeceased
+              ? ` • <span style="color:#f87171; font-weight:800;">🖤 Scomparso${target.deceasedYear ? ` nel ${target.deceasedYear}` : ''}</span>`
+              : (target.isRetiredPol ? ` • <span style="color:#94a3b8; font-weight:800;">🏛️ Ritirato dalla politica attiva${target.retiredYear ? ` (${target.retiredYear})` : ''}</span>` : '')}
           </div>
         </div>
       </div>
@@ -4821,7 +4832,7 @@ export function openPoliticianCardModal(polId) {
       <!-- TABELLA DATI TECNICI DEL DOSSIER -->
       <div style="display:flex; flex-direction:column; gap:8px;">
         <table class="dossier-table">
-          <tr><th>Soggetto</th><td>${target.name} (${target.age} anni)</td></tr>
+          <tr><th>Soggetto</th><td>${target.name} (${getPoliticianAge(target)} anni)${target.isDeceased ? ' • Scomparso' : (target.isRetiredPol ? ' • Ritirato' : '')}</td></tr>
           <tr><th>Partito / Area</th><td style="color:${readablePartyColor(partyColor)};">${partyName}</td></tr>
           <tr><th>Regione</th><td>${target.region || 'Nazionale'}</td></tr>
           <tr><th>Incarico Attuale</th><td style="color:var(--gold-lt);">${curOffice}</td></tr>
@@ -5602,12 +5613,14 @@ export function onGlobalSearchInput(rawVal) {
       const pt = (game.parties || []).find(x => x.id === curPid);
       const pColor = pt?.color || '#94a3b8';
       const pLabel = pt ? pt.short : (curPid === 'tech' ? 'Super Partes / Tecnico' : 'Indipendente');
+      const ageTxt = getPoliticianAge(pol);
+      const statusTag = pol.isDeceased ? ' • [Scomparso]' : (pol.isRetiredPol ? ' • [Ritirato]' : '');
       return `
         <button type="button" class="gs-res-item" onclick="clearGlobalSearch();openPoliticianCardModal('${String(pol.id).replace(/'/g, "\\'")}')">
           <span class="gs-res-avatar" style="border-color:${pColor};">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>
           <span class="gs-res-main">
             <strong>${esc(pol.name)}</strong>
-            <small><span style="color:${pColor}; font-weight:700;">${esc(pLabel)}</span> • ${pol.region ? esc(pol.region) : 'Nazionale'} • ${pol.age || '?'}a</small>
+            <small><span style="color:${pColor}; font-weight:700;">${esc(pLabel)}</span> • ${pol.region ? esc(pol.region) : 'Nazionale'} • ${ageTxt}a${statusTag}</small>
           </span>
           <span class="gs-res-kind gs-res-pol">POLITICO</span>
         </button>

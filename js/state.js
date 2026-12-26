@@ -3,7 +3,7 @@
 // Stato della Partita, Variabili Reattive, Accessor e Persistenza
 // =========================================================================
 
-import { FALLBACK_REGIONS, POLITICIANS, BASE_POLITICIAN_IDS, MINISTRIES, DOSSIERS, INITIAL_PARTIES, INITIAL_GOVERNORS, getDefaultFlagshipIssuesForParty } from './data.js';
+import { FALLBACK_REGIONS, POLITICIANS, BASE_POLITICIAN_IDS, MINISTRIES, DOSSIERS, INITIAL_PARTIES, INITIAL_GOVERNORS, PRES_CANDIDATES, getDefaultFlagshipIssuesForParty } from './data.js';
 
 const POL_SUFFIX_RE = /\s*\((?:Tecnico|Governo Tecnico|Indip\.|Bis|Commissario Straordinario|Reggente Supplenza[^)]*)\)/gi;
 export function cleanPolDisplayName(s) {
@@ -32,14 +32,16 @@ export const game = {
       nextElectionDate:new Date(2027,9,24),
       campaignActive:false,
       campaignDaysRemaining:0,
-      // PUNTO 4: CAMPAGNA REFERENDARIA DI 30 GIORNI E COOLDOWN DI 1 ANNO PER TEMA
+      // PUNTO 4: CAMPAGNA REFERENDARIA DI 30 GIORNI E COOLDOWN DI 5 ANNI PER TEMA (1.9.4)
       activeReferendum:null,
       referendumCooldowns:{},
+      referendumHistory:{},
+      lastReferendumEndTurn:-365,
       // PUNTO 10 & 11: ANTI-SPAM AZIONI NELLO STESSO TURNO E COOLDOWN REGIONALE MAPPA
       turnActionsUsed:[],
       regCooldowns:{},
       lastNoConfidenceTurn:-999,
-      leader:{ name:"Giorgia Meloni", age:49, gender:"F", region:"Lazio", personalIdeo:3.3, prestige:84, internalSupport:82, compass:{ economic:0.9, social:1.4, ideoScore:3.3 }, history:["Presidente del Consiglio dei Ministri (Dal 2022)", "Deputato della Repubblica (Dal 2006)", "Ministro della Gioventù (2008–2011)"] },
+      leader:{ name:"Giorgia Meloni", age:49, birthYear:1977, birthMonth:1, birthDay:15, gender:"F", region:"Lazio", personalIdeo:3.3, prestige:84, internalSupport:82, compass:{ economic:0.9, social:1.4, ideoScore:3.3 }, history:["Presidente del Consiglio dei Ministri (Dal 2022)", "Deputato della Repubblica (Dal 2006)", "Ministro della Gioventù (2008–2011)"] },
       politicianHistoryMap:{},
       politicianRoleMap:{},
       politicianPartyMap:{},
@@ -78,7 +80,7 @@ export const game = {
       exileHost:null,
       outlawedParties:[],
       // ALTE CARICHE DELLO STATO: QUIRINALE + PRESIDENTI DI SENATO E CAMERA (PUNTO 20)
-      president:{ name:"Sergio Mattarella", age:85, area:"Presidente della Repubblica", endDate:new Date(2029,1,2), trust:78, isPlayer:false },
+      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Presidente della Repubblica", endDate:new Date(2029,1,2), trust:78, isPlayer:false },
       senateSpeaker:{ id:'larussa', name:"Ignazio La Russa", age:79, partyId:"fdi" },
       chamberSpeaker:{ id:'fontana_l', name:"Lorenzo Fontana", age:46, partyId:"lega" },
       // POLITICA ESTERA, UE & NATO (PUNTI 6 & 7)
@@ -213,7 +215,17 @@ export function ensurePlayerInPoliticians() {
         const fakeIdx = POLITICIANS.findIndex(x => x.id === 'player_leader_pol');
         if (fakeIdx !== -1) POLITICIANS.splice(fakeIdx, 1);
         realMatch.isPlayer = true;
-        realMatch.age = game.leader.age || realMatch.age;
+        if (Number.isFinite(game.leader.birthYear)) {
+          realMatch.birthYear = game.leader.birthYear;
+          realMatch.birthMonth = game.leader.birthMonth || realMatch.birthMonth || 1;
+          realMatch.birthDay = game.leader.birthDay || realMatch.birthDay || 1;
+        } else if (Number.isFinite(realMatch.birthYear)) {
+          game.leader.birthYear = realMatch.birthYear;
+          game.leader.birthMonth = realMatch.birthMonth || 1;
+          game.leader.birthDay = realMatch.birthDay || 1;
+        }
+        realMatch.age = getPoliticianAge(realMatch);
+        game.leader.age = realMatch.age;
         if (pId && pId !== 'tech') realMatch.partyId = pId;
         realMatch.comp = Math.max(75, Math.min(99, Math.round(game.leader.prestige || realMatch.comp || 85)));
         if (Array.isArray(realMatch.history) && realMatch.history.length > 0) {
@@ -222,12 +234,19 @@ export function ensurePlayerInPoliticians() {
         return realMatch;
       }
 
+      ensureBirthDateOnEntity(game.leader, game.leader.age || 45);
+      const leaderAgeNow = computeAgeAtDate(game.leader.birthYear, game.leader.birthMonth, game.leader.birthDay, game.date);
+      game.leader.age = leaderAgeNow;
+
       let existing = POLITICIANS.find(x => x.id === 'player_leader_pol');
       if (!existing) {
         existing = {
           id: 'player_leader_pol',
           name: game.leader.name,
-          age: game.leader.age,
+          age: leaderAgeNow,
+          birthYear: game.leader.birthYear,
+          birthMonth: game.leader.birthMonth,
+          birthDay: game.leader.birthDay,
           partyId: pId,
           pref: 'esteri',
           isPlayer: true,
@@ -238,7 +257,10 @@ export function ensurePlayerInPoliticians() {
         POLITICIANS.unshift(existing);
       } else {
         existing.name = game.leader.name;
-        existing.age = game.leader.age;
+        existing.birthYear = game.leader.birthYear;
+        existing.birthMonth = game.leader.birthMonth;
+        existing.birthDay = game.leader.birthDay;
+        existing.age = leaderAgeNow;
         existing.partyId = pId;
         existing.isPlayer = true;
         existing.comp = Math.max(75, Math.min(98, Math.round(game.leader.prestige || 82)));
@@ -482,21 +504,25 @@ export function vacateOfficesForPresident(target) {
     if (Array.isArray(game.parties)) {
       game.parties.forEach(pt => {
         if (normPolName(pt.leader) === cNorm) {
-          const candidates = POLITICIANS.filter(pol => pol.partyId === pt.id && normPolName(pol.name) !== cNorm && !pol.isPlayer);
+          const candidates = POLITICIANS.filter(pol => pol.partyId === pt.id && normPolName(pol.name) !== cNorm && !pol.isPlayer && !pol.isRetiredPol && !pol.isDeceased);
           const succ = [...candidates].sort((a, b) => ((b.clout || 75) + (b.comp || 75)) - ((a.clout || 75) + (a.comp || 75)))[0];
           const newSecName = succ ? succ.name : (pt.wingLeader && normPolName(pt.wingLeader) !== cNorm ? pt.wingLeader : pt.leader);
           if (newSecName && normPolName(newSecName) !== cNorm) {
             pt.leader = newSecName;
-            pt.leaderAge = succ ? succ.age : (pt.wingAge || 52);
+            pt.leaderAge = getPoliticianAge(succ || newSecName);
+            if (pt.id === game.playerPartyId && normPolName(pt.leader) === normPolName(game.leader?.name)) {
+              game.partyRole = 'secretary';
+            }
             syncPartyNameWithLeader(pt, pt.leader);
             recordPoliticianHistory(pt.leader, `Eletto Segretario Nazionale di ${pt.short} dopo la salita di ${clean} al Quirinale`, `Segretario Nazionale ${pt.short}`);
           }
         }
         if (pt.wingLeader && normPolName(pt.wingLeader) === cNorm) {
-          const altWing = POLITICIANS.find(pol => pol.partyId === pt.id && normPolName(pol.name) !== cNorm && normPolName(pol.name) !== normPolName(pt.leader));
-          pt.wingLeader = altWing ? altWing.name : null;
-          if (altWing) pt.wingAge = altWing.age;
+          const altWing = POLITICIANS.find(pol => pol.partyId === pt.id && !pol.isRetiredPol && !pol.isDeceased && normPolName(pol.name) !== cNorm && normPolName(pol.name) !== normPolName(pt.leader));
+          pt.wingLeader = altWing ? altWing.name : '';
+          pt.wingAge = altWing ? getPoliticianAge(altWing) : null;
         }
+        reconcilePlayerPartyLeadership(pt);
       });
     }
     if (normPolName(game.leader?.name) === cNorm || game.president?.isPlayer) {
@@ -646,7 +672,175 @@ function ensurePolIndex() {
 }
 
 export function getPoliticiansForParty(partyId) {
-  return POLITICIANS.filter(p => p.partyId === partyId);
+  return POLITICIANS.filter(p => p.partyId === partyId && !p.isRetiredPol && !p.isDeceased);
+}
+
+// =========================================================================
+// FONTE UNICA DI VERITÀ ANAGRAFICA & INVARIANTE LEADERSHIP (1.9.4)
+// =========================================================================
+export function computeAgeAtDate(birthYear, birthMonth = 1, birthDay = 1, refDate = game.date) {
+  const d = (refDate instanceof Date && !isNaN(refDate.getTime())) ? refDate : new Date(2026, 10, 3);
+  const by = Number(birthYear);
+  if (!Number.isFinite(by)) return 52;
+  const bm = Number.isFinite(Number(birthMonth)) ? Number(birthMonth) : 1;
+  const bd = Number.isFinite(Number(birthDay)) ? Number(birthDay) : 1;
+  let age = d.getFullYear() - by;
+  const curM = d.getMonth() + 1;
+  const curD = d.getDate();
+  if (curM < bm || (curM === bm && curD < bd)) age -= 1;
+  return Math.max(18, age);
+}
+
+export function ensureBirthDateOnEntity(entity, fallbackAge = 52, refDate = game.date) {
+  if (!entity || typeof entity !== 'object') return null;
+  if (Number.isFinite(Number(entity.birthYear))) {
+    if (!Number.isFinite(Number(entity.birthMonth))) entity.birthMonth = 1;
+    if (!Number.isFinite(Number(entity.birthDay))) entity.birthDay = 1;
+    return entity;
+  }
+  const d = (refDate instanceof Date && !isNaN(refDate.getTime())) ? refDate : new Date(2026, 10, 3);
+  const baseAge = Number.isFinite(Number(entity.age)) ? Math.round(Number(entity.age)) : Math.round(Number(fallbackAge) || 52);
+  entity.birthYear = d.getFullYear() - baseAge;
+  entity.birthMonth = 1;
+  entity.birthDay = 1;
+  return entity;
+}
+
+export function getPoliticianAge(polOrIdOrName, refDate = game.date) {
+  const d = (refDate instanceof Date && !isNaN(refDate.getTime())) ? refDate : (game.date instanceof Date ? game.date : new Date(2026, 10, 3));
+  const playerNorm = normPolName(game.leader?.name);
+
+  if (polOrIdOrName === 'player_leader_pol' || (polOrIdOrName && typeof polOrIdOrName === 'object' && polOrIdOrName.isPlayer)) {
+    ensureBirthDateOnEntity(game.leader, game.leader?.age || 45, d);
+    return computeAgeAtDate(game.leader.birthYear, game.leader.birthMonth, game.leader.birthDay, d);
+  }
+
+  let lookupId = null;
+  let lookupName = null;
+  if (typeof polOrIdOrName === 'string') {
+    lookupId = polOrIdOrName;
+    lookupName = polOrIdOrName;
+  } else if (polOrIdOrName && typeof polOrIdOrName === 'object') {
+    lookupId = polOrIdOrName.polId || polOrIdOrName.id || null;
+    lookupName = polOrIdOrName.name || null;
+  }
+
+  if (lookupName && playerNorm && normPolName(lookupName) === playerNorm) {
+    ensureBirthDateOnEntity(game.leader, game.leader?.age || 45, d);
+    return computeAgeAtDate(game.leader.birthYear, game.leader.birthMonth, game.leader.birthDay, d);
+  }
+
+  let found = null;
+  if (lookupId) found = getPoliticianById(lookupId);
+  if (!found && lookupName) found = getPoliticianById(lookupName);
+  if (found) {
+    ensureBirthDateOnEntity(found, found.age || 52, d);
+    return computeAgeAtDate(found.birthYear, found.birthMonth, found.birthDay, d);
+  }
+
+  const normLook = lookupName ? normPolName(lookupName) : (lookupId ? normPolName(lookupId) : '');
+  if (normLook && Array.isArray(PRES_CANDIDATES)) {
+    const pc = PRES_CANDIDATES.find(x => x.id === lookupId || normPolName(x.name) === normLook);
+    if (pc) {
+      ensureBirthDateOnEntity(pc, pc.age || 70, d);
+      return computeAgeAtDate(pc.birthYear, pc.birthMonth, pc.birthDay, d);
+    }
+  }
+
+  if (polOrIdOrName && typeof polOrIdOrName === 'object') {
+    if (Number.isFinite(Number(polOrIdOrName.birthYear))) {
+      return computeAgeAtDate(polOrIdOrName.birthYear, polOrIdOrName.birthMonth || 1, polOrIdOrName.birthDay || 1, d);
+    }
+    if (Number.isFinite(Number(polOrIdOrName.age))) {
+      ensureBirthDateOnEntity(polOrIdOrName, polOrIdOrName.age, d);
+      return computeAgeAtDate(polOrIdOrName.birthYear, polOrIdOrName.birthMonth, polOrIdOrName.birthDay, d);
+    }
+  }
+
+  return 52;
+}
+
+export function syncDerivedAgesInState() {
+  const d = game.date instanceof Date && !isNaN(game.date.getTime()) ? game.date : new Date(2026, 10, 3);
+  if (game.leader) {
+    ensureBirthDateOnEntity(game.leader, game.leader.age || 45, d);
+    game.leader.age = computeAgeAtDate(game.leader.birthYear, game.leader.birthMonth, game.leader.birthDay, d);
+  }
+  for (let i = 0; i < POLITICIANS.length; i++) {
+    const pol = POLITICIANS[i];
+    if (!pol) continue;
+    if (pol.isPlayer) {
+      pol.birthYear = game.leader.birthYear;
+      pol.birthMonth = game.leader.birthMonth;
+      pol.birthDay = game.leader.birthDay;
+      pol.age = game.leader.age;
+    } else {
+      ensureBirthDateOnEntity(pol, pol.age || 52, d);
+      pol.age = computeAgeAtDate(pol.birthYear, pol.birthMonth, pol.birthDay, d);
+    }
+  }
+  if (game.president?.name) {
+    game.president.age = getPoliticianAge(game.president.name, d);
+  }
+  if (game.senateSpeaker?.name) {
+    game.senateSpeaker.age = getPoliticianAge(game.senateSpeaker.id || game.senateSpeaker.name, d);
+  }
+  if (game.chamberSpeaker?.name) {
+    game.chamberSpeaker.age = getPoliticianAge(game.chamberSpeaker.id || game.chamberSpeaker.name, d);
+  }
+  if (Array.isArray(game.parties)) {
+    for (let i = 0; i < game.parties.length; i++) {
+      const pt = game.parties[i];
+      if (!pt) continue;
+      if (pt.leader) pt.leaderAge = getPoliticianAge(pt.leader, d);
+      if (pt.wingLeader) pt.wingAge = getPoliticianAge(pt.wingLeader, d);
+    }
+  }
+  if (game.governors) {
+    Object.values(game.governors).forEach(gov => {
+      if (gov && gov.name) gov.age = getPoliticianAge(gov.polId || gov.name, d);
+    });
+  }
+  if (game.cabinet) {
+    Object.values(game.cabinet).forEach(min => {
+      if (min && min.name) min.age = getPoliticianAge(min.id || min.name, d);
+    });
+  }
+  if (game.activeQuirinaleElection && Array.isArray(game.activeQuirinaleElection.candidates)) {
+    game.activeQuirinaleElection.candidates.forEach(c => {
+      if (c && c.name) c.age = getPoliticianAge(c.id || c.name, d);
+    });
+  }
+}
+
+export function reconcilePlayerPartyLeadership(party = null) {
+  const pt = party || getP();
+  if (!pt || pt.id === 'ind') return pt;
+  const playerNorm = normPolName(game.leader?.name);
+  const leaderNorm = normPolName(pt.leader);
+
+  if (game.partyRole !== 'independent' && pt.id === game.playerPartyId && playerNorm && leaderNorm === playerNorm && game.partyRole !== 'secretary') {
+    game.partyRole = 'secretary';
+  }
+
+  const wingNorm = normPolName(pt.wingLeader);
+  const wingCollidesWithLeader = Boolean(wingNorm && wingNorm === normPolName(pt.leader));
+  const wingCollidesWithPlayerSec = Boolean(game.partyRole !== 'independent' && pt.id === game.playerPartyId && game.partyRole === 'secretary' && wingNorm && wingNorm === playerNorm);
+
+  if (wingCollidesWithLeader || wingCollidesWithPlayerSec) {
+    const activeOthers = POLITICIANS.filter(x =>
+      x.partyId === pt.id &&
+      !x.isPlayer &&
+      !x.isRetiredPol &&
+      !x.isDeceased &&
+      normPolName(x.name) !== normPolName(pt.leader) &&
+      normPolName(x.name) !== playerNorm
+    ).sort((a, b) => ((b.clout || 70) + (b.comp || 70)) - ((a.clout || 70) + (a.comp || 70)));
+    const best = activeOthers[0] || null;
+    pt.wingLeader = best ? best.name : '';
+    pt.wingAge = best ? getPoliticianAge(best) : null;
+  }
+  return pt;
 }
 
 export function getPoliticianById(id) {
@@ -1221,6 +1415,25 @@ export function recalcDynamicVetoes() {
 // =========================================================================
 export function saveGame() {
   try {
+    syncDerivedAgesInState();
+    const basePoliticianLifecycle = {};
+    for (let i = 0; i < POLITICIANS.length; i++) {
+      const p = POLITICIANS[i];
+      if (!p || !p.id || !BASE_POLITICIAN_IDS.has(p.id)) continue;
+      if (p.isRetiredPol || p.isDeceased || p.isStatesperson || p.retiredYear || p.deceasedYear) {
+        basePoliticianLifecycle[p.id] = {
+          isRetiredPol: !!p.isRetiredPol,
+          isDeceased: !!p.isDeceased,
+          retiredYear: p.retiredYear || null,
+          deceasedYear: p.deceasedYear || null,
+          isStatesperson: !!p.isStatesperson,
+          role: p.role || null,
+          birthYear: p.birthYear,
+          birthMonth: p.birthMonth,
+          birthDay: p.birthDay
+        };
+      }
+    }
     const serialized = {
       game: {
         ...game,
@@ -1235,6 +1448,7 @@ export function saveGame() {
         flagshipIssues: Array.from(game.flagshipIssues || [])
       },
       generatedPoliticians: POLITICIANS.filter(p => !BASE_POLITICIAN_IDS.has(p.id)),
+      basePoliticianLifecycle,
       charMode,
       selectedStartPartyId
     };
@@ -1266,13 +1480,62 @@ export function loadGame() {
     if (parsed.charMode) charMode = parsed.charMode;
     if (parsed.selectedStartPartyId) selectedStartPartyId = parsed.selectedStartPartyId;
 
+    // Default sicuri per salvataggi pre-1.9.4
+    if (!game.referendumHistory || typeof game.referendumHistory !== 'object') game.referendumHistory = {};
+    if (!Number.isFinite(Number(game.lastReferendumEndTurn))) game.lastReferendumEndTurn = -365;
+    if (Array.isArray(game.parties)) {
+      game.parties.forEach(pt => {
+        if (!Number.isFinite(Number(pt.consecutiveGovDays))) {
+          pt.consecutiveGovDays = pt.inGov ? 180 : 0;
+        }
+      });
+    }
+
+    // Ripristina/resetta flag di ciclo di vita sui politici base prima di applicare il salvataggio
+    POLITICIANS.forEach(p => {
+      if (BASE_POLITICIAN_IDS.has(p.id)) {
+        p.isRetiredPol = false;
+        p.isDeceased = false;
+        p.retiredYear = null;
+        p.deceasedYear = null;
+      }
+    });
+
+    if (parsed.basePoliticianLifecycle && typeof parsed.basePoliticianLifecycle === 'object') {
+      for (const [polId, lc] of Object.entries(parsed.basePoliticianLifecycle)) {
+        const pol = POLITICIANS.find(x => x.id === polId);
+        if (pol && lc) {
+          pol.isRetiredPol = !!lc.isRetiredPol;
+          pol.isDeceased = !!lc.isDeceased;
+          if (lc.retiredYear) pol.retiredYear = lc.retiredYear;
+          if (lc.deceasedYear) pol.deceasedYear = lc.deceasedYear;
+          if (lc.isStatesperson) pol.isStatesperson = true;
+          if (lc.role) pol.role = lc.role;
+          if (Number.isFinite(Number(lc.birthYear))) {
+            pol.birthYear = lc.birthYear;
+            pol.birthMonth = lc.birthMonth || pol.birthMonth || 1;
+            pol.birthDay = lc.birthDay || pol.birthDay || 1;
+          }
+        }
+      }
+    }
+
     if (Array.isArray(parsed.generatedPoliticians)) {
       for (const gp of parsed.generatedPoliticians) {
         if (gp?.id && !POLITICIANS.some(x => x.id === gp.id)) {
+          ensureBirthDateOnEntity(gp, gp.age || 45, game.date);
           POLITICIANS.push(gp);
         }
       }
       invalidatePoliticianCache();
+    }
+
+    // Migrazione birthYear per il leader del giocatore nei salvataggi pre-1.9.4
+    if (game.leader && !Number.isFinite(Number(game.leader.birthYear))) {
+      const savedYear = (game.date instanceof Date && !isNaN(game.date.getTime())) ? game.date.getFullYear() : 2026;
+      game.leader.birthYear = savedYear - (Number(game.leader.age) || 45);
+      game.leader.birthMonth = 1;
+      game.leader.birthDay = 1;
     }
 
     // Ripristina la carriera dinamica, il ruolo e il partito dei politici salvati (PUNTI 1 & 16)
@@ -1288,7 +1551,7 @@ export function loadGame() {
         if (pol && role) pol.role = role;
       }
     }
-    if ( game.politicianPartyMap) {
+    if (game.politicianPartyMap) {
       for (const [polId, partyId] of Object.entries(game.politicianPartyMap)) {
         const pol = POLITICIANS.find(x => x.id === polId);
         if (pol && partyId) pol.partyId = partyId;
@@ -1298,7 +1561,34 @@ export function loadGame() {
       game.governors = JSON.parse(JSON.stringify(INITIAL_GOVERNORS));
     }
     if (!game.regionalElectionCooldowns) game.regionalElectionCooldowns = {};
+
+    // Ricollega i ministri clonati in game.cabinet alle istanze vive di POLITICIANS
+    if (game.cabinet) {
+      Object.keys(game.cabinet).forEach(mId => {
+        const min = game.cabinet[mId];
+        if (!min) return;
+        const live = (min.id && POLITICIANS.find(x => x.id === min.id))
+          || (min.name && POLITICIANS.find(x => normPolName(x.name) === normPolName(min.name)));
+        if (live) game.cabinet[mId] = live;
+      });
+    }
+
+    // Migrazione anagrafica per vecchi salvataggi privi di basePoliticianLifecycle: ritira ultranovantenni inattivi
+    if (!parsed.basePoliticianLifecycle) {
+      const activeLeaders = new Set((game.parties || []).flatMap(pt => [normPolName(pt.leader), normPolName(pt.wingLeader)]).filter(Boolean));
+      POLITICIANS.forEach(pol => {
+        if (!pol || pol.isPlayer || pol.isRetiredPol || pol.isDeceased) return;
+        const ageNow = getPoliticianAge(pol, game.date);
+        if (ageNow >= 93 && !getPersonCurrentOffice(pol.name) && !activeLeaders.has(normPolName(pol.name))) {
+          pol.isRetiredPol = true;
+          pol.retiredYear = (game.date instanceof Date ? game.date.getFullYear() : 2026);
+        }
+      });
+    }
+
     enforceSingleOfficeRule();
+    reconcilePlayerPartyLeadership();
+    syncDerivedAgesInState();
 
     return true;
   } catch (err) {
@@ -1515,17 +1805,28 @@ export function resignPlayerOffice(officeType) {
   if (officeType === 'all' || officeType === 'secretary') {
     if (game.partyRole === 'secretary') {
       const p = getP();
-      recordPoliticianHistory(leaderName, `Rassegna le dimissioni da Segretario Nazionale di ${p.short}`, 'Segretario');
-      game.partyRole = 'member';
-      const remaining = POLITICIANS.filter(pol => pol.partyId === p.id && norm(pol.name) !== lNorm && !pol.isPlayer);
+      const remaining = POLITICIANS.filter(pol =>
+        pol.partyId === p.id &&
+        norm(pol.name) !== lNorm &&
+        !pol.isPlayer &&
+        !pol.isRetiredPol &&
+        !pol.isDeceased
+      );
       const newSec = [...remaining].sort((a,b) => (b.clout || b.prestige || 50) - (a.clout || a.prestige || 50))[0];
       if (newSec) {
+        recordPoliticianHistory(leaderName, `Rassegna le dimissioni da Segretario Nazionale di ${p.short}`, 'Segretario');
+        game.partyRole = 'member';
         p.leader = newSec.name;
-        p.leaderAge = newSec.age;
+        p.leaderAge = getPoliticianAge(newSec);
+        if (norm(p.leader) !== lNorm) {
+          p.wingLeader = leaderName;
+          p.wingAge = getPoliticianAge(game.leader);
+        }
         syncPartyNameWithLeader(p, newSec.name);
         recordPoliticianHistory(newSec.name, `Eletto nuovo Segretario Nazionale di ${p.short} a seguito delle dimissioni di ${leaderName}`, `Segretario ${p.short}`);
+        reconcilePlayerPartyLeadership(p);
+        resigned = true;
       }
-      resigned = true;
     }
   }
 
