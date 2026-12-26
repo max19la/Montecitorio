@@ -69,6 +69,7 @@ import {
   toggleMapCorner,
   onCornerCoalitionsClick,
   renderMapCorners,
+  setPanoramicaChamber,
   resetKpiTracker,
   setActiveTimeButtonUI,
   setTimeSpeedAndAdvance,
@@ -465,6 +466,7 @@ targetScope.initMapCornersState = initMapCornersState;
 targetScope.toggleMapCorner = toggleMapCorner;
 targetScope.onCornerCoalitionsClick = onCornerCoalitionsClick;
 targetScope.renderMapCorners = renderMapCorners;
+targetScope.setPanoramicaChamber = setPanoramicaChamber;
 targetScope.resetKpiTracker = resetKpiTracker;
 targetScope.openPoliticianCardModal = UI.openPoliticianCardModal;
 targetScope.closePoliticianModal = UI.closePoliticianModal;
