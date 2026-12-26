@@ -1,13 +1,14 @@
-# 🇮🇹 MONTECITORIO 1.9.3.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.4 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.3.1
-La `1.9.3.1` corregge due problemi della schermata **Panoramica** introdotta nella `1.9.3` (solo presentazione e layout; logica di gioco, calcoli elettorali, `js/data.js`, `js/state.js`, `js/engine.js` e salvataggi su `montecitorio_save_v6` invariati):
+## ✨ Novità principali della Versione 1.9.4
+La `1.9.4` corregge quattro problemi di logica emersi nelle simulazioni di lungo periodo (20–30+ anni), mantenendo intatta l'interfaccia e la compatibilità con i salvataggi su `montecitorio_save_v6`:
 
-- **Classifica Partiti Completa e Scrollabile**: la lista nella barra interna sinistra della *Panoramica* contiene ora tutti i partiti del gioco ed è scrollabile al suo interno (con barra discreta a tema e sfumatura inferiore dinamica), mantenendo la schermata a scorrimento zero e la sezione *Coalizioni* stabile sotto. Il partito del giocatore resta sempre visibile ed evidenziato nella sua riga se in vista, oppure ancorato in coda con la sua posizione reale senza duplicazioni quando scorre fuori vista (nessuna evidenziazione da indipendente).
-- **Selettore Camera / Senato Onesto**: nel settore *Parlamento* della *Panoramica* il pulsante *Senato* è disabilitato con tooltip esplicativo perché il motore di gioco modella un'unica distribuzione parlamentare (Camera dei Deputati, 400 seggi, soglia 201), evitando pulsanti apparentemente attivi senza effetto visivo.
-- **Panoramica 1.9.3, Quattro Angoli 1.9.2.1 & Scheletro 1.9.2 Invariati**: cornice a tre barre, quattro riquadri minimizzabili agli angoli della mappa (`montecitorio_ui_map_corners`), colonna *ANSA — Notizie* (`montecitorio_ui_ansa_open`) e pulsantiera tempo ancorata in basso al centro invariati.
+- **Bilanciamento Elettorale Simmetrico e Contrappesi di Lungo Periodo**: scissioni ideologicamente simmetriche, nascita di nuovi movimenti guidata dal vuoto politico (Sinistra, Centro, Destra), usura fisiologica simmetrica dei partiti al governo dopo 270 giorni, costo fiscale reale dei decreti IA, campagna comunicativa IA settimanale e transfughismo rigorosamente a somma zero.
+- **Rotazione Vera dei Referendum (22 Temi Caldi)**: pool ampliato da 16 a 22 temi italiani simmetrici, memoria storica (`referendumHistory`), raffreddamento di 5 anni per tema (`1825` giorni) con 2 anni di blocco DDL post-referendum, selezione pesata e canale dedicato ai referendum abrogativi/propositivi d'opposizione.
+- **Fonte Unica di Verità per l'Età dei Politici**: data di nascita deterministica (`birthYear`, `birthMonth`, `birthDay`) e selettore unico `getPoliticianAge()` usato ovunque (scheda, ricerca, partiti, governo, regioni, Quirinale), ritiro/decesso non distruttivo in `POLITICIANS` (niente più fallback a 55 anni), tetto anagrafico di eleggibilità attiva al Quirinale (50–90 anni) e migrazione automatica dei salvataggi pre-`1.9.4`.
+- **Congressi di Partito Senza Auto-Sfide**: invariante `reconcilePlayerPartyLeadership()` e selettore `resolveValidCongressChallenger()` che escludono sempre segretario uscente e giocatore; con 0 sfidanti validi il congresso si chiude come Congresso Unitario per acclamazione.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 

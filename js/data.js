@@ -1114,6 +1114,48 @@ export const HOT_LAWS = [
           { idx:0, alignment:'sinistra', status:'🟢 DIRETTIVA UE GREEN DEAL ATTIVA (Stop Motori Termici 2035)', label:'recepimento degli obiettivi europei di decarbonizzazione auto ed edilizia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'giovani',6); } },
           { idx:1, alignment:'destra', status:'🔴 DEROGA NAZIONALE (Neutralità Tecnologica, Biocarburanti e No Bando)', label:'Sospensione unilaterale dei divieti su auto diesel/benzina e caldaie per tutelare la filiera automotive', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',6); shiftBloc(pid,'piva',7); shiftBloc(pid,'identitari',7); } }
         ]
+      },
+      { id:'law_jus_scholae', title:'17. Ius Scholae e Cittadinanza ai Minori Scolarizzati', dossier:'imm', currentIdx:1,
+        options:[
+          { idx:0, alignment:'sinistra', status:'🟢 IUS SCHOLAE DOPO 5 ANNI DI SCUOLA', label:'Cittadinanza automatica dopo un ciclo scolastico quinquennale completato in Italia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',7); shiftBloc(pid,'identitari',-7); } },
+          { idx:1, alignment:'centro', status:'🟡 LEGGE 91/1992 (Richiesta a 18 anni per nati in Italia)', label:'Mantenimento dell’attuale Legge 91/1992 con richiesta di cittadinanza al compimento dei 18 anni', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 STRETTA NATURALIZZAZIONI (12 Anni + Esame B2 e Reddito)', label:'Requisiti rafforzati: 12 anni di residenza continuativa, esame di lingua B2 e soglia di reddito certificata', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); shiftBloc(pid,'giovani',-6); } }
+        ]
+      },
+      { id:'law_short_week', title:'18. Settimana Corta Lavorativa (36 Ore a Parità di Salario)', dossier:'work', currentIdx:1,
+        options:[
+          { idx:0, alignment:'sinistra', status:'🟢 SETTIMANA CORTA 36 ORE INCENTIVATA DALLO STATO', label:'Riduzione dell’orario lavorativo a 36 ore a parità salariale con sgravi contributivi INPS (+0.3% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.3).toFixed(1); shiftBloc(pid,'impiegati',8); shiftBloc(pid,'operai',7); shiftBloc(pid,'manager',-7); } },
+          { idx:1, alignment:'centro', status:'🟡 ORARIO ORDINARIO 40 ORE (Contrattazione Collettiva CCNL)', label:'Mantenimento delle 40 ore settimanali regolate dai Contratti Collettivi Nazionali di Lavoro', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 FLESSIBILITÀ AZIENDALE E DETASSAZIONE STRAORDINARI', label:'Deroga aziendale ai CCNL e imposta sostitutiva al 5% sugli straordinari (+0.15% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.15).toFixed(2)); shiftBloc(pid,'piva',7); shiftBloc(pid,'manager',7); shiftBloc(pid,'operai',-6); } }
+        ]
+      },
+      { id:'law_public_health', title:'19. Sanità Pubblica Universale vs Convenzioni Private', dossier:'welfare', currentIdx:1,
+        options:[
+          { idx:0, alignment:'sinistra', status:'🟢 TETTO SPESA PRIVATA CONVENZIONATA E PIANO ASSUNZIONI SSN', label:'Vincolo al 7.5% PIL per il SSN pubblico, piano straordinario assunzioni e stop intramoenia allargata', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.min(10.0,(g.budget.healthSpend||6.6)+0.3)).toFixed(1); shiftBloc(pid,'pensionati',7); shiftBloc(pid,'impiegati',7); shiftBloc(pid,'manager',-6); } },
+          { idx:1, alignment:'centro', status:'🟡 SISTEMA MISTO SSN + PRIVATO ACCREDITATO REGIONALE', label:'Mantenimento del modello misto tra Servizio Sanitario Nazionale e strutture private accreditate', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🟢 PARITÀ PUBBLICO-PRIVATO E DETRAZIONE POLIZZE SANITARIE', label:'Libera scelta del cittadino con voucher regionali e detrazione fiscale sulle polizze sanitarie integrative', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.max(5.5,(g.budget.healthSpend||6.6)-0.2)).toFixed(1); shiftBloc(pid,'manager',7); shiftBloc(pid,'piva',6); shiftBloc(pid,'fragili_sud',-6); } }
+        ]
+      },
+      { id:'law_rai_reform', title:'20. Governance RAI, Canone e Servizio Pubblico', dossier:'inst', currentIdx:1,
+        options:[
+          { idx:0, alignment:'sinistra', status:'🟢 FONDAZIONE INDIPENDENTE DAI PARTITI (Modello BBC)', label:'CdA eletto da società civile, università e lavoratori fuori dal controllo del Governo e dei partiti', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'impiegati',6); } },
+          { idx:1, alignment:'centro', status:'🟡 GOVERNANCE PARLAMENTARE-GOVERNATIVA E CANONE IN BOLLETTA', label:'Mantenimento dell’assetto attuale con nomina parlamentare/MEF e canone in bolletta elettrica', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🟢 ABOLIZIONE CANONE RAI E PRIVATIZZAZIONE DI UNA RETE', label:'Taglio integrale del canone in bolletta e cessione sul mercato di un canale generalista', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.1).toFixed(1); shiftBloc(pid,'piva',7); shiftBloc(pid,'operai',5); shiftBloc(pid,'impiegati',-6); } }
+        ]
+      },
+      { id:'law_beach_concessions', title:'21. Concessioni Balneari e Direttiva Bolkestein', dossier:'eu', currentIdx:1,
+        options:[
+          { idx:0, alignment:'sinistra', status:'🟢 GARE PUBBLICHE IMMEDIATE E SPIAGGE LIBERE AL 50%', label:'Aste trasparenti senza indennizzi automatici e quota minima del 50% di spiagge pubbliche gratuite', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ if(g.foreignRels) g.foreignRels.eu_com=Math.min(100,(g.foreignRels.eu_com||70)+4); shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',6); shiftBloc(pid,'piva',-8); } },
+          { idx:1, alignment:'centro', status:'🟡 PROROGA TECNICA CON INDENNIZZI E GARE ENTRO IL 2027', label:'Compromesso negoziato con Bruxelles: indennizzi sugli investimenti e bandi scaglionati', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 TUTELA CONCESSIONARI STORICI E PRELAZIONE IMPRESE FAMILIARI', label:'Deroga nazionale alla direttiva Bolkestein con diritto di prelazione per i gestori balneari storici', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ if(g.foreignRels) g.foreignRels.eu_com=Math.max(10,(g.foreignRels.eu_com||70)-5); shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',6); shiftBloc(pid,'giovani',-5); } }
+        ]
+      },
+      { id:'law_voting_age_16', title:'22. Voto ai Sedicenni e Voto Fuorisede', dossier:'rights', currentIdx:1,
+        options:[
+          { idx:0, alignment:'sinistra', status:'🟢 ELETTORATO ATTIVO A 16 ANNI E VOTO DIGITALE/FUORISEDE', label:'Estensione del diritto di voto dai 16 anni e seggio elettronico strutturale per studenti e lavoratori fuorisede', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',10); shiftBloc(pid,'progressisti',6); shiftBloc(pid,'pensionati',-6); } },
+          { idx:1, alignment:'centro', status:'🟡 VOTO A 18 ANNI CON SPERIMENTAZIONE FUORISEDE TEMPORANEA', label:'Mantenimento della maggiore età elettorale a 18 anni con sperimentazioni limitate per i fuorisede', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status:'🔴 VOTO ESCLUSIVAMENTE A 18 ANNI NEL COMUNE DI RESIDENZA', label:'Voto unicamente ai maggiorenni in presenza nel proprio comune di residenza, stop al voto a distanza', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'pensionati',6); shiftBloc(pid,'identitari',6); shiftBloc(pid,'giovani',-8); } }
+        ]
       }
     ];
 
@@ -2170,6 +2212,12 @@ const _BASE_POLITICIANS_SNAP = JSON.stringify(POLITICIANS);
 export const BASE_POLITICIAN_IDS = new Set(POLITICIANS.map(p => p.id));
 export function resetBasePoliticians() {
   const fresh = JSON.parse(_BASE_POLITICIANS_SNAP);
+  fresh.forEach(p => {
+    const bd = deriveDeterministicBirthFrom2026Age(p.id || p.name, p.age);
+    p.birthYear = bd.birthYear;
+    p.birthMonth = bd.birthMonth;
+    p.birthDay = bd.birthDay;
+  });
   POLITICIANS.splice(0, POLITICIANS.length, ...fresh);
   return POLITICIANS;
 }
@@ -2904,7 +2952,9 @@ export const REALISTIC_MOVEMENT_CATALOG = [
   { name: "Italia Aperta", short: "IA", area: "Centro", ideo: 2.0, color: "#06b6d4", sym: "eu_stars", flags: ['rights', 'eu', 'edu'] },
   { name: "Pane e Rose", short: "PeR", area: "Sinistra", ideo: 0.8, color: "#be123c", sym: "olive", flags: ['work', 'welfare', 'rights'] },
   { name: "Bene Comune", short: "BC", area: "Movimento", ideo: 1.6, color: "#10b981", sym: "olive", flags: ['energy', 'welfare', 'justice'] },
-  { name: "Patto per il Sud", short: "PpS", area: "Centro", ideo: 2.1, color: "#b45309", sym: "cross_shield", flags: ['infra', 'work', 'welfare'] }
+  { name: "Patto per il Sud", short: "PpS", area: "Centro", ideo: 2.1, color: "#b45309", sym: "cross_shield", flags: ['infra', 'work', 'welfare'] },
+  { name: "Democrazia del Lavoro", short: "DDL", area: "Centro-Sinistra", ideo: 1.35, color: "#dc2626", sym: "olive", flags: ['work', 'welfare', 'pensions'] },
+  { name: "Alleanza Civica Progressista", short: "ACP", area: "Centro-Sinistra", ideo: 1.55, color: "#059669", sym: "eu_stars", flags: ['rights', 'edu', 'energy'] }
 ];
 
 // Fallback componibile privo di parole burocratiche generiche
@@ -3008,3 +3058,82 @@ export const REGIONAL_PROFILES = {
   "Sicilia": { popWeight: 8.1, lean: "Centro-Destra / Autonomista", businessWeight: 0.85, welfareWeight: 1.95, autonomyWeight: 1.45, favIssues: ['welfare','infra','inst','work'] },
   "Sardegna": { popWeight: 2.7, lean: "Conteso / Autonomista", businessWeight: 0.95, welfareWeight: 1.55, autonomyWeight: 1.65, favIssues: ['inst','energy','welfare'] }
 };
+
+// =========================================================================
+// FONTE UNICA DI VERITÀ ANAGRAFICA (1.9.4 — DATA DI NASCITA DETERMINISTICA)
+// =========================================================================
+export const GAME_START_DATE_ISO = '2026-11-03';
+
+export function deriveDeterministicBirthFrom2026Age(seedStr, ageInNov2026) {
+  const s = String(seedStr || 'pol');
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const safeAge = Number.isFinite(Number(ageInNov2026)) ? Math.round(Number(ageInNov2026)) : 52;
+  const birthMonth = (h % 10) + 1; // 1..10 (Gen–Ott) => al 3 Nov 2026 il compleanno è già passato
+  const birthDay = ((h >>> 4) % 28) + 1; // 1..28
+  const birthYear = 2026 - safeAge;
+  return { birthYear, birthMonth, birthDay };
+}
+
+(function initDeterministicBirthDates() {
+  const norm = (s) => String(s || '').replace(/\s*\((?:Tecnico|Governo Tecnico|Indip\.|Bis|Commissario Straordinario|Reggente Supplenza[^)]*)\)/gi, '').trim().toLowerCase();
+  const byId = new Map();
+  const byName = new Map();
+
+  POLITICIANS.forEach(p => {
+    const bd = deriveDeterministicBirthFrom2026Age(p.id || p.name, p.age);
+    p.birthYear = bd.birthYear;
+    p.birthMonth = bd.birthMonth;
+    p.birthDay = bd.birthDay;
+    if (p.id) byId.set(p.id, p);
+    if (p.name) byName.set(norm(p.name), p);
+  });
+
+  PRES_CANDIDATES.forEach(pc => {
+    const linked = byId.get(pc.id) || byName.get(norm(pc.name));
+    if (linked && Number.isFinite(linked.birthYear)) {
+      pc.birthYear = linked.birthYear;
+      pc.birthMonth = linked.birthMonth;
+      pc.birthDay = linked.birthDay;
+    } else {
+      const bd = deriveDeterministicBirthFrom2026Age(pc.id || pc.name, pc.age);
+      pc.birthYear = bd.birthYear;
+      pc.birthMonth = bd.birthMonth;
+      pc.birthDay = bd.birthDay;
+    }
+  });
+
+  PRESET_POLITICIANS.forEach(pr => {
+    const linked = byId.get(pr.id) || byName.get(norm(pr.name));
+    if (linked && Number.isFinite(linked.birthYear)) {
+      pr.birthYear = linked.birthYear;
+      pr.birthMonth = linked.birthMonth;
+      pr.birthDay = linked.birthDay;
+    } else {
+      const bd = deriveDeterministicBirthFrom2026Age(pr.id || pr.name, pr.age);
+      pr.birthYear = bd.birthYear;
+      pr.birthMonth = bd.birthMonth;
+      pr.birthDay = bd.birthDay;
+    }
+  });
+
+  Object.entries(INITIAL_GOVERNORS).forEach(([regId, gov]) => {
+    if (!gov) return;
+    const linked = (gov.polId && byId.get(gov.polId)) || byName.get(norm(gov.name));
+    if (linked && Number.isFinite(linked.birthYear)) {
+      gov.birthYear = linked.birthYear;
+      gov.birthMonth = linked.birthMonth;
+      gov.birthDay = linked.birthDay;
+      gov.age = linked.age;
+    } else {
+      const bd = deriveDeterministicBirthFrom2026Age(gov.polId || gov.name || regId, gov.age || 56);
+      gov.birthYear = bd.birthYear;
+      gov.birthMonth = bd.birthMonth;
+      gov.birthDay = bd.birthDay;
+      if (!Number.isFinite(gov.age)) gov.age = 56;
+    }
+  });
+})();

@@ -41,7 +41,9 @@ import {
   recordPoliticianHistory,
   syncPartyNameWithLeader,
   invalidatePoliticianCache,
-  syncPlayerFlagshipIssues
+  syncPlayerFlagshipIssues,
+  syncDerivedAgesInState,
+  reconcilePlayerPartyLeadership
 } from './state.js';
 
 import {
@@ -204,6 +206,8 @@ export function startGame() {
       game.lawStates = {};
       game.lawCooldowns = {};
       game.referendumCooldowns = {};
+      game.referendumHistory = {};
+      game.lastReferendumEndTurn = -365;
       game.regCooldowns = {};
       game.regionalElectionCooldowns = {};
       game.politicianHistoryMap = {};
@@ -234,8 +238,9 @@ export function startGame() {
         p.baseIdeo = getPartyIdeoScore(p);
         p.initialPoll = p.poll;
         p.lowPollWeeks = 0;
+        p.consecutiveGovDays = p.inGov ? 1 : 0;
       });
-      // Inizializza lo stato legale dei 16 temi caldi (Punto 9)
+      // Inizializza lo stato legale dei 22 temi caldi (1.9.4)
       HOT_LAWS.forEach(l => { game.lawStates[l.id] = l.currentIdx; });
 
       if (charMode === 'preset') {
@@ -259,7 +264,20 @@ export function startGame() {
           hist.push(`Esponente politico della Repubblica Italiana (${game.date.getFullYear() - pr.age}–)`);
         }
 
-        game.leader = { name:pr.name, age:pr.age, gender:pr.gender, region:pr.region, personalIdeo:pr.ideo, prestige:pr.role==='president'?92:85, internalSupport:pr.role==='secretary'?82:58, compass:buildLeaderCompass(pr.ideo, matchPol), history: hist };
+        game.leader = {
+          name:pr.name,
+          age:pr.age,
+          birthYear: Number.isFinite(pr.birthYear) ? pr.birthYear : (2026 - (pr.age || 49)),
+          birthMonth: pr.birthMonth || 1,
+          birthDay: pr.birthDay || 1,
+          gender:pr.gender,
+          region:pr.region,
+          personalIdeo:pr.ideo,
+          prestige:pr.role==='president'?92:85,
+          internalSupport:pr.role==='secretary'?82:58,
+          compass:buildLeaderCompass(pr.ideo, matchPol),
+          history: hist
+        };
         if (pr.role === 'president' || pr.id === 'p_mattarella') {
           game.partyRole = 'president_rep';
           game.playerPartyId = 'ind';
@@ -292,7 +310,7 @@ export function startGame() {
         if (role === 'independent') {
           const ideo = parseFloat(document.getElementById('inIndIdeo').value) || 2.0;
           game.leader = {
-            name, age, gender, region, personalIdeo:ideo, prestige:74, internalSupport:50, compass:buildLeaderCompass(ideo),
+            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:74, internalSupport:50, compass:buildLeaderCompass(ideo),
             history: [
               'Senatore della Repubblica (Dal 2022)',
               'Deputato della Repubblica (2018–2022)'
@@ -335,7 +353,7 @@ export function startGame() {
           game.partyRole = 'secretary';
           game.funds = 120;
           game.leader = {
-            name, age, gender, region, personalIdeo:defVal, prestige:65, internalSupport:85, compass:buildLeaderCompass(defVal),
+            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:defVal, prestige:65, internalSupport:85, compass:buildLeaderCompass(defVal),
             history: [
               `Segretario Nazionale ${cShort} (Dal 2026)`,
               'Deputato della Repubblica (Dal 2022)'
@@ -367,7 +385,7 @@ export function startGame() {
                 'Deputato della Repubblica (Dal 2022)',
                 `Consigliere Regionale ${region} (2018–2022)`
               ];
-          game.leader = { name, age, gender, region, personalIdeo:ideo, prestige:role==='secretary'?82:70, internalSupport:role==='secretary'?80:52, compass:buildLeaderCompass(ideo), history:customHist };
+          game.leader = { name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:role==='secretary'?82:70, internalSupport:role==='secretary'?80:52, compass:buildLeaderCompass(ideo), history:customHist };
           if (role === 'secretary') {
             p.wingLeader = p.leader; p.wingAge = p.leaderAge;
             p.leader = name; p.leaderAge = age;
@@ -387,6 +405,8 @@ export function startGame() {
       initDemographicCalibrated();
       initAllPairRelationsAndCabinet();
       enforceSingleOfficeRule();
+      reconcilePlayerPartyLeadership();
+      syncDerivedAgesInState();
       // PUNTO 1 (1.9): Sincronizza i 3 Temi Bandiera identitari specifici del partito selezionato
       syncPlayerFlagshipIssues(getP());
       // PUNTO 5 (1.9): Se il giocatore è Segretario, pre-assegna automaticamente i candidati radicati in tutte le 20 Regioni
