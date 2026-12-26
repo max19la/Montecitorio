@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.4 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.4.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1095,6 +1095,34 @@
       transform: translateY(0);
     }
 
+    .game-hover-tooltip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 30000;
+      max-width: 280px;
+      background: linear-gradient(170deg, #0f192f 0%, #070d1a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      border-top: 2px solid var(--party-readable);
+      border-radius: 9px;
+      padding: 6px 10px;
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(3px);
+      transition: opacity 110ms ease, transform 110ms ease, visibility 110ms;
+    }
+    .game-hover-tooltip.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
     /* QUATTRO ANGOLI MINIMIZZABILI DELLA MAPPA (1.9.2.1) */
     .map-corner {
       position: absolute;
@@ -1754,43 +1782,6 @@
       gap: 2px 3px;
       overflow: hidden;
       max-height: 20px;
-    }
-    .pan-chamber-toggle {
-      display: inline-flex;
-      background: rgba(4, 8, 18, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 7px;
-      padding: 1.5px;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-    .pan-ch-btn {
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      font-size: 9.5px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 5px;
-      cursor: pointer;
-      letter-spacing: 0.03em;
-      transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
-    }
-    .pan-ch-btn:hover:not(:disabled) {
-      color: #ffffff;
-    }
-    .pan-ch-btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-      color: #64748b;
-    }
-    .pan-ch-btn.is-active {
-      background: var(--party-readable);
-      color: #050811;
-    }
-    body.theme-ind .pan-ch-btn.is-active {
-      background: #f8fafc;
-      color: #070a10;
     }
     .pan-maj-strip {
       flex-shrink: 0;
@@ -3751,22 +3742,22 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.4</div>
-      <h1>MONTECITORIO 1.9.4</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.4.1</div>
+      <h1>MONTECITORIO 1.9.4.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.4 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.4.1 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.4</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Bilanciamento &amp; Lungo Periodo</span>
+          <span>🔥 Novità della Versione 1.9.4.1</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Correzioni Mirate</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Bilanciamento Elettorale Simmetrico</strong>: usura fisiologica del governo dopo 270 giorni, scissioni e nascita di nuovi movimenti guidati dal vuoto politico, transfughismo a somma zero e comunicazione IA settimanale per garantire vera alternanza sui 20–30 anni.<br>
-          • <strong>Rotazione Vera dei Referendum (22 Temi)</strong>: pool ampliato a 22 temi italiani simmetrici, memoria storica, raffreddamento di 5 anni per tema e iniziative referendarie d'opposizione.<br>
-          • <strong>Età Coerente Ovunque &amp; Congressi Puliti</strong>: fonte unica da data di nascita (niente più fallback a 55 anni), ricambio non distruttivo, tetto anagrafico Quirinale (50–90 anni) e nessuna auto-sfida ai congressi di partito.
+          • <strong>Tooltip Puliti Ovunque</strong>: rimossi i tooltip nativi del browser in tutto il gioco (mappa principale, mini-mappa in Panoramica, emicicli, barre, quattro angoli e schede) lasciando esclusivamente i tooltip del gioco.<br>
+          • <strong>Settore Parlamento Semplificato</strong>: rimosso il pulsante Senato disattivato in Panoramica; la Camera dei Deputati (400 seggi, soglia 201) resta chiara e senza controlli morti.<br>
+          • <strong>Successione al Quirinale in Sequenza</strong>: in caso di scomparsa o dimissioni anticipate del Capo dello Stato, appare prima il popup ufficiale dell'evento (con nome, data ed età) e solo dopo la sua chiusura si apre la votazione per il nuovo Presidente.
         </div>
       </div>
 
@@ -3884,29 +3875,29 @@
     </div>
   </section>
 
-  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.4: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA + BILANCIAMENTO LUNGO PERIODO) -->
+  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.4.1: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA) -->
   <section id="appView">
     <div id="appShell" class="app-shell">
 
       <!-- 1. BARRA SUPERIORE UNIFICATA -->
       <header id="topBar" class="topbar">
         <div class="topbar-left">
-          <button type="button" id="topIdentityBtn" class="top-entry-btn" onclick="onTopIdentityClick()" title="Scheda personale">
+          <button type="button" id="topIdentityBtn" class="top-entry-btn" onclick="onTopIdentityClick()">
             <span id="topLeader">Marco Valeri</span>
             <span id="topAge">· 44 anni</span>
           </button>
 
-          <button type="button" id="topPartyBtn" class="top-entry-btn" onclick="onTopPartyClick()" title="Il mio partito">
+          <button type="button" id="topPartyBtn" class="top-entry-btn" onclick="onTopPartyClick()">
             <span id="topLogo" class="top-party-logo"></span>
             <span id="topPartyName" class="party-name-full">Partito</span>
             <span id="topPartyShort" class="party-name-short">PRT</span>
           </button>
 
-          <button type="button" id="topRole" class="top-role-btn pill-role r-opp" onclick="onTopRoleClick()" title="Ruolo attuale">Opposizione</button>
+          <button type="button" id="topRole" class="top-role-btn pill-role r-opp" onclick="onTopRoleClick()">Opposizione</button>
         </div>
 
         <div class="topbar-center">
-          <button type="button" id="topDateCenter" class="top-date-center" onclick="onTopDateClick()" title="Panoramica e scadenze">
+          <button type="button" id="topDateCenter" class="top-date-center" onclick="onTopDateClick()">
             <span id="topDateWeekday" class="top-date-weekday">Martedì</span>
             <span id="topDate" class="date-txt">3 novembre 2026</span>
           </button>
@@ -3914,7 +3905,7 @@
 
         <div class="topbar-right">
           <div class="top-metrics-cluster">
-            <button type="button" id="topKpiPoll" class="top-metric-btn" onclick="showTab('tPanoramica')" title="Consenso nazionale — clicca per Panoramica e sondaggi">
+            <button type="button" id="topKpiPoll" class="top-metric-btn" onclick="showTab('tPanoramica')">
               <span id="kPollL" class="top-metric-l">Consenso</span>
               <span class="top-metric-row">
                 <span id="kPoll" class="top-metric-v" style="color:var(--gold-lt);">0.0%</span>
@@ -3922,7 +3913,7 @@
               </span>
             </button>
 
-            <button type="button" id="topKpiPrestige" class="top-metric-btn" onclick="showTab('tPersonalCard')" title="Gradimento personale — clicca per Scheda personale">
+            <button type="button" id="topKpiPrestige" class="top-metric-btn" onclick="showTab('tPersonalCard')">
               <span id="kPrestL" class="top-metric-l">Gradimento</span>
               <span class="top-metric-row">
                 <span id="kPrest" class="top-metric-v" style="color:#d8b4fe;">75%</span>
@@ -3930,7 +3921,7 @@
               </span>
             </button>
 
-            <button type="button" id="topKpiFunds" class="top-metric-btn" onclick="showTab('tTreasury')" title="Soldi — clicca per Tesoreria">
+            <button type="button" id="topKpiFunds" class="top-metric-btn" onclick="showTab('tTreasury')">
               <span id="kFundsL" class="top-metric-l">Soldi</span>
               <span class="top-metric-row">
                 <span id="kFunds" class="top-metric-v" style="color:#34d399;">€ 450k</span>
@@ -3938,7 +3929,7 @@
               </span>
             </button>
 
-            <button type="button" id="topKpiAp" class="top-metric-btn" onclick="showTab('tActions')" title="Capitale politico — clicca per Azioni">
+            <button type="button" id="topKpiAp" class="top-metric-btn" onclick="showTab('tActions')">
               <span id="kApL" class="top-metric-l">Cap. politico</span>
               <span class="top-metric-row">
                 <span id="kAP" class="top-metric-v" style="color:#60a5fa;">100</span>
@@ -3953,11 +3944,11 @@
               <path d="M20 20l-3.5-3.5" />
             </svg>
             <input type="search" id="globalSearchInput" placeholder="Cerca politico o partito..." autocomplete="off" spellcheck="false" oninput="onGlobalSearchInput(this.value)" onfocus="onGlobalSearchInput(this.value)" />
-            <button type="button" id="globalSearchClear" class="gs-clear-btn" onclick="clearGlobalSearch()" style="display:none;" title="Pulisci ricerca">✕</button>
+            <button type="button" id="globalSearchClear" class="gs-clear-btn" onclick="clearGlobalSearch()" style="display:none;" aria-label="Pulisci ricerca">✕</button>
             <div id="globalSearchResults" class="global-search-dropdown" style="display:none;"></div>
           </div>
 
-          <button type="button" id="btnAnsaToggle" class="btn-ansa-toggle active" onclick="toggleAnsaDrawer()" title="Mostra o nascondi colonna ANSA — Notizie">
+          <button type="button" id="btnAnsaToggle" class="btn-ansa-toggle active" onclick="toggleAnsaDrawer()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 5h16v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z" />
               <path d="M8 9h8M8 13h8M8 17h5" />
@@ -4219,32 +4210,32 @@
 
             <aside id="cornerPolls" class="map-corner mc-tl" aria-label="Classifica sondaggi">
               <div class="mc-hdr">
-                <button type="button" class="mc-title-btn" onclick="showTab('tPanoramica')" title="Apri Panoramica">Sondaggi</button>
-                <button type="button" id="btnToggleCornerTl" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('tl')" aria-expanded="true" title="Minimizza riquadro">−</button>
+                <button type="button" class="mc-title-btn" onclick="showTab('tPanoramica')">Sondaggi</button>
+                <button type="button" id="btnToggleCornerTl" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('tl')" aria-expanded="true" aria-label="Minimizza riquadro">−</button>
               </div>
               <div id="mcBodyPolls" class="mc-body"></div>
             </aside>
 
             <aside id="cornerCoals" class="map-corner mc-bl" aria-label="Coalizioni">
               <div class="mc-hdr">
-                <button type="button" class="mc-title-btn" onclick="onCornerCoalitionsClick()" title="Apri Alleanze">Coalizioni</button>
-                <button type="button" id="btnToggleCornerBl" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('bl')" aria-expanded="true" title="Minimizza riquadro">−</button>
+                <button type="button" class="mc-title-btn" onclick="onCornerCoalitionsClick()">Coalizioni</button>
+                <button type="button" id="btnToggleCornerBl" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('bl')" aria-expanded="true" aria-label="Minimizza riquadro">−</button>
               </div>
               <div id="mcBodyCoals" class="mc-body"></div>
             </aside>
 
             <aside id="cornerIndicators" class="map-corner mc-tr" aria-label="Indicatori del paese">
               <div class="mc-hdr">
-                <button type="button" class="mc-title-btn" onclick="showTab('tGov')" title="Apri Economia">Indicatori del paese</button>
-                <button type="button" id="btnToggleCornerTr" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('tr')" aria-expanded="true" title="Minimizza riquadro">−</button>
+                <button type="button" class="mc-title-btn" onclick="showTab('tGov')">Indicatori del paese</button>
+                <button type="button" id="btnToggleCornerTr" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('tr')" aria-expanded="true" aria-label="Minimizza riquadro">−</button>
               </div>
               <div id="mcBodyIndicators" class="mc-body"></div>
             </aside>
 
             <aside id="cornerInstitutions" class="map-corner mc-br" aria-label="Governo e istituzioni">
               <div class="mc-hdr">
-                <button type="button" class="mc-title-btn" onclick="showTab('tMin')" title="Apri Governo">Governo e istituzioni</button>
-                <button type="button" id="btnToggleCornerBr" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('br')" aria-expanded="true" title="Minimizza riquadro">−</button>
+                <button type="button" class="mc-title-btn" onclick="showTab('tMin')">Governo e istituzioni</button>
+                <button type="button" id="btnToggleCornerBr" class="mc-toggle-btn" onclick="event.stopPropagation();toggleMapCorner('br')" aria-expanded="true" aria-label="Minimizza riquadro">−</button>
               </div>
               <div id="mcBodyInstitutions" class="mc-body"></div>
             </aside>
@@ -4258,7 +4249,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Panoramica</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cPanoramica"></div></div>
             </section>
@@ -4267,7 +4258,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Governo</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cMin"></div></div>
             </section>
@@ -4276,7 +4267,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Parlamento</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cParl"></div></div>
             </section>
@@ -4285,7 +4276,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Regioni</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body">
                 <div id="regQuickBar" class="reg-quick-bar"></div>
@@ -4297,7 +4288,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Referendum</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cLaws"></div></div>
             </section>
@@ -4306,7 +4297,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Economia</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cGov"></div></div>
             </section>
@@ -4315,7 +4306,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Esteri</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cForeign"></div></div>
             </section>
@@ -4324,7 +4315,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Il mio partito</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cMyParty"></div></div>
             </section>
@@ -4333,7 +4324,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Programma</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cProg"></div></div>
             </section>
@@ -4342,7 +4333,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Comunicazione</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cComm"></div></div>
             </section>
@@ -4351,7 +4342,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Congressi e primarie</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cCongress"></div></div>
             </section>
@@ -4360,7 +4351,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title" id="winTitleTreasury">Tesoreria</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cTreasury"></div></div>
             </section>
@@ -4369,7 +4360,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Alleanze</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cCoal"></div></div>
             </section>
@@ -4378,7 +4369,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Fonda un partito</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cFoundParty"></div></div>
             </section>
@@ -4387,7 +4378,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Affiliati a un partito</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cJoinParty"></div></div>
             </section>
@@ -4396,7 +4387,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Scheda personale</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cPersonalCard"></div></div>
             </section>
@@ -4405,7 +4396,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Carriera</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cCareerHistory"></div></div>
             </section>
@@ -4414,7 +4405,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Relazioni</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cRelations"></div></div>
             </section>
@@ -4423,7 +4414,7 @@
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
                 <h2 class="win-title">Azioni</h2>
-                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" title="Chiudi e torna alla mappa (Esc)" aria-label="Chiudi">✕</button>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cActions"></div></div>
             </section>
@@ -4432,21 +4423,21 @@
           <!-- PULSANTIERA TEMPO ANCORATA IN BASSO AL CENTRO -->
           <div id="timeDock" class="time-dock" role="group" aria-label="Controlli avanzamento tempo">
             <div id="floatingTimeDock">
-              <button type="button" id="btnTime1" class="btn-time btn-t1 is-active" onclick="setTimeSpeedAndAdvance(1)" title="Avanza di 1 giorno">+1 giorno</button>
-              <button type="button" id="btnTime7" class="btn-time btn-t7" onclick="setTimeSpeedAndAdvance(7)" title="Avanza di 7 giorni">+7 giorni</button>
-              <button type="button" id="btnTime30" class="btn-time btn-t30" onclick="setTimeSpeedAndAdvance(30)" title="Avanza di 30 giorni">+30 giorni</button>
+              <button type="button" id="btnTime1" class="btn-time btn-t1 is-active" onclick="setTimeSpeedAndAdvance(1)">+1 giorno</button>
+              <button type="button" id="btnTime7" class="btn-time btn-t7" onclick="setTimeSpeedAndAdvance(7)">+7 giorni</button>
+              <button type="button" id="btnTime30" class="btn-time btn-t30" onclick="setTimeSpeedAndAdvance(30)">+30 giorni</button>
             </div>
           </div>
         </div><!-- /.stage-main -->
 
         <!-- LINGUETTA RIAPERTURA RAPIDA ANSA -->
-        <button type="button" id="ansaReopenTab" class="ansa-reopen-tab" onclick="toggleAnsaDrawer(true)" title="Apri ANSA — Notizie">ANSA</button>
+        <button type="button" id="ansaReopenTab" class="ansa-reopen-tab" onclick="toggleAnsaDrawer(true)">ANSA</button>
 
         <!-- BARRA DESTRA: ANSA NOTIZIE -->
         <aside id="ansaDrawer" class="ansa-drawer open" aria-label="ANSA — Notizie">
           <div class="ansa-drawer-hdr">
             <span class="ansa-hdr-title">ANSA — Notizie</span>
-            <button type="button" id="btnAnsaClose" class="ansa-close-btn" onclick="toggleAnsaDrawer(false)" title="Chiudi colonna ANSA" aria-label="Chiudi colonna ANSA">✕</button>
+            <button type="button" id="btnAnsaClose" class="ansa-close-btn" onclick="toggleAnsaDrawer(false)" aria-label="Chiudi colonna ANSA">✕</button>
           </div>
           <div class="feed" id="feedBox"></div>
         </aside>
@@ -4504,6 +4495,8 @@
       <div id="gsOptionsList" style="display:flex; flex-direction:column; gap:6px; max-height:58vh; overflow-y:auto; padding-right:4px;"></div>
     </div>
   </div>
+
+  <div id="gameHoverTooltip" class="game-hover-tooltip" role="tooltip" aria-hidden="true"></div>
 
   <!-- MONTECITORIO MODULAR ARCHITECTURE (ES MODULES) -->
   <script type="module" src="./js/main.js"></script>
