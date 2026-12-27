@@ -1,15 +1,13 @@
-# 🇮🇹 MONTECITORIO 1.9.5 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.6 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.5
-La `1.9.5` interviene su cinque sistemi di logica di lungo periodo preservando interfaccia, bilanciamento `1.9.4` e compatibilità con i salvataggi su `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.6
+La `1.9.6` interviene sulla formazione del governo, sul ruolo del giocatore e sulla memoria istituzionale, preservando interfaccia, bilanciamento `1.9.4`, sistemi `1.9.5` e compatibilità con i salvataggi su `montecitorio_save_v6`:
 
-- **Coalizioni Dinamiche e Simmetriche**: uscite dai poli per sconfitte elettorali, divergenza ideologica, cannibalizzazione, ambizione di leadership o cambio di segreteria; fondazione di nuovi poli realistici tra partiti non coalizzati; rinomine automatiche al cambio del partito dominante; scioglimento automatico delle coalizioni ridotte a un solo partito o sotto soglia; azioni giocatore coerenti (`Esci dal Polo`, `Fonda Polo` con partner co-fondatore, `Patto di Coalizione`).
-- **Limite Rigoroso dei Due Mandati Regionali (L. 165/2004)**: blocco al terzo mandato consecutivo nella stessa regione su tutti i percorsi (automatico, manuale, indipendente e dimissioni pre-voto), candidato sostituto dello schieramento uscente con bonus/malus di incumbency ridotto del 50%, notizia ANSA dedicata e compatibilità salvataggi.
-- **Filtro Canonico "Vivo e Attivo" per Tutte le Cariche**: nessun politico deceduto o ritirato viene più selezionato per governi tecnici, ministeri, Presidenze di Camera e Senato, Quirinale, Regioni o segreterie; rigenerazione automatica del pool tecnico over 50 e successione completa in carica in caso di decesso.
-- **Copertura Garantita delle 20 Regioni in Ogni Partito**: tutti i partiti (iniziali, scissioni, nuovi movimenti IA o fondati dal giocatore in qualsiasi anno) dispongono sempre di almeno 1 politico vivo e attivo per ognuna delle 20 regioni, mantenuta nel tempo ad armi pari.
-- **Identità Unica del Giocatore Senza Cloni**: sgancio atomico `detachPlayerFromParty()`, ripristino di `ensurePlayerInPoliticians()` in `loadGame()` e riconciliazione globale di `leader`, `wingLeader` e `factions` su tutti i partiti, impedendo che il giocatore riappaia come segretario o capocorrente di un ex partito dopo dimissioni e uscita in qualsiasi ordine.
+- **Consultazioni e Trattative Post-Elettorali / di Crisi Reali**: due incarichi politici successivi (prima forza/coalizione, poi seconda forza o pivot centrale) con concessioni ministeriali (Cencelli) e compromessi programmatici (fino a 2 dossier), barriere anti-accozzaglia simmetriche e governo tecnico solo dopo doppio fallimento reale o emergenza dichiarata.
+- **Decisioni di Sistema agli Attori del Sistema (Role-Play)**: eliminate le scorciatoie che lasciavano il giocatore decidere il governo del Paese, lo scioglimento delle Camere, le presidenziali dirette, lo scrutinio neutro al Quirinale o il destino di partiti non fondati da lui. Il giocatore decide solo per il proprio personaggio, partito (se Segretario) o incarico istituzionale effettivo.
+- **Memoria Istituzionale & Anti-Loop Premier**: nuovo registro `game.institutionalMemory` con cooldown reali per dimissioni da Premier (`730` giorni politico, `1460` tecnico/indipendente), rifiuti di incarico (`730` giorni), defezioni (`730` giorni), cadute governative (`365` giorni) e fine mandato tecnico (`1460` giorni), valido simmetricamente per giocatore e tecnocrati IA con generazione di nuovi tecnici senior a fine pool.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 

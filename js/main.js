@@ -156,6 +156,9 @@ export function startGame() {
       game.lastElectionTurn = -999;
       game.lastCongressTurn = -365;
       game.legislature = 19;
+      game.institutionalMemory = [];
+      game.bisMandateUsedInLegislature = false;
+      game.lastConsultationsSummary = null;
       game.funds = 450;
       game.ap = 100;
       game.govStability = 76;
@@ -524,6 +527,10 @@ targetScope.syncPlayerFlagshipIssues = State.syncPlayerFlagshipIssues;
 targetScope.getDefaultFlagshipIssuesForParty = Data.getDefaultFlagshipIssuesForParty;
 targetScope.computeStructuralDeficit = State.computeStructuralDeficit;
 targetScope.applyPersistentPollDelta = Data.applyPersistentPollDelta;
+targetScope.recordInstitutionalMemory = State.recordInstitutionalMemory;
+targetScope.getActiveInstitutionalCooldownRecord = State.getActiveInstitutionalCooldownRecord;
+targetScope.isBlockedByInstitutionalCooldown = State.isBlockedByInstitutionalCooldown;
+targetScope.clearPoliticalCooldownsAfterElectionWin = State.clearPoliticalCooldownsAfterElectionWin;
 
 // Auto-inizializzazione immediata e robusta della schermata di setup
 export function bootstrapApp() {
