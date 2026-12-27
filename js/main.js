@@ -43,7 +43,10 @@ import {
   invalidatePoliticianCache,
   syncPlayerFlagshipIssues,
   syncDerivedAgesInState,
-  reconcilePlayerPartyLeadership
+  reconcilePlayerPartyLeadership,
+  classifyInitialPoliticianSetupProfile,
+  getPlayerPartyRoleLabel,
+  normPolName
 } from './state.js';
 
 import {
@@ -63,6 +66,11 @@ import {
 import {
   applyPresetPreview,
   renderSetupParties,
+  renderSetupPoliticiansList,
+  getSortedInitialPoliticiansForSetup,
+  filterSetupPoliticiansList,
+  onSetupPolFilterChange,
+  selectSetupPoliticianById,
   loadOfficialISTATGeoJSON,
   initCustomSelectEngine,
   initGlobalSearchEngine,
@@ -97,19 +105,48 @@ function buildLeaderCompass(ideoScore, refPol = null) {
 }
 
 export function initSetupUI() {
+      resetBasePoliticians();
+      invalidatePoliticianCache();
       const regSel = document.getElementById('inRegion');
       if (regSel) regSel.innerHTML = FALLBACK_REGIONS.map(r => `<option value="${r.id}" ${r.id==='Lazio'?'selected':''}>${r.id} (${r.lean})</option>`).join('');
+      const sortedPols = getSortedInitialPoliticiansForSetup();
       const polSel = document.getElementById('selRealPolitician');
       if (polSel) {
-        polSel.innerHTML = PRESET_POLITICIANS.map(p => {
-          const roleTag = p.role === 'president'
-            ? 'Presidente della Repubblica'
-            : (p.role === 'secretary' ? 'Segretario' : (p.role === 'member' ? 'Capocorrente / Governatore' : 'Indipendente'));
-          return `<option value="${p.id}">${p.name} (${p.age}a) — ${roleTag} [${p.partyId.toUpperCase()}]</option>`;
+        polSel.innerHTML = sortedPols.map(p => {
+          const prof = classifyInitialPoliticianSetupProfile(p);
+          const shortTag = prof?.partyObj ? prof.partyObj.short : (prof?.isPresidentRep ? 'QUIRINALE' : 'IND');
+          return `<option value="${p.id}" ${p.id === 'mattarella' ? 'selected' : ''}>${p.name} (${p.age}a) — ${prof?.displayRoleBadge || p.role || 'Politico'} [${shortTag}]</option>`;
         }).join('');
+        polSel.value = sortedPols.some(x => x.id === 'mattarella') ? 'mattarella' : (sortedPols[0]?.id || '');
       }
       const btnReal = document.getElementById('btnCharReal');
-      if (btnReal) btnReal.textContent = `Politico Reale (${PRESET_POLITICIANS.length})`;
+      if (btnReal) btnReal.textContent = `Politico Reale (${sortedPols.length})`;
+
+      const pfEl = document.getElementById('setupPolPartyFilter');
+      if (pfEl) {
+        const indTechCount = sortedPols.filter(p => p.partyId === 'tech' || p.partyId === 'ind' || p.id === 'mattarella').length;
+        const partyOpts = [...INITIAL_PARTIES]
+          .sort((a, b) => (b.poll || 0) - (a.poll || 0))
+          .map(pt => {
+            const cnt = sortedPols.filter(p => p.partyId === pt.id).length;
+            return `<option value="${pt.id}">${pt.short} — ${pt.name} (${cnt})</option>`;
+          }).join('');
+        pfEl.innerHTML = `<option value="all">Tutti i Partiti e Indipendenti (${sortedPols.length})</option><option value="ind_tech">Indipendenti, Tecnici &amp; Quirinale (${indTechCount})</option>${partyOpts}`;
+      }
+
+      const rfEl = document.getElementById('setupPolRoleFilter');
+      if (rfEl) {
+        const cntCat = (cat) => sortedPols.filter(p => classifyInitialPoliticianSetupProfile(p)?.categories.has(cat)).length;
+        rfEl.innerHTML = [
+          `<option value="all">Tutti i Ruoli (${sortedPols.length})</option>`,
+          `<option value="secretary">👑 Segretari di Partito (${cntCat('secretary')})</option>`,
+          `<option value="gov_inst">🏛️ Governo, Ministri &amp; Alte Cariche (${cntCat('gov_inst')})</option>`,
+          `<option value="governor">🦁 Governatori Regionali (${cntCat('governor')})</option>`,
+          `<option value="wing">⚔️ Capicorrente Nazionali (${cntCat('wing')})</option>`,
+          `<option value="member">🏛️ Parlamentari &amp; Dirigenti di Partito (${cntCat('member')})</option>`,
+          `<option value="independent">📄 Indipendenti, Tecnici &amp; Statisti (${cntCat('independent')})</option>`
+        ].join('');
+      }
 
       // PUNTO 17 (1.8): Inizializza i selettori del Logo Builder nella schermata di Setup
       const bgSel = document.getElementById('cBgColor');
@@ -137,6 +174,7 @@ export function initSetupUI() {
         }
       });
 
+      renderSetupPoliticiansList(false);
       applyPresetPreview();
       renderSetupParties();
       loadOfficialISTATGeoJSON();
@@ -160,6 +198,8 @@ export function startGame() {
       game.bisMandateUsedInLegislature = false;
       game.lastConsultationsSummary = null;
       game.spawnStats = { total: 0, moderate: 0, extremeLeft: 0, extremeRight: 0, byFamily: {} };
+      game.governmentIndex = 1;
+      game.lastOutgoingPM = null;
       game.funds = 450;
       game.ap = 100;
       game.govStability = 76;
@@ -259,58 +299,82 @@ export function startGame() {
       HOT_LAWS.forEach(l => { game.lawStates[l.id] = l.currentIdx; });
 
       if (charMode === 'preset') {
-        const pr = PRESET_POLITICIANS.find(x => x.id === document.getElementById('selRealPolitician').value) || PRESET_POLITICIANS[0];
-        const matchPol = POLITICIANS.find(x => x.id === pr.id || x.name === pr.name);
-        const hist = (matchPol?.history && matchPol.history.length)
-          ? [...matchPol.history]
-          : (pr.history && pr.history.length ? [...pr.history] : []);
+        const rawSelId = document.getElementById('selRealPolitician')?.value || 'mattarella';
+        let chosenPol = POLITICIANS.find(x => x.id === rawSelId);
+        if (!chosenPol) {
+          const legacyPr = PRESET_POLITICIANS.find(x => x.id === rawSelId);
+          if (legacyPr) chosenPol = POLITICIANS.find(x => normPolName(x.name) === normPolName(legacyPr.name));
+        }
+        if (!chosenPol) chosenPol = POLITICIANS.find(x => x.id === 'mattarella') || POLITICIANS[0];
+        const prof = classifyInitialPoliticianSetupProfile(chosenPol);
+        const legacyPr = PRESET_POLITICIANS.find(x => normPolName(x.name) === normPolName(chosenPol.name));
+        const ideoVal = chosenPol.compass?.ideoScore ?? legacyPr?.ideo ?? 2.0;
 
-        if (!hist.length && (pr.role === 'president' || pr.id === 'p_mattarella' || pr.name === 'Sergio Mattarella')) {
+        const hist = (chosenPol.history && chosenPol.history.length)
+          ? [...chosenPol.history]
+          : (legacyPr?.history && legacyPr.history.length ? [...legacyPr.history] : []);
+        if (!hist.length && prof.isPresidentRep) {
           hist.push(
             "Presidente della Repubblica Italiana (Dal 2015)",
             "Giudice della Corte Costituzionale (2011–2015)",
             "Ministro della Difesa (1999–2001)",
             "Vicepresidente del Consiglio dei Ministri (1998–1999)",
-            "Ministro della Pubblica Istruzione (1989–1990)",
-            "Ministro per i Rapporti con il Parlamento (1987–1989)",
             "Deputato della Repubblica Italiana (1983–2008)"
           );
         } else if (!hist.length) {
-          hist.push(`Esponente politico della Repubblica Italiana (${game.date.getFullYear() - pr.age}–)`);
+          hist.push(`${chosenPol.role || 'Esponente politico della Repubblica Italiana'} (Dal 2022)`);
         }
 
+        const initPrestige = prof.isPresidentRep
+          ? 92
+          : Math.max(55, Math.min(98, Math.round(chosenPol.prestige || chosenPol.clout || 75)));
+        const initSupport = prof.isSecretary
+          ? 82
+          : (prof.isWingLeader
+            ? 60
+            : ((prof.ministryId || prof.governorRegId || prof.speakerChamber)
+              ? 52
+              : (prof.startPartyRole === 'member' ? 34 : 50)));
+
         game.leader = {
-          name:pr.name,
-          age:pr.age,
-          birthYear: Number.isFinite(pr.birthYear) ? pr.birthYear : (2026 - (pr.age || 49)),
-          birthMonth: pr.birthMonth || 1,
-          birthDay: pr.birthDay || 1,
-          gender:pr.gender,
-          region:pr.region,
-          personalIdeo:pr.ideo,
-          prestige:pr.role==='president'?92:85,
-          internalSupport:pr.role==='secretary'?82:58,
-          compass:buildLeaderCompass(pr.ideo, matchPol),
+          polId: chosenPol.id,
+          name: chosenPol.name,
+          age: chosenPol.age,
+          birthYear: Number.isFinite(chosenPol.birthYear) ? chosenPol.birthYear : (2026 - (chosenPol.age || 49)),
+          birthMonth: chosenPol.birthMonth || 1,
+          birthDay: chosenPol.birthDay || 1,
+          gender: chosenPol.gender || 'M',
+          region: chosenPol.region || 'Lazio',
+          personalIdeo: ideoVal,
+          prestige: initPrestige,
+          internalSupport: initSupport,
+          compass: buildLeaderCompass(ideoVal, chosenPol),
           history: hist
         };
-        if (pr.role === 'president' || pr.id === 'p_mattarella') {
+
+        if (prof.isPresidentRep) {
           game.partyRole = 'president_rep';
           game.playerPartyId = 'ind';
-          game.president.name = pr.name;
-          game.president.age = pr.age;
+          game.president.name = chosenPol.name;
+          game.president.age = chosenPol.age;
           game.president.isPlayer = true;
           game.president.area = "Presidente della Repubblica — Super Partes";
         } else {
-          game.partyRole = pr.role;
-          game.playerPartyId = pr.partyId;
+          game.partyRole = prof.startPartyRole;
+          game.playerPartyId = prof.startPlayerPartyId;
         }
-        const pVal = Math.round(pr.ideo);
+
+        const pVal = Math.round(ideoVal);
         DOSSIERS.forEach(d => game.personalStances[d.key] = Math.max(0, Math.min(4, pVal)));
-        if (pr.partyId !== 'ind' && pr.role !== 'president') {
-          const p = game.parties.find(x => x.id === pr.partyId);
+        if (prof.startPlayerPartyId !== 'ind' && !prof.isPresidentRep) {
+          const p = game.parties.find(x => x.id === prof.startPlayerPartyId);
           if (p) {
             game.personalStances = { ...p.stances };
-            if (pr.role === 'member') { p.wingLeader = pr.name; p.wingAge = pr.age; }
+            // Direttiva 2.3 (1.9.7.1): NON sovrascrivere p.wingLeader se il personaggio scelto è un semplice membro/ministro/governatore!
+            if (prof.isWingLeader) {
+              p.wingLeader = chosenPol.name;
+              p.wingAge = chosenPol.age;
+            }
           }
         }
       } else {
@@ -325,6 +389,7 @@ export function startGame() {
         if (role === 'independent') {
           const ideo = parseFloat(document.getElementById('inIndIdeo').value) || 2.0;
           game.leader = {
+            polId: 'player_leader_pol',
             name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:74, internalSupport:50, compass:buildLeaderCompass(ideo),
             history: [
               'Senatore della Repubblica (Dal 2022)',
@@ -368,6 +433,7 @@ export function startGame() {
           game.partyRole = 'secretary';
           game.funds = 120;
           game.leader = {
+            polId: 'player_leader_pol',
             name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:defVal, prestige:65, internalSupport:85, compass:buildLeaderCompass(defVal),
             history: [
               `Segretario Nazionale ${cShort} (Dal 2026)`,
@@ -402,7 +468,7 @@ export function startGame() {
                 'Deputato della Repubblica (Dal 2022)',
                 `Consigliere Regionale ${region} (2018–2022)`
               ];
-          game.leader = { name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:role==='secretary'?82:70, internalSupport:role==='secretary'?80:52, compass:buildLeaderCompass(ideo), history:customHist };
+          game.leader = { polId: 'player_leader_pol', name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:role==='secretary'?82:70, internalSupport:role==='secretary'?80:52, compass:buildLeaderCompass(ideo), history:customHist };
           if (role === 'secretary') {
             p.wingLeader = p.leader; p.wingAge = p.leaderAge;
             p.leader = name; p.leaderAge = age;
@@ -446,7 +512,9 @@ export function startGame() {
       } else if (isChamSpeaker) {
         officeLabel = `🔔 Presidente della Camera dei Deputati (${getP().short})`;
       } else if (myMin) {
-        officeLabel = `🏛️ ${myMin.ministry.name} (${getP().short})`;
+        officeLabel = (game.playerPartyId === 'ind' || game.partyRole === 'independent')
+          ? `🏛️ ${myMin.ministry.name} (Tecnico Indipendente)`
+          : `🏛️ ${myMin.ministry.name} (${getP().short})`;
       } else if (myGov) {
         officeLabel = `🦁 Presidente della Regione ${myGov.regId} (${getP().short})`;
       } else if (game.partyRole === 'independent') {
@@ -454,7 +522,7 @@ export function startGame() {
       } else if (game.partyRole === 'secretary') {
         officeLabel = `👑 Segretario Nazionale di ${getP().name}`;
       } else {
-        officeLabel = `⚔️ Capocorrente interno in ${getP().name}`;
+        officeLabel = `${getPlayerPartyRoleLabel(getP()) === 'Capocorrente interno' ? '⚔️ Capocorrente interno' : '🏛️ Parlamentare / Dirigente'} in ${getP().name}`;
       }
 
       document.getElementById('setupView').style.display = 'none';
@@ -540,6 +608,15 @@ targetScope.getPartyFamilyKey = State.getPartyFamilyKey;
 targetScope.computeLeadershipSuitabilityScore = State.computeLeadershipSuitabilityScore;
 targetScope.selectBestPartyLeaderCandidate = State.selectBestPartyLeaderCandidate;
 targetScope.POLL_SYMP_EXPONENT = Data.POLL_SYMP_EXPONENT;
+targetScope.filterSetupPoliticiansList = filterSetupPoliticiansList;
+targetScope.onSetupPolFilterChange = onSetupPolFilterChange;
+targetScope.selectSetupPoliticianById = selectSetupPoliticianById;
+targetScope.renderSetupPoliticiansList = renderSetupPoliticiansList;
+targetScope.classifyInitialPoliticianSetupProfile = State.classifyInitialPoliticianSetupProfile;
+targetScope.getPlayerPartyRoleLabel = State.getPlayerPartyRoleLabel;
+targetScope.recordOutgoingPremierForCabinetBan = State.recordOutgoingPremierForCabinetBan;
+targetScope.advanceGovernmentIndexOnNewCabinet = State.advanceGovernmentIndexOnNewCabinet;
+targetScope.isExcludedAsRecentExPremierFromCabinet = State.isExcludedAsRecentExPremierFromCabinet;
 
 // Auto-inizializzazione immediata e robusta della schermata di setup
 export function bootstrapApp() {
