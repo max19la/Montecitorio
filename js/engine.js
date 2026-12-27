@@ -100,7 +100,10 @@ import {
   isExtremeParty,
   getPartyFamilyKey,
   computeLeadershipSuitabilityScore,
-  selectBestPartyLeaderCandidate
+  selectBestPartyLeaderCandidate,
+  recordOutgoingPremierForCabinetBan,
+  advanceGovernmentIndexOnNewCabinet,
+  isExcludedAsRecentExPremierFromCabinet
 } from './state.js';
 
 // Safe UI bridge delegators
@@ -988,12 +991,21 @@ export function initAllPairRelationsAndCabinet() {
       };
       MINISTRIES.forEach(m => {
         const found = POLITICIANS.find(x => x.id === initM[m.id]);
-        game.cabinet[m.id] = found ? { ...found } : { id:`fallback_${m.id}`, name:`Ministro (${m.name})`, age:58, partyId:'tech', comp:80, competence:80 };
+        game.cabinet[m.id] = found || { id:`fallback_${m.id}`, name:`Ministro (${m.name})`, age:58, partyId:'tech', comp:80, competence:80 };
       });
       game.senateSpeaker = POLITICIANS.find(x => x.id === 'larussa') || { id:'larussa', name:'Ignazio La Russa', age:79, partyId:'fdi' };
       game.chamberSpeaker = POLITICIANS.find(x => x.id === 'fontana_l') || { id:'fontana_l', name:'Lorenzo Fontana', age:46, partyId:'lega' };
       game.vicePremiers = ['salvini_p', 'tajani_p'];
       game.governors = JSON.parse(JSON.stringify(INITIAL_GOVERNORS));
+      Object.entries(game.governors).forEach(([regId, gov]) => {
+        if (!gov) return;
+        const isPlGov = Boolean(
+          normPolName(gov.name) === normPolName(game.leader?.name)
+          || (game.leader?.polId && gov.polId === game.leader.polId)
+        );
+        gov.isPlayer = isPlGov;
+        if (isPlGov) gov.polId = game.leader?.polId || gov.polId || 'player_leader_pol';
+      });
       game.regionalElectionCooldowns = {};
 
       // Collega il giocatore al politico reale corrispondente (es. Zaia = Governatore Veneto, La Russa = Pres. Senato, Meloni = Premier, Mattarella = Pres. Repubblica) senza assegnare ministeri fittizi!
@@ -1333,7 +1345,8 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null) {
 export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
       if (typeof oldParty === 'string') { actionDesc = oldParty; oldParty = getP(); }
       if (game.currentPM !== game.leader.name || game.isDictatorship) return;
-      // Registra nella memoria istituzionale la caduta per cambio di partito del Premier (cooldown 730 giorni)
+      // Registra nella memoria istituzionale la caduta per cambio di partito del Premier (cooldown 730 giorni) + blocco ministeri (1.9.7.1)
+      recordOutgoingPremierForCabinetBan(game.leader.name, `Abbandono di ${oldParty?.short || 'partito'} da Premier (${actionDesc})`);
       recordInstitutionalMemory({
         polId: 'player_leader_pol',
         name: game.leader.name,
@@ -2144,7 +2157,14 @@ export function annualAgingAndSuccession() {
           }
 
           if (replacement) {
-            MINISTRIES.forEach(m => { if (game.cabinet[m.id]?.id === pol.id || normPolName(game.cabinet[m.id]?.name) === pNorm) game.cabinet[m.id] = replacement; });
+            MINISTRIES.forEach(m => {
+              if (game.cabinet[m.id]?.id === pol.id || normPolName(game.cabinet[m.id]?.name) === pNorm) {
+                const safeMinRep = !isExcludedAsRecentExPremierFromCabinet(replacement, replacement.name, null)
+                  ? replacement
+                  : (POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === oldPartyId && isPoliticianActive(x, { excludePlayer: true }) && !getPersonCurrentOffice(x) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null)) || replacement);
+                game.cabinet[m.id] = safeMinRep;
+              }
+            });
             if (game.senateSpeaker && normPolName(game.senateSpeaker.name) === pNorm) {
               const senRep = (getPoliticianAge(replacement) >= 40) ? replacement : (POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === oldPartyId && isPoliticianActive(x, { excludePlayer: true }) && getPoliticianAge(x) >= 40 && !getPersonCurrentOffice(x)) || generateNewPolitician('tech', { pushToRoster: true, minAge: 50, maxAge: 65 }));
               game.senateSpeaker = { id: senRep.id, name: senRep.name, age: getPoliticianAge(senRep), partyId: getEffectivePoliticianPartyId(senRep) };
@@ -2866,7 +2886,8 @@ export function triggerBalancedAiResignation() {
           !x.isRetiredPol &&
           !x.isDeceased &&
           !getPersonCurrentOffice(x.name) &&
-          normPolName(x.name) !== normPolName(game.currentPM)
+          normPolName(x.name) !== normPolName(game.currentPM) &&
+          !isExcludedAsRecentExPremierFromCabinet(x, x.name, null)
         );
         if (replacement && mInfo) {
           const mClean = mInfo.name.split(' (')[0];
@@ -5054,6 +5075,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       game.vicePremiers = [];
       game.technocratPM = pmCandidate ? pmCandidate.id : 'cartabia_p';
       const cleanPmName = pmCandidate ? pmCandidate.name : 'Marta Cartabia';
+      advanceGovernmentIndexOnNewCabinet(cleanPmName);
       game.currentPM = `${cleanPmName} (Tecnico)`;
       game.currentGovCoalId = 'none';
       game.govPriority = priority;
@@ -5111,7 +5133,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       });
 
       const used = new Set([pmCandidate ? pmCandidate.id : 'cartabia_p']);
-      const techExperts = POLITICIANS.filter(p => p.partyId === 'tech' && (!pmCandidate || p.id !== pmCandidate.id) && !isUnavailable(p));
+      const techExperts = POLITICIANS.filter(p => p.partyId === 'tech' && (!pmCandidate || p.id !== pmCandidate.id) && !isUnavailable(p) && !isExcludedAsRecentExPremierFromCabinet(p, p.name, null));
       const govParties = game.parties.filter(p => p.inGov && p.seats > 0).sort((a, b) => b.seats - a.seats);
       setDraftCabinet({});
       game.cabinet = {};
@@ -5181,7 +5203,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
         const mClean = m.name.split(' (')[0];
         const expert = techExperts.find(x => !used.has(x.id) && x.pref === m.id)
           || techExperts.find(x => !used.has(x.id))
-          || POLITICIANS.find(x => !used.has(x.id) && !isUnavailable(x));
+          || POLITICIANS.find(x => !used.has(x.id) && !isUnavailable(x) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
         if (expert) {
           game.cabinet[m.id] = expert;
           used.add(expert.id);
@@ -5211,7 +5233,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
             || normName(game.chamberSpeaker?.name) === normName(game.leader.name)
             || govNames.has(normName(game.leader.name));
 
-          if (playerPol && broadIds.has(game.playerPartyId) && !playerHasOtherOffice && !used.has(playerPol.id)) {
+          if (playerPol && broadIds.has(game.playerPartyId) && !playerHasOtherOffice && !used.has(playerPol.id) && !isExcludedAsRecentExPremierFromCabinet(playerPol, playerPol.name, null)) {
             const prefM = [playerPol.pref, 'esteri', 'mimit', 'difesa', 'mit', 'lavoro', 'cultura', 'salute', 'turismo']
               .find(mid => mid && polMinistries.some(pm => pm.id === mid));
             if (prefM) {
@@ -5228,10 +5250,11 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
             if (m.id === playerMinAssigned) return;
             const mClean = m.name.split(' (')[0];
             const targetParty = partyBag[idx % partyBag.length] || govParties[0];
-            const polCand = POLITICIANS.find(x => !used.has(x.id) && !isUnavailable(x) && x.partyId === targetParty.id && x.pref === m.id && !partyLeadersSet.has(normName(x.name)))
-              || POLITICIANS.find(x => !used.has(x.id) && !isUnavailable(x) && x.partyId === targetParty.id && x.pref === m.id)
-              || POLITICIANS.find(x => !used.has(x.id) && !isUnavailable(x) && x.partyId === targetParty.id)
-              || POLITICIANS.find(x => !used.has(x.id) && !isUnavailable(x) && broadIds.has(x.partyId))
+            const okUnityMin = (x) => !used.has(x.id) && !isUnavailable(x) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null);
+            const polCand = POLITICIANS.find(x => okUnityMin(x) && x.partyId === targetParty.id && x.pref === m.id && !partyLeadersSet.has(normName(x.name)))
+              || POLITICIANS.find(x => okUnityMin(x) && x.partyId === targetParty.id && x.pref === m.id)
+              || POLITICIANS.find(x => okUnityMin(x) && x.partyId === targetParty.id)
+              || POLITICIANS.find(x => okUnityMin(x) && broadIds.has(x.partyId))
               || techExperts.find(x => !used.has(x.id));
             if (polCand) {
               game.cabinet[m.id] = polCand;
@@ -5273,6 +5296,11 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
 export function setDraftOfficeSlot(slotKey, polId) {
       const pol = POLITICIANS.find(x => x.id === polId);
       if (!pol) return;
+      if (slotKey !== 'senate' && slotKey !== 'chamber' && isExcludedAsRecentExPremierFromCabinet(pol, pol.name, draftPMName)) {
+        alert(`⛔ Incompatibilità politica (1.9.7.1): ${pol.name} è il Presidente del Consiglio uscente e non può assumere un Ministero nel governo immediatamente successivo.`);
+        renderManualGovModalContent();
+        return;
+      }
       const conflict = getPersonCurrentOffice(pol, slotKey, true);
       if (conflict) {
         alert(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Ogni personalità può avere una sola carica istituzionale!`);
@@ -5316,6 +5344,7 @@ export function generateCencelliDraft(govParties = draftGovParties) {
         || activeGovNames.has(normName(x.name))
         || x.role === 'president'
         || x.role === 'senatore_a_vita';
+      const isForbiddenForMinistry = (x) => isForbidden(x) || isExcludedAsRecentExPremierFromCabinet(x, x.name, draftPMName);
 
       // PUNTI 3 & 4 (1.9): BILANCIAMENTO D'HONDT DEL MANUALE CENCELLI
       // Il 1° partito detiene già Palazzo Chigi (peso istituzionale 4.5), quindi i Ministeri pesanti (MEF, Interni, Esteri, Difesa, Giustizia, MIMIT, MIT)
@@ -5359,7 +5388,7 @@ export function generateCencelliDraft(govParties = draftGovParties) {
         const secPol = (playerPol && game.playerPartyId === ap.id && normName(playerPol.name) === secNorm)
           ? playerPol
           : POLITICIANS.find(x => x.partyId === ap.id && normName(x.name) === secNorm);
-        if (secPol && !isForbidden(secPol)) {
+        if (secPol && !isForbiddenForMinistry(secPol)) {
           const topPrefs = [secPol.pref, 'esteri', 'mit', 'interni', 'mef', 'mimit', 'difesa', 'lavoro', 'giustizia'];
           const chosenMinId = topPrefs.find(mId => mId && !draftCabinet[mId] && MINISTRIES.some(m => m.id === mId));
           if (chosenMinId) {
@@ -5373,7 +5402,7 @@ export function generateCencelliDraft(govParties = draftGovParties) {
 
       // 3. Se il giocatore fa parte della maggioranza (es. Capocorrente o Segretario di 3°/4° alleato) e non ha ancora un incarico né cariche incompatibili, entra in CdM
       const playerBusyOffice = getPersonCurrentOffice(playerPol, null, true);
-      if (playerPol && ids.has(game.playerPartyId) && !used.has(playerPol.id) && !isForbidden(playerPol) && !playerBusyOffice && !game.president.isPlayer) {
+      if (playerPol && ids.has(game.playerPartyId) && !used.has(playerPol.id) && !isForbiddenForMinistry(playerPol) && !playerBusyOffice && !game.president.isPlayer) {
         const preferredOrder = [playerPol.pref, 'mimit', 'difesa', 'esteri', 'interni', 'mef', 'giustizia', 'cultura', 'mit', 'lavoro', 'mase', 'mur', 'turismo'];
         const targetM = preferredOrder.find(mId => mId && !draftCabinet[mId] && MINISTRIES.some(m => m.id === mId));
         if (targetM) {
@@ -5399,13 +5428,13 @@ export function generateCencelliDraft(govParties = draftGovParties) {
           }
         }
         const tp = bestParty;
-        const partyCandidates = POLITICIANS.filter(x => !isForbidden(x) && x.partyId === tp.id)
+        const partyCandidates = POLITICIANS.filter(x => !isForbiddenForMinistry(x) && x.partyId === tp.id)
           .sort((a, b) => ((b.pref === m.id ? 25 : 0) + (b.comp || 75) + (b.clout || 75) * 0.5) - ((a.pref === m.id ? 25 : 0) + (a.comp || 75) + (a.clout || 75) * 0.5));
         const cand = partyCandidates[0]
-          || POLITICIANS.find(x => !isForbidden(x) && ids.has(x.partyId) && x.pref === m.id)
-          || POLITICIANS.find(x => !isForbidden(x) && ids.has(x.partyId))
-          || POLITICIANS.find(x => !isForbidden(x) && x.partyId === 'tech')
-          || POLITICIANS.find(x => !isForbidden(x));
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && ids.has(x.partyId) && x.pref === m.id)
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && ids.has(x.partyId))
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && x.partyId === 'tech')
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x));
         if (cand) {
           draftCabinet[m.id] = cand.id;
           used.add(cand.id);
@@ -5523,7 +5552,10 @@ export function renderManualGovModalContent() {
                   ${pool.map(pol => {
                     const pO = partyById.get(pol.partyId);
                     const busy = lookupDraftOffice(pol, m.id);
-                    return `<option value="${pol.id}" ${pol.id===curId?'selected':''} ${busy?'disabled':''}>${pol.isPlayer?'👤 [TU] ':''}${pol.name} (${pO?pO.short:'Tecnico'} • Comp.${pol.comp})${pol.pref===m.id?' ⭐':''}${busy?` [Già: ${busy}]`:''}</option>`;
+                    const exPmBlocked = isExcludedAsRecentExPremierFromCabinet(pol, pol.name, draftPMName);
+                    const isDis = Boolean(busy || exPmBlocked);
+                    const disTag = busy ? ` [Già: ${busy}]` : (exPmBlocked ? ` [Ex Premier uscente — non ministrabile]` : '');
+                    return `<option value="${pol.id}" ${pol.id===curId?'selected':''} ${isDis?'disabled':''}>${pol.isPlayer?'👤 [TU] ':''}${pol.name} (${pO?pO.short:'Tecnico'} • Comp.${pol.comp})${pol.pref===m.id?' ⭐':''}${disTag}</option>`;
                   }).join('')}
                 </select>
               </div>
@@ -5549,6 +5581,7 @@ export function finalizeManualGovernment() {
       const totS = draftGovParties.reduce((s,p)=>s+p.seats,0) || 1;
       const totalCencelliWeight = MINISTRIES.reduce((s,m)=>s+m.weight, 0) + 6;
       game.parties.forEach(p => { p.inGov = ids.has(p.id); });
+      advanceGovernmentIndexOnNewCabinet(draftPMName);
       game.currentPM = draftPMName;
       game.currentGovCoalId = draftCoalKey;
       game.isTechnicalGov = false;
@@ -5562,10 +5595,13 @@ export function finalizeManualGovernment() {
       recordPoliticianHistory(draftPMName, `Presidente del Consiglio dei Ministri`, `Presidente del Consiglio`);
 
       const fallbackActivePool = POLITICIANS.filter(x => isPoliticianActive(x, { excludePlayer: true }) && (ids.has(getEffectivePoliticianPartyId(x)) || getEffectivePoliticianPartyId(x) === 'tech'));
+      const fallbackMinPool = fallbackActivePool.filter(x => !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
       const usedFinalIds = new Set();
       MINISTRIES.forEach(m => {
-        const minPol = POLITICIANS.find(x => x.id === draftCabinet[m.id] && isPoliticianActive(x))
-          || fallbackActivePool.find(x => !usedFinalIds.has(x.id));
+        const rawMinPol = POLITICIANS.find(x => x.id === draftCabinet[m.id] && isPoliticianActive(x));
+        const minPol = (rawMinPol && !isExcludedAsRecentExPremierFromCabinet(rawMinPol, rawMinPol.name, null))
+          ? rawMinPol
+          : fallbackMinPool.find(x => !usedFinalIds.has(x.id));
         const mClean = m.name.split(' (')[0];
         if (minPol) {
           game.cabinet[m.id] = minPol;
@@ -7473,7 +7509,7 @@ export function openCrisis() {
         // Sostituisci i ministri del partito uscito
         Object.keys(game.cabinet || {}).forEach(mId => {
           if (game.cabinet[mId]?.partyId === p.id) {
-            const sub = POLITICIANS.find(x => isPoliticianActive(x, { excludePlayer: true }) && (wasTech ? getEffectivePoliticianPartyId(x) === 'tech' : remGovParties.some(gp => gp.id === getEffectivePoliticianPartyId(x))) && !getPersonCurrentOffice(x.name));
+            const sub = POLITICIANS.find(x => isPoliticianActive(x, { excludePlayer: true }) && (wasTech ? getEffectivePoliticianPartyId(x) === 'tech' : remGovParties.some(gp => gp.id === getEffectivePoliticianPartyId(x))) && !getPersonCurrentOffice(x.name) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
             if (sub) game.cabinet[mId] = sub;
           }
         });
@@ -7498,6 +7534,7 @@ export function openCrisis() {
 
         // I seggi dell'alleato erano DETERMINANTI (< 201 rimasti): il Governo CADE!
         game.govStability = 0;
+        recordOutgoingPremierForCabinetBan(outgoingPM, `Caduta del Governo per ritiro delegazione di ${p.short}`);
         recordInstitutionalMemory({
           polId: wasTech ? (game.technocratPM || null) : null,
           name: cleanPolDisplayName(outgoingPM),
@@ -7522,6 +7559,7 @@ export function openCrisis() {
       game.govStability = 10;
       const wasTech = !!game.isTechnicalGov;
       const outgoingPM = game.currentPM;
+      recordOutgoingPremierForCabinetBan(outgoingPM, isPlayerPM ? 'Crisi di governo aperta volontariamente dal Premier' : 'Crisi di governo');
       if (isPlayerPM) {
         recordInstitutionalMemory({
           polId: 'player_leader_pol',
@@ -7692,6 +7730,7 @@ export function tableSfiducia() {
         }
 
         const wasTechOnSfiducia = !!game.isTechnicalGov;
+        recordOutgoingPremierForCabinetBan(fallenPM, `Mozione di sfiducia approvata in Aula contro il Governo ${fallenPM}`);
         recordInstitutionalMemory({
           polId: wasTechOnSfiducia ? (game.technocratPM || null) : null,
           name: cleanPolDisplayName(fallenPM),
@@ -8752,6 +8791,7 @@ export function quirinalePlayerAction(mode) {
           const fallen = game.currentPM;
           const wasTech = !!game.isTechnicalGov;
           game.govStability = 0;
+          recordOutgoingPremierForCabinetBan(fallen, 'Mancata fiducia nella parlamentarizzazione della crisi');
           recordInstitutionalMemory({
             polId: wasTech ? (game.technocratPM || null) : null,
             name: cleanPolDisplayName(fallen),
@@ -9306,7 +9346,8 @@ export function resolveMandateCandidateForForce(force, opts = {}) {
     !opts?.pmResignedVoluntarily &&
     !opts?.noConfidencePassed &&
     !opts?.pmDefected &&
-    force.seats >= 201 &&
+    force.seats >= 135 &&
+    (leadP.leaderTrust || 75) >= 52 &&
     !game.bisMandateUsedInLegislature &&
     cdRec && cdRec.kind === 'gov_collapse_pm'
   );
@@ -9317,41 +9358,45 @@ export function resolveMandateCandidateForForce(force, opts = {}) {
       formateurName: leadName,
       formateurParty: leadP,
       isColleagueSub: false,
+      isCoalitionRelay: false,
       blockedLeaderName: null,
       isBisMandate: Boolean(allowBisException)
     };
   }
 
-  // Sostituto dello stesso partito (fuori cooldown, attivo, non Presidente/Governatore)
-  const samePartyCols = POLITICIANS.filter(x =>
-    getEffectivePoliticianPartyId(x) === leadP.id &&
-    isPoliticianActive(x, { excludePlayer: true }) &&
-    normPolName(x.name) !== leadNorm &&
-    !isNameInvalid(x.name) &&
-    !isBlockedByInstitutionalCooldown(x, x.name, 'pm')
-  ).sort((a, b) => ((b.clout || 70) + (b.comp || 70)) - ((a.clout || 70) + (a.comp || 70)));
-
-  if (samePartyCols.length > 0) {
+  // Direttiva 1.3 (1.9.7.1): vietato designare un sostituto interno allo stesso partito mentre il Segretario resta in carica.
+  // Se la maggioranza uscente è stata sfiduciata in Aula, si passa direttamente all'alternanza (2° Incarico).
+  if (opts?.noConfidencePassed && leadP.inGov) {
     return {
-      formateurName: samePartyCols[0].name,
+      formateurName: null,
       formateurParty: leadP,
-      isColleagueSub: true,
+      isColleagueSub: false,
+      isCoalitionRelay: false,
       blockedLeaderName: leadName,
-      isBisMandate: false
+      isBisMandate: false,
+      reason: 'Maggioranza uscente sfiduciata in Aula'
     };
   }
 
-  // Fallback: leader del 2° partito della forza (>= 15 seggi) fuori cooldown
-  for (const mem of force.members.slice(1)) {
-    if ((mem.seats || 0) < 15) continue;
-    if (!isNameInvalid(mem.leader) && !isBlockedByInstitutionalCooldown(null, mem.leader, 'pm')) {
-      return {
-        formateurName: mem.leader,
-        formateurParty: mem,
-        isColleagueSub: true,
-        blockedLeaderName: leadName,
-        isBisMandate: false
-      };
+  // Staffetta di coalizione concordata col leader di un partito alleato pesante (>= 22 seggi, >= 35% dei seggi del partito guida, relazione >= 60)
+  const isPlayerBlockedLeadParty = Boolean(leadP.id === game.playerPartyId && game.partyRole === 'secretary');
+  if (!isPlayerBlockedLeadParty) {
+    for (const mem of force.members.slice(1)) {
+      if ((mem.seats || 0) < 22) continue;
+      if ((mem.seats / Math.max(1, leadP.seats || 1)) < 0.35) continue;
+      if (getPairRel(leadP.id, mem.id) < 60) continue;
+      if (!isNameInvalid(mem.leader) && !isBlockedByInstitutionalCooldown(null, mem.leader, 'pm')) {
+        return {
+          formateurName: mem.leader,
+          formateurParty: mem,
+          isColleagueSub: false,
+          isCoalitionRelay: true,
+          relayAgreedWithLeader: leadName,
+          relayAgreedWithPartyShort: leadP.short,
+          blockedLeaderName: leadName,
+          isBisMandate: false
+        };
+      }
     }
   }
 
@@ -9359,8 +9404,10 @@ export function resolveMandateCandidateForForce(force, opts = {}) {
     formateurName: null,
     formateurParty: leadP,
     isColleagueSub: false,
+    isCoalitionRelay: false,
     blockedLeaderName: leadName,
-    isBisMandate: false
+    isBisMandate: false,
+    reason: 'Segretario del partito guida in cooldown senza staffetta alleata disponibile'
   };
 }
 
@@ -9535,6 +9582,9 @@ export function attemptPoliticalMajorityNegotiation(mandateForce, roundNum = 1, 
       formateurName: candInfo.formateurName,
       formateurParty,
       isColleagueSub: candInfo.isColleagueSub,
+      isCoalitionRelay: candInfo.isCoalitionRelay,
+      relayAgreedWithLeader: candInfo.relayAgreedWithLeader || null,
+      relayAgreedWithPartyShort: candInfo.relayAgreedWithPartyShort || null,
       blockedLeaderName: candInfo.blockedLeaderName,
       isBisMandate: candInfo.isBisMandate,
       members: tableMembers,
@@ -9545,7 +9595,7 @@ export function attemptPoliticalMajorityNegotiation(mandateForce, roundNum = 1, 
     };
   }
 
-  let budgetLeft = roundNum === 1 ? 36 : 42;
+  let budgetLeft = roundNum === 1 ? 36 : (opts?.origin === 'crisis' ? 46 : 42);
   let dossierConcessionsUsed = 0;
   const concessions = [];
   const rejectedNotes = [];
@@ -9646,6 +9696,9 @@ export function attemptPoliticalMajorityNegotiation(mandateForce, roundNum = 1, 
     formateurName: finalFormateurName,
     formateurParty: finalFormateurParty,
     isColleagueSub: candInfo.isColleagueSub,
+    isCoalitionRelay: candInfo.isCoalitionRelay,
+    relayAgreedWithLeader: candInfo.relayAgreedWithLeader || null,
+    relayAgreedWithPartyShort: candInfo.relayAgreedWithPartyShort || null,
     blockedLeaderName: candInfo.blockedLeaderName,
     isBisMandate: candInfo.isBisMandate,
     members: tableMembers,
@@ -9898,6 +9951,75 @@ function openPlayerFormateurNegotiationModal(force, roundNum, context) {
   renderTable();
 }
 
+function evaluateCrisisPartyLeadershipChallenge(fallenPMName, ctx = {}) {
+  if (ctx?.origin !== 'crisis' || ctx?.wasTechnicalGov || !fallenPMName) return null;
+  const fNorm = normPolName(fallenPMName);
+  const pmParty = (game.parties || []).find(pt => pt && normPolName(pt.leader) === fNorm);
+  if (!pmParty || pmParty.id === game.playerPartyId) return null;
+
+  const weakened = Boolean(
+    ctx.noConfidencePassed ||
+    ctx.pmResignedVoluntarily ||
+    (pmParty.leaderTrust || 75) < 60 ||
+    (pmParty.cohesion || 75) < 60 ||
+    game.bisMandateUsedInLegislature
+  );
+  if (!weakened) return null;
+
+  const pChange = ctx.noConfidencePassed
+    ? 0.38
+    : (ctx.pmResignedVoluntarily ? 0.30 : ((pmParty.leaderTrust || 75) < 55 ? 0.32 : 0.20));
+  if (Math.random() >= pChange) return null;
+
+  const newSec = selectBestPartyLeaderCandidate(pmParty.id, {
+    excludeNames: [fallenPMName],
+    role: 'secretary',
+    fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+  });
+  if (!newSec || normPolName(newSec.name) === fNorm) return null;
+
+  const oldSec = pmParty.leader;
+  pmParty.leader = newSec.name;
+  pmParty.leaderAge = getPoliticianAge(newSec);
+  const oldPol = POLITICIANS.find(x => normPolName(x.name) === fNorm);
+  if (oldPol && isPoliticianActive(oldPol, { excludePlayer: true }) && getEffectivePoliticianPartyId(oldPol) === pmParty.id) {
+    pmParty.wingLeader = oldSec;
+    pmParty.wingAge = getPoliticianAge(oldPol);
+  }
+  pmParty.cohesion = Math.max(35, (pmParty.cohesion || 75) - 12);
+  pmParty.leaderTrust = 74;
+  applyPersistentPollDelta(game, pmParty.id, -0.45);
+  recalcPolls(true);
+  syncPartyNameWithLeader(pmParty, newSec.name);
+  recordPoliticianHistory(oldSec, `Lascia la Segreteria Nazionale di ${pmParty.short} dopo la caduta del Governo`, `Ex Segretario ${pmParty.short}`);
+  recordPoliticianHistory(newSec.name, `Eletto Segretario Nazionale di ${pmParty.short} al Congresso Straordinario dopo la crisi di governo`, `Segretario Nazionale ${pmParty.short}`);
+  addFeed(`⚡ <strong>RESA DEI CONTI IN ${pmParty.short.toUpperCase()}:</strong> La caduta del Governo travolge la segreteria di <strong>${oldSec}</strong>, che lascia la guida del partito (-0.4% nei sondaggi, coesione al ${pmParty.cohesion}%). L'Assemblea elegge nuovo Segretario Nazionale <strong>${newSec.name}</strong>!`, 'cr');
+  setTicker(`CAMBIO SEGRETERIA ${pmParty.short}: ${oldSec} lascia la guida, eletto ${newSec.name}!`);
+  return { partyId: pmParty.id, partyShort: pmParty.short, oldLeader: oldSec, newLeader: newSec.name };
+}
+
+function describeExPremierDestiny(fallenPMName, newPMName) {
+  if (!fallenPMName) return '';
+  const cleanFallen = cleanPolDisplayName(fallenPMName);
+  const fNorm = normPolName(cleanFallen);
+  const nNorm = normPolName(newPMName || '');
+  if (!fNorm) return '';
+  if (nNorm && fNorm === nNorm) {
+    return `${cleanFallen} ottiene la riconferma a Palazzo Chigi`;
+  }
+  const fPol = POLITICIANS.find(x => normPolName(x.name) === fNorm);
+  const fPid = fPol ? getEffectivePoliticianPartyId(fPol) : null;
+  const pt = (game.parties || []).find(p => normPolName(p.leader) === fNorm)
+    || (fPid ? (game.parties || []).find(p => p.id === fPid) : null);
+  if (pt && pt.inGov) {
+    if (normPolName(pt.leader) === fNorm) {
+      return `${cleanFallen} resta alla guida politica di ${pt.short} fuori dal Consiglio dei Ministri`;
+    }
+    return `${cleanFallen} lascia Palazzo Chigi e la segreteria di ${pt.short}, restando fuori dal nuovo esecutivo`;
+  }
+  return `${cleanFallen} guida ${pt ? pt.short : "l'area"} dai banchi dell'Opposizione`;
+}
+
 function finalizePoliticalGovAndNotify(result, context, chronicleLines, showSummaryForPlayerParty = false) {
   const leadP = result.formateurParty;
   if (result.isBisMandate) game.bisMandateUsedInLegislature = true;
@@ -9907,12 +10029,21 @@ function finalizePoliticalGovAndNotify(result, context, chronicleLines, showSumm
   const player = getP();
   const concTxt = getConcessionsSummaryHtml(result.concessions);
   const elecHtml = context.origin === 'elections' ? buildElectionSeatsTableHtml(context.electionSortedParties) : '';
-  const summaryNote = `${result.roundNum}° incarico${result.isColleagueSub ? ` (sostituzione di ${result.blockedLeaderName})` : ''}: Governo politico ${result.formateurName} (${result.members.map(m => m.short).join('-')}, ${result.seats} seggi).`;
+  const destinyTxt = (context.origin === 'crisis' && context.fallenPM) ? describeExPremierDestiny(context.fallenPM, result.formateurName) : '';
+  if (destinyTxt) {
+    chronicleLines.push(`<strong>Destino dell'ex Premier:</strong> ${destinyTxt}.`);
+  }
+  const relayTag = result.isCoalitionRelay ? ` (staffetta concordata con ${result.relayAgreedWithLeader} / ${result.relayAgreedWithPartyShort})` : '';
+  const summaryNote = `${result.roundNum}° incarico${relayTag}: Governo politico ${result.formateurName} (${result.members.map(m => m.short).join('-')}, ${result.seats} seggi).`;
   game.lastConsultationsSummary = {
     turn: game.turn,
     dateStr: fmtDate(game.date),
     rounds: result.roundNum,
-    outcomeType: result.alreadyMajority ? 'political_majority_ready' : (result.roundNum === 1 ? 'political_round1_negotiated' : 'political_round2_negotiated'),
+    outcomeType: result.alreadyMajority
+      ? (result.isBisMandate ? 'crisis_bis_reshuffle' : 'political_majority_ready')
+      : (result.roundNum === 1
+        ? (result.isBisMandate ? 'crisis_bis_enlarged' : (result.isCoalitionRelay ? 'crisis_coalition_relay' : 'political_round1_negotiated'))
+        : 'political_round2_negotiated'),
     pmName: result.formateurName,
     pmPartyId: leadP.id,
     seats: result.seats,
@@ -9920,7 +10051,7 @@ function finalizePoliticalGovAndNotify(result, context, chronicleLines, showSumm
     reason: summaryNote
   };
 
-  addFeed(`🏛️ <strong>GIURA IL GOVERNO ${result.formateurName.toUpperCase()} (${result.seats}/400 SEGGI):</strong> ${result.alreadyMajority ? 'Maggioranza uscita dalle urne' : `Intesa raggiunta al ${result.roundNum}° incarico con ${result.members.map(m => m.short).join('-')}`}.`, 'ok');
+  addFeed(`🏛️ <strong>GIURA IL GOVERNO ${result.formateurName.toUpperCase()} (${result.seats}/400 SEGGI):</strong> ${result.alreadyMajority ? (result.isBisMandate ? 'Rimpasto e riconferma della maggioranza' : 'Maggioranza uscita dalle urne') : `Intesa raggiunta al ${result.roundNum}° incarico con ${result.members.map(m => m.short).join('-')}`}${relayTag}.${destinyTxt ? ` ${destinyTxt}.` : ''}`, 'ok');
 
   let playerPartyBox = '';
   if (showSummaryForPlayerParty && player && player.id !== 'ind') {
@@ -10050,6 +10181,17 @@ export function runQuirinaleConsultationsFlow(context = {}) {
     return;
   }
 
+  const skipRound = context._skipPlayerFormateurRound || 0;
+  let leadershipShiftInfo = context._leadershipShiftInfo || null;
+  if (origin === 'crisis' && ctx.fallenPM) {
+    recordOutgoingPremierForCabinetBan(ctx.fallenPM, ctx.reasonText);
+    if (skipRound === 0 && !context._leadershipChallengeChecked) {
+      leadershipShiftInfo = evaluateCrisisPartyLeadershipChallenge(ctx.fallenPM, ctx);
+      ctx._leadershipChallengeChecked = true;
+      ctx._leadershipShiftInfo = leadershipShiftInfo;
+    }
+  }
+
   const forces = buildParliamentaryForcesRanking(ctx);
   if (forces.length === 0) return;
   const f1 = forces[0];
@@ -10074,7 +10216,9 @@ export function runQuirinaleConsultationsFlow(context = {}) {
 
   const player = getP();
   const chronicle = [];
-  const skipRound = context._skipPlayerFormateurRound || 0;
+  if (leadershipShiftInfo) {
+    chronicle.push(`<strong>Cambio di Segreteria in ${leadershipShiftInfo.partyShort}:</strong> ${leadershipShiftInfo.oldLeader} lascia la guida del partito; eletto nuovo Segretario Nazionale <strong>${leadershipShiftInfo.newLeader}</strong>.`);
+  }
 
   // === PASSO 1: PRIMO INCARICO CON RISERVA ===
   let r1 = null;
@@ -10083,7 +10227,13 @@ export function runQuirinaleConsultationsFlow(context = {}) {
     chronicle.push(`<strong>1° Incarico:</strong> ${game.leader.name} (${player.short}) ha rimesso il mandato al Quirinale.`);
   } else {
     const r1Cand = resolveMandateCandidateForForce(f1, ctx);
-    addFeed(`🏛️ <strong>CONSULTAZIONI AL QUIRINALE (1° INCARICO):</strong> Il Presidente ${game.president.name} conferisce l'incarico con riserva a <strong>${r1Cand.formateurName || f1.lead.leader}</strong> (${f1.label}, ${f1.seats} seggi)${r1Cand.isColleagueSub ? ` al posto di ${r1Cand.blockedLeaderName} (in cooldown)` : ''}.`, 'ai');
+    if (!r1Cand.formateurName) {
+      chronicle.push(`<strong>1° Incarico (${f1.label}):</strong> nessun formateur disponibile (${r1Cand.reason || 'Segretario in cooldown'}); il Quirinale passa al mandato esplorativo.`);
+      addFeed(`📜 <strong>PASSAGGIO DI MANO IN ${f1.lead.short.toUpperCase()}:</strong> Escluso un reincarico a <strong>${r1Cand.blockedLeaderName || f1.lead.leader}</strong> e scartata l'ipotesi di un Premier di secondo piano interno al partito, il Presidente ${game.president.name} passa al 2° incarico esplorativo.`, 'ai');
+      r1 = { ok: false, roundNum: 1, force: f1, formateurName: r1Cand.blockedLeaderName || f1.lead.leader, formateurParty: f1.lead, maxReachedSeats: 0, reason: r1Cand.reason || 'Nessun formateur disponibile' };
+    } else {
+      const relayMsg = r1Cand.isCoalitionRelay ? ` (staffetta di coalizione concordata con ${r1Cand.relayAgreedWithLeader} / ${r1Cand.relayAgreedWithPartyShort})` : (r1Cand.isBisMandate ? ' (reincarico per rimpasto / maggioranza allargata)' : '');
+      addFeed(`🏛️ <strong>CONSULTAZIONI AL QUIRINALE (1° INCARICO):</strong> Il Presidente ${game.president.name} conferisce l'incarico con riserva a <strong>${r1Cand.formateurName}</strong> (${f1.label}, ${f1.seats} seggi)${relayMsg}.`, 'ai');
 
     const isPlayerFormateur1 = Boolean(
       r1Cand.formateurParty &&
@@ -10159,6 +10309,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
 
     chronicle.push(`<strong>1° Incarico fallito (${r1.formateurName}, ${r1.formateurParty?.short || f1.lead.short}):</strong> trattative interrotte a quota <strong>${r1.maxReachedSeats}/201 seggi</strong>.`);
     addFeed(`📜 <strong>1° INCARICO FALLITO AL QUIRINALE:</strong> Trattative interrotte a quota ${r1.maxReachedSeats}/201 seggi: <strong>${r1.formateurName}</strong> rimette il mandato al Presidente ${game.president.name}.`, 'cr');
+    }
   }
 
   // === PASSO 2: SECONDO INCARICO ESPLORATIVO / POLITICO ===
@@ -10232,8 +10383,10 @@ export function runQuirinaleConsultationsFlow(context = {}) {
   let shouldDissolve = false;
   if (canDissolve && ctx.wasTechnicalGov && !isAcuteEmergency) {
     shouldDissolve = true;
-  } else if (canDissolve && !ctx.wasTechnicalGov && !isAcuteEmergency && daysSinceLastElec >= 540) {
-    const pDiss = (ctx.pmResignedVoluntarily || ctx.brokenByPartyId) && game.spread < 170 ? 0.65 : 0.45;
+  } else if (canDissolve && !ctx.wasTechnicalGov && !isAcuteEmergency && daysSinceLastElec >= 300) {
+    const pDiss = (ctx.noConfidencePassed || ctx.pmResignedVoluntarily)
+      ? (game.spread < 185 ? 0.68 : 0.45)
+      : (game.spread < 185 ? 0.52 : 0.35);
     shouldDissolve = Math.random() < pDiss;
   }
 
@@ -10333,8 +10486,10 @@ export function runQuirinaleConsultationsFlow(context = {}) {
       playerSummoned: false,
       reason: techReason
     };
-    addFeed(`🛡️ <strong>MOTIVAZIONE QUIRINALE:</strong> ${techReason}. Nominato <strong>${game.currentPM}</strong> (${techMode === 'pure_tech' ? 'Governo Tecnico Puro' : 'Unità Nazionale'}).`, 'ai');
+    const techDestiny = (origin === 'crisis' && ctx.fallenPM) ? describeExPremierDestiny(ctx.fallenPM, game.currentPM) : '';
+    addFeed(`🛡️ <strong>MOTIVAZIONE QUIRINALE:</strong> ${techReason}. Nominato <strong>${game.currentPM}</strong> (${techMode === 'pure_tech' ? 'Governo Tecnico Puro' : 'Unità Nazionale'}).${techDestiny ? ` ${techDestiny}.` : ''}`, 'ai');
     chronicle.push(`<strong>Decisione del Quirinale:</strong> ${techReason}. Nasce il <strong>Governo ${game.currentPM}</strong> (${techMode === 'pure_tech' ? 'Tecnico Puro' : 'Unità Nazionale'}).`);
+    if (techDestiny) chronicle.push(`<strong>Destino dell'ex Premier:</strong> ${techDestiny}.`);
     openQuirinaleConsultationsChronicleModal(
       `⚖️ ${techMode === 'pure_tech' ? 'Governo Tecnico Puro' : 'Governo di Unità Nazionale'} — ${game.currentPM}`,
       `<div style="font-size:13px; line-height:1.55; color:var(--text);">
@@ -10378,6 +10533,7 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
   const wasTech = !!game.isTechnicalGov;
   const debtDisplay = game.budget?.debtToGDP ?? 137.8;
 
+  recordOutgoingPremierForCabinetBan(pmDisplayName, reason);
   recordInstitutionalMemory({
     polId: wasTech ? (game.technocratPM || null) : null,
     name: cleanPolDisplayName(pmDisplayName),

@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.7 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.7.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -3742,22 +3742,21 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.7</div>
-      <h1>MONTECITORIO 1.9.7</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.7.1</div>
+      <h1>MONTECITORIO 1.9.7.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.7 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.7.1 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.7</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Ecologia dei Partiti nel Lungo Periodo</span>
+          <span>🔥 Novità della Versione 1.9.7.1</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Crisi Coerenti &amp; 920 Politici Giocabili</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Partiti di Estrema Sinistra ed Estrema Destra</strong>: nuove famiglie simmetriche con nomi e sigle realistici italiani, frequenza rara (~1 ogni 6 nascite moderate) legata a crisi e vuoto di rappresentanza, copertura 20/20 regioni, isolamento dalle coalizioni moderate e repulsione strutturale dell'elettorato moderato.<br>
-          • <strong>Segretari Maturi e Addio ai 18enni nei Decenni</strong>: eliminato il bug delle nuove leve generate a 18 anni, introdotte fasce d'età realistiche (30–61 anni, rarissimi prodigi 28–33) e selezione canonica dei segretari che premia esperienza, anzianità politica e carisma (età minima 35 anni, eccezione prodigi 30–34).<br>
-          • <strong>Sondaggi Realistici nel Lungo Periodo (Addio Uniformità)</strong>: ricalibrati visibilità mediatica, premi di buon governo e opposizione, bandwagon moderato, effetto voto utile post-elettorale e confluenza dei micro-partiti cronici sotto soglia: pochi partiti grandi (18–31%), diversi medi e coda snella.
+          • <strong>Coerenza delle Crisi di Governo (Stop ex Premier Ministro)</strong>: il Presidente del Consiglio caduto o dimissionario non viene mai retrocesso a ministro nel governo immediatamente successivo né scavalcato silenziosamente da un esponente del proprio partito; gli esiti possibili sono rimpasto/maggioranza allargata Bis, vero cambio di segreteria, staffetta alleata, alternanza all'opposizione, governo tecnico dopo doppio fallimento o elezioni anticipate.<br>
+          • <strong>Menu Iniziale Completo (Tutti i 920 Politici Attuali)</strong>: puoi interpretare qualsiasi politico presente all'inizio del gioco con ricerca istantanea, filtri per partito e per ruolo e scheda completa prima della conferma, mantenendo partito, carica iniziale (Segretario, Ministro politico o tecnico, Governatore, Capocorrente, Parlamentare semplice o Indipendente) e identità unica senza cloni.
         </div>
       </div>
 
@@ -3781,15 +3780,23 @@
         <div class="sec-hdr">
           <span>1. Scelta Personaggio</span>
           <div style="display:flex; gap:5px;">
-            <button class="btn" id="btnCharReal" onclick="setCharMode('preset')">Politico Reale (70)</button>
+            <button class="btn" id="btnCharReal" onclick="setCharMode('preset')">Politico Reale (920)</button>
             <button class="btn" id="btnCharCust" style="background:var(--bg-2);" onclick="setCharMode('custom')">Crea Personaggio</button>
           </div>
         </div>
 
         <div id="charPresetBox">
-          <div class="fld"><label>Seleziona un Protagonista della Politica Italiana</label>
-            <select id="selRealPolitician" onchange="applyPresetPreview()"></select>
+          <select id="selRealPolitician" onchange="applyPresetPreview()" style="display:none;"></select>
+          <div class="fld" style="margin-bottom:6px;">
+            <label>Cerca tra tutti i Politici Attuali</label>
+            <input type="text" id="setupPolSearch" placeholder="🔍 Cerca politico per nome, regione o incarico..." oninput="filterSetupPoliticiansList()" autocomplete="off" />
           </div>
+          <div class="grid2" style="margin-bottom:4px;">
+            <div class="fld" style="margin-bottom:2px;"><label>Filtra per Partito</label><select id="setupPolPartyFilter" onchange="onSetupPolFilterChange()"></select></div>
+            <div class="fld" style="margin-bottom:2px;"><label>Filtra per Ruolo</label><select id="setupPolRoleFilter" onchange="onSetupPolFilterChange()"></select></div>
+          </div>
+          <div id="setupPolCount" style="font-size:11px; color:var(--muted); margin:4px 0 6px;"></div>
+          <div id="setupPolList" style="max-height:215px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; padding-right:4px; margin-bottom:8px;"></div>
           <div id="presetInfoCard" class="box" style="margin-top:8px; border-color:var(--party-border);"></div>
         </div>
 
@@ -3875,7 +3882,7 @@
     </div>
   </section>
 
-  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.7: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA + ECOLOGIA PARTITI) -->
+  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.7.1: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA + CRISI COERENTI) -->
   <section id="appView">
     <div id="appShell" class="app-shell">
 
