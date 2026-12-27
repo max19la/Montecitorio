@@ -617,6 +617,12 @@ targetScope.getPlayerPartyRoleLabel = State.getPlayerPartyRoleLabel;
 targetScope.recordOutgoingPremierForCabinetBan = State.recordOutgoingPremierForCabinetBan;
 targetScope.advanceGovernmentIndexOnNewCabinet = State.advanceGovernmentIndexOnNewCabinet;
 targetScope.isExcludedAsRecentExPremierFromCabinet = State.isExcludedAsRecentExPremierFromCabinet;
+targetScope.dismissActiveModal = UI.dismissActiveModal;
+targetScope.getRegionalCandidacyBlockReason = State.getRegionalCandidacyBlockReason;
+targetScope.clearIncompatibleRegionalCustomCandidates = State.clearIncompatibleRegionalCustomCandidates;
+targetScope.computeRequiredPartyRosterSize = Engine.computeRequiredPartyRosterSize;
+targetScope.getPartyCabinetMinisters = State.getPartyCabinetMinisters;
+targetScope.isPlayerCoalitionMajoritySecretary = State.isPlayerCoalitionMajoritySecretary;
 
 // Auto-inizializzazione immediata e robusta della schermata di setup
 export function bootstrapApp() {

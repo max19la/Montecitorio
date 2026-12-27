@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.7.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.8 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -3742,21 +3742,22 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.7.1</div>
-      <h1>MONTECITORIO 1.9.7.1</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.8</div>
+      <h1>MONTECITORIO 1.9.8</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.7.1 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.8 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.7.1</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Crisi Coerenti &amp; 920 Politici Giocabili</span>
+          <span>🔥 Novità della Versione 1.9.8</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Cariche Uniche, Stop Soft-Lock &amp; Prerogative</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Coerenza delle Crisi di Governo (Stop ex Premier Ministro)</strong>: il Presidente del Consiglio caduto o dimissionario non viene mai retrocesso a ministro nel governo immediatamente successivo né scavalcato silenziosamente da un esponente del proprio partito; gli esiti possibili sono rimpasto/maggioranza allargata Bis, vero cambio di segreteria, staffetta alleata, alternanza all'opposizione, governo tecnico dopo doppio fallimento o elezioni anticipate.<br>
-          • <strong>Menu Iniziale Completo (Tutti i 920 Politici Attuali)</strong>: puoi interpretare qualsiasi politico presente all'inizio del gioco con ricerca istantanea, filtri per partito e per ruolo e scheda completa prima della conferma, mantenendo partito, carica iniziale (Segretario, Ministro politico o tecnico, Governatore, Capocorrente, Parlamentare semplice o Indipendente) e identità unica senza cloni.
+          • <strong>Una Persona, Una Carica alla Volta</strong>: un Governatore in carica non può candidarsi in un'altra regione; un Ministro o Presidente di Camera/Senato deve dimettersi esplicitamente prima di candidarsi a Governatore; la morte del Presidente del Consiglio provoca caduta del governo, reggenza del Vicepremier o del Ministro più anziano, successione di partito separata e consultazioni al Quirinale; il ritiro dalla vita politica sgancia completamente da partito, correnti e cariche.<br>
+          • <strong>Roster Proporzionato &amp; Zero Finestre Senza Uscita</strong>: i partiti grandi hanno copertura dinamica per governatori e ministri Cencelli; tutte le finestre modali hanno chiusura garantita (<code>✕</code>, <code>Escape</code>, click fuori) e la designazione regionale senza candidati liberi offre 3 vie d'uscita reali.<br>
+          • <strong>Prerogative di Ruolo</strong>: primarie congressuali opzionali per il Capocorrente; dopo una scissione da un partito di governo chi porta con sé Ministri può ritirarli e aprire la crisi; inviti, accettazioni, veti ed espulsioni di coalizione spettano esclusivamente al Segretario del partito di maggioranza della coalizione.
         </div>
       </div>
 
@@ -3882,7 +3883,7 @@
     </div>
   </section>
 
-  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.7.1: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA + CRISI COERENTI) -->
+  <!-- INTERFACCIA PRINCIPALE DI GIOCO (1.9.8: TRE BARRE + MAPPA CON 4 ANGOLI + PANORAMICA + CARICHE UNICHE & PREROGATIVE) -->
   <section id="appView">
     <div id="appShell" class="app-shell">
 
@@ -4453,11 +4454,14 @@
   </section>
 
   <!-- MODAL PRINCIPALE POLIMORFICO -->
-  <div class="modal-bg" id="modalBg" data-surface="dispatch" data-urgency="standard">
+  <div class="modal-bg" id="modalBg" data-surface="dispatch" data-urgency="standard" onclick="if(event.target.id==='modalBg')dismissActiveModal()">
     <div class="modal-w" id="modalCard">
       <div class="m-surface-banner" id="mSurfaceBanner"></div>
       <div class="m-hdr">
-        <span class="m-tag" id="mTag">NOTIFICA</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span class="m-tag" id="mTag" style="margin-bottom:0;">NOTIFICA</span>
+          <button type="button" id="mCloseBtn" class="ansa-close-btn" onclick="dismissActiveModal()" aria-label="Chiudi finestra">✕</button>
+        </div>
         <h2 id="mTitle">Titolo</h2>
       </div>
       <div id="mBody"></div>

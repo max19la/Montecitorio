@@ -103,7 +103,11 @@ import {
   selectBestPartyLeaderCandidate,
   recordOutgoingPremierForCabinetBan,
   advanceGovernmentIndexOnNewCabinet,
-  isExcludedAsRecentExPremierFromCabinet
+  isExcludedAsRecentExPremierFromCabinet,
+  getRegionalCandidacyBlockReason,
+  clearIncompatibleRegionalCustomCandidates,
+  getPartyCabinetMinisters,
+  isPlayerCoalitionMajoritySecretary
 } from './state.js';
 
 // Safe UI bridge delegators
@@ -115,7 +119,21 @@ const updateAllUI = () => (typeof window !== 'undefined' && window.updateAllUI ?
 const showTab = (...args) => (typeof window !== 'undefined' && window.showTab ? window.showTab(...args) : null);
 const renderMinTab = () => (typeof window !== 'undefined' && window.renderMinTab ? window.renderMinTab() : null);
 
-// GARANZIA STRUTTURALE 1.9.5: Ogni partito attivo ha sempre almeno 1 politico vivo e attivo per ognuna delle 20 regioni
+// DIMENSIONAMENTO DINAMICO ROSTER (Direttiva B.1 — 1.9.8): copre 20 regioni + governatori + ministri Cencelli + margine quadri liberi
+export function computeRequiredPartyRosterSize(pt) {
+  if (!pt || pt.id === 'ind' || pt.id === 'tech') return 20;
+  const govHeld = Object.values(game.governors || {}).filter(g => g && g.partyId === pt.id).length;
+  const natOfficesHeld =
+    Object.values(game.cabinet || {}).filter(m => m && getEffectivePoliticianPartyId(m) === pt.id).length +
+    (game.senatePres && getEffectivePoliticianPartyId(game.senatePres) === pt.id ? 1 : 0) +
+    (game.chamberPres && getEffectivePoliticianPartyId(game.chamberPres) === pt.id ? 1 : 0);
+  const weightPct = Math.max(Number(pt.poll) || 0, ((Number(pt.seats) || 0) / 400) * 100);
+  const expectedCencelliSlots = Math.ceil((weightPct / 100) * 17) + (weightPct >= 18 ? 2 : 0);
+  const baseRequired = Math.max(20, govHeld + Math.max(natOfficesHeld, expectedCencelliSlots) + 6);
+  return Math.min(46, baseRequired);
+}
+
+// GARANZIA STRUTTURALE 1.9.5 + 1.9.8: Ogni partito attivo ha almeno 1 politico attivo per ognuna delle 20 regioni e margine di quadri liberi proporzionato al peso
 export function ensurePartyRegionalCoverage(partyId = null) {
   const targets = (partyId && partyId !== 'ind' && partyId !== 'tech')
     ? [(game.parties || []).find(p => p.id === partyId)].filter(Boolean)
@@ -132,6 +150,26 @@ export function ensurePartyRegionalCoverage(partyId = null) {
         covered.add(r.id);
         added++;
       }
+    }
+    // B1 (1.9.8): garantisce copertura proporzionata a peso/governatori/Cencelli e almeno 4 quadri liberi da cariche (cap 48)
+    const reqSize = computeRequiredPartyRosterSize(pt);
+    let curActive = POLITICIANS.filter(pol =>
+      isPoliticianActive(pol) && getEffectivePoliticianPartyId(pol) === pt.id
+    );
+    while (curActive.length < reqSize) {
+      const regionPick = FALLBACK_REGIONS[curActive.length % FALLBACK_REGIONS.length].id;
+      const np = generateNewPolitician(pt.id, { pushToRoster: true, region: regionPick, minAge: 34, maxAge: 58 });
+      curActive.push(np);
+      added++;
+    }
+    const secNorm = normPolName(pt.leader);
+    let freeCadres = curActive.filter(pol => !isPlayerPolitician(pol) && normPolName(pol.name) !== secNorm && !getPersonCurrentOffice(pol));
+    while (freeCadres.length < 4 && curActive.length < 48) {
+      const regionPick = FALLBACK_REGIONS[(curActive.length + freeCadres.length) % FALLBACK_REGIONS.length].id;
+      const np = generateNewPolitician(pt.id, { pushToRoster: true, region: regionPick, minAge: 34, maxAge: 58 });
+      curActive.push(np);
+      freeCadres.push(np);
+      added++;
     }
   }
   if (added > 0) invalidatePoliticianCache();
@@ -161,10 +199,11 @@ export function ensureTechPoolMinimum(minCount = 18) {
 // PUNTO 30 (1.8), PUNTO 9 (1.9.1) & GARANZIA 20 REGIONI (1.9.5): Almeno 1 politico attivo per ognuna delle 20 regioni + quadri nazionali (default 22)
 export function populateNewPartyPoliticians(partyId, targetCount = 22) {
   ensurePartyRegionalCoverage(partyId);
+  const ptObj = (game.parties || []).find(p => p.id === partyId);
   const existing = POLITICIANS.filter(p =>
     isPoliticianActive(p) && getEffectivePoliticianPartyId(p) === partyId
   );
-  const minTarget = Math.max(20, Number(targetCount) || 22);
+  const minTarget = Math.max(20, Number(targetCount) || 22, ptObj ? computeRequiredPartyRosterSize(ptObj) : 20);
   const needed = Math.max(0, minTarget - existing.length);
   for (let k = 0; k < needed; k++) {
     generateNewPolitician(partyId);
@@ -172,22 +211,79 @@ export function populateNewPartyPoliticians(partyId, targetCount = 22) {
   invalidatePoliticianCache();
 }
 
-// PUNTI 3, 15, 16 (1.8.1): Ritiro volontario (Modalità Spettatore) con azzeramento cariche e divieto di assunzione ruoli
+// PUNTI 3, 15, 16 (1.8.1) & Direttiva A.4 (1.9.8): Ritiro volontario completo con uscita dal partito, sgancio da capocorrente/correnti e pulizia cariche
 export function togglePoliticalRetirement(retire = null) {
-  if (retire === null) {
-    game.isRetired = !game.isRetired;
-  } else {
-    game.isRetired = !!retire;
-  }
-  if (game.isRetired) {
-    // Vacate all offices immediately
+  const targetRetire = (retire === null) ? !game.isRetired : !!retire;
+  if (targetRetire) {
+    const wasPM = (normPolName(game.currentPM) === normPolName(game.leader?.name));
+    const wasPres = Boolean(game.president?.isPlayer || normPolName(game.president?.name) === normPolName(game.leader?.name));
+    const wasTech = Boolean(game.isTechnicalGov);
+    const outgoingLeaderName = game.leader.name;
+    const oldParty = (game.playerPartyId && game.playerPartyId !== 'ind')
+      ? (game.parties || []).find(x => x.id === game.playerPartyId)
+      : null;
+
+    game.isRetired = true;
     resignPlayerOffice('all');
-    addFeed(`🌅 <strong>RITIRO DALLA VITA POLITICA ATTIVA:</strong> <strong>${game.leader.name}</strong> annuncia il ritiro dall'agone politico. Attivata la <strong>Modalità Spettatore</strong>: tutti gli incarichi sono stati rimessi, non puoi assumere ministeri o presidenza e le azioni sono sospese fino a un eventuale ritorno!`, 'ok');
-    setTicker(`MODALITÀ SPETTATORE: ${game.leader.name} si ritira dalla vita politica attiva.`);
-  } else {
-    addFeed(`🔥 <strong>RIENTRO NELL'ARENA POLITICA:</strong> <strong>${game.leader.name}</strong> torna in campo e riprende la piena attività politica!`, 'ok');
-    setTicker(`RIENTRO IN CAMPO: ${game.leader.name} torna alla vita politica attiva!`);
+
+    if (oldParty) {
+      detachPlayerFromParty(oldParty, (pid, o) => generateNewPolitician(pid, o));
+      ensurePartyRegionalCoverage(oldParty.id);
+    }
+    game.playerPartyId = 'ind';
+    game.partyRole = 'independent';
+
+    if (game.governors) {
+      Object.values(game.governors).forEach(gov => {
+        if (gov?.customCandidate && isPlayerPolitician(gov.customCandidate)) {
+          delete gov.customCandidate;
+        }
+      });
+    }
+
+    const plPol = ensurePlayerInPoliticians();
+    if (plPol) {
+      plPol.isRetiredPol = true;
+      plPol.retiredYear = game.date.getFullYear();
+      plPol.partyId = 'ind';
+      if (!game.politicianPartyMap) game.politicianPartyMap = {};
+      game.politicianPartyMap[plPol.id] = 'ind';
+    }
+
+    const partyExitTxt = oldParty ? `${oldParty.name} (${oldParty.short}), ogni ruolo di corrente e ` : '';
+    addFeed(`🌅 <strong>RITIRO DALLA VITA POLITICA ATTIVA:</strong> <strong>${outgoingLeaderName}</strong> lascia ${partyExitTxt}tutti gli incarichi pubblici, ritirandosi a vita privata (<strong>Modalità Spettatore</strong>).`, 'ok');
+    setTicker(`MODALITÀ SPETTATORE: ${outgoingLeaderName} lascia la politica attiva.`);
+    enforceSingleOfficeRule();
+    updateAllUI();
+
+    if (wasPres) {
+      openQuirinaleSuccessionAnnouncementModal({
+        kind: 'player_resignation',
+        name: outgoingLeaderName,
+        age: getPoliticianAge(outgoingLeaderName),
+        date: new Date(game.date.getTime()),
+        supplenteName: game.president?.name || game.senateSpeaker?.name || 'Il Presidente del Senato'
+      });
+    } else if (wasPM && game.stateForm !== 'presidenziale') {
+      if (game.stateForm === 'premierato') {
+        startElectoralCampaign(`Ritiro dalla politica del Premier eletto ${outgoingLeaderName} (Simul Stabunt, Simul Cadent)!`);
+      } else {
+        openQuirinaleCrisisConsultationsModal(outgoingLeaderName, wasTech, { pmResignedVoluntarily: true });
+      }
+    }
+    return;
   }
+
+  game.isRetired = false;
+  game.playerPartyId = 'ind';
+  game.partyRole = 'independent';
+  const plPol = ensurePlayerInPoliticians();
+  if (plPol) {
+    plPol.isRetiredPol = false;
+    plPol.retiredYear = null;
+  }
+  addFeed(`🔥 <strong>RIENTRO NELL'ARENA POLITICA:</strong> <strong>${game.leader.name}</strong> torna in campo come personalità indipendente e riprende la piena attività politica!`, 'ok');
+  setTicker(`RIENTRO IN CAMPO: ${game.leader.name} torna alla vita politica attiva!`);
   enforceSingleOfficeRule();
   updateAllUI();
 }
@@ -1405,6 +1501,7 @@ export function nextTurns(days) {
       let finishedRef = null;
       let govFallenReason = null;
       let pendingQuirinaleSuccession = null;
+      let pendingPremierCessation = null;
 
       for (let i = 0; i < days; i++) {
         const modalOpenAtDayStart = Boolean(document.getElementById('modalBg')?.classList.contains('open'));
@@ -1457,9 +1554,16 @@ export function nextTurns(days) {
         });
 
         if (game.date.getFullYear() > prevYear) {
-          const qEv = annualAgingAndSuccession();
+          const annualRes = annualAgingAndSuccession();
+          const qEv = annualRes?.quirinaleEvent || (annualRes && !annualRes.quirinaleEvent && annualRes.kind ? annualRes : null);
+          const pmEv = annualRes?.premierCessationEvent || null;
           if (qEv) {
             pendingQuirinaleSuccession = qEv;
+            if (pmEv) game._queuedPremierCessationEvent = pmEv;
+            break;
+          }
+          if (pmEv) {
+            pendingPremierCessation = pmEv;
             break;
           }
         }
@@ -1539,6 +1643,11 @@ export function nextTurns(days) {
 
       if (pendingQuirinaleSuccession && !game.isDictatorship && !game.isImprisoned) {
         openQuirinaleSuccessionAnnouncementModal(pendingQuirinaleSuccession);
+        return;
+      }
+
+      if (pendingPremierCessation && !game.isDictatorship && !game.isImprisoned) {
+        openPremierCessationAnnouncementModal(pendingPremierCessation);
         return;
       }
 
@@ -1928,9 +2037,118 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
       ]);
     }
 
+// Direttiva A.3 (1.9.8): Caduta del Governo per morte/cessazione del Premier con reggenza ad interim (VP o Ministro più anziano) e consultazioni al Quirinale
+export function preparePremierCessationCrisis(ceasedPol, isDeath = true, partySuccessionNote = null) {
+  const wasTech = Boolean(game.isTechnicalGov);
+  const ceasedName = cleanPolDisplayName(ceasedPol?.name || game.currentPM);
+  const ceasedAge = ceasedPol ? getPoliticianAge(ceasedPol) : getPoliticianAge(ceasedName);
+  const ceasedId = ceasedPol?.id || null;
+
+  recordOutgoingPremierForCabinetBan(ceasedName, isDeath ? 'Decesso del Presidente del Consiglio in carica' : 'Ritiro per limiti d\'età del Presidente del Consiglio');
+  recordInstitutionalMemory({
+    polId: ceasedId,
+    name: ceasedName,
+    partyId: wasTech ? 'tech' : (ceasedPol ? getEffectivePoliticianPartyId(ceasedPol) : null),
+    kind: wasTech ? 'tech_pm_term_ended' : 'gov_collapse_pm',
+    cooldownDays: 3650,
+    reason: isDeath ? 'Decesso in carica a Palazzo Chigi' : 'Cessazione dall\'incarico per ritiro'
+  });
+
+  // 1. Reggente ad interim: Vicepresidente del Consiglio attivo in CdM, oppure Ministro attivo più anziano d'età
+  const cabMinisters = Object.values(game.cabinet || {}).filter(m =>
+    m && isPoliticianActive(m, { excludePlayer: false }) &&
+    normPolName(m.name) !== normPolName(ceasedName) &&
+    (!ceasedId || m.id !== ceasedId)
+  );
+  const activeVPs = (game.vicePremiers || [])
+    .map(vid => cabMinisters.find(m => m.id === vid || normPolName(m.name) === normPolName(vid)))
+    .filter(Boolean)
+    .sort((a, b) => getPoliticianAge(b) - getPoliticianAge(a));
+
+  let regent = null;
+  let regentRole = '';
+  if (activeVPs.length > 0) {
+    regent = activeVPs[0];
+    regentRole = 'Vicepresidente del Consiglio';
+  } else if (cabMinisters.length > 0) {
+    cabMinisters.sort((a, b) => getPoliticianAge(b) - getPoliticianAge(a));
+    regent = cabMinisters[0];
+    regentRole = `Ministro più anziano (${getPoliticianAge(regent)}a)`;
+  } else {
+    ensureTechPoolMinimum(18);
+    regent = POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === 'tech' && isPoliticianActive(x, { excludePlayer: true }) && getPoliticianAge(x) >= 50)
+      || { id: 'cartabia_p', name: 'Marta Cartabia', age: 63 };
+    regentRole = 'Sottosegretario alla Presidenza';
+  }
+
+  game.currentPM = regent.name;
+  game.govStability = 0;
+
+  return {
+    kind: isDeath ? 'death' : 'retirement',
+    ceasedName,
+    age: ceasedAge,
+    date: new Date(game.date.getTime()),
+    wasTechnicalGov: wasTech,
+    regentName: regent.name,
+    regentRole,
+    partySuccessionNote: partySuccessionNote || null
+  };
+}
+
+export function openPremierCessationAnnouncementModal(ev) {
+  if (!ev) return;
+  const isDeath = ev.kind === 'death';
+  const dateStr = fmtDate(ev.date || game.date);
+  const headline = isDeath
+    ? `🖤 LUTTO A PALAZZO CHIGI: È scomparso all'età di ${ev.age} anni il Presidente del Consiglio <strong>${ev.ceasedName}</strong>. Il Governo decade; assume la reggenza per gli affari correnti <strong>${ev.regentName}</strong> (${ev.regentRole}) mentre il Presidente ${game.president.name} convoca le Consultazioni al Quirinale.`
+    : `📜 CESSAZIONE A PALAZZO CHIGI: Il Presidente del Consiglio <strong>${ev.ceasedName}</strong> (${ev.age} anni) lascia l'incarico per limiti d'età. Il Governo decade; assume la reggenza <strong>${ev.regentName}</strong> (${ev.regentRole}) in attesa delle Consultazioni al Quirinale.`;
+
+  addFeed(headline, 'cr');
+  setTicker(`${isDeath ? 'LUTTO A PALAZZO CHIGI' : 'CRISI A PALAZZO CHIGI'}: ${ev.ceasedName} lascia la guida dell'Esecutivo, reggenza a ${ev.regentName}.`);
+
+  const mTag = document.getElementById('mTag');
+  if (mTag) mTag.textContent = isDeath ? 'LUTTO ISTITUZIONALE • PALAZZO CHIGI' : 'CRISI DI GOVERNO • PALAZZO CHIGI';
+
+  openModal(
+    isDeath
+      ? `🖤 Scomparsa del Presidente del Consiglio ${ev.ceasedName}`
+      : `📜 Cessazione del Presidente del Consiglio ${ev.ceasedName}`,
+    `<div style="font-size:13.5px; line-height:1.6; color:var(--text);">
+      <div style="background:rgba(239,68,68,0.14); border:1.5px solid #ef4444; border-radius:9px; padding:11px; margin-bottom:11px; text-align:center;">
+        <div style="font-size:16px; font-weight:900; color:#fca5a5;">${isDeath ? 'CADUTA DEL GOVERNO PER DECESSO DEL PREMIER' : 'CADUTA DEL GOVERNO PER RITIRO DEL PREMIER'}</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:3px;">${dateStr} • ${ev.ceasedName} (${ev.age} anni)</div>
+      </div>
+      • <strong>Effetto Costituzionale (Artt. 92–95 Cost.):</strong> Con la cessazione del Presidente del Consiglio <strong>${ev.ceasedName}</strong> l'Esecutivo decade immediatamente.<br>
+      • <strong>Reggenza per gli Affari Correnti:</strong> Assume la guida temporanea di Palazzo Chigi <strong>${ev.regentName}</strong> in qualità di <strong>${ev.regentRole}</strong> (incarico esclusivamente ad interim, distinto dalla segreteria di partito).<br>
+      ${ev.partySuccessionNote ? `• <strong>Successione interna di partito (separata):</strong> ${ev.partySuccessionNote}<br>` : ''}
+      <br>Il Presidente della Repubblica <strong>${game.president.name}</strong> apre ora le consultazioni al Quirinale per formare un nuovo Governo o sciogliere le Camere.
+    </div>`,
+    [{
+      label: game.stateForm === 'premierato'
+        ? '🗳️ Simul Stabunt, Simul Cadent: Scioglimento delle Camere (45g) →'
+        : '🏛️ Avvia le Consultazioni al Quirinale →',
+      fn: () => {
+        closeModal();
+        if (game.stateForm === 'premierato') {
+          startElectoralCampaign(`Caduta del Governo ${ev.ceasedName} nel Premierato Elettivo!`);
+        } else {
+          runQuirinaleConsultationsFlow({
+            origin: 'crisis',
+            fallenPM: ev.ceasedName,
+            wasTechnicalGov: ev.wasTechnicalGov,
+            reasonText: `Caduta dell'Esecutivo per ${isDeath ? 'scomparsa' : 'ritiro'} del Presidente del Consiglio ${ev.ceasedName}.`
+          });
+        }
+      }
+    }]
+  );
+}
+
 export function annualAgingAndSuccession() {
       const curYear = game.date.getFullYear();
       let quirinaleSuccessionEvent = null;
+      let premierCessationEvent = null;
       syncDerivedAgesInState();
 
       // PUNTO 6 (1.9): Le elezioni del Presidente della Repubblica avvengono SOLO a scadenza naturale del settennato, dimissioni per motivi di salute o decesso (Art. 86 Cost.)
@@ -1966,76 +2184,48 @@ export function annualAgingAndSuccession() {
         p.leaderAge = getPoliticianAge(p.leader);
         if (p.wingLeader) p.wingAge = getPoliticianAge(p.wingLeader);
 
-        if (normPolName(p.leader) !== normPolName(game.leader.name) && p.leaderAge >= 77 && Math.random() < (p.leaderAge - 74) * 0.065) {
-          const oldLead = p.leader;
-          const oldAge = p.leaderAge;
-          const oldLeadPol = POLITICIANS.find(x => normPolName(x.name) === normPolName(oldLead) && !x.isPlayer);
-          if (oldLeadPol) {
-            oldLeadPol.isDeceased = true;
-            oldLeadPol.isRetiredPol = true;
-            oldLeadPol.deceasedYear = curYear;
-          }
-          const rising = generateNewPolitician(p.id);
-          const wingIsPlayer = (p.id === game.playerPartyId && game.partyRole === 'member' && isPlayerPolitician(p.wingLeader));
-          const succLeaderPol = wingIsPlayer ? null : (selectBestPartyLeaderCandidate(p.id, {
-            excludeNames: [oldLead],
-            role: 'secretary',
-            fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
-          }) || rising);
-          const nextLeaderName = wingIsPlayer ? game.leader.name : succLeaderPol.name;
-          p.leader = nextLeaderName;
-          p.leaderAge = getPoliticianAge(nextLeaderName);
-          const nextWingPol = selectBestPartyLeaderCandidate(p.id, {
-            excludeNames: [oldLead, nextLeaderName],
-            role: 'wing',
-            fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
-          }) || rising;
-          p.wingLeader = nextWingPol.name;
-          p.wingAge = getPoliticianAge(nextWingPol);
-          if (wingIsPlayer) {
-            game.partyRole = 'secretary';
-            p.nextCongYear = Math.max(p.nextCongYear || curYear + 1, curYear + 1);
-            addFeed(`👑 <strong>SUCCESSIONE ALLA SEGRETERIA DI ${p.short}:</strong> Dopo la scomparsa di <strong>${oldLead}</strong>, assumi la guida di <strong>${p.name}</strong> come nuovo Segretario Nazionale!`, 'ok');
-          }
-          reconcilePlayerPartyLeadership(p);
-          syncPartyNameWithLeader(p, p.leader);
-          const isProdigyNote = (!wingIsPlayer && getPoliticianAge(p.leader) < 35) ? ' (giovane prodigio)' : '';
-          recordPoliticianHistory(p.leader, `Succede a ${oldLead} come Segretario Nazionale di ${p.short}${isProdigyNote}`, `Segretario Nazionale ${p.short}`);
-          if (normPolName(game.currentPM) === normPolName(oldLead)) {
-            game.currentPM = p.leader;
-            recordPoliticianHistory(p.leader, `Subentra come Presidente del Consiglio dei Ministri`, `Presidente del Consiglio`);
-          }
-          addFeed(`🖤 <strong>LUTTO NELLA POLITICA ITALIANA:</strong> Si è spento a ${oldAge} anni <strong>${oldLead}</strong>, leader di ${p.name}. La guida passa a <strong>${p.leader}</strong>.`, 'cr');
-          if (p.personalParty && p.poll < 3.5) {
-            applyPersistentPollDelta(game, p.id, -(p.poll * 0.45));
-            p.cohesion = 40;
-          }
-        }
-
         if (!game.isDictatorship && curYear >= (p.nextCongYear || 2028)) {
           p.nextCongYear = curYear + 3;
           reconcilePlayerPartyLeadership(p);
           if (p.id === game.playerPartyId && game.partyRole !== 'independent' && !document.getElementById('modalBg')?.classList.contains('open')) {
-            setTimeout(() => openPartyCongressModal(p, "Scadenza naturale del mandato di Segreteria"), 50);
-          } else if (p.id !== game.playerPartyId && p.leaderTrust < 52) {
-            const validAiChallenger = selectBestPartyLeaderCandidate(p.id, {
-              excludeNames: [p.leader],
-              role: 'secretary',
-              fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
-            });
-            if (validAiChallenger) {
-              const oldL = p.leader;
-              p.leader = validAiChallenger.name;
-              p.wingLeader = oldL;
-              p.leaderTrust = 78;
-              p.leaderAge = getPoliticianAge(p.leader);
-              p.wingAge = getPoliticianAge(p.wingLeader);
-              syncPartyNameWithLeader(p, p.leader);
-              const prodTxt = getPoliticianAge(validAiChallenger) < 35 ? ' (giovane prodigio)' : '';
-              recordPoliticianHistory(p.leader, `Eletto Segretario Nazionale al Congresso di ${p.short} (battuto ${oldL})${prodTxt}`, `Segretario Nazionale ${p.short}`);
-              recordPoliticianHistory(oldL, `Sconfitto al Congresso di ${p.short}, guida la minoranza interna`, `Capocorrente ${p.short}`);
-              addFeed(`🏛️ <strong>RIBALTONE AL CONGRESSO DI ${p.short}:</strong> I delegati eleggono nuovo Segretario <strong>${p.leader}</strong>, che batte l'uscente ${oldL}!`, 'ai');
-              evaluateCongressCoalitionShift(p, validAiChallenger);
+            setTimeout(() => openPartyCongressModal(p, "Scadenza naturale del mandato di Segreteria", { initiatedByPlayer: false }), 50);
+          } else if (p.id !== game.playerPartyId) {
+            const strongIncumbent = ((p.leaderTrust || 75) >= 56 && (p.cohesion || 75) >= 56);
+            const skipChallengeProb = strongIncumbent ? 0.75 : 0.20;
+            if (Math.random() < skipChallengeProb) {
+              p.leaderTrust = Math.min(92, (p.leaderTrust || 75) + 4);
+              p.cohesion = Math.min(94, (p.cohesion || 75) + 4);
+              if ((p.poll || 0) >= 8.0) {
+                addFeed(`🏛️ <strong>CONGRESSO UNITARIO DI ${p.short.toUpperCase()}:</strong> Nessuna sfida di corrente al vertice; l'Assemblea conferma <strong>${p.leader}</strong> alla Segreteria Nazionale (+4% fiducia, +4% coesione).`, 'ai');
+              }
+            } else {
+              const validAiChallenger = selectBestPartyLeaderCandidate(p.id, {
+                excludeNames: [p.leader],
+                role: 'secretary',
+                fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+              });
+              if (validAiChallenger) {
+                const incPol = POLITICIANS.find(x => normPolName(x.name) === normPolName(p.leader));
+                const incScore = (incPol ? computeLeadershipSuitabilityScore(incPol, p, 'secretary') : 78) + (((p.leaderTrust || 70) - 55) * 0.45) + (Math.random() * 12 - 6);
+                const chalScore = computeLeadershipSuitabilityScore(validAiChallenger, p, 'secretary') + (Math.random() * 12 - 6);
+                if (chalScore > incScore) {
+                  const oldL = p.leader;
+                  p.leader = validAiChallenger.name;
+                  p.wingLeader = oldL;
+                  p.leaderTrust = 78;
+                  p.leaderAge = getPoliticianAge(p.leader);
+                  p.wingAge = getPoliticianAge(p.wingLeader);
+                  syncPartyNameWithLeader(p, p.leader);
+                  const prodTxt = getPoliticianAge(validAiChallenger) < 35 ? ' (giovane prodigio)' : '';
+                  recordPoliticianHistory(p.leader, `Eletto Segretario Nazionale al Congresso di ${p.short} (battuto ${oldL})${prodTxt}`, `Segretario Nazionale ${p.short}`);
+                  recordPoliticianHistory(oldL, `Sconfitto al Congresso di ${p.short}, guida la minoranza interna`, `Capocorrente ${p.short}`);
+                  addFeed(`🏛️ <strong>RIBALTONE AL CONGRESSO DI ${p.short}:</strong> I delegati eleggono nuovo Segretario <strong>${p.leader}</strong>, che batte l'uscente ${oldL}!`, 'ai');
+                  evaluateCongressCoalitionShift(p, validAiChallenger);
+                } else {
+                  p.leaderTrust = Math.min(92, (p.leaderTrust || 70) + 6);
+                  p.cohesion = Math.max(45, (p.cohesion || 70) - 3);
+                }
+              }
             }
           }
         }
@@ -2085,9 +2275,9 @@ export function annualAgingAndSuccession() {
         }
 
         const mustRetire = pol.age >= 92;
-        const probRetire = pol.age >= 79 && Math.random() < (pol.age - 76) * 0.07;
+        const probRetire = pol.age >= 78 && Math.random() < (pol.age - 75) * 0.068;
         if (mustRetire || probRetire) {
-          const isDeath = pol.age >= 90 || Math.random() < 0.28;
+          const isDeath = pol.age >= 90 || Math.random() < 0.32;
           pol.isRetiredPol = true;
           if (isDeath) {
             pol.isDeceased = true;
@@ -2097,13 +2287,15 @@ export function annualAgingAndSuccession() {
           }
           const oldPartyId = getEffectivePoliticianPartyId(pol) || 'tech';
           const activeInParty = partyActiveCounts.get(oldPartyId) || 0;
+          const ptForReq = (game.parties || []).find(x => x.id === oldPartyId);
+          const reqSize = ptForReq ? computeRequiredPartyRosterSize(ptForReq) : 24;
           let replacement = null;
-          if (activeInParty < 24) {
+          if (activeInParty < reqSize) {
             replacement = generateNewPolitician(oldPartyId, { pushToRoster: true, region: pol.region });
           } else {
             replacement = POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === oldPartyId && isPoliticianActive(x, { excludePlayer: true }) && x.id !== pol.id && !getPersonCurrentOffice(x)) || null;
           }
-          if (activeInParty > 0) partyActiveCounts.set(oldPartyId, activeInParty - (replacement && activeInParty >= 24 ? 1 : 0));
+          if (activeInParty > 0) partyActiveCounts.set(oldPartyId, activeInParty - (replacement && activeInParty >= reqSize ? 1 : 0));
 
           recordPoliticianHistory(
             pol.name,
@@ -2112,21 +2304,39 @@ export function annualAgingAndSuccession() {
           );
 
           const pNorm = normPolName(pol.name);
+          let partySuccessionNote = null;
 
-          // 1.9.5 & 1.9.7: Successione completa con età minima e merito/esperienza
+          // 1.9.5, 1.9.7 & 1.9.8: Successione di partito SEMPRE separata da Palazzo Chigi!
           game.parties.forEach(pt => {
             if (normPolName(pt.leader) === pNorm) {
-              const wingIsPlayer = (pt.id === game.playerPartyId && game.partyRole === 'member' && isPlayerPolitician(pt.wingLeader));
-              const succPol = wingIsPlayer ? null : (selectBestPartyLeaderCandidate(pt.id, {
+              const playerCanTakeSec = Boolean(
+                pt.id === game.playerPartyId &&
+                game.partyRole === 'member' &&
+                isPlayerPolitician(pt.wingLeader) &&
+                !getPlayerGovernorship()
+              );
+              const succPol = playerCanTakeSec ? null : (selectBestPartyLeaderCandidate(pt.id, {
                 excludeNames: [pol.name],
                 role: 'secretary',
                 fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
               }) || generateNewPolitician(pt.id, { pushToRoster: true, minAge: 42, maxAge: 58 }));
-              pt.leader = wingIsPlayer ? game.leader.name : succPol.name;
+              pt.leader = playerCanTakeSec ? game.leader.name : succPol.name;
               pt.leaderAge = getPoliticianAge(pt.leader);
-              if (wingIsPlayer) game.partyRole = 'secretary';
+              if (playerCanTakeSec) {
+                game.partyRole = 'secretary';
+                pt.nextCongYear = Math.max(pt.nextCongYear || curYear + 1, curYear + 1);
+                addFeed(`👑 <strong>SUCCESSIONE ALLA SEGRETERIA DI ${pt.short}:</strong> Dopo ${isDeath ? 'la scomparsa' : 'il ritiro'} di <strong>${pol.name}</strong>, assumi la guida di <strong>${pt.name}</strong> come nuovo Segretario Nazionale!`, 'ok');
+              }
               syncPartyNameWithLeader(pt, pt.leader);
               recordPoliticianHistory(pt.leader, `Succede a ${pol.name} come Segretario Nazionale di ${pt.short}`, `Segretario Nazionale ${pt.short}`);
+              partySuccessionNote = `<strong>${pt.name} (${pt.short})</strong> elegge separatamente <strong>${pt.leader}</strong> nuovo Segretario Nazionale.`;
+              if (isDeath && pt.personalParty && pt.poll < 3.5) {
+                applyPersistentPollDelta(game, pt.id, -(pt.poll * 0.45));
+                pt.cohesion = 40;
+              }
+              if (normPolName(game.currentPM) !== pNorm) {
+                addFeed(`${isDeath ? '🖤 <strong>LUTTO NELLA POLITICA ITALIANA:</strong> Si è spento' : '📜 <strong>RITIRO DI UN LEADER:</strong> Si ritira'} a ${pol.age} anni <strong>${pol.name}</strong>, leader di ${pt.name}. La segreteria passa a <strong>${pt.leader}</strong>.`, isDeath ? 'cr' : 'ai');
+              }
             }
             if (pt.wingLeader && normPolName(pt.wingLeader) === pNorm) {
               const altW = selectBestPartyLeaderCandidate(pt.id, {
@@ -2139,21 +2349,9 @@ export function annualAgingAndSuccession() {
             }
           });
 
-          if (normPolName(game.currentPM) === pNorm) {
-            if (game.isTechnicalGov) {
-              ensureTechPoolMinimum(18);
-              const techSucc = POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === 'tech' && isPoliticianActive(x, { excludePlayer: true }) && getPoliticianAge(x) >= 50 && !getPersonCurrentOffice(x));
-              if (techSucc) {
-                game.currentPM = `${techSucc.name} (Tecnico)`;
-                recordPoliticianHistory(techSucc.name, `Subentra come Presidente del Consiglio (Tecnico) dopo la cessazione di ${pol.name}`, `Presidente del Consiglio (Tecnico)`);
-              }
-            } else {
-              const govLead = (game.parties || []).filter(pt => pt.inGov).sort((a, b) => b.seats - a.seats)[0];
-              if (govLead && govLead.leader && normPolName(govLead.leader) !== pNorm) {
-                game.currentPM = govLead.leader;
-                recordPoliticianHistory(govLead.leader, `Subentra come Presidente del Consiglio dei Ministri`, `Presidente del Consiglio`);
-              }
-            }
+          // Direttiva A.3 (1.9.8): Se cessa il Presidente del Consiglio, il governo CADE con reggenza ad interim e consultazioni al Quirinale!
+          if (normPolName(game.currentPM) === pNorm && game.stateForm !== 'presidenziale') {
+            premierCessationEvent = preparePremierCessationCrisis(pol, isDeath, partySuccessionNote);
           }
 
           if (replacement) {
@@ -2195,7 +2393,10 @@ export function annualAgingAndSuccession() {
       reconcilePlayerPartyLeadership();
       enforceSingleOfficeRule();
       syncDerivedAgesInState();
-      return quirinaleSuccessionEvent;
+      if (quirinaleSuccessionEvent || premierCessationEvent) {
+        return { quirinaleEvent: quirinaleSuccessionEvent, premierCessationEvent };
+      }
+      return null;
     }
 
 export function resolveValidCongressChallenger(party) {
@@ -2381,6 +2582,31 @@ export function openPartyCongressModal(party, reason) {
         };
         box.appendChild(btn);
       });
+
+      // Direttiva C.1 (1.9.8): Primarie OPZIONALI per il Capocorrente (non obbligato a sfidare il Segretario uscente)
+      if (!isSec) {
+        const declineBtn = document.createElement('button');
+        declineBtn.className = 'm-btn';
+        declineBtn.style.borderColor = '#10b981';
+        declineBtn.innerHTML = `<strong>🤝 Non candidarti alle Primarie (Sostieni il Congresso Unitario)</strong><span>Confermi ${party.leader} senza sfidarlo: +4% Fiducia Segreteria, +5% Coesione ${party.short}, +${game.leader.prestige >= 85 ? 1 : 2}% Prestigio, -${game.leader.internalSupport >= 35 ? 4 : 2}% Forza Corrente</span>`;
+        declineBtn.onclick = () => {
+          party.nextCongYear = game.date.getFullYear() + 3;
+          game.lastCongressTurn = game.turn;
+          party.leaderTrust = Math.min(95, (party.leaderTrust || 75) + 4);
+          party.cohesion = Math.min(96, (party.cohesion || 75) + 5);
+          const prestGain = game.leader.prestige >= 85 ? 1 : 2;
+          const suppLoss = game.leader.internalSupport >= 35 ? 4 : 2;
+          game.leader.prestige = Math.min(100, game.leader.prestige + prestGain);
+          game.leader.internalSupport = Math.max(12, game.leader.internalSupport - suppLoss);
+          recordPoliticianHistory(game.leader.name, `Rinuncia a candidarsi alle Primarie di ${party.short}, sostenendo l'unità del partito`, `Capocorrente ${party.short}`);
+          addFeed(`🤝 <strong>CONGRESSO UNITARIO DI ${party.short.toUpperCase()}:</strong> <strong>${game.leader.name}</strong> sceglie di non candidarsi alle primarie; l'Assemblea riconferma <strong>${party.leader}</strong> alla Segreteria Nazionale (+5% coesione, +4% fiducia).`, 'ok');
+          setTicker(`CONGRESSO ${party.short}: ${game.leader.name} non si candida alle primarie, confermato ${party.leader}.`);
+          closeModal();
+          updateAllUI();
+        };
+        box.appendChild(declineBtn);
+      }
+
       openModal();
     }
 
@@ -3279,14 +3505,14 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
             if (isExtremeParty(actor) && ((leadIdeo > 0.95 && leadIdeo < 3.05) || ideoDist > 0.60)) continue;
             if (isExtremeParty(cLead) && actorIdeo > 0.95 && actorIdeo < 3.05) continue;
           }
-          if (cLead && cLead.id === game.playerPartyId) {
+          if (isPlayerCoalitionMajoritySecretary(cid)) {
             const vetoUntil = game.coalitionVetoCooldowns?.[actor.id] || 0;
             if (vetoUntil > game.turn) continue;
             if (document.getElementById('modalBg')?.classList.contains('open')) continue;
           }
           const vote = checkCoalitionAdmissionVote(cid, actor);
           if (vote.approved && Math.random() < 0.22) {
-            if (cLead && cLead.id === game.playerPartyId) {
+            if (isPlayerCoalitionMajoritySecretary(cid)) {
               openCoalitionAdmissionRequestModal(actor, cid);
               break;
             } else {
@@ -3601,11 +3827,51 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
       }
       enforceSingleOfficeRule();
 
+      // Direttiva C.2 (1.9.8): Lo stato istituzionale post-scissione segue i fatti (ministri al seguito e quorum)
+      let splitCrisisTriggered = false;
+      if (parentParty.inGov && !game.isDictatorship) {
+        const carriedMins = getPartyCabinetMinisters(newParty.id);
+        if (isPlayerSplitting) {
+          if (carriedMins.length > 0) {
+            newParty.inGov = true;
+            if (!game.allySatisfaction) game.allySatisfaction = {};
+            game.allySatisfaction[newParty.id] = 55;
+            game.govStability = Math.max(18, game.govStability - 12);
+            const minNames = carriedMins.map(x => `${x.ministerPol.name} (${x.ministryId.toUpperCase()})`).join(', ');
+            addFeed(`⚖️ <strong>DELEGAZIONE AL GOVERNO POST-SCISSIONE:</strong> <strong>${newParty.short}</strong> eredita ${carriedMins.length} ministr${carriedMins.length === 1 ? 'o' : 'i'} in carica (${minNames}) e può decidere se restare nella maggioranza o ritirare la delegazione aprendo la crisi!`, 'ai');
+          } else {
+            newParty.inGov = false;
+            const remSeatsNow = game.parties.filter(pt => pt.inGov && pt.seats > 0).reduce((s, pt) => s + pt.seats, 0);
+            if (!wasPM && remSeatsNow < 201) {
+              splitCrisisTriggered = true;
+              const outPM = game.currentPM;
+              const wasTechSplit = !!game.isTechnicalGov;
+              game.govStability = 0;
+              recordOutgoingPremierForCabinetBan(outPM, `Perdita della maggioranza dopo la scissione di ${newParty.short} da ${parentParty.short}`);
+              addFeed(`💥 <strong>SCISSIONE DECISIVA IN PARLAMENTO:</strong> Con l'uscita di <strong>${newParty.short}</strong> (${movedSeats} seggi) la maggioranza scende a ${remSeatsNow}/400 seggi: cade il Governo <strong>${outPM}</strong>!`, 'cr');
+              openQuirinaleCrisisConsultationsModal(outPM, wasTechSplit, { coalitionBroken: true, brokenByPartyId: newParty.id });
+            }
+          }
+        } else {
+          // Scissione IA da partito di governo: eventuali ministri defezionati lasciano il dicastero e vengono rimpiazzati dal partito madre
+          carriedMins.forEach(({ ministryId }) => {
+            const sub = POLITICIANS.find(x =>
+              isPoliticianActive(x, { excludePlayer: true }) &&
+              getEffectivePoliticianPartyId(x) === parentParty.id &&
+              !getPersonCurrentOffice(x) &&
+              !isExcludedAsRecentExPremierFromCabinet(x, x.name, null)
+            );
+            if (sub) game.cabinet[ministryId] = sub;
+          });
+          newParty.inGov = false;
+        }
+      }
+
       recalcPolls(true);
       addFeed(`🚨 <strong>SCISSIONE TRAUMATICA IN PARLAMENTO!</strong> <strong>${newParty.leader}</strong> rompe con ${parentParty.name} e fonda <strong>${newParty.name} (${newParty.short})</strong> portando via ${movedSeats} deputati!`, 'cr');
       setTicker(`SCISSIONE: Nasce "${newParty.name}" (${newParty.short}) di ${newParty.leader} con ${movedSeats} deputati!`);
 
-      if (wasPM) {
+      if (wasPM && !splitCrisisTriggered) {
         checkAndTriggerPremierDefectionCrisis(parentParty, `scissione e fondazione di ${newParty.name}`);
       }
       return newParty;
@@ -4189,6 +4455,31 @@ export function triggerWorldEvent() {
         btn.onclick = () => { ch.f(game); addFeed(`Evento "${ev.title}": hai scelto <em>${ch.l}</em>.`); closeModal(); updateAllUI(); };
         box.appendChild(btn);
       });
+
+      // Direttiva C.1 (1.9.8): Primarie OPZIONALI per il Capocorrente (non obbligato a sfidare il Segretario uscente)
+      if (!isSec) {
+        const declineBtn = document.createElement('button');
+        declineBtn.className = 'm-btn';
+        declineBtn.style.borderColor = '#10b981';
+        declineBtn.innerHTML = `<strong>🤝 Non candidarti alle Primarie (Sostieni il Congresso Unitario)</strong><span>Confermi ${party.leader} senza sfidarlo: +4% Fiducia Segreteria, +5% Coesione ${party.short}, +${game.leader.prestige >= 85 ? 1 : 2}% Prestigio, -${game.leader.internalSupport >= 35 ? 4 : 2}% Forza Corrente</span>`;
+        declineBtn.onclick = () => {
+          party.nextCongYear = game.date.getFullYear() + 3;
+          game.lastCongressTurn = game.turn;
+          party.leaderTrust = Math.min(95, (party.leaderTrust || 75) + 4);
+          party.cohesion = Math.min(96, (party.cohesion || 75) + 5);
+          const prestGain = game.leader.prestige >= 85 ? 1 : 2;
+          const suppLoss = game.leader.internalSupport >= 35 ? 4 : 2;
+          game.leader.prestige = Math.min(100, game.leader.prestige + prestGain);
+          game.leader.internalSupport = Math.max(12, game.leader.internalSupport - suppLoss);
+          recordPoliticianHistory(game.leader.name, `Rinuncia a candidarsi alle Primarie di ${party.short}, sostenendo l'unità del partito`, `Capocorrente ${party.short}`);
+          addFeed(`🤝 <strong>CONGRESSO UNITARIO DI ${party.short.toUpperCase()}:</strong> <strong>${game.leader.name}</strong> sceglie di non candidarsi alle primarie; l'Assemblea riconferma <strong>${party.leader}</strong> alla Segreteria Nazionale (+5% coesione, +4% fiducia).`, 'ok');
+          setTicker(`CONGRESSO ${party.short}: ${game.leader.name} non si candida alle primarie, confermato ${party.leader}.`);
+          closeModal();
+          updateAllUI();
+        };
+        box.appendChild(declineBtn);
+      }
+
       openModal();
     }
 
@@ -4258,6 +4549,31 @@ export function openDirectPresidentialElectionModal() {
         };
         box.appendChild(btn);
       });
+
+      // Direttiva C.1 (1.9.8): Primarie OPZIONALI per il Capocorrente (non obbligato a sfidare il Segretario uscente)
+      if (!isSec) {
+        const declineBtn = document.createElement('button');
+        declineBtn.className = 'm-btn';
+        declineBtn.style.borderColor = '#10b981';
+        declineBtn.innerHTML = `<strong>🤝 Non candidarti alle Primarie (Sostieni il Congresso Unitario)</strong><span>Confermi ${party.leader} senza sfidarlo: +4% Fiducia Segreteria, +5% Coesione ${party.short}, +${game.leader.prestige >= 85 ? 1 : 2}% Prestigio, -${game.leader.internalSupport >= 35 ? 4 : 2}% Forza Corrente</span>`;
+        declineBtn.onclick = () => {
+          party.nextCongYear = game.date.getFullYear() + 3;
+          game.lastCongressTurn = game.turn;
+          party.leaderTrust = Math.min(95, (party.leaderTrust || 75) + 4);
+          party.cohesion = Math.min(96, (party.cohesion || 75) + 5);
+          const prestGain = game.leader.prestige >= 85 ? 1 : 2;
+          const suppLoss = game.leader.internalSupport >= 35 ? 4 : 2;
+          game.leader.prestige = Math.min(100, game.leader.prestige + prestGain);
+          game.leader.internalSupport = Math.max(12, game.leader.internalSupport - suppLoss);
+          recordPoliticianHistory(game.leader.name, `Rinuncia a candidarsi alle Primarie di ${party.short}, sostenendo l'unità del partito`, `Capocorrente ${party.short}`);
+          addFeed(`🤝 <strong>CONGRESSO UNITARIO DI ${party.short.toUpperCase()}:</strong> <strong>${game.leader.name}</strong> sceglie di non candidarsi alle primarie; l'Assemblea riconferma <strong>${party.leader}</strong> alla Segreteria Nazionale (+5% coesione, +4% fiducia).`, 'ok');
+          setTicker(`CONGRESSO ${party.short}: ${game.leader.name} non si candida alle primarie, confermato ${party.leader}.`);
+          closeModal();
+          updateAllUI();
+        };
+        box.appendChild(declineBtn);
+      }
+
       openModal();
     }
 
@@ -4621,7 +4937,15 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
             • <strong>Mandato Settennale (Art. 85 Cost.):</strong> fino al <strong>${fmtDate(game.president.endDate)}</strong><br>
             ${winnerCand.isPlayer ? `<div style="margin-top:8px; padding:8px 10px; background:rgba(234,179,8,0.14); border:1px solid var(--gold); border-radius:8px; color:var(--gold-lt); font-weight:700;">👑 Hai giurato fedeltà alla Costituzione davanti alle Camere riunite: esercita ora le prerogative super partes del Colle nella scheda <em>Emiciclo & Quirinale</em>!</div>` : ''}
           </div>`,
-          [{ label: "🇮🇹 Assisti al Giuramento e al Saluto dei Corazzieri", fn: () => { closeModal(); updateAllUI(); } }]
+          [{ label: "🇮🇹 Assisti al Giuramento e al Saluto dei Corazzieri", fn: () => {
+            closeModal();
+            updateAllUI();
+            if (game._queuedPremierCessationEvent) {
+              const qPm = game._queuedPremierCessationEvent;
+              game._queuedPremierCessationEvent = null;
+              openPremierCessationAnnouncementModal(qPm);
+            }
+          } }]
         );
         updateAllUI();
       };
@@ -5387,7 +5711,7 @@ export function generateCencelliDraft(govParties = draftGovParties) {
         const secNorm = normName(ap.leader);
         const secPol = (playerPol && game.playerPartyId === ap.id && normName(playerPol.name) === secNorm)
           ? playerPol
-          : POLITICIANS.find(x => x.partyId === ap.id && normName(x.name) === secNorm);
+          : POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === ap.id && normName(x.name) === secNorm);
         if (secPol && !isForbiddenForMinistry(secPol)) {
           const topPrefs = [secPol.pref, 'esteri', 'mit', 'interni', 'mef', 'mimit', 'difesa', 'lavoro', 'giustizia'];
           const chosenMinId = topPrefs.find(mId => mId && !draftCabinet[mId] && MINISTRIES.some(m => m.id === mId));
@@ -5428,17 +5752,27 @@ export function generateCencelliDraft(govParties = draftGovParties) {
           }
         }
         const tp = bestParty;
-        const partyCandidates = POLITICIANS.filter(x => !isForbiddenForMinistry(x) && x.partyId === tp.id)
+        const partyCandidates = POLITICIANS.filter(x => !isForbiddenForMinistry(x) && getEffectivePoliticianPartyId(x) === tp.id)
           .sort((a, b) => ((b.pref === m.id ? 25 : 0) + (b.comp || 75) + (b.clout || 75) * 0.5) - ((a.pref === m.id ? 25 : 0) + (a.comp || 75) + (a.clout || 75) * 0.5));
-        const cand = partyCandidates[0]
-          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && ids.has(x.partyId) && x.pref === m.id)
-          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && ids.has(x.partyId))
-          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && x.partyId === 'tech')
+        let cand = partyCandidates[0];
+        // Direttiva B.1 (1.9.8): se il partito avente diritto secondo Cencelli ha esaurito i quadri liberi (es. molti governatori), genera 1 quadro del partito
+        if (!cand && tp && tp.id !== 'ind' && tp.id !== 'tech') {
+          const genMin = generateNewPolitician(tp.id, { pushToRoster: true, minAge: 36, maxAge: 62 });
+          genMin.pref = m.id;
+          genMin.role = `Deputato / Esperto ${tp.short}`;
+          invalidatePoliticianCache();
+          cand = genMin;
+        }
+        cand = cand
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && ids.has(getEffectivePoliticianPartyId(x)) && x.pref === m.id)
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && ids.has(getEffectivePoliticianPartyId(x)))
+          || POLITICIANS.find(x => !isForbiddenForMinistry(x) && getEffectivePoliticianPartyId(x) === 'tech')
           || POLITICIANS.find(x => !isForbiddenForMinistry(x));
         if (cand) {
           draftCabinet[m.id] = cand.id;
           used.add(cand.id);
-          const assignedPid = ids.has(cand.partyId) ? cand.partyId : tp.id;
+          const candPid = getEffectivePoliticianPartyId(cand);
+          const assignedPid = ids.has(candPid) ? candPid : tp.id;
           partyWeight[assignedPid] = (partyWeight[assignedPid] || 0) + m.weight;
         }
       });
@@ -5574,6 +5908,28 @@ export function renderManualGovModalContent() {
         finalizeManualGovernment();
       };
       box.appendChild(btnConfirm);
+
+      if (!game.isDictatorship && game.stateForm !== 'presidenziale') {
+        const btnDecline = document.createElement('button');
+        btnDecline.className = 'm-btn';
+        btnDecline.style.marginTop = '6px';
+        btnDecline.innerHTML = `<strong>↩️ Rimetti il Mandato al Quirinale (Rinuncia all'Incarico)</strong><span>Chiudi il tavolo e lascia che il Presidente ${game.president.name} prosegua le consultazioni con altri leader</span>`;
+        btnDecline.onclick = () => {
+          recordInstitutionalMemory({
+            polId: 'player_leader_pol',
+            name: game.leader.name,
+            partyId: game.playerPartyId || 'ind',
+            kind: 'mandate_refused',
+            cooldownDays: 365,
+            reason: 'Rinuncia all\'incarico in fase di composizione della lista dei Ministri'
+          });
+          addFeed(`↩️ <strong>RINUNCIA ALL'INCARICO:</strong> <strong>${game.leader.name}</strong> rimette il mandato nelle mani del Presidente <strong>${game.president.name}</strong> prima del giuramento.`, 'cr');
+          closeModal();
+          openQuirinaleCrisisConsultationsModal(game.currentPM, !!game.isTechnicalGov, { playerDeclinedMandate: true });
+          updateAllUI();
+        };
+        box.appendChild(btnDecline);
+      }
     }
 
 export function finalizeManualGovernment() {
@@ -6465,11 +6821,12 @@ export function requestJoinExistingCoalition(targetCoalId) {
 
 export function expelCoalitionMember(allyId) {
       if (game.isImprisoned || game.isRetired || game.partyRole === 'independent' || (game.president.isPlayer && game.stateForm !== 'presidenziale')) return;
-      if (game.partyRole !== 'secretary') {
-        alert(`❌ PREROGATIVA DEL SEGRETARIO NAZIONALE:\nSolo il Segretario del partito capofila può espellere un alleato dalla coalizione!`);
+      const p = getP();
+      if (!isPlayerCoalitionMajoritySecretary(p.coalId)) {
+        const cLead = getCoalLeaderParty(p.coalId);
+        alert(`❌ PREROGATIVA DEL SEGRETARIO DEL PARTITO DI MAGGIORANZA:\nSolo il Segretario del partito capofila della coalizione (${cLead ? `${cLead.leader} — ${cLead.short}` : 'capofila'}) può espellere un alleato!`);
         return;
       }
-      const p = getP();
       const ally = game.parties.find(x => x.id === allyId);
       if (!ally || ally.coalId !== p.coalId) return;
       if (!useTurnAction('expel_' + allyId, `Espulsione di ${ally.short}`)) return;
@@ -6613,8 +6970,12 @@ export function renamePlayerCoalition() {
       if (!newName) return;
       if (game.coalitions[p.coalId]) {
         const leader = getCoalLeaderParty(p.coalId);
-        if (leader && leader.id !== p.id) {
-          openModal("Azione non consentita", `<p>Soltanto il partito capofila della coalizione (<strong>${leader.name}</strong>, ${leader.poll.toFixed(1)}%) ha il rango e l'autorità politica per modificarne la denominazione ufficiale.</p>`);
+        if (!isPlayerCoalitionMajoritySecretary(p.coalId)) {
+          openModal(
+            "Azione non consentita",
+            `<p>Soltanto il Segretario del partito capofila della coalizione (<strong>${leader ? `${leader.name}, ${leader.poll.toFixed(1)}%` : 'partito di maggioranza'}</strong>) ha il rango e l'autorità politica per modificarne la denominazione ufficiale.</p>`,
+            [{ label: 'Chiudi', fn: closeModal }]
+          );
           return;
         }
         game.coalitions[p.coalId].name = newName;
@@ -6678,6 +7039,11 @@ export function diploAct(targetId, mode) {
         recalcPolls(true);
         addFeed(`⚔️ Duro scontro politico tra ${game.leader.name} e ${o.leader} (${o.short}): cala il feeling ma si compatta la base.`);
       } else if (mode === 'invite') {
+        if (p.coalId !== 'none' && !isPlayerCoalitionMajoritySecretary(p.coalId)) {
+          const cLead = getCoalLeaderParty(p.coalId);
+          alert(`❌ PREROGATIVA DEL PARTITO CAPOFILA:\nGli inviti a entrare in "${getCoalName(p.coalId)}" spettano esclusivamente al Segretario del partito di maggioranza della coalizione (${cLead ? `${cLead.leader}, ${cLead.short}` : 'capofila'}).`);
+          return;
+        }
         if (game.ap < 22) { alert("Servono 22 ⚡!"); return; }
         const comp = computeCompat(p, o);
         if (comp.vetoed) {
@@ -7495,8 +7861,10 @@ export function openCrisis() {
         return;
       }
 
-      // PUNTO 11 (1.9): Se il giocatore è Segretario di un PARTITO ALLEATO MINORE (NON Premier) e apre la crisi, ritira i propri Ministri e la fiducia!
-      if (!isPlayerPM && p && p.id !== 'ind' && p.inGov) {
+      // PUNTO 11 (1.9) + Direttiva C.2 (1.9.8): Se il giocatore è Segretario di un PARTITO CON MINISTRI AL GOVERNO (o inGov) e NON è Premier, ritira i propri Ministri e la fiducia!
+      const partyCabinetMins = (p && p.id !== 'ind') ? getPartyCabinetMinisters(p.id) : [];
+      const effectivePartyInGov = Boolean(p && p.id !== 'ind' && (p.inGov || partyCabinetMins.length > 0));
+      if (!isPlayerPM && effectivePartyInGov) {
         const wasTech = !!game.isTechnicalGov;
         const outgoingPM = game.currentPM;
         p.inGov = false;
@@ -7506,14 +7874,17 @@ export function openCrisis() {
         if (leadGov && !wasTech) {
           setBetrayal(p.id, leadGov.id, 365, `Ritiro della delegazione di ${p.short} dal Governo ${outgoingPM}`);
         }
-        // Sostituisci i ministri del partito uscito
+        // Sostituisci i ministri del partito uscito (controllando il partito effettivo post-scissione)
         Object.keys(game.cabinet || {}).forEach(mId => {
-          if (game.cabinet[mId]?.partyId === p.id) {
+          if (game.cabinet[mId] && getEffectivePoliticianPartyId(game.cabinet[mId]) === p.id) {
             const sub = POLITICIANS.find(x => isPoliticianActive(x, { excludePlayer: true }) && (wasTech ? getEffectivePoliticianPartyId(x) === 'tech' : remGovParties.some(gp => gp.id === getEffectivePoliticianPartyId(x))) && !getPersonCurrentOffice(x.name) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
             if (sub) game.cabinet[mId] = sub;
           }
         });
-        game.vicePremiers = (game.vicePremiers || []).filter(vid => POLITICIANS.find(x => x.id === vid)?.partyId !== p.id);
+        game.vicePremiers = (game.vicePremiers || []).filter(vid => {
+          const vp = POLITICIANS.find(x => x.id === vid);
+          return !vp || getEffectivePoliticianPartyId(vp) !== p.id;
+        });
 
         if (remSeats >= 201) {
           game.govStability = Math.max(22, game.govStability - 18);
@@ -8598,33 +8969,23 @@ export function proposeRegionalCandidateModal(regId) {
       const isInd = (game.partyRole === 'independent' || p.id === 'ind');
       const myCoal = isInd ? 'none' : (p.coalId || 'none');
 
-      // PUNTO 1 (1.8.1): Se si gioca come membro (non Segretario), la scelta è prerogativa del Segretario!
-      // Il membro può solo proporre la PROPRIA candidatura al Segretario (nel rispetto del limite dei 2 mandati consecutivi)!
+      // PUNTO 1 (1.8.1) + Direttive A.1 & A.2 (1.9.8): Se si gioca come membro (non Segretario), verifica prima la compatibilità di carica e il limite dei 2 mandati!
       if (!isInd && game.partyRole === 'member') {
-        if (!isCandidateEligibleForGovernorship(game.leader.name, regId)) {
+        const block = getRegionalCandidacyBlockReason(game.leader.name, regId);
+        if (block && !block.canResignBeforeRunning) {
+          const msg = block.code === 'other_region_governor'
+            ? `Sei già Presidente della Regione ${block.regId}: non puoi candidarti alla guida di un'altra Regione (${regId}) mentre sei in carica.`
+            : `Ricopri già la carica incompatibile di ${block.officeLabel} e non puoi candidarti alla Presidenza della Regione ${regId}.`;
+          alert(`⛔ CANDIDATURA NON AMMESSA IN ${regId.toUpperCase()}:\n${msg}`);
+          return;
+        }
+        if (!block && !isCandidateEligibleForGovernorship(game.leader.name, regId)) {
           alert(`🔒 LIMITE DEI DUE MANDATI CONSECUTIVI (L. 165/2004):\nHai già svolto 2 mandati consecutivi alla Presidenza della Regione ${regId} e non sei ricandidabile per un terzo mandato consecutivo in questa Regione.`);
           return;
         }
         const secName = p.leader;
         const isNative = (game.leader.region === regId);
-        document.getElementById('mTag').textContent = `TAVOLO ELETTORALE • PROPOSTA CANDIDATURA IN ${regId.toUpperCase()}`;
-        document.getElementById('mTitle').textContent = `🙋 Proponiti come Candidato Governatore in ${regId}`;
-        document.getElementById('mBody').innerHTML = `
-          <div style="font-size:13px; line-height:1.55; color:var(--text);">
-            In qualità di <strong>semplice membro di partito</strong> in <strong>${p.name}</strong>, la designazione ufficiale dei candidati spetta statutariamente al <strong>Segretario Nazionale ${secName}</strong>.<br><br>
-            Puoi avanzare la <strong>richiesta di candidatura personale</strong> alla segreteria per guidare la coalizione alle prossime <strong>Elezioni Regionali in ${regId}</strong>.<br>
-            • Tuo Radicamento: <strong>${isNative ? `🏡 Nativo di ${regId} (+Bonus Radicamento +4.5% alle Urne)` : `Fuori regione (residente in ${game.leader.region})`}</strong><br>
-            • Tuo Prestigio: <strong>${game.leader.prestige}%</strong> • Sostegno Interno: <strong>${game.leader.internalSupport}%</strong><br><br>
-            Il Segretario <strong>${secName}</strong> valuterà se accogliere la tua autocandidatura.
-          </div>
-        `;
-        const box = document.getElementById('mChoices');
-        box.innerHTML = '';
-
-        const btnProp = document.createElement('button');
-        btnProp.className = 'm-btn';
-        btnProp.innerHTML = `<strong>🙋 Chiedi l'Accettazione della Candidatura al Segretario ${secName}</strong><span>Sottoponi il tuo profilo alla Segreteria Nazionale per correre in ${regId}</span>`;
-        btnProp.onclick = () => {
+        const submitMemberCandidacy = () => {
           const score = (isNative ? 40 : 12) + (game.leader.prestige * 0.35) + (game.leader.internalSupport * 0.35);
           const accepted = score >= 50 || Math.random() * 100 < score;
           if (accepted) {
@@ -8654,6 +9015,59 @@ export function proposeRegionalCandidateModal(regId) {
           }
           updateAllUI();
         };
+
+        // Direttiva A.2 (1.9.8): Se il giocatore è Ministro o Presidente di Camera/Senato, deve dimettersi esplicitamente PRIMA di candidarsi!
+        if (block && block.canResignBeforeRunning) {
+          document.getElementById('mTag').textContent = `INCOMPATIBILITÀ ISTITUZIONALE • REGIONE ${regId.toUpperCase()}`;
+          openModal(
+            `⚠️ Carica Incompatibile: ${block.officeLabel}`,
+            `<div style="font-size:13px; line-height:1.55; color:var(--text);">
+              Ricopri attualmente l'incarico di <strong>${block.officeLabel}</strong>.<br><br>
+              Per candidarti alla Presidenza della Regione <strong>${regId}</strong> devi prima <strong>rassegnare ufficialmente le dimissioni</strong> dal tuo incarico nazionale:<br>
+              • Conseguenze delle dimissioni anticipate: <strong>-3% Stabilità del Governo</strong>, <strong>-4% Soddisfazione Alleati</strong> e rimpasto immediato della tua carica.<br>
+              • Una volta dimesso, la tua richiesta di candidatura sarà sottoposta al Segretario Nazionale <strong>${secName}</strong>.
+            </div>`,
+            [
+              {
+                label: `📜 Dimettiti da ${block.officeLabel} e Chiedi Candidatura in ${regId}`,
+                fn: () => {
+                  const resType = block.code === 'minister' ? 'minister' : (block.chamber === 'senate' ? 'senate' : 'chamber');
+                  resignPlayerOffice(resType);
+                  game.govStability = Math.max(10, game.govStability - 3);
+                  if (p.id && game.allySatisfaction?.[p.id] !== undefined) {
+                    game.allySatisfaction[p.id] = Math.max(15, game.allySatisfaction[p.id] - 4);
+                  }
+                  addFeed(`📜 <strong>DIMISSIONI PER CORSA REGIONALE:</strong> <strong>${game.leader.name}</strong> lascia l'incarico di <strong>${block.officeLabel}</strong> per candidarsi alla Presidenza della Regione <strong>${regId}</strong> (-3% stabilità governo).`, 'ai');
+                  submitMemberCandidacy();
+                }
+              },
+              {
+                label: `Annulla (Resta ${block.officeLabel})`,
+                fn: closeModal
+              }
+            ]
+          );
+          return;
+        }
+
+        document.getElementById('mTag').textContent = `TAVOLO ELETTORALE • PROPOSTA CANDIDATURA IN ${regId.toUpperCase()}`;
+        document.getElementById('mTitle').textContent = `🙋 Proponiti come Candidato Governatore in ${regId}`;
+        document.getElementById('mBody').innerHTML = `
+          <div style="font-size:13px; line-height:1.55; color:var(--text);">
+            In qualità di <strong>semplice membro di partito</strong> in <strong>${p.name}</strong>, la designazione ufficiale dei candidati spetta statutariamente al <strong>Segretario Nazionale ${secName}</strong>.<br><br>
+            Puoi avanzare la <strong>richiesta di candidatura personale</strong> alla segreteria per guidare la coalizione alle prossime <strong>Elezioni Regionali in ${regId}</strong>.<br>
+            • Tuo Radicamento: <strong>${isNative ? `🏡 Nativo di ${regId} (+Bonus Radicamento +4.5% alle Urne)` : `Fuori regione (residente in ${game.leader.region})`}</strong><br>
+            • Tuo Prestigio: <strong>${game.leader.prestige}%</strong> • Sostegno Interno: <strong>${game.leader.internalSupport}%</strong><br><br>
+            Il Segretario <strong>${secName}</strong> valuterà se accogliere la tua autocandidatura.
+          </div>
+        `;
+        const box = document.getElementById('mChoices');
+        box.innerHTML = '';
+
+        const btnProp = document.createElement('button');
+        btnProp.className = 'm-btn';
+        btnProp.innerHTML = `<strong>🙋 Chiedi l'Accettazione della Candidatura al Segretario ${secName}</strong><span>Sottoponi il tuo profilo alla Segreteria Nazionale per correre in ${regId}</span>`;
+        btnProp.onclick = submitMemberCandidacy;
         box.appendChild(btnProp);
 
         const btnBack = document.createElement('button');
@@ -8704,7 +9118,52 @@ export function proposeRegionalCandidateModal(regId) {
       const box = document.getElementById('mChoices');
       box.innerHTML = '';
       if (candidates.length === 0) {
-        box.innerHTML = `<div style="padding:10px; color:var(--muted);">Nessun quadro di ${p.short} eleggibile disponibile (i segretari nazionali non possono correre per la Regione).</div>`;
+        // Direttiva B.2 (1.9.8): Eliminazione del soft-lock — 3 vie d'uscita concrete quando nessun quadro libero è disponibile
+        const notice = document.createElement('div');
+        notice.style.cssText = 'padding:10px; margin-bottom:8px; border-radius:8px; background:var(--bg-2); border:1px solid var(--bd); color:var(--muted); font-size:12.5px;';
+        notice.innerHTML = `Nessun quadro libero di <strong>${p.short}</strong> disponibile al momento in ${regId} (tutti i dirigenti eleggibili sono già impegnati in cariche incompatibili o al limite dei 2 mandati). Scegli una delle seguenti opzioni:`;
+        box.appendChild(notice);
+
+        const btnGen = document.createElement('button');
+        btnGen.className = 'm-btn';
+        btnGen.style.borderColor = '#10b981';
+        btnGen.innerHTML = `<strong>✨ Promuovi e Designa un Nuovo Quadro Territoriale in ${regId}</strong><span>Recluta un amministratore radicato in ${regId} (${isInd ? 'profilo civico' : `di ${p.short}`}) con Bonus Radicamento +4.5% e candidalo subito</span>`;
+        btnGen.onclick = () => {
+          const targetPid = isInd ? 'tech' : p.id;
+          const fresh = generateNewPolitician(targetPid, { pushToRoster: true, region: regId, minAge: 36, maxAge: 58 });
+          fresh.role = isInd ? `Candidato Civico ${regId}` : `Quadro Regionale ${p.short}`;
+          invalidatePoliticianCache();
+          if (!game.governors[regId]) game.governors[regId] = { ...INITIAL_GOVERNORS[regId] };
+          game.governors[regId].customCandidate = { polId: fresh.id, name: fresh.name, partyId: isInd ? 'ind' : p.id, coalId: myCoal, isManual: true, isDefault: false, isNative: true };
+          recordPoliticianHistory(fresh.name, `Promosso dai circoli territoriali e designato candidato Governatore in ${regId}`, 'Candidato Governatore');
+          addFeed(`🗳️ <strong>NUOVO VOLTO IN ${regId.toUpperCase()}:</strong> <strong>${p.short}</strong> promuove il quadro territoriale <strong>${fresh.name}</strong> come candidato ufficiale alla Presidenza della Regione ${regId}!`, 'ok');
+          closeModal();
+          updateAllUI();
+        };
+        box.appendChild(btnGen);
+
+        const btnDefer = document.createElement('button');
+        btnDefer.className = 'm-btn';
+        btnDefer.innerHTML = `<strong>⏳ Rinvia la Designazione</strong><span>Chiudi la finestra senza designare ora (potrai riprovare prima delle urne)</span>`;
+        btnDefer.onclick = closeModal;
+        box.appendChild(btnDefer);
+
+        const btnRenounce = document.createElement('button');
+        btnRenounce.className = 'm-btn';
+        btnRenounce.style.borderColor = '#ef4444';
+        btnRenounce.innerHTML = `<strong>🏳️ Rinuncia a Presentare un Candidato Proprio in ${regId}</strong><span>Ritira la candidatura diretta di ${p.short} per questa tornata regionale (-2% radicamento locale)</span>`;
+        btnRenounce.onclick = () => {
+          if (!game.governors[regId]) game.governors[regId] = { ...INITIAL_GOVERNORS[regId] };
+          game.governors[regId].customCandidate = null;
+          game.governors[regId].renouncedByPartyId = isInd ? 'ind' : p.id;
+          if (!isInd && game.regOrg?.[regId]?.[p.id] !== undefined) {
+            game.regOrg[regId][p.id] = Math.max(10, game.regOrg[regId][p.id] - 2);
+          }
+          addFeed(`🏳️ <strong>RINUNCIA IN ${regId.toUpperCase()}:</strong> <strong>${p.short}</strong> rinuncia a presentare un proprio candidato Governatore alle prossime regionali in ${regId}.`, 'ai');
+          closeModal();
+          updateAllUI();
+        };
+        box.appendChild(btnRenounce);
       } else {
         candidates.slice(0, 10).forEach(cand => {
           const isNative = (cand.region === regId);
@@ -8721,6 +9180,11 @@ export function proposeRegionalCandidateModal(regId) {
           };
           box.appendChild(btn);
         });
+        const btnCancel = document.createElement('button');
+        btnCancel.className = 'm-btn';
+        btnCancel.innerHTML = `<strong>Annulla / Chiudi</strong><span>Mantieni l'attuale assetto per ${regId}</span>`;
+        btnCancel.onclick = closeModal;
+        box.appendChild(btnCancel);
       }
       openModal();
     }
@@ -8890,7 +9354,7 @@ export function isEligibleForPresident(name) {
   return true;
 }
 
-export function isCandidateEligibleForGovernorship(polOrName, regId) {
+export function isCandidateEligibleForGovernorship(polOrName, regId, opts = {}) {
   if (!polOrName) return false;
   const isObj = typeof polOrName === 'object';
   const polObj = isObj
@@ -8904,6 +9368,12 @@ export function isCandidateEligibleForGovernorship(polOrName, regId) {
     if (game.isDead || game.isRetired || game.isImprisoned) return false;
   } else if (polObj && !isPoliticianActive(polObj)) {
     return false;
+  }
+
+  // Direttiva A.1 & A.2 (1.9.8): Incompatibilità assoluta con presidenza di altra regione, ministero, premierato, presidenza Camere, Quirinale o segreteria
+  if (!opts.allowResignablePrompt) {
+    const block = getRegionalCandidacyBlockReason(polObj || polOrName, regId);
+    if (block) return false;
   }
 
   const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
@@ -10582,8 +11052,18 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
   updateAllUI();
 }
 
-/* PUNTO 12 (1.8.2): MODAL DI APPROVAZIONE INGRESSO IN COALIZIONE PER IL LEADER (CON COOLDOWN DI 180 GIORNI SUL VETO) */
+/* PUNTO 12 (1.8.2) + Direttiva C.3 (1.9.8): MODAL DI APPROVAZIONE INGRESSO IN COALIZIONE SOLO PER IL SEGRETARIO DEL PARTITO DI MAGGIORANZA */
 export function openCoalitionAdmissionRequestModal(applicantParty, coalId) {
+  if (!isPlayerCoalitionMajoritySecretary(coalId)) {
+    const cLead = getCoalLeaderParty(coalId);
+    const vote = checkCoalitionAdmissionVote(coalId, applicantParty);
+    if (vote.approved) {
+      applicantParty.coalId = coalId;
+      addFeed(`🤝 <strong>RICONFIGURAZIONE ALLEANZE:</strong> Il tavolo guidato da ${cLead ? `${cLead.leader} (${cLead.short})` : 'la coalizione'} approva l'ingresso di <strong>${applicantParty.name}</strong> in <strong>${getCoalName(coalId)}</strong>!`, 'ai');
+      checkCoalitionRenameOrLeadershipShift(coalId);
+    }
+    return;
+  }
   const p = getP();
   const comp = computeCompat(p, applicantParty);
   openModal(
