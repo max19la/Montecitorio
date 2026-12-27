@@ -35,6 +35,7 @@ import {
   LOGO_SYMBOLS,
   renderCustomPartyLogoSVG,
   readablePartyColor,
+  POLL_SYMP_EXPONENT,
   applyPersistentPollDelta,
   getDefaultFlagshipIssuesForParty
 } from './data.js';
@@ -95,7 +96,11 @@ import {
   recordInstitutionalMemory,
   getActiveInstitutionalCooldownRecord,
   isBlockedByInstitutionalCooldown,
-  clearPoliticalCooldownsAfterElectionWin
+  clearPoliticalCooldownsAfterElectionWin,
+  isExtremeParty,
+  getPartyFamilyKey,
+  computeLeadershipSuitabilityScore,
+  selectBestPartyLeaderCandidate
 } from './state.js';
 
 // Safe UI bridge delegators
@@ -522,10 +527,13 @@ export function openDefectionOfferModal(pol, fromParty, toParty) {
           recordPoliticianHistory(pol.name, `Lascia ${fromParty.short} e passa al gruppo parlamentare di ${toParty.short}`, `Dirigente ${toParty.short}`);
           setBetrayal(fromParty.id, toParty.id, 365, `Passaggio di ${pol.name} da ${fromParty.short} a ${toParty.short}`);
 
-          // PUNTO 7 (1.8.1): Se chi lascia era Segretario, il vecchio partito elegge SUBITO un nuovo Segretario!
+          // PUNTO 7 (1.8.1) & 1.9.7: Se chi lascia era Segretario, il vecchio partito elegge un nuovo Segretario maturo
           if (fromParty.leader === pol.name) {
-            const remaining = POLITICIANS.filter(p => p.partyId === fromParty.id && p.id !== pol.id && !p.isPlayer && !p.isRetiredPol && !p.isDeceased);
-            const newLead = [...remaining].sort((a,b) => (b.clout || b.prestige || 50) - (a.clout || a.prestige || 50))[0] || generateNewPolitician(fromParty.id);
+            const newLead = selectBestPartyLeaderCandidate(fromParty.id, {
+              excludeNames: [pol.name],
+              role: 'secretary',
+              fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+            }) || generateNewPolitician(fromParty.id, { pushToRoster: true, minAge: 42, maxAge: 58 });
             fromParty.leader = newLead.name;
             fromParty.leaderAge = getPoliticianAge(newLead);
             reconcilePlayerPartyLeadership(fromParty);
@@ -568,7 +576,7 @@ export function initDemographicCalibrated() {
       for (let i = 0; i < 20; i++) {
         recalcPolls(false);
         game.parties.forEach(p => {
-          const scale = Math.pow(targets[p.id] / (p.poll || 0.08), 1 / 0.68);
+          const scale = Math.pow(targets[p.id] / (p.poll || 0.08), 1 / POLL_SYMP_EXPONENT);
           BLOCS.forEach(b => { game.blocSympathy[p.id][b.id] *= scale; });
         });
       }
@@ -614,6 +622,7 @@ export function computeBlocMatch(party, bloc) {
       const flags = game.flagshipIssues;
       const partyFlags = Array.isArray(party?.flagshipIssues) ? party.flagshipIssues : null;
       let wSum = 0, mSum = 0;
+      let baseMatch = 0;
       if (entries) {
         for (let i = 0; i < entries.length; i++) {
           const e = entries[i];
@@ -625,18 +634,30 @@ export function computeBlocMatch(party, bloc) {
           mSum += (m > 4 ? m : 4) * sal;
           wSum += sal;
         }
-        return mSum / (wSum || 1);
+        baseMatch = mSum / (wSum || 1);
+      } else {
+        Object.keys(bloc.ideal).forEach(k => {
+          const isPrio = bloc.prio.includes(k);
+          const isFlagged = isPlayerP ? flags.has(k) : (partyFlags ? partyFlags.includes(k) : false);
+          const flag = isFlagged ? 1.35 : 1.0;
+          const sal = (salMap[k] || 15) * (isPrio ? 2.2 : 1.0) * flag;
+          const dist = Math.abs((stances?.[k] ?? 2) - bloc.ideal[k]);
+          mSum += Math.max(4, 100 - dist * 24) * sal;
+          wSum += sal;
+        });
+        baseMatch = mSum / (wSum || 1);
       }
-      Object.keys(bloc.ideal).forEach(k => {
-        const isPrio = bloc.prio.includes(k);
-        const isFlagged = isPlayerP ? flags.has(k) : (partyFlags ? partyFlags.includes(k) : false);
-        const flag = isFlagged ? 1.35 : 1.0;
-        const sal = (salMap[k] || 15) * (isPrio ? 2.2 : 1.0) * flag;
-        const dist = Math.abs((stances?.[k] ?? 2) - bloc.ideal[k]);
-        mSum += Math.max(4, 100 - dist * 24) * sal;
-        wSum += sal;
-      });
-      return mSum / (wSum || 1);
+      // Repulsione strutturale dell'elettorato moderato verso partiti estremi (1.9.7)
+      const extremism = Math.max(0, Math.abs(getPartyIdeoScore(party) - 2.0) - 1.35);
+      if (extremism > 0) {
+        const isModerateBloc = (bloc.id === 'pensionati' || bloc.id === 'manager' || bloc.id === 'cattolici' || bloc.id === 'impiegati');
+        const isMacroCrisis = (game.spread > 215 || game.gdp < -0.5);
+        const repMult = isModerateBloc
+          ? Math.max(0.25, 1 - extremism * 0.60)
+          : Math.max(0.45, 1 - extremism * (isMacroCrisis ? 0.16 : 0.32));
+        return Math.max(4, baseMatch * repMult);
+      }
+      return baseMatch;
     }
 
 export function shiftBloc(partyId, blocId, deltaPct, skipRecalc = false) {
@@ -722,7 +743,7 @@ export function recalcPolls(roundVals = true) {
           const rawAff = computeBlocMatch(p, bloc);
           const aff = Number.isFinite(rawAff) ? Math.max(4, Math.min(100, rawAff)) : 50;
           const symp = Math.max(0.05, Number(game.blocSympathy[p.id][bid]) || 10);
-          const val = Math.pow(aff, 1.35) * Math.pow(symp, 0.68) * partyMult[i];
+          const val = Math.pow(aff, 1.35) * Math.pow(symp, POLL_SYMP_EXPONENT) * partyMult[i];
           const safeVal = (Number.isFinite(val) && val > 0) ? val : 0.01;
           scores[i] = safeVal;
           bSum += safeVal;
@@ -740,7 +761,7 @@ export function recalcPolls(roundVals = true) {
         const rawSvp = totals[svpIdx];
         if (rawSvp > 0.58 || rawSvp < 0.22) {
           const clampedSvp = Math.min(0.55, Math.max(0.25, rawSvp));
-          const svpSympScale = Math.pow(clampedSvp / Math.max(0.02, rawSvp), 1 / 0.68);
+          const svpSympScale = Math.pow(clampedSvp / Math.max(0.02, rawSvp), 1 / POLL_SYMP_EXPONENT);
           if (Number.isFinite(svpSympScale) && svpSympScale > 0) {
             for (let bIdx = 0; bIdx < BLOCS.length; bIdx++) {
               const bid = BLOCS[bIdx].id;
@@ -1187,34 +1208,63 @@ export function openSecretaryImpeachmentModal(p, drift) {
       openModal();
     }
 
-    /* PUNTO 1 (v6.2): NESSUNO SCIOGLIMENTO CASUALE DEI PARTITI PICCOLI!
-       I partiti minori storici (initialPoll < 1.8%) hanno una propria nicchia militante e NON si sciolgono mai a caso.
-       Uno scioglimento per crollo avviene SOLO se un partito che partiva da >= 1.8% crolla sotto lo 0.20%, ha 0 seggi e coesione < 35% per oltre 12 settimane consecutive. */
+    /* 1.9.7: Selezione ecologica realistica dei micro-partiti sotto soglia cronici (senza immortalità per initialPoll < 1.8%).
+       Preserva SVP, partito del giocatore, grazia iniziale e almeno 1 presidio su ciascun lato estremo. */
 export function checkPartyExtinction() {
       const toDissolve = [];
+      let extLeftCount = game.parties.filter(x => getPartyFamilyKey(x) === 'estrema_sinistra').length;
+      let extRightCount = game.parties.filter(x => getPartyFamilyKey(x) === 'estrema_destra').length;
+
       game.parties.forEach(p => {
-        if (p.id === 'svp' || p.id === game.playerPartyId) return;
+        if (!p || p.id === 'svp' || p.id === game.playerPartyId) return;
         if (p.newlyFoundedGraceWeeks && p.newlyFoundedGraceWeeks > 0) {
           p.newlyFoundedGraceWeeks--;
           return;
         }
-        const initP = p.initialPoll ?? p.poll;
-        // I partiti piccoli preesistenti (< 1.8% iniziale) sopravvivono sempre nella loro nicchia politica!
-        if (initP < 1.8) {
-          p.lowPollWeeks = 0;
-          return;
+        if ((p.poll || 0) < 1.5 && (p.seats || 0) === 0) {
+          p.subThresholdWeeks = (p.subThresholdWeeks || 0) + 1;
+        } else {
+          p.subThresholdWeeks = 0;
         }
-        if (p.poll <= 0.20 && p.seats === 0 && (p.cohesion || 70) < 35) {
+        if ((p.poll || 0) <= 0.25 && (p.seats || 0) === 0 && (p.cohesion || 70) < 38) {
           p.lowPollWeeks = (p.lowPollWeeks || 0) + 1;
-          if (p.lowPollWeeks >= 12) toDissolve.push(p);
         } else {
           p.lowPollWeeks = 0;
         }
+
+        const fam = getPartyFamilyKey(p);
+        if (fam === 'estrema_sinistra' && extLeftCount <= 1) return;
+        if (fam === 'estrema_destra' && extRightCount <= 1) return;
+
+        const isSpawned = p.id.startsWith('mov_') || p.id.startsWith('split_');
+        const zeroElec = p.consecutiveZeroSeatElections || 0;
+        let reason = null;
+        if (isSpawned) {
+          if ((p.poll || 0) < 1.15 && (p.subThresholdWeeks || 0) >= 78) {
+            reason = "Confluenza nella propria area dopo oltre un anno e mezzo sotto soglia";
+          } else if (zeroElec >= 2 && (p.poll || 0) < 1.8) {
+            reason = "Scioglimento dopo due elezioni consecutive senza rappresentanza parlamentare";
+          }
+        } else {
+          if ((p.poll || 0) < 0.85 && (p.subThresholdWeeks || 0) >= 130) {
+            reason = "Esaurimento elettorale dopo oltre due anni e mezzo sotto l'1% fuori dal Parlamento";
+          } else if (zeroElec >= 3 && (p.poll || 0) < 1.25) {
+            reason = "Confluenza dopo tre legislature consecutive fuori dal Parlamento";
+          } else if ((p.lowPollWeeks || 0) >= 12) {
+            reason = "Crollo storico dei consensi dopo una lunga crisi interna";
+          }
+        }
+
+        if (reason) {
+          toDissolve.push({ party: p, reason });
+          if (fam === 'estrema_sinistra') extLeftCount--;
+          if (fam === 'estrema_destra') extRightCount--;
+        }
       });
 
-      toDissolve.forEach(p => {
-        if (game.parties.length <= 10) return;
-        dissolveParty(p, "Crollo storico dei consensi dopo una lunga crisi interna");
+      toDissolve.forEach(({ party: p, reason }) => {
+        if (game.parties.length <= 15) return;
+        dissolveParty(p, reason);
       });
     }
 
@@ -1423,6 +1473,9 @@ export function nextTurns(days) {
           checkPartyExtinction();
           ensurePartyRegionalCoverage();
           reconcileCoalitionsState();
+        }
+        if (!game.isDictatorship && game.turn % 30 === 0) {
+          applyBiweeklyBandwagonAndMomentum();
         }
         if (!game.isDictatorship && !game.campaignActive && game.turn % 21 === 0) {
           tryFormNewAiCoalition();
@@ -1655,7 +1708,7 @@ export function resolveActiveReferendumModal(ref, hasVotedCitizen = false) {
     }
 
 export function generateNewPolitician(partyId, opts = {}) {
-      const { pushToRoster = true, region = null, minAge = null, maxAge = null } = opts || {};
+      const { pushToRoster = true, region = null, minAge = undefined, maxAge = undefined } = opts || {};
       const takenNames = new Set(POLITICIANS.map(x => normPolName(x.name)));
       if (game?.leader?.name) takenNames.add(normPolName(game.leader.name));
       (game?.parties || []).forEach(pt => { if (pt?.leader) takenNames.add(normPolName(pt.leader)); });
@@ -1679,15 +1732,49 @@ export function generateNewPolitician(partyId, opts = {}) {
       const minObj = MINISTRIES[Math.floor(Math.random() * MINISTRIES.length)];
       const pObj = game.parties.find(x => x.id === partyId);
       const pScore = pObj ? getPartyIdeoScore(pObj) : 2.0;
-      const compVal = 74 + Math.floor(Math.random() * 18);
-      const cloutVal = 68 + Math.floor(Math.random() * 20);
+
+      // Direttiva 2.1 (1.9.7): elimina bug Number(null)===0; fasce anagrafiche reali (28..61 quadri, 48..67 tecnici, 1.5% prodigio)
+      const hasExplicitAge = (
+        minAge !== null && minAge !== undefined &&
+        maxAge !== null && maxAge !== undefined &&
+        Number.isFinite(Number(minAge)) && Number.isFinite(Number(maxAge)) &&
+        Number(maxAge) >= Number(minAge) && Number(minAge) >= 25
+      );
       let genAge;
-      if (Number.isFinite(Number(minAge)) && Number.isFinite(Number(maxAge)) && Number(maxAge) >= Number(minAge)) {
-        genAge = Number(minAge) + Math.floor(Math.random() * (Number(maxAge) - Number(minAge) + 1));
+      let compVal;
+      let cloutVal;
+      let isProdigy = false;
+      if (hasExplicitAge) {
+        const lo = Math.round(Number(minAge));
+        const hi = Math.round(Number(maxAge));
+        genAge = lo + Math.floor(Math.random() * (hi - lo + 1));
+        compVal = 76 + Math.floor(Math.random() * 16);
+        cloutVal = 72 + Math.floor(Math.random() * 16);
       } else if (!partyId || partyId === 'tech') {
         genAge = 48 + Math.floor(Math.random() * 20); // 48..67 anni per tecnici/giuristi
+        compVal = 80 + Math.floor(Math.random() * 14);
+        cloutVal = 74 + Math.floor(Math.random() * 16);
+      } else if (Math.random() < 0.015) {
+        // 1.5% raro giovane prodigio (28..33 anni, talento eccezionale)
+        isProdigy = true;
+        genAge = 28 + Math.floor(Math.random() * 6);
+        compVal = 87 + Math.floor(Math.random() * 8);
+        cloutVal = 85 + Math.floor(Math.random() * 8);
       } else {
-        genAge = 34 + Math.floor(Math.random() * 18); // 34..51 anni per quadri di partito
+        const rTier = Math.random();
+        if (rTier < 0.20) {
+          genAge = 30 + Math.floor(Math.random() * 8);  // 30..37 quadri giovani emergenti
+          compVal = 72 + Math.floor(Math.random() * 12);
+          cloutVal = 64 + Math.floor(Math.random() * 13);
+        } else if (rTier < 0.75) {
+          genAge = 38 + Math.floor(Math.random() * 13); // 38..50 dirigenti maturi
+          compVal = 76 + Math.floor(Math.random() * 14);
+          cloutVal = 72 + Math.floor(Math.random() * 14);
+        } else {
+          genAge = 51 + Math.floor(Math.random() * 11); // 51..61 amministratori senior
+          compVal = 79 + Math.floor(Math.random() * 13);
+          cloutVal = 75 + Math.floor(Math.random() * 14);
+        }
       }
       const curYearNow = (game.date instanceof Date && !isNaN(game.date.getTime())) ? game.date.getFullYear() : 2026;
       const genBirthMonth = (game.turn % 10) + 1;
@@ -1719,6 +1806,8 @@ export function generateNewPolitician(partyId, opts = {}) {
         birthYear:curYearNow - genAge,
         birthMonth:genBirthMonth,
         birthDay:genBirthDay,
+        enteredPoliticsTurn:game.turn,
+        isProdigy,
         gender:['Giulia','Chiara','Elena','Francesca','Sara','Martina','Valentina','Federica','Alessia','Beatrice','Silvia','Laura','Roberta','Anna','Claudia','Monica','Paola','Serena','Ilaria','Camilla','Veronica','Arianna','Irene','Marta','Elisa','Caterina','Lucia','Giorgia','Sofia','Alice'].includes(fn) ? 'F' : 'M',
         region:chosenRegion,
         partyId:partyId || 'tech',
@@ -1875,18 +1964,21 @@ export function annualAgingAndSuccession() {
           }
           const rising = generateNewPolitician(p.id);
           const wingIsPlayer = (p.id === game.playerPartyId && game.partyRole === 'member' && isPlayerPolitician(p.wingLeader));
-          const wingPol = p.wingLeader
-            ? POLITICIANS.find(x =>
-                normPolName(x.name) === normPolName(p.wingLeader) &&
-                isPoliticianActive(x, { excludePlayer: true }) &&
-                getEffectivePoliticianPartyId(x) === p.id
-              )
-            : null;
-          const nextLeaderName = wingIsPlayer ? game.leader.name : (wingPol ? wingPol.name : rising.name);
+          const succLeaderPol = wingIsPlayer ? null : (selectBestPartyLeaderCandidate(p.id, {
+            excludeNames: [oldLead],
+            role: 'secretary',
+            fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+          }) || rising);
+          const nextLeaderName = wingIsPlayer ? game.leader.name : succLeaderPol.name;
           p.leader = nextLeaderName;
           p.leaderAge = getPoliticianAge(nextLeaderName);
-          p.wingLeader = rising.name;
-          p.wingAge = getPoliticianAge(rising);
+          const nextWingPol = selectBestPartyLeaderCandidate(p.id, {
+            excludeNames: [oldLead, nextLeaderName],
+            role: 'wing',
+            fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+          }) || rising;
+          p.wingLeader = nextWingPol.name;
+          p.wingAge = getPoliticianAge(nextWingPol);
           if (wingIsPlayer) {
             game.partyRole = 'secretary';
             p.nextCongYear = Math.max(p.nextCongYear || curYear + 1, curYear + 1);
@@ -1894,7 +1986,8 @@ export function annualAgingAndSuccession() {
           }
           reconcilePlayerPartyLeadership(p);
           syncPartyNameWithLeader(p, p.leader);
-          recordPoliticianHistory(p.leader, `Succede a ${oldLead} come Segretario Nazionale di ${p.short}`, `Segretario Nazionale ${p.short}`);
+          const isProdigyNote = (!wingIsPlayer && getPoliticianAge(p.leader) < 35) ? ' (giovane prodigio)' : '';
+          recordPoliticianHistory(p.leader, `Succede a ${oldLead} come Segretario Nazionale di ${p.short}${isProdigyNote}`, `Segretario Nazionale ${p.short}`);
           if (normPolName(game.currentPM) === normPolName(oldLead)) {
             game.currentPM = p.leader;
             recordPoliticianHistory(p.leader, `Subentra come Presidente del Consiglio dei Ministri`, `Presidente del Consiglio`);
@@ -1912,14 +2005,11 @@ export function annualAgingAndSuccession() {
           if (p.id === game.playerPartyId && game.partyRole !== 'independent' && !document.getElementById('modalBg')?.classList.contains('open')) {
             setTimeout(() => openPartyCongressModal(p, "Scadenza naturale del mandato di Segreteria"), 50);
           } else if (p.id !== game.playerPartyId && p.leaderTrust < 52) {
-            const validAiChallenger = POLITICIANS.find(x =>
-              x.partyId === p.id &&
-              !x.isPlayer && !x.isRetiredPol && !x.isDeceased &&
-              normPolName(x.name) === normPolName(p.wingLeader) &&
-              normPolName(x.name) !== normPolName(p.leader)
-            ) || getPoliticiansForParty(p.id)
-              .filter(x => !x.isPlayer && normPolName(x.name) !== normPolName(p.leader))
-              .sort((a, b) => ((b.clout || 70) + (b.comp || 70)) - ((a.clout || 70) + (a.comp || 70)))[0];
+            const validAiChallenger = selectBestPartyLeaderCandidate(p.id, {
+              excludeNames: [p.leader],
+              role: 'secretary',
+              fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+            });
             if (validAiChallenger) {
               const oldL = p.leader;
               p.leader = validAiChallenger.name;
@@ -1928,7 +2018,8 @@ export function annualAgingAndSuccession() {
               p.leaderAge = getPoliticianAge(p.leader);
               p.wingAge = getPoliticianAge(p.wingLeader);
               syncPartyNameWithLeader(p, p.leader);
-              recordPoliticianHistory(p.leader, `Eletto Segretario Nazionale al Congresso di ${p.short} (battuto ${oldL})`, `Segretario Nazionale ${p.short}`);
+              const prodTxt = getPoliticianAge(validAiChallenger) < 35 ? ' (giovane prodigio)' : '';
+              recordPoliticianHistory(p.leader, `Eletto Segretario Nazionale al Congresso di ${p.short} (battuto ${oldL})${prodTxt}`, `Segretario Nazionale ${p.short}`);
               recordPoliticianHistory(oldL, `Sconfitto al Congresso di ${p.short}, guida la minoranza interna`, `Capocorrente ${p.short}`);
               addFeed(`🏛️ <strong>RIBALTONE AL CONGRESSO DI ${p.short}:</strong> I delegati eleggono nuovo Segretario <strong>${p.leader}</strong>, che batte l'uscente ${oldL}!`, 'ai');
               evaluateCongressCoalitionShift(p, validAiChallenger);
@@ -1967,6 +2058,19 @@ export function annualAgingAndSuccession() {
         }
         if (pol.isDeceased) continue;
 
+        // Direttiva 2.2 (1.9.7): crescita annuale dell'esperienza dei quadri e titolari di carica
+        if (pol.age <= 58) {
+          const curOff = getPersonCurrentOffice(pol.name);
+          const isPartyTop = (game.parties || []).some(pt => normPolName(pt.leader) === normPolName(pol.name) || normPolName(pt.wingLeader) === normPolName(pol.name));
+          if (curOff || isPartyTop) {
+            if (Math.random() < 0.50) { pol.clout = Math.min(94, (pol.clout || 72) + 1); pol.prestige = pol.clout; }
+            if (Math.random() < 0.40) { pol.comp = Math.min(94, (pol.comp || 74) + 1); pol.competence = pol.comp; pol.skill = pol.comp; }
+          } else if (pol.age <= 54 && Math.random() < 0.28) {
+            pol.clout = Math.min(88, (pol.clout || 70) + 1);
+            pol.prestige = pol.clout;
+          }
+        }
+
         const mustRetire = pol.age >= 92;
         const probRetire = pol.age >= 79 && Math.random() < (pol.age - 76) * 0.07;
         if (mustRetire || probRetire) {
@@ -1996,13 +2100,15 @@ export function annualAgingAndSuccession() {
 
           const pNorm = normPolName(pol.name);
 
-          // 1.9.5: Successione completa se il politico deceduto/ritirato era Segretario di partito, Capocorrente o Presidente del Consiglio
+          // 1.9.5 & 1.9.7: Successione completa con età minima e merito/esperienza
           game.parties.forEach(pt => {
             if (normPolName(pt.leader) === pNorm) {
               const wingIsPlayer = (pt.id === game.playerPartyId && game.partyRole === 'member' && isPlayerPolitician(pt.wingLeader));
-              const succPool = POLITICIANS.filter(x => getEffectivePoliticianPartyId(x) === pt.id && isPoliticianActive(x, { excludePlayer: true }) && x.id !== pol.id)
-                .sort((a, b) => ((b.clout || 70) + (b.comp || 70)) - ((a.clout || 70) + (a.comp || 70)));
-              const succPol = wingIsPlayer ? null : (succPool[0] || generateNewPolitician(pt.id, { pushToRoster: true }));
+              const succPol = wingIsPlayer ? null : (selectBestPartyLeaderCandidate(pt.id, {
+                excludeNames: [pol.name],
+                role: 'secretary',
+                fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+              }) || generateNewPolitician(pt.id, { pushToRoster: true, minAge: 42, maxAge: 58 }));
               pt.leader = wingIsPlayer ? game.leader.name : succPol.name;
               pt.leaderAge = getPoliticianAge(pt.leader);
               if (wingIsPlayer) game.partyRole = 'secretary';
@@ -2010,7 +2116,11 @@ export function annualAgingAndSuccession() {
               recordPoliticianHistory(pt.leader, `Succede a ${pol.name} come Segretario Nazionale di ${pt.short}`, `Segretario Nazionale ${pt.short}`);
             }
             if (pt.wingLeader && normPolName(pt.wingLeader) === pNorm) {
-              const altW = POLITICIANS.find(x => getEffectivePoliticianPartyId(x) === pt.id && isPoliticianActive(x, { excludePlayer: true }) && normPolName(x.name) !== normPolName(pt.leader));
+              const altW = selectBestPartyLeaderCandidate(pt.id, {
+                excludeNames: [pol.name, pt.leader],
+                role: 'wing',
+                fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+              });
               pt.wingLeader = altW ? altW.name : '';
               pt.wingAge = altW ? getPoliticianAge(altW) : null;
             }
@@ -2108,11 +2218,11 @@ export function resolveValidCongressChallenger(party) {
         }
       }
 
-      const activeCandidates = POLITICIANS
-        .filter(isValidCand)
-        .sort((a, b) => ((b.clout || 70) + (b.comp || 70)) - ((a.clout || 70) + (a.comp || 70)));
-      if (activeCandidates.length > 0) {
-        const best = activeCandidates[0];
+      const best = selectBestPartyLeaderCandidate(party.id, {
+        excludeNames: [party.leader, game.leader?.name],
+        role: 'secretary'
+      });
+      if (best) {
         party.wingLeader = best.name;
         party.wingAge = getPoliticianAge(best);
         return { role: 'incumbent_defends', opponentName: best.name, opponentPol: best };
@@ -2264,6 +2374,40 @@ export function startElectoralCampaign(reason) {
       updateAllUI();
     }
 
+export function computeMediaScaleFactor(pt) {
+      const poll = Number(pt?.poll) || 0;
+      const seats = Number(pt?.seats) || 0;
+      if (poll < 2.0 && seats === 0) return 0.55;
+      if (poll < 8.0) return 0.85;
+      if (poll <= 22.0) return 1.00;
+      return Math.max(0.10, 1 - ((poll - 22.0) / 10.0));
+    }
+
+export function applyBiweeklyBandwagonAndMomentum() {
+      if (game.isDictatorship || !Array.isArray(game.parties) || game.parties.length < 2) return;
+      let changed = false;
+      game.parties.forEach(p => {
+        if (!p || p.id === 'svp') return;
+        const prev = Number.isFinite(p.prevMonthPoll) ? p.prevMonthPoll : p.poll;
+        const delta30 = (Number(p.poll) || 0) - prev;
+        if (delta30 >= 0.65 && p.poll >= 3.5 && p.poll < 25.0) {
+          const extDamp = isExtremeParty(p) ? 0.55 : 1.0;
+          const gain = Math.min(0.16, delta30 * 0.08) * extDamp;
+          applyPersistentPollDelta(game, p.id, gain);
+          changed = true;
+        } else if (delta30 <= -0.65 && p.poll > 2.5) {
+          const loss = -Math.min(0.12, Math.abs(delta30) * 0.06);
+          applyPersistentPollDelta(game, p.id, loss);
+          changed = true;
+        }
+        if (p.poll < 1.5 && (p.seats || 0) === 0 && !(p.newlyFoundedGraceWeeks > 0)) {
+          applyPersistentPollDelta(game, p.id, -0.025);
+          changed = true;
+        }
+      });
+      if (changed) recalcPolls(true);
+    }
+
 export function weeklyCommStep() {
       const p = getP();
       const s = game.commStrategy;
@@ -2277,7 +2421,7 @@ export function weeklyCommStep() {
       game.funds = Math.max(0, Math.round(game.funds + dailyInc - dailySpend));
       game.ap = Math.min(100, game.ap + 3); // +3 ⚡ al giorno (+21 ⚡ a settimana)
       if (game.partyRole !== 'independent' && !game.president.isPlayer && game.funds > 0 && s.weeklyBudget > 0 && p.id !== 'ind') {
-        const satDamp = Math.max(0.08, 1 - ((p.poll || 5) / 38));
+        const satDamp = computeMediaScaleFactor(p);
         const pwr = (s.weeklyBudget / 35) * (p.credibility / 80) * satDamp;
         game.issueSalience[s.focusIssue] = Math.min(45, +((game.issueSalience[s.focusIssue] || 18) + (1.2 / 7)).toFixed(2));
         [s.targetBloc1, s.targetBloc2].forEach(bId => {
@@ -2285,11 +2429,19 @@ export function weeklyCommStep() {
           if (bloc && computeBlocMatch(p, bloc) >= 48) shiftBloc(p.id, bId, (1.3 / 7) * pwr, true);
         });
       }
-      // Campagna comunicativa settimanale simmetrica dei partiti IA (1.9.4: opposizione 1.15x vs governo 0.85x, saturazione a 38%)
+      // Campagna comunicativa settimanale simmetrica dei partiti IA (1.9.7: visibilità realistica per fascia + premi leadership/opposizione)
       if (!game.isDictatorship && game.turn % 7 === 0 && game.parties.length > 0) {
+        const oppSorted = game.parties.filter(x => x && !x.inGov && x.id !== 'svp').sort((a, b) => (b.poll || 0) - (a.poll || 0));
+        const opp1Id = oppSorted[0]?.id || null;
+        const opp2Id = (oppSorted[1] && (oppSorted[1].poll || 0) >= 5.5) ? oppSorted[1].id : null;
+        const govSorted = game.parties.filter(x => x && x.inGov && x.id !== 'svp').sort((a, b) => (b.seats || b.poll || 0) - (a.seats || a.poll || 0));
+        const leadGovId = govSorted[0]?.id || null;
+        const govDoingWell = !game.isTechnicalGov && game.govStability >= 58 && game.spread <= 160;
+
         game.parties.forEach(pt => {
-          if (!pt || pt.id === game.playerPartyId || pt.id === 'svp' || (pt.poll || 0) < 1.2) return;
-          const satDampAi = Math.max(0.08, 1 - ((pt.poll || 5) / 38));
+          if (!pt || pt.id === game.playerPartyId || pt.id === 'svp') return;
+          if ((pt.poll || 0) < 0.8 && (pt.seats || 0) === 0) return;
+          const mediaScale = computeMediaScaleFactor(pt);
           let bestBloc = null;
           let bestMatch = -1;
           for (let bIdx = 0; bIdx < BLOCS.length; bIdx++) {
@@ -2297,20 +2449,21 @@ export function weeklyCommStep() {
             if (m > bestMatch) { bestMatch = m; bestBloc = BLOCS[bIdx]; }
           }
           if (bestBloc && bestMatch >= 45) {
-            const oppFactor = pt.inGov ? 0.85 : 1.15;
-            shiftBloc(pt.id, bestBloc.id, 0.55 * ((pt.credibility || 72) / 80) * satDampAi * oppFactor, true);
+            let roleMult = 0.92;
+            if (pt.id === opp1Id) roleMult = 1.18;
+            else if (pt.id === opp2Id) roleMult = 1.08;
+            else if (pt.id === leadGovId && govDoingWell) roleMult = 1.05;
+            shiftBloc(pt.id, bestBloc.id, 0.34 * ((pt.credibility || 72) / 80) * mediaScale * roleMult, true);
           }
         });
       }
-      // Oscillazione fisiologica giornaliera a media zero (con lieve mean-reversion strutturale per evitare derive esponenziali)
+      // Oscillazione fisiologica giornaliera a media zero (1.9.7: rimosso ancoraggio a initialPoll; smorzamento solo sopra 31%)
       if (!game.isDictatorship && game.parties.length > 0) {
         const randParty = game.parties[game.turn % game.parties.length];
         const randBloc = BLOCS[(game.turn * 3) % BLOCS.length];
         if (randParty && randParty.id !== 'svp' && randBloc && game.blocSympathy[randParty.id]) {
-          const basePoll = Math.max(0.3, Number(randParty.initialPoll) || randParty.poll || 1.0);
-          const ratio = randParty.poll / basePoll;
-          const reversion = ratio > 2.4 ? -0.008 : (ratio < 0.45 ? 0.008 : 0);
-          const microDelta = reversion + ((Math.random() - 0.5) * 0.014);
+          const topDamp = (randParty.poll || 0) > 31.0 ? -0.008 : 0;
+          const microDelta = topDamp + ((Math.random() - 0.5) * 0.010);
           game.blocSympathy[randParty.id][randBloc.id] = Math.max(0.1, (game.blocSympathy[randParty.id][randBloc.id] || 15) * (1 + microDelta));
         }
       }
@@ -2397,15 +2550,54 @@ export function triggerRegimeOverthrow() {
       openFailedCoupTrialModal("Rovesciamento della Dittatura da parte dell'insurrezione popolare e delle Forze Armate");
     }
 
-export function spawnNewAiMovement() {
-      if (game.isDictatorship || game.parties.length >= 27) return null;
+function buildStancesForTargetIdeo(targetIdeo, flagshipKeys = []) {
+      const targetSum = Math.max(0, Math.min(56, Math.round((Number(targetIdeo) || 2.0) * DOSSIERS.length)));
+      const baseVal = Math.floor(targetSum / DOSSIERS.length);
+      let rem = targetSum - baseVal * DOSSIERS.length;
+      const flagSet = new Set(Array.isArray(flagshipKeys) ? flagshipKeys : []);
+      const stances = {};
+      DOSSIERS.forEach(d => { stances[d.key] = baseVal; });
+      // Se targetIdeo >= 2.0, assegna +1 prima ai flagship (più a destra); se < 2.0, assegna +1 prima ai non-flagship (così i flagship restano più a sinistra)
+      const order = targetIdeo >= 2.0
+        ? [...DOSSIERS.filter(d => flagSet.has(d.key)), ...DOSSIERS.filter(d => !flagSet.has(d.key))]
+        : [...DOSSIERS.filter(d => !flagSet.has(d.key)), ...DOSSIERS.filter(d => flagSet.has(d.key))];
+      for (let i = 0; i < order.length && rem > 0; i++) {
+        const k = order[i].key;
+        if (stances[k] < 4) {
+          stances[k]++;
+          rem--;
+        }
+      }
+      return stances;
+    }
 
-      // Calcolo del vuoto elettorale per macro-area (1.9.4: simmetrico su Sinistra / Centro / Destra)
+function initRealisticPairRelationsForNewParty(newParty) {
+      if (!newParty || !newParty.id) return;
+      if (!game.pairRelations[newParty.id]) game.pairRelations[newParty.id] = {};
+      game.pairRelations[newParty.id][newParty.id] = 100;
+      (game.parties || []).forEach(pt => {
+        if (!pt || pt.id === newParty.id) return;
+        let diff = 0;
+        DOSSIERS.forEach(d => { diff += Math.abs((newParty.stances[d.key] ?? 2) - (pt.stances[d.key] ?? 2)); });
+        const rel = Math.max(10, Math.min(86, Math.round(88 - diff * 1.6)));
+        if (!game.pairRelations[pt.id]) game.pairRelations[pt.id] = {};
+        game.pairRelations[newParty.id][pt.id] = rel;
+        game.pairRelations[pt.id][newParty.id] = rel;
+      });
+    }
+
+export function spawnNewAiMovement() {
+      if (game.isDictatorship || game.parties.length >= 22) return null;
+
+      // Calcolo del vuoto elettorale per macro-area (1.9.4 + 1.9.7: 5 aree moderate + 2 aree estreme rare e simmetriche)
       let shareLeft = 0, shareCenter = 0, shareRight = 0;
       let govLeft = 0, govCenter = 0, govRight = 0;
+      let extLeftShare = 0, extRightShare = 0;
       game.parties.forEach(pt => {
         const sc = getPartyIdeoScore(pt);
         const pv = Number(pt.poll) || 0;
+        if (sc < 0.65) extLeftShare += pv;
+        else if (sc >= 3.45) extRightShare += pv;
         if (sc < 1.75) { shareLeft += pv; if (pt.inGov) govLeft += pv; }
         else if (sc <= 2.25) { shareCenter += pv; if (pt.inGov) govCenter += pv; }
         else { shareRight += pv; if (pt.inGov) govRight += pv; }
@@ -2417,41 +2609,84 @@ export function spawnNewAiMovement() {
         return Math.pow(Math.max(4, targetNatural - curArea + 15), 2) * (isOpp ? 1.45 : 0.85);
       };
 
-      const available = REALISTIC_MOVEMENT_CATALOG.filter(m => !game.parties.some(p => p.short === m.short || p.name === m.name));
+      // Probabilità esatte di spawn estremo vs moderato (Direttiva 1.2: ~1 nascita estrema ogni 5-7 moderate, simmetriche)
+      const crisisBoost = (game.gdp < -0.3 ? 0.030 : 0) + (game.spread > 195 ? 0.030 : 0) + ((game.budget?.deficit || 2.9) > 3.8 ? 0.015 : 0);
+      const leftContext = (extLeftShare < 2.2 ? 0.035 : 0) + ((govLeft > shareLeft * 0.5 || game.isTechnicalGov) ? 0.025 : 0);
+      const rightContext = (extRightShare < 2.2 ? 0.035 : 0) + ((govRight > shareRight * 0.5 || game.isTechnicalGov) ? 0.025 : 0);
+      const pExtLeft = Math.max(0.04, Math.min(0.14, (0.065 + crisisBoost * 0.6 + leftContext) * (extLeftShare >= 8.5 ? 0.45 : 1.0)));
+      const pExtRight = Math.max(0.04, Math.min(0.14, (0.065 + crisisBoost * 0.6 + rightContext) * (extRightShare >= 8.5 ? 0.45 : 1.0)));
+
+      const spawnRoll = Math.random();
+      let isExtremeSpawn = false;
+      let extremeSide = null;
+      if (spawnRoll < pExtLeft) {
+        isExtremeSpawn = true;
+        extremeSide = 'left';
+      } else if (spawnRoll < pExtLeft + pExtRight) {
+        isExtremeSpawn = true;
+        extremeSide = 'right';
+      }
+
       let tpl;
-      if (available.length > 0) {
-        const weights = available.map(m => calcVacuumWeight(m.ideo));
-        const sumW = weights.reduce((s, w) => s + w, 0) || 1;
-        let rPick = Math.random() * sumW;
-        tpl = available[available.length - 1];
-        for (let i = 0; i < available.length; i++) {
-          rPick -= weights[i];
-          if (rPick <= 0) { tpl = available[i]; break; }
+      if (isExtremeSpawn) {
+        const extCatalogAvail = REALISTIC_MOVEMENT_CATALOG.filter(m =>
+          m.isExtreme && m.extremeSide === extremeSide && !game.parties.some(p => p.short === m.short || p.name === m.name)
+        );
+        if (extCatalogAvail.length > 0) {
+          tpl = extCatalogAvail[Math.floor(Math.random() * extCatalogAvail.length)];
+        } else if (extremeSide === 'left') {
+          const genId = generateRealisticPartyIdentity('estrema_sinistra', game.parties);
+          tpl = {
+            name: genId.name, short: genId.short, area: 'Estrema Sinistra',
+            ideo: +(0.28 + Math.random() * 0.22).toFixed(2),
+            color: genId.color, sym: Math.random() < 0.5 ? 'hammer_sickle' : 'fist',
+            flags: ['work', 'tax', 'foreign', 'industry'], isExtreme: true, extremeSide: 'left'
+          };
+        } else {
+          const genId = generateRealisticPartyIdentity('estrema_destra', game.parties);
+          tpl = {
+            name: genId.name, short: genId.short, area: 'Estrema Destra',
+            ideo: +(3.50 + Math.random() * 0.22).toFixed(2),
+            color: genId.color, sym: Math.random() < 0.5 ? 'flame' : 'eagle',
+            flags: ['imm', 'eu', 'inst', 'rights'], isExtreme: true, extremeSide: 'right'
+          };
         }
       } else {
-        // 5 fasce ideologiche perfettamente simmetriche (1.9.4)
-        const areas = [
-          { fam: 'sinistra', label: 'Sinistra', ideo: 0.9, flags: ['energy', 'rights', 'welfare'], sym: 'olive' },
-          { fam: 'centrosinistra', label: 'Centro-Sinistra', ideo: 1.4, flags: ['work', 'welfare', 'energy'], sym: 'olive' },
-          { fam: 'centro', label: 'Centro', ideo: 2.0, flags: ['industry', 'eu', 'edu'], sym: 'eu_stars' },
-          { fam: 'centrodestra', label: 'Centro-Destra', ideo: 2.6, flags: ['tax', 'infra', 'industry'], sym: 'cross_shield' },
-          { fam: 'destra', label: 'Destra', ideo: 3.2, flags: ['imm', 'tax', 'inst'], sym: 'waving_flag' }
-        ];
-        const weights = areas.map(a => calcVacuumWeight(a.ideo));
-        const sumW = weights.reduce((s, w) => s + w, 0) || 1;
-        let rPick = Math.random() * sumW;
-        let pickArea = areas[2];
-        for (let i = 0; i < areas.length; i++) {
-          rPick -= weights[i];
-          if (rPick <= 0) { pickArea = areas[i]; break; }
+        const available = REALISTIC_MOVEMENT_CATALOG.filter(m => !m.isExtreme && !game.parties.some(p => p.short === m.short || p.name === m.name));
+        if (available.length > 0) {
+          const weights = available.map(m => calcVacuumWeight(m.ideo));
+          const sumW = weights.reduce((s, w) => s + w, 0) || 1;
+          let rPick = Math.random() * sumW;
+          tpl = available[available.length - 1];
+          for (let i = 0; i < available.length; i++) {
+            rPick -= weights[i];
+            if (rPick <= 0) { tpl = available[i]; break; }
+          }
+        } else {
+          const areas = [
+            { fam: 'sinistra', label: 'Sinistra', ideo: 0.95, flags: ['energy', 'rights', 'welfare'], sym: 'olive' },
+            { fam: 'centrosinistra', label: 'Centro-Sinistra', ideo: 1.45, flags: ['work', 'welfare', 'energy'], sym: 'olive' },
+            { fam: 'centro', label: 'Centro', ideo: 2.00, flags: ['industry', 'eu', 'edu'], sym: 'eu_stars' },
+            { fam: 'centrodestra', label: 'Centro-Destra', ideo: 2.55, flags: ['tax', 'infra', 'industry'], sym: 'cross_shield' },
+            { fam: 'destra', label: 'Destra', ideo: 3.05, flags: ['imm', 'tax', 'inst'], sym: 'waving_flag' }
+          ];
+          const weights = areas.map(a => calcVacuumWeight(a.ideo));
+          const sumW = weights.reduce((s, w) => s + w, 0) || 1;
+          let rPick = Math.random() * sumW;
+          let pickArea = areas[2];
+          for (let i = 0; i < areas.length; i++) {
+            rPick -= weights[i];
+            if (rPick <= 0) { pickArea = areas[i]; break; }
+          }
+          const genId = generateRealisticPartyIdentity(pickArea.fam, game.parties);
+          tpl = { name: genId.name, short: genId.short, area: pickArea.label, ideo: pickArea.ideo, color: genId.color, sym: pickArea.sym, flags: pickArea.flags };
         }
-        const genId = generateRealisticPartyIdentity(pickArea.fam, game.parties);
-        tpl = { name: genId.name, short: genId.short, area: pickArea.label, ideo: pickArea.ideo, color: genId.color, sym: pickArea.sym, flags: pickArea.flags };
       }
+
       const newId = `mov_${tpl.short.toLowerCase().replace(/[^a-z0-9]/g, '')}_${game.turn}`;
       const splitTpl = generateRealisticPartyIdentity(tpl.area, [...game.parties, { name: tpl.name, short: tpl.short }]);
 
-      // Scegli un leader civico / personalità libera da cariche o genera un volto nuovo emergente
+      // Scegli un leader civico / personalità libera da cariche o genera un volto maturo (38..60 anni)
       const busyLeaderNames = new Set(game.parties.flatMap(pt => [normPolName(pt.leader), normPolName(pt.wingLeader)]).filter(Boolean));
       const freeCivicLeader = POLITICIANS.find(pol =>
         getEffectivePoliticianPartyId(pol) === 'tech' &&
@@ -2463,14 +2698,8 @@ export function spawnNewAiMovement() {
         !(game.pastPresidents || []).some(pp => normPolName(pp) === normPolName(pol.name)) &&
         Math.abs((pol.compass?.ideoScore ?? 2.0) - tpl.ideo) <= 0.75
       );
-      const baseStanceVal = Math.max(0, Math.min(4, Math.round(tpl.ideo)));
-      const stances = {};
-      DOSSIERS.forEach(d => {
-        let v = baseStanceVal;
-        if (tpl.flags.includes(d.key) && tpl.ideo < 1.6) v = Math.max(0, v - 1);
-        else if (tpl.flags.includes(d.key) && tpl.ideo > 2.8) v = Math.min(4, v + 1);
-        stances[d.key] = v;
-      });
+      const stances = buildStancesForTargetIdeo(tpl.ideo, tpl.flags);
+      const initPollVal = isExtremeSpawn ? 1.1 : 1.6;
 
       const newMov = {
         id: newId,
@@ -2487,16 +2716,19 @@ export function spawnNewAiMovement() {
         color: tpl.color,
         customLogoCfg: { bgColor: tpl.color, ringStyle: 'tricolor_ring', bannerStyle: 'tricolor_wave', symbolId: tpl.sym === 'gear_ring' ? 'five_stars' : tpl.sym },
         emblemType: (game.parties.length % 6) + 1,
-        poll: 1.6,
-        initialPoll: 1.6,
+        poll: initPollVal,
+        initialPoll: initPollVal,
+        prevMonthPoll: initPollVal,
+        subThresholdWeeks: 0,
+        consecutiveZeroSeatElections: 0,
         seats: 0,
         inGov: false,
-        credibility: 76,
-        cohesion: 88,
-        orgStrength: 42,
+        credibility: isExtremeSpawn ? 68 : 76,
+        cohesion: isExtremeSpawn ? 86 : 88,
+        orgStrength: isExtremeSpawn ? 44 : 42,
         wingLeader: '',
-        wingAge: 42,
-        wingName: "Rete Civica Territoriale",
+        wingAge: 44,
+        wingName: isExtremeSpawn ? (extremeSide === 'left' ? 'Collettivi di Base' : 'Nuclei Militanti') : 'Rete Civica Territoriale',
         wingArea: tpl.area,
         factions: [],
         splitName: splitTpl.name,
@@ -2508,24 +2740,24 @@ export function spawnNewAiMovement() {
         baseIdeo: getPartyIdeoScore({ stances }),
         flagshipIssues: [...tpl.flags],
         lowPollWeeks: 0,
-        newlyFoundedGraceWeeks: 65
+        newlyFoundedGraceWeeks: isExtremeSpawn ? 52 : 65
       };
 
       game.parties.push(newMov);
-      const founderPol = freeCivicLeader || generateNewPolitician(newId);
+      const founderPol = freeCivicLeader || generateNewPolitician(newId, { pushToRoster: true, minAge: 38, maxAge: 60 });
       founderPol.partyId = newId;
       if (!game.politicianPartyMap) game.politicianPartyMap = {};
       game.politicianPartyMap[founderPol.id] = newId;
-      const wingPol = generateNewPolitician(newId);
+      const wingPol = generateNewPolitician(newId, { pushToRoster: true, minAge: 35, maxAge: 56 });
       newMov.leader = founderPol.name;
-      newMov.leaderAge = founderPol.age;
+      newMov.leaderAge = getPoliticianAge(founderPol);
       newMov.founderLeader = founderPol.name;
       newMov.wingLeader = wingPol.name;
-      newMov.wingAge = wingPol.age;
+      newMov.wingAge = getPoliticianAge(wingPol);
       newMov.bio = `Nuovo movimento politico fondato da ${founderPol.name} nell'area ${tpl.area}.`;
       newMov.factions = [
         { name: `Comitato Promotore (${founderPol.name})`, leader: founderPol.name, share: 68, desc: "Guida politica del nuovo movimento." },
-        { name: "Rete Civica Territoriale", leader: wingPol.name, share: 32, desc: "Amministratori e circoli civici." }
+        { name: newMov.wingName, leader: wingPol.name, share: 32, desc: "Amministratori e circoli locali." }
       ];
 
       game.blocSympathy[newId] = {};
@@ -2533,19 +2765,35 @@ export function spawnNewAiMovement() {
         let totalB = 0;
         game.parties.forEach(pt => { if (pt.id !== newId) totalB += (game.blocSympathy[pt.id]?.[b.id] || 10); });
         const matchFactor = computeBlocMatch(newMov, b) / 68;
-        game.blocSympathy[newId][b.id] = Math.max(1.5, totalB * 0.017 * matchFactor);
+        const shareFactor = isExtremeSpawn ? 0.012 : 0.017;
+        game.blocSympathy[newId][b.id] = Math.max(1.2, totalB * shareFactor * matchFactor);
       });
       FALLBACK_REGIONS.forEach(r => {
         if (!game.regOrg[r.id]) game.regOrg[r.id] = {};
         game.regOrg[r.id][newId] = 38;
       });
-      game.parties.forEach(pt => { if (pt.id !== newId) adjPairRel(newId, pt.id, 55); });
+      initRealisticPairRelationsForNewParty(newMov);
       populateNewPartyPoliticians(newId, 22);
       invalidatePoliticianCache();
       recordPoliticianHistory(founderPol.name, `Fonda il nuovo movimento nazionale ${newMov.name} (${newMov.short})`, `Segretario Fondatore ${newMov.short}`);
       recalcDynamicVetoes();
       recalcPolls(true);
       game.lastNewMovementTurn = game.turn;
+
+      // Statistiche spawn per verifica (1.9.7)
+      if (!game.spawnStats || typeof game.spawnStats !== 'object') {
+        game.spawnStats = { total: 0, moderate: 0, extremeLeft: 0, extremeRight: 0, byFamily: {} };
+      }
+      if (!game.spawnStats.byFamily || typeof game.spawnStats.byFamily !== 'object') {
+        game.spawnStats.byFamily = {};
+      }
+      const famKey = getPartyFamilyKey(newMov);
+      game.spawnStats.total++;
+      if (famKey === 'estrema_sinistra') game.spawnStats.extremeLeft++;
+      else if (famKey === 'estrema_destra') game.spawnStats.extremeRight++;
+      else game.spawnStats.moderate++;
+      game.spawnStats.byFamily[famKey] = (game.spawnStats.byFamily[famKey] || 0) + 1;
+
       addFeed(`🌱 <strong>NASCE UN NUOVO MOVIMENTO POLITICO!</strong> <strong>${founderPol.name}</strong> presenta al Paese <strong>${newMov.name} (${newMov.short})</strong>, che esordisce nei sondaggi al <strong>${newMov.poll}%</strong> nell'area ${newMov.area}!`, 'ai');
       setTicker(`NUOVO PARTITO IN CAMPO: ${founderPol.name} fonda "${newMov.name}" (${newMov.short}, ${newMov.poll}%)!`);
       return newMov;
@@ -2567,17 +2815,24 @@ export function triggerBalancedAiResignation() {
           const pt = candParties[Math.floor(Math.random() * candParties.length)];
           const outgoingSec = pt.leader;
           const outgoingPol = POLITICIANS.find(x => normPolName(x.name) === normPolName(outgoingSec) && !x.isPlayer);
-          const pool = POLITICIANS.filter(x => x.partyId === pt.id && normPolName(x.name) !== normPolName(outgoingSec) && !x.isPlayer && !x.isRetiredPol && !x.isDeceased);
-          const succ = [...pool].sort((a, b) => ((b.clout || 75) + (b.comp || 75)) - ((a.clout || 75) + (a.comp || 75)))[0] || generateNewPolitician(pt.id);
+          const succ = selectBestPartyLeaderCandidate(pt.id, {
+            excludeNames: [outgoingSec],
+            role: 'secretary',
+            fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+          }) || generateNewPolitician(pt.id, { pushToRoster: true, minAge: 42, maxAge: 58 });
           if (succ) {
             pt.leader = succ.name;
-            pt.leaderAge = succ.age;
+            pt.leaderAge = getPoliticianAge(succ);
             pt.leaderTrust = 80;
             pt.cohesion = Math.min(92, (pt.cohesion || 70) + 10);
             if (normPolName(pt.wingLeader) === normPolName(succ.name)) {
-              const nw = generateNewPolitician(pt.id);
+              const nw = selectBestPartyLeaderCandidate(pt.id, {
+                excludeNames: [outgoingSec, succ.name],
+                role: 'wing',
+                fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+              }) || generateNewPolitician(pt.id, { pushToRoster: true, minAge: 35, maxAge: 56 });
               pt.wingLeader = nw.name;
-              pt.wingAge = nw.age;
+              pt.wingAge = getPoliticianAge(nw);
             }
             syncPartyNameWithLeader(pt, succ.name);
             recordPoliticianHistory(outgoingSec, `Rassegna le dimissioni dalla Segreteria di ${pt.short} assumendo un profilo istituzionale super partes`, 'Statista Super Partes');
@@ -2825,7 +3080,7 @@ export function tryFormNewAiCoalition() {
       pt.coalId === 'none' &&
       pt.id !== 'svp' &&
       pt.id !== game.playerPartyId &&
-      (Number(pt.poll) || 0) >= 2.2 &&
+      (Number(pt.poll) || 0) >= 0.7 &&
       game.turn >= (game.coalitionCooldowns?.[pt.id] || 0)
     )
     .sort((a, b) => (Number(b.poll) || 0) - (Number(a.poll) || 0));
@@ -2834,21 +3089,44 @@ export function tryFormNewAiCoalition() {
 
   let bestPair = null;
   let bestSum = -1;
+  let isRadicalCartel = false;
   for (let i = 0; i < freeParties.length; i++) {
     const pA = freeParties[i];
-    if ((Number(pA.poll) || 0) < 3.0) continue;
+    const pAIdeo = getPartyIdeoScore(pA);
+    const pAExt = isExtremeParty(pA);
+    if (!pAExt && (Number(pA.poll) || 0) < 3.0) continue;
+    if (pAExt && (Number(pA.poll) || 0) < 1.3) continue;
     for (let j = i + 1; j < freeParties.length; j++) {
       const pB = freeParties[j];
-      const sum = (Number(pA.poll) || 0) + (Number(pB.poll) || 0);
-      if (sum < 5.5 || sum <= bestSum) continue;
-      if (Math.abs(getPartyIdeoScore(pA) - getPartyIdeoScore(pB)) > 0.75) continue;
-      const comp = computeCompat(pA, pB);
-      if (comp.vetoed || comp.score < 60) continue;
-      bestPair = [pA, pB];
-      bestSum = sum;
+      const pBIdeo = getPartyIdeoScore(pB);
+      const pBExt = isExtremeParty(pB);
+      // Estremi fondano poli solo con estremi dello stesso lato; moderati solo con moderati
+      if (pAExt !== pBExt) continue;
+      if (pAExt) {
+        const sameExtSide = (pAIdeo < 0.70 && pBIdeo < 0.70) || (pAIdeo >= 3.35 && pBIdeo >= 3.35);
+        if (!sameExtSide || (Number(pB.poll) || 0) < 0.7) continue;
+        const sum = (Number(pA.poll) || 0) + (Number(pB.poll) || 0);
+        if (sum < 2.6 || sum <= bestSum) continue;
+        if (Math.abs(pAIdeo - pBIdeo) > 0.55) continue;
+        const comp = computeCompat(pA, pB);
+        if (comp.vetoed || comp.score < 54) continue;
+        bestPair = [pA, pB];
+        bestSum = sum;
+        isRadicalCartel = true;
+      } else {
+        if ((Number(pB.poll) || 0) < 2.2) continue;
+        const sum = (Number(pA.poll) || 0) + (Number(pB.poll) || 0);
+        if (sum < 5.5 || sum <= bestSum) continue;
+        if (Math.abs(pAIdeo - pBIdeo) > 0.75) continue;
+        const comp = computeCompat(pA, pB);
+        if (comp.vetoed || comp.score < 60) continue;
+        bestPair = [pA, pB];
+        bestSum = sum;
+        isRadicalCartel = false;
+      }
     }
   }
-  if (!bestPair || Math.random() >= 0.50) return null;
+  if (!bestPair || Math.random() >= (isRadicalCartel ? 0.35 : 0.50)) return null;
 
   const [pA, pB] = bestPair;
   const founders = [pA, pB];
@@ -2892,23 +3170,29 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
         triggerBalancedAiResignation();
       }
 
-      // Nascita fisiologica di nuovi movimenti politici / civici nel corso degli anni + eventuale federazione di micro-partiti a 0 seggi
+      // Nascita fisiologica di nuovi movimenti politici / civici nel corso degli anni + pre-federazione micro-partiti a 0 seggi (cap 22, 1.9.7)
       if (game.turn >= 260 && (game.turn - (game.lastNewMovementTurn || 0)) >= 640 && Math.random() < 0.045) {
-        if (game.parties.length >= 26) {
-          const tinyPool = game.parties.filter(pt =>
-            pt.id !== game.playerPartyId && pt.id !== 'svp' && pt.seats === 0 && pt.poll < 0.45 && !(pt.newlyFoundedGraceWeeks > 0)
-          );
-          if (tinyPool.length >= 2) {
+        if (game.parties.length >= 21) {
+          const extLeftCnt = game.parties.filter(pt => getPartyIdeoScore(pt) < 0.65).length;
+          const extRightCnt = game.parties.filter(pt => getPartyIdeoScore(pt) >= 3.45).length;
+          const tinyPool = game.parties.filter(pt => {
+            if (pt.id === game.playerPartyId || pt.id === 'svp' || pt.seats > 0 || pt.poll >= 1.35 || (pt.newlyFoundedGraceWeeks > 0)) return false;
+            const sc = getPartyIdeoScore(pt);
+            if (sc < 0.65 && extLeftCnt <= 1) return false;
+            if (sc >= 3.45 && extRightCnt <= 1) return false;
+            return true;
+          });
+          if (tinyPool.length >= 1) {
             const tiny = tinyPool.sort((a, b) => a.poll - b.poll)[0];
             const neighbor = game.parties
               .filter(pt => pt.id !== tiny.id && pt.id !== 'svp')
               .sort((a, b) => Math.abs(getPartyIdeoScore(a) - getPartyIdeoScore(tiny)) - Math.abs(getPartyIdeoScore(b) - getPartyIdeoScore(tiny)))[0];
-            if (neighbor && Math.abs(getPartyIdeoScore(neighbor) - getPartyIdeoScore(tiny)) <= 0.85) {
+            if (neighbor && Math.abs(getPartyIdeoScore(neighbor) - getPartyIdeoScore(tiny)) <= 1.0) {
               dissolveParty(tiny, `Patto federativo e confluenza politica in ${neighbor.name}`, neighbor);
             }
           }
         }
-        if (game.parties.length < 27) {
+        if (game.parties.length < 22) {
           spawnNewAiMovement();
         }
       }
@@ -2966,8 +3250,13 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
           const coalPollSum = game.parties.filter(pt => pt.coalId === cid).reduce((s, pt) => s + (Number(pt.poll) || 0), 0);
           if (coalPollSum >= 44.0) continue;
           if (cLead) {
-            const ideoDist = Math.abs(getPartyIdeoScore(actor) - getPartyIdeoScore(cLead));
+            const actorIdeo = getPartyIdeoScore(actor);
+            const leadIdeo = getPartyIdeoScore(cLead);
+            const ideoDist = Math.abs(actorIdeo - leadIdeo);
             if (ideoDist > 0.85) continue;
+            // Direttiva 1.3 (1.9.7): gli estremi non entrano in coalizioni moderate e viceversa
+            if (isExtremeParty(actor) && ((leadIdeo > 0.95 && leadIdeo < 3.05) || ideoDist > 0.60)) continue;
+            if (isExtremeParty(cLead) && actorIdeo > 0.95 && actorIdeo < 3.05) continue;
           }
           if (cLead && cLead.id === game.playerPartyId) {
             const vetoUntil = game.coalitionVetoCooldowns?.[actor.id] || 0;
@@ -2989,9 +3278,9 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
         }
       }
 
-      // 1b. Dinamica organica di Coesione Interna e Correnti nei partiti IA (abilita congressi contendibili e scissioni realistiche!)
+      // 1b. Dinamica organica di Coesione Interna e Correnti nei partiti IA (1.9.7: basata su prevMonthPoll)
       if (actor.poll >= 2.8) {
-        const losingPolls = actor.poll < (actor.initialPoll || actor.poll) * 0.88;
+        const losingPolls = actor.poll < ((actor.prevMonthPoll ?? actor.poll) - 0.5);
         const govStrain = actor.inGov && (game.spread > 165 || game.budget.deficit > 3.3 || (game.allySatisfaction[actor.id] || 75) < 60);
         if ((losingPolls || govStrain) && Math.random() < 0.42) {
           actor.cohesion = Math.max(24, (actor.cohesion || 78) - 4);
@@ -3005,53 +3294,55 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
         }
       }
 
-      // 2. Congressi Straordinari dei partiti IA in crisi di leadership e coesione
+      // 2. Congressi Straordinari dei partiti IA in crisi di leadership e coesione (1.9.7: età minima + esperienza)
       const isFounderProtected = Boolean(actor.personalParty && actor.founderLeader && normPolName(actor.leader) === normPolName(actor.founderLeader));
       const inLeadershipCrisis = isFounderProtected
         ? ((actor.leaderTrust || 78) < 38 && (actor.cohesion || 75) < 42)
         : ((actor.leaderTrust || 75) < 52 && (actor.cohesion || 75) < 50);
       if (inLeadershipCrisis && Math.random() < 0.14) {
-        const partyPols = getPoliticiansForParty(actor.id).filter(pol => pol.name !== actor.leader && !pol.isPlayer);
-        if (partyPols.length > 0) {
-          const challenger = [...partyPols].sort((a,b) => (b.clout + b.comp) - (a.clout + a.comp))[0];
-          if (challenger && challenger.clout >= (actor.leaderTrust || 60) - 6) {
-            const oldSec = actor.leader;
-            actor.leader = challenger.name;
-            actor.leaderAge = challenger.age;
-            actor.wingLeader = oldSec;
-            actor.leaderTrust = Math.min(92, Math.max(72, challenger.clout + 4));
-            actor.cohesion = Math.min(90, (actor.cohesion || 50) + 22);
-            actor.nextCongYear = game.date.getFullYear() + 3;
-            syncPartyNameWithLeader(actor, challenger.name);
-            recordPoliticianHistory(challenger.name, `Eletto Segretario Nazionale al Congresso Straordinario di ${actor.short} (succede a ${oldSec})`, `Segretario Nazionale ${actor.short}`);
-            recordPoliticianHistory(oldSec, `Lascia la Segreteria Nazionale di ${actor.short} al Congresso`, `Ex Segretario / Capocorrente ${actor.short}`);
+        const challenger = selectBestPartyLeaderCandidate(actor.id, {
+          excludeNames: [actor.leader],
+          role: 'secretary'
+        });
+        if (challenger && (challenger.clout || 70) >= (actor.leaderTrust || 60) - 6) {
+          const oldSec = actor.leader;
+          actor.leader = challenger.name;
+          actor.leaderAge = getPoliticianAge(challenger);
+          actor.wingLeader = oldSec;
+          actor.wingAge = getPoliticianAge(oldSec);
+          actor.leaderTrust = Math.min(92, Math.max(72, (challenger.clout || 75) + 4));
+          actor.cohesion = Math.min(90, (actor.cohesion || 50) + 22);
+          actor.nextCongYear = game.date.getFullYear() + 3;
+          syncPartyNameWithLeader(actor, challenger.name);
+          const prodTag = getPoliticianAge(challenger) < 35 ? ' (giovane prodigio)' : '';
+          recordPoliticianHistory(challenger.name, `Eletto Segretario Nazionale al Congresso Straordinario di ${actor.short} (succede a ${oldSec})${prodTag}`, `Segretario Nazionale ${actor.short}`);
+          recordPoliticianHistory(oldSec, `Lascia la Segreteria Nazionale di ${actor.short} al Congresso`, `Ex Segretario / Capocorrente ${actor.short}`);
 
-            if (challenger.compass) {
-              const targetScore = challenger.compass.ideoScore ?? getPartyIdeoScore(actor);
-              DOSSIERS.forEach(d => {
-                if (Math.random() < 0.25) {
-                  const cur = actor.stances[d.key] ?? 2;
-                  actor.stances[d.key] = targetScore > 2.2 ? Math.min(4, cur + 1) : (targetScore < 1.8 ? Math.max(0, cur - 1) : cur);
-                }
-              });
-              actor.area = getIdeoLabel(getPartyIdeoScore(actor)).replace(/^[^\s]+\s/, '');
-            }
-
-            addFeed(`🏛️ <strong>CONGRESSO STRAORDINARIO ${actor.short.toUpperCase()}:</strong> Cambio alla segreteria! <strong>${challenger.name}</strong> (${challenger.age}a) vince la mozione congressuale contro ${oldSec} e diventa Segretario Nazionale di <strong>${actor.name}</strong>!`, 'ai');
-            setTicker(`CONGRESSO ${actor.short}: ${challenger.name} eletto nuovo Segretario!`);
-            evaluateCongressCoalitionShift(actor, challenger);
-            return;
+          if (challenger.compass) {
+            const targetScore = challenger.compass.ideoScore ?? getPartyIdeoScore(actor);
+            DOSSIERS.forEach(d => {
+              if (Math.random() < 0.25) {
+                const cur = actor.stances[d.key] ?? 2;
+                actor.stances[d.key] = targetScore > 2.2 ? Math.min(4, cur + 1) : (targetScore < 1.8 ? Math.max(0, cur - 1) : cur);
+              }
+            });
+            actor.area = getIdeoLabel(getPartyIdeoScore(actor)).replace(/^[^\s]+\s/, '');
           }
+
+          addFeed(`🏛️ <strong>CONGRESSO STRAORDINARIO ${actor.short.toUpperCase()}:</strong> Cambio alla segreteria! <strong>${challenger.name}</strong> (${actor.leaderAge}a) vince la mozione congressuale contro ${oldSec} e diventa Segretario Nazionale di <strong>${actor.name}</strong>!`, 'ai');
+          setTicker(`CONGRESSO ${actor.short}: ${challenger.name} eletto nuovo Segretario!`);
+          evaluateCongressCoalitionShift(actor, challenger);
+          return;
         }
       }
 
       const r = Math.random();
-      const canSplitNow = actor.poll >= 3.8
+      const canSplitNow = actor.poll >= 6.5
         && actor.wingLeader
         && (actor.cohesion || 75) <= 45
         && (game.turn - (actor.lastSplitTurn || -1200)) >= 900
         && (game.turn - (game.lastGlobalSplitTurn || -500)) >= 420
-        && game.parties.length < 28;
+        && game.parties.length < 22;
 
       if (canSplitNow && r < 0.35) {
         // PUNTO 19 (1.9): Scissioni realistiche delle correnti minoritarie quando la coesione interna si deteriora
@@ -3076,7 +3367,7 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
 export function executePartySplit(parentParty, isPlayerSplitting, customStances = null, customName = null, customShort = null, customLogoCfg = null) {
       const wasPM = (isPlayerSplitting && game.currentPM === game.leader.name);
       const splitId = 'split_' + parentParty.id + '_' + game.turn;
-      const splitShare = 0.28;
+      const splitShare = 0.24;
       const movedSeats = parentParty.seats > 0
         ? Math.min(parentParty.seats, Math.max(1, Math.round(parentParty.seats * splitShare)))
         : 0;
@@ -3112,25 +3403,31 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
             shiftDir = Math.random() < 0.5 ? -1 : 1;
           }
         }
-        // Spostamento mirato su 2 soli dossier chiave (evita salti artificiali di un'intera area politica)
+        // Spostamento mirato: 4 dossier se la scissione va verso gli estremi (Direttiva 1.2), 2 dossier altrimenti
         const hotKey = Object.keys(game.issueSalience || {}).sort((a, b) => (game.issueSalience[b] || 0) - (game.issueSalience[a] || 0))[0] || 'tax';
         const secondKey = (hotKey === 'rights') ? 'eu' : 'rights';
-        [hotKey, secondKey].forEach(k => {
+        const isExtremeWingSplit = (parentIdeo <= 1.15 && shiftDir === -1) || (parentIdeo >= 2.85 && shiftDir === 1);
+        const shiftKeys = isExtremeWingSplit
+          ? (shiftDir === -1 ? [hotKey, 'work', 'tax', 'foreign'] : [hotKey, 'imm', 'eu', 'inst'])
+          : [hotKey, secondKey];
+        [...new Set(shiftKeys)].forEach(k => {
           newStances[k] = Math.max(0, Math.min(4, (newStances[k] ?? 2) + shiftDir));
         });
       }
 
-      // Selezione procedurale autentica basata sullo score del NUOVO partito scisso (1.9.4)
+      // Selezione procedurale autentica basata sullo score del NUOVO partito scisso (1.9.4 + 1.9.7: 7 fasce)
       let fam = 'centro';
       if (parentParty.id === 'm5s') fam = 'm5s';
       else if (['svp','scn','liga'].includes(parentParty.id)) fam = 'autonomisti';
       else {
         const newScore = getPartyIdeoScore({ stances: newStances });
-        if (newScore < 1.15) fam = 'sinistra';
+        if (newScore < 0.65) fam = 'estrema_sinistra';
+        else if (newScore < 1.25) fam = 'sinistra';
         else if (newScore < 1.75) fam = 'centrosinistra';
-        else if (newScore < 2.35) fam = 'centro';
-        else if (newScore < 2.95) fam = 'centrodestra';
-        else fam = 'destra';
+        else if (newScore <= 2.35) fam = 'centro';
+        else if (newScore <= 2.85) fam = 'centrodestra';
+        else if (newScore < 3.45) fam = 'destra';
+        else fam = 'estrema_destra';
       }
       const generatedSplit = generateRealisticPartyIdentity(fam, game.parties);
       const splitChosenName = customName || generatedSplit.name;
@@ -3173,6 +3470,9 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         baseIdeo:getPartyIdeoScore({stances:newStances}),
         flagshipIssues: getDefaultFlagshipIssuesForParty(getIdeoLabel(getPartyIdeoScore({stances:newStances})).replace(/^[^\s]+\s/, '')),
         initialPoll: +(parentParty.poll * splitShare).toFixed(1),
+        prevMonthPoll: +(parentParty.poll * splitShare).toFixed(1),
+        subThresholdWeeks: 0,
+        consecutiveZeroSeatElections: 0,
         newlyFoundedGraceWeeks: 52,
         lowPollWeeks:0
       };
@@ -3189,24 +3489,26 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         leaderPolObj = POLITICIANS.find(x =>
           normPolName(x.name) === normPolName(parentParty.wingLeader) &&
           isPoliticianActive(x, { excludePlayer: true }) &&
-          getEffectivePoliticianPartyId(x) === parentParty.id
+          getEffectivePoliticianPartyId(x) === parentParty.id &&
+          getPoliticianAge(x) >= 35
         );
       }
       if (!leaderPolObj) {
-        leaderPolObj = generateNewPolitician(splitId);
+        leaderPolObj = selectBestPartyLeaderCandidate(parentParty.id, { excludeNames: [parentParty.leader], role: 'secretary' })
+          || generateNewPolitician(splitId, { pushToRoster: true, minAge: 38, maxAge: 58 });
       }
       const newLeaderName = isPlayerSplitting ? game.leader.name : leaderPolObj.name;
-      const newLeaderAge = isPlayerSplitting ? game.leader.age : (leaderPolObj.age || parentParty.wingAge || 46);
+      const newLeaderAge = isPlayerSplitting ? game.leader.age : getPoliticianAge(leaderPolObj);
       if (!game.politicianPartyMap) game.politicianPartyMap = {};
       leaderPolObj.partyId = splitId;
       game.politicianPartyMap[leaderPolObj.id] = splitId;
 
-      const risingWing = generateNewPolitician(splitId);
+      const risingWing = generateNewPolitician(splitId, { pushToRoster: true, minAge: 35, maxAge: 56 });
       newParty.leader = newLeaderName;
       newParty.leaderAge = newLeaderAge;
       newParty.founderLeader = newLeaderName;
       newParty.wingLeader = risingWing.name;
-      newParty.wingAge = risingWing.age;
+      newParty.wingAge = getPoliticianAge(risingWing);
       newParty.bio = `Partito nato dalla scissione da ${parentParty.name} guidata da ${newLeaderName}.`;
       newParty.factions = [
         { name:`Area Fondatrice (${newLeaderName})`, leader:newLeaderName, share:70, desc:"Nucleo guida della scissione." },
@@ -3218,13 +3520,17 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         game.blocSympathy[parentParty.id][b.id] *= (1 - splitShare);
       });
       FALLBACK_REGIONS.forEach(r => { game.regOrg[r.id][newParty.id] = Math.round((game.regOrg[r.id][parentParty.id] || 50) * 0.75); });
-      game.parties.forEach(p => { adjPairRel(newParty.id, p.id, 52); });
+      initRealisticPairRelationsForNewParty(newParty);
 
       setBetrayal(parentParty.id, newParty.id, 1825, `Scissione traumatica di ${newParty.short} da ${parentParty.short}`);
 
-      const newWingForParent = generateNewPolitician(parentParty.id);
+      const newWingForParent = selectBestPartyLeaderCandidate(parentParty.id, {
+        excludeNames: [parentParty.leader, newLeaderName],
+        role: 'wing',
+        fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+      }) || generateNewPolitician(parentParty.id, { pushToRoster: true, minAge: 35, maxAge: 56 });
       if (isPlayerSplitting) {
-        detachPlayerFromParty(parentParty, () => generateNewPolitician(parentParty.id));
+        detachPlayerFromParty(parentParty, (pid, o) => generateNewPolitician(pid, o));
         game.playerPartyId = newParty.id;
         game.partyRole = 'secretary';
         game.selectedDossierPartyId = newParty.id;
@@ -3232,7 +3538,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
         syncPlayerFlagshipIssues(newParty);
       } else {
         parentParty.wingLeader = newWingForParent.name;
-        parentParty.wingAge = newWingForParent.age;
+        parentParty.wingAge = getPoliticianAge(newWingForParent);
       }
 
       // PUNTO 16 (1.7) & PUNTO 9 (1.9.1): Trasferimento effettivo dei politici senza duplicare il segretario
@@ -3351,12 +3657,14 @@ export function weeklyMacroStep() {
         const techDays = game.isTechnicalGov ? (game.turn - (game.techGovStartTurn || 0)) : 0;
         const inTechHoneymoon = game.isTechnicalGov && techDays < 240;
 
-        // 1. Aggiorna contatore giorni consecutivi al governo e applica usura fisiologica simmetrica dopo 270 giorni
+        // 1. Aggiorna contatore giorni consecutivi al governo, premio buon governo e usura asimmetrica (1.9.7)
         let maxGovYears = 0;
+        const goodGovernance = (game.spread <= 132 && game.gdp >= 0.82 && b.deficit <= 3.3);
         if (!game.isDictatorship && !game.isTechnicalGov) {
           const govPartiesNow = game.parties.filter(p => p.inGov && p.id !== 'svp');
           const govPollSum = govPartiesNow.reduce((s, p) => s + (Number(p.poll) || 0), 0);
           const leadGovNow = [...govPartiesNow].sort((a, b) => (b.seats || b.poll || 0) - (a.seats || a.poll || 0))[0];
+          let totalWearLost = 0;
 
           game.parties.forEach(p => {
             if (!p || p.id === 'svp') return;
@@ -3364,12 +3672,19 @@ export function weeklyMacroStep() {
               p.consecutiveGovDays = (p.consecutiveGovDays || 0) + 7;
               const yearsInGov = p.consecutiveGovDays / 365;
               if (yearsInGov > maxGovYears) maxGovYears = yearsInGov;
-              if (p.consecutiveGovDays > 270) {
-                let wearDelta = -Math.min(0.14, (0.012 + 0.016 * Math.max(0, yearsInGov - 0.75)) * ((p.poll || 1) / 18));
-                if (govPollSum > 54) {
-                  wearDelta *= (1 + (govPollSum - 54) * 0.045);
+              if (goodGovernance) {
+                if (leadGovNow && p.id === leadGovNow.id && p.poll < 29.0) {
+                  applyPersistentPollDelta(game, p.id, 0.022);
+                } else if (p.poll < 24.0) {
+                  applyPersistentPollDelta(game, p.id, 0.010);
+                }
+              } else if (p.consecutiveGovDays > 420) {
+                let wearDelta = -Math.min(0.10, (0.009 + 0.012 * Math.max(0, yearsInGov - 1.15)) * ((p.poll || 1) / 20));
+                if (govPollSum > 56) {
+                  wearDelta *= (1 + (govPollSum - 56) * 0.04);
                 }
                 applyPersistentPollDelta(game, p.id, wearDelta);
+                totalWearLost += Math.abs(wearDelta);
               }
               if (p.consecutiveGovDays > 730 && game.turn % 28 === 0 && leadGovNow && p.id !== leadGovNow.id) {
                 game.allySatisfaction[p.id] = Math.max(22, (game.allySatisfaction[p.id] || 75) - 1);
@@ -3378,6 +3693,13 @@ export function weeklyMacroStep() {
               p.consecutiveGovDays = Math.max(0, (p.consecutiveGovDays || 0) - 14);
             }
           });
+
+          if (totalWearLost > 0.005) {
+            const oppContenders = game.parties.filter(p => p && !p.inGov && p.id !== 'svp' && p.poll < 29.5).sort((a, b) => (b.poll || 0) - (a.poll || 0));
+            const transfer = totalWearLost * 0.62;
+            if (oppContenders[0]) applyPersistentPollDelta(game, oppContenders[0].id, transfer * (oppContenders[1] ? 0.65 : 1.0));
+            if (oppContenders[1]) applyPersistentPollDelta(game, oppContenders[1].id, transfer * 0.35);
+          }
         }
 
         if (game.spread > 215 || game.gdp < -0.6) {
@@ -3387,19 +3709,28 @@ export function weeklyMacroStep() {
             game.govStability = Math.max(0, game.govStability - stabHit);
           }
           const govP = game.parties.filter(p => p.inGov && p.id !== 'svp');
+          let totalCrisisLoss = 0;
           govP.forEach(p => {
             p.credibility = Math.max(35, p.credibility - severity);
             if (!game.isTechnicalGov || game.techGovMode === 'unity') {
-              const floorPoll = Math.max(0.3, (Number(p.initialPoll) || p.poll) * 0.35);
-              if (p.poll > floorPoll) {
+              if (p.poll > 1.0) {
                 const propLoss = -Math.max(0.015, Math.min(0.11, p.poll * 0.0045)) * severity;
                 applyPersistentPollDelta(game, p.id, propLoss);
+                totalCrisisLoss += Math.abs(propLoss);
               }
             }
             if (!inTechHoneymoon) {
               game.allySatisfaction[p.id] = Math.max(18, (game.allySatisfaction[p.id] || 75) - 2 * severity);
             }
           });
+          if (totalCrisisLoss > 0.005 && !game.isDictatorship) {
+            const crisisTransfer = totalCrisisLoss * 0.70;
+            const mainOpp = game.parties.filter(p => p && !p.inGov && p.id !== 'svp' && !isExtremeParty(p) && p.poll < 29.5).sort((a, b) => (b.poll || 0) - (a.poll || 0))[0];
+            const radOpp = game.parties.filter(p => p && !p.inGov && p.id !== 'svp' && isExtremeParty(p) && p.poll < 14.0).sort((a, b) => (b.poll || 0) - (a.poll || 0))[0]
+              || game.parties.filter(p => p && !p.inGov && p.id !== 'svp' && p.id !== mainOpp?.id && p.poll < 29.5).sort((a, b) => (b.poll || 0) - (a.poll || 0))[0];
+            if (mainOpp) applyPersistentPollDelta(game, mainOpp.id, crisisTransfer * (radOpp ? 0.55 : 1.0));
+            if (radOpp) applyPersistentPollDelta(game, radOpp.id, crisisTransfer * 0.45);
+          }
           recalcPolls(true);
           if (game.spread > 240 && game.turn % 14 === 0) {
             addFeed(`🚨 <strong>FIBRILLAZIONE ECONOMICA:</strong> Spread a <strong>${game.spread} pt</strong>, Deficit al <strong>${b.deficit}%</strong> e PIL a <strong>${game.gdp}%</strong>: tensione sui BTP e attriti nella maggioranza!`, 'cr');
@@ -4527,6 +4858,27 @@ export function triggerElections(reason, hasVotedCitizen = false) {
       const sortedP = [...game.parties].sort((a,b)=>b.seats-a.seats);
       const isPlayerInWin = winC.members.some(m => m.id === player.id);
 
+      // 1.9.7: Effetto "voto utile" post-elettorale sulle liste rimaste a 0 seggi e premio visibilità parlamentare
+      game.parties.forEach(pt => {
+        if (!pt || pt.id === 'svp') return;
+        if ((pt.seats || 0) > 0) {
+          pt.consecutiveZeroSeatElections = 0;
+        } else {
+          pt.consecutiveZeroSeatElections = (pt.consecutiveZeroSeatElections || 0) + 1;
+          if ((pt.poll || 0) > 0.3) {
+            applyPersistentPollDelta(game, pt.id, -Math.min(0.35, pt.poll * 0.18));
+          }
+        }
+      });
+      if (winLead && winLead.id !== 'svp' && (winLead.poll || 0) < 28.0) {
+        applyPersistentPollDelta(game, winLead.id, 0.40);
+      }
+      const topOppElec = sortedP.find(pt => pt && pt.id !== 'svp' && !winC.members.some(m => m.id === pt.id) && (pt.seats || 0) > 0);
+      if (topOppElec && (topOppElec.poll || 0) < 28.0) {
+        applyPersistentPollDelta(game, topOppElec.id, 0.40);
+      }
+      recalcPolls(true);
+
       // 1.9.5: Shock post-elettorale sulle coalizioni sconfitte e verifica rinomina/leadership
       evaluatePostElectionCoalitionShocks(winC.key);
 
@@ -4710,10 +5062,10 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       game.spread = Math.max(72, game.spread - spreadDrop);
       game.gdp = Math.min(2.9, +(game.gdp + 0.18).toFixed(2));
 
-      // Maggioranza di Larga Intesa / Arco Costituzionale (esclude ali antisistema, consente opzione di Opposizione Patriottica per il giocatore come FdI nel 2021)
+      // Maggioranza di Larga Intesa / Arco Costituzionale (esclude ali antisistema ed estremi 1.9.7)
       const antiSystemIds = new Set(['cpi', 'fnv', 'itx', 'dsp', 'prc', 'pap']);
       const baseBroad = game.parties.filter(p => {
-        if (antiSystemIds.has(p.id) || p.seats <= 0) return false;
+        if (antiSystemIds.has(p.id) || isExtremeParty(p) || p.seats <= 0) return false;
         const ideo = getPartyIdeoScore(p);
         return ['fi','pd','azione','iv','piueu','nm','svp','pld'].includes(p.id) || (p.seats >= 25 && ideo >= 0.9 && ideo <= 3.45);
       });
@@ -4726,7 +5078,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
           broadIds.delete(game.playerPartyId);
         } else {
           // Aggiungi altri gruppi parlamentari moderati per garantire la fiducia senza il giocatore
-          const extras = game.parties.filter(p => p.id !== game.playerPartyId && !broadIds.has(p.id) && p.seats > 0 && !antiSystemIds.has(p.id)).sort((a,b) => b.seats - a.seats);
+          const extras = game.parties.filter(p => p.id !== game.playerPartyId && !broadIds.has(p.id) && p.seats > 0 && !antiSystemIds.has(p.id) && !isExtremeParty(p)).sort((a,b) => b.seats - a.seats);
           let sumS = seatsWithoutPlayer;
           broadIds.delete(game.playerPartyId);
           for (const ex of extras) {
@@ -8633,10 +8985,13 @@ export function triggerAiPoliticianDefection() {
   applyPersistentPollDelta(game, fromParty.id, -transfer);
   toParty.cohesion = Math.max(20, (toParty.cohesion || 80) - 2);
 
-  // PUNTO 7 (1.8.1): Se chi lascia era Segretario, il vecchio partito elegge SUBITO un nuovo Segretario
+  // PUNTO 7 (1.8.1) & 1.9.7: Se chi lascia era Segretario, il vecchio partito elegge un nuovo Segretario maturo
   if (fromParty.leader === pol.name) {
-    const remaining = POLITICIANS.filter(p => p.partyId === fromParty.id && p.id !== pol.id && !p.isPlayer && !p.isRetiredPol && !p.isDeceased);
-    const newLead = [...remaining].sort((a,b) => (b.clout || b.prestige || 50) - (a.clout || a.prestige || 50))[0] || generateNewPolitician(fromParty.id);
+    const newLead = selectBestPartyLeaderCandidate(fromParty.id, {
+      excludeNames: [pol.name],
+      role: 'secretary',
+      fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+    }) || generateNewPolitician(fromParty.id, { pushToRoster: true, minAge: 42, maxAge: 58 });
     fromParty.leader = newLead.name;
     fromParty.leaderAge = getPoliticianAge(newLead);
     reconcilePlayerPartyLeadership(fromParty);
@@ -8657,7 +9012,7 @@ export function triggerAiPoliticianDefection() {
 }
 
 export function checkAiPartySplit(p) {
-  if (!p || (p.cohesion || 75) > 45 || !p.wingLeader || p.poll < 3.8 || game.parties.length >= 28) {
+  if (!p || (p.cohesion || 75) > 45 || !p.wingLeader || p.poll < 6.5 || game.parties.length >= 22) {
     return false;
   }
   executePartySplit(p, false);
@@ -9958,7 +10313,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
   const canAskPlayerPartyForUnity = Boolean(
     techMode === 'unity' &&
     player && player.id !== 'ind' && player.seats > 0 &&
-    !antiSystemIds.has(player.id) &&
+    !antiSystemIds.has(player.id) && !isExtremeParty(player) &&
     game.partyRole === 'secretary' && !game.isRetired && !game.isImprisoned
   );
 

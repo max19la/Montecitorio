@@ -159,6 +159,7 @@ export function startGame() {
       game.institutionalMemory = [];
       game.bisMandateUsedInLegislature = false;
       game.lastConsultationsSummary = null;
+      game.spawnStats = { total: 0, moderate: 0, extremeLeft: 0, extremeRight: 0, byFamily: {} };
       game.funds = 450;
       game.ap = 100;
       game.govStability = 76;
@@ -248,6 +249,9 @@ export function startGame() {
         p.baseStances = { ...p.stances };
         p.baseIdeo = getPartyIdeoScore(p);
         p.initialPoll = p.poll;
+        p.prevMonthPoll = p.poll;
+        p.subThresholdWeeks = 0;
+        p.consecutiveZeroSeatElections = 0;
         p.lowPollWeeks = 0;
         p.consecutiveGovDays = p.inGov ? 1 : 0;
       });
@@ -531,6 +535,11 @@ targetScope.recordInstitutionalMemory = State.recordInstitutionalMemory;
 targetScope.getActiveInstitutionalCooldownRecord = State.getActiveInstitutionalCooldownRecord;
 targetScope.isBlockedByInstitutionalCooldown = State.isBlockedByInstitutionalCooldown;
 targetScope.clearPoliticalCooldownsAfterElectionWin = State.clearPoliticalCooldownsAfterElectionWin;
+targetScope.isExtremeParty = State.isExtremeParty;
+targetScope.getPartyFamilyKey = State.getPartyFamilyKey;
+targetScope.computeLeadershipSuitabilityScore = State.computeLeadershipSuitabilityScore;
+targetScope.selectBestPartyLeaderCandidate = State.selectBestPartyLeaderCandidate;
+targetScope.POLL_SYMP_EXPONENT = Data.POLL_SYMP_EXPONENT;
 
 // Auto-inizializzazione immediata e robusta della schermata di setup
 export function bootstrapApp() {
