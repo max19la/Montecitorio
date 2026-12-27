@@ -2217,6 +2217,7 @@ export function resetBasePoliticians() {
     p.birthYear = bd.birthYear;
     p.birthMonth = bd.birthMonth;
     p.birthDay = bd.birthDay;
+    p.enteredPoliticsTurn = -Math.max(365, Math.max(1, (Number(p.age) || 45) - 30) * 365);
   });
   POLITICIANS.splice(0, POLITICIANS.length, ...fresh);
   return POLITICIANS;
@@ -2257,6 +2258,9 @@ export const BILLS = [
       { id:'b_ponte', title:'DDL Cantiere Ponte sullo Stretto & AV Sud', dossier:'infra', stanceTarget:3, desc:'Sblocca le grandi infrastrutture strategiche (+0.2% PIL).', eff:(g)=>{ g.gdp=Math.min(3.2,+(g.gdp+0.2).toFixed(2)); shiftBloc(g.playerPartyId,'piva',6); shiftBloc(g.playerPartyId,'manager',6); } }
     ];
 
+// COSTANTE CONDIVISA ESPONENTE SIMPATIA SONDAGGI (1.9.7)
+export const POLL_SYMP_EXPONENT = 0.78;
+
     /* PUNTO 3: MOTORE DI EVENTI CONTESTUALI IMMERSIVI (DIFFERENZIATI PER PREMIER, MINISTRO, ALLEATO MAGGIORANZA, OPPOSIZIONE, INDIPENDENTE, QUIRINALE E PARTITO) */
 export function applyPersistentPollDelta(g, pid, deltaPts) {
   if (!g || !pid || pid === 'ind' || !Number.isFinite(deltaPts) || deltaPts === 0) return;
@@ -2274,7 +2278,7 @@ export function applyPersistentPollDelta(g, pid, deltaPts) {
   }
   const normComp = Math.max(0.30, 1 - curPoll / 100);
   const targetRatio = Math.max(0.35, Math.min(2.8, (curPoll + (targetPoll - curPoll) / normComp) / curPoll));
-  const sympMult = Math.pow(targetRatio, 1 / 0.68);
+  const sympMult = Math.pow(targetRatio, 1 / POLL_SYMP_EXPONENT);
   if (!Number.isFinite(sympMult) || sympMult <= 0) return;
   for (let i = 0; i < BLOCS.length; i++) {
     const bid = BLOCS[i].id;
@@ -2847,6 +2851,30 @@ export const EXEC_DECREES = [
 // POOL RICCO E PROCEDURALE DI NOMI E SIGLE PER SCISSIONI DI PARTITO (PUNTO 11)
 // =========================================================================
 export const SPLIT_POOLS = {
+  "estrema_destra": [
+    { name: "Fronte Nazionale Identitario", short: "FNI", area: "Estrema Destra", color: "#1e293b", wing: "Nuclei Identitari" },
+    { name: "Patria Sovrana", short: "PSv", area: "Estrema Destra", color: "#172554", wing: "Comitati Confini" },
+    { name: "Avanguardia Nazionale", short: "AvN", area: "Estrema Destra", color: "#0f172a", wing: "Militanza Tricolore" },
+    { name: "Blocco Tricolore", short: "BT", area: "Estrema Destra", color: "#1e3a8a", wing: "Fronte Patriottico" },
+    { name: "Movimento Sociale Sovranista", short: "MSS", area: "Estrema Destra", color: "#312e81", wing: "Destra Sociale Nazionale" },
+    { name: "Ordine Nazionale", short: "ON", area: "Estrema Destra", color: "#334155", wing: "Presidio Sicurezza" },
+    { name: "Lira e Sovranità", short: "LeS", area: "Estrema Destra", color: "#0f766e", wing: "No-Euro Integrali" },
+    { name: "Comunità Patriottica", short: "CPt", area: "Estrema Destra", color: "#1e40af", wing: "Tradizione e Radici" },
+    { name: "Fronte Italico", short: "FIt", area: "Estrema Destra", color: "#27272a", wing: "Falange Civica" },
+    { name: "Destra Radicale Italiana", short: "DRI", area: "Estrema Destra", color: "#1d4ed8", wing: "Sovranismo Integrale" }
+  ],
+  "estrema_sinistra": [
+    { name: "Fronte Popolare Comunista", short: "FPC", area: "Estrema Sinistra", color: "#991b1b", wing: "Cellule di Fabbrica" },
+    { name: "Unità Proletaria", short: "UP", area: "Estrema Sinistra", color: "#b91c1c", wing: "Consigli Operai" },
+    { name: "Sinistra di Classe", short: "SdC", area: "Estrema Sinistra", color: "#dc2626", wing: "Coordinamento Sindacale" },
+    { name: "Potere Operaio", short: "PO", area: "Estrema Sinistra", color: "#7f1d1d", wing: "Brigate del Lavoro" },
+    { name: "Blocco Anticapitalista", short: "BA", area: "Estrema Sinistra", color: "#be123c", wing: "Rete Antagonista" },
+    { name: "Avanguardia Rossa", short: "AR", area: "Estrema Sinistra", color: "#9f1239", wing: "Collettivi Studenteschi" },
+    { name: "Lega Socialista Rivoluzionaria", short: "LSR", area: "Estrema Sinistra", color: "#ef4444", wing: "Internazionalisti" },
+    { name: "Autonomia di Classe", short: "AdC", area: "Estrema Sinistra", color: "#881337", wing: "Movimento Casa" },
+    { name: "Comunisti per il Lavoro", short: "CpL", area: "Estrema Sinistra", color: "#b91c1c", wing: "Federazione Metalmeccanici" },
+    { name: "Rivoluzione Sociale", short: "RvS", area: "Estrema Sinistra", color: "#e11d48", wing: "Assemblee Popolari" }
+  ],
   "destra": [
     { name: "Prima l'Italia", short: "PLI", area: "Destra Sovranista", color: "#1e40af", wing: "Ala Identitaria" },
     { name: "Fiamma Sovrana", short: "FS", area: "Destra Nazionale", color: "#1d4ed8", wing: "Nucleo Militante" },
@@ -2954,11 +2982,20 @@ export const REALISTIC_MOVEMENT_CATALOG = [
   { name: "Bene Comune", short: "BC", area: "Movimento", ideo: 1.6, color: "#10b981", sym: "olive", flags: ['energy', 'welfare', 'justice'] },
   { name: "Patto per il Sud", short: "PpS", area: "Centro", ideo: 2.1, color: "#b45309", sym: "cross_shield", flags: ['infra', 'work', 'welfare'] },
   { name: "Democrazia del Lavoro", short: "DDL", area: "Centro-Sinistra", ideo: 1.35, color: "#dc2626", sym: "olive", flags: ['work', 'welfare', 'pensions'] },
-  { name: "Alleanza Civica Progressista", short: "ACP", area: "Centro-Sinistra", ideo: 1.55, color: "#059669", sym: "eu_stars", flags: ['rights', 'edu', 'energy'] }
+  { name: "Alleanza Civica Progressista", short: "ACP", area: "Centro-Sinistra", ideo: 1.55, color: "#059669", sym: "eu_stars", flags: ['rights', 'edu', 'energy'] },
+  // Famiglie Estreme Simmetriche (1.9.7 — spawn raro e contestuale)
+  { name: "Fronte Popolare Comunista", short: "FPC", area: "Estrema Sinistra", ideo: 0.30, color: "#991b1b", sym: "hammer_sickle", flags: ['work', 'tax', 'foreign', 'industry'], isExtreme: true, extremeSide: 'left' },
+  { name: "Blocco Anticapitalista", short: "BA", area: "Estrema Sinistra", ideo: 0.42, color: "#be123c", sym: "fist", flags: ['work', 'welfare', 'eu', 'industry'], isExtreme: true, extremeSide: 'left' },
+  { name: "Unità Proletaria", short: "UP", area: "Estrema Sinistra", ideo: 0.35, color: "#b91c1c", sym: "hammer_sickle", flags: ['work', 'pensions', 'tax', 'foreign'], isExtreme: true, extremeSide: 'left' },
+  { name: "Fronte Nazionale Identitario", short: "FNI", area: "Estrema Destra", ideo: 3.70, color: "#1e293b", sym: "flame", flags: ['imm', 'eu', 'inst', 'rights'], isExtreme: true, extremeSide: 'right' },
+  { name: "Patria Sovrana", short: "PSv", area: "Estrema Destra", ideo: 3.60, color: "#172554", sym: "eagle", flags: ['imm', 'foreign', 'eu', 'justice'], isExtreme: true, extremeSide: 'right' },
+  { name: "Blocco Tricolore", short: "BT", area: "Estrema Destra", ideo: 3.65, color: "#1e3a8a", sym: "torch", flags: ['imm', 'inst', 'rights', 'foreign'], isExtreme: true, extremeSide: 'right' }
 ];
 
 // Fallback componibile privo di parole burocratiche generiche
 const _REALISTIC_PARTY_PREFIXES = {
+  estrema_destra: ["Fronte", "Blocco", "Ordine", "Avanguardia", "Patria", "Comunità", "Movimento", "Falange"],
+  estrema_sinistra: ["Fronte", "Unità", "Potere", "Blocco", "Avanguardia", "Rivoluzione", "Autonomia", "Comunisti"],
   destra: ["Rotta", "Fiamma", "Scudo", "Nazione", "Fronte", "Ordine", "Linea", "Baluardo"],
   centrodestra: ["Impresa", "Valore", "Cantiere", "Centro", "Forza", "Scelta", "Moderati", "Terra"],
   centro: ["Orizzonte", "Officina", "Spazio", "Svolta", "Rotta", "Slancio", "Italia", "Progetto"],
@@ -2968,6 +3005,8 @@ const _REALISTIC_PARTY_PREFIXES = {
   autonomisti: ["Vento", "Alpi", "Borghi", "Terre", "Liga", "Casa", "Patto", "Autonomia"]
 };
 const _REALISTIC_PARTY_SUFFIXES = {
+  estrema_destra: ["Identitario", "Nazionale", "Tricolore", "Sovrana", "Patriottica", "Italico", "Sociale", "Confini"],
+  estrema_sinistra: ["Proletaria", "Anticapitalista", "di Classe", "Operaia", "Rossa", "Popolare", "Comunista", "Socialista"],
   destra: ["Tricolore", "Sovrana", "d'Italia", "Fiera", "e Confini", "e Merito", "Nazionale", "di Destra"],
   centrodestra: ["e Libertà", "Concreta", "Italia", "in Campo", "e Territori", "Moderata", "Azzurra", "Produttiva"],
   centro: ["Aperta", "Riformista", "Europeo", "Liberale", "Civico", "2040", "2050", "Italia"],
@@ -2982,9 +3021,11 @@ function _resolvePartyFamKey(areaOrFam = 'centro') {
   if (SPLIT_POOLS[s]) return s;
   if (s.includes('autonom') || s.includes('region') || s.includes('nord') || s.includes('sud') || s.includes('meridion')) return 'autonomisti';
   if (s.includes('m5s') || s.includes('moviment') || s.includes('civis')) return 'm5s';
-  if (s.includes('estrema destra') || (s.includes('destra') && !s.includes('centro'))) return 'destra';
+  if (s.includes('estrema destra') || s.includes('nazionalist') || s.includes('identitar')) return 'estrema_destra';
+  if (s.includes('estrema sinistra') || s.includes('rivoluzionar') || s.includes('comunist') || s.includes('anticapital')) return 'estrema_sinistra';
+  if (s.includes('destra') && !s.includes('centro')) return 'destra';
   if (s.includes('centro-destra') || s.includes('centrodestra') || s.includes('moderat')) return 'centrodestra';
-  if (s.includes('estrema sinistra') || (s.includes('sinistra') && !s.includes('centro'))) return 'sinistra';
+  if (s.includes('sinistra') && !s.includes('centro')) return 'sinistra';
   if (s.includes('centro-sinistra') || s.includes('centrosinistra') || s.includes('progress') || s.includes('labur')) return 'centrosinistra';
   return 'centro';
 }
@@ -3034,9 +3075,17 @@ export function generateRealisticPartyIdentity(areaOrFam = 'centro', existingPar
 }
 
 // =========================================================================
-// CATALOGO NOMI REALISTICI PER COALIZIONI (1.9.5 — 5 FASCE SIMMETRICHE)
+// CATALOGO NOMI REALISTICI PER COALIZIONI (1.9.5 / 1.9.7 — 7 FASCE SIMMETRICHE)
 // =========================================================================
 export const COALITION_NAME_POOLS = {
+  estrema_sinistra: [
+    "Fronte Anticapitalista",
+    "Polo della Sinistra di Classe",
+    "Unità Comunista e Popolare",
+    "Blocco Rosso Antagonista",
+    "Fronte del Lavoro e della Pace",
+    "Coordinamento della Sinistra Radicale"
+  ],
   sinistra: [
     "Alleanza Progressista",
     "Unione della Sinistra",
@@ -3076,6 +3125,14 @@ export const COALITION_NAME_POOLS = {
     "Patto Sovranista e Conservatore",
     "Unione Conservatrice",
     "Blocco Nazionale"
+  ],
+  estrema_destra: [
+    "Fronte Sovranista Nazionale",
+    "Polo Identitario",
+    "Blocco Patriottico Sovranista",
+    "Unione Nazionale Identitaria",
+    "Fronte per la Sovranità",
+    "Alleanza Nazionalpopolare"
   ]
 };
 
@@ -3096,11 +3153,13 @@ export function generateRealisticCoalitionName(memberParties = [], existingNames
   }
 
   let band = 'centro';
-  if (ideo < 1.30) band = 'sinistra';
+  if (ideo < 0.65) band = 'estrema_sinistra';
+  else if (ideo < 1.30) band = 'sinistra';
   else if (ideo < 1.82) band = 'centrosinistra';
   else if (ideo <= 2.18) band = 'centro';
   else if (ideo <= 2.70) band = 'centrodestra';
-  else band = 'destra';
+  else if (ideo < 3.45) band = 'destra';
+  else band = 'estrema_destra';
 
   const usedSet = new Set((existingNames || []).map(n => String(n || '').trim().toLowerCase()).filter(Boolean));
   const pool = COALITION_NAME_POOLS[band] || COALITION_NAME_POOLS.centro;
@@ -3174,6 +3233,7 @@ export function deriveDeterministicBirthFrom2026Age(seedStr, ageInNov2026) {
     p.birthYear = bd.birthYear;
     p.birthMonth = bd.birthMonth;
     p.birthDay = bd.birthDay;
+    p.enteredPoliticsTurn = -Math.max(365, Math.max(1, (Number(p.age) || 45) - 30) * 365);
     if (p.id) byId.set(p.id, p);
     if (p.name) byName.set(norm(p.name), p);
   });

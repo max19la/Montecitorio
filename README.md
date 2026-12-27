@@ -1,13 +1,13 @@
-# 🇮🇹 MONTECITORIO 1.9.6 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.7 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.6
-La `1.9.6` interviene sulla formazione del governo, sul ruolo del giocatore e sulla memoria istituzionale, preservando interfaccia, bilanciamento `1.9.4`, sistemi `1.9.5` e compatibilità con i salvataggi su `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.7
+La `1.9.7` interviene sull'ecologia dei partiti nel lungo periodo (nascita di forze estreme, età dei segretari e distribuzione dei sondaggi), preservando interfaccia, bilanciamento anti-deriva `1.9.4`, sistemi `1.9.5`, formazione del governo `1.9.6` e compatibilità con i salvataggi su `montecitorio_save_v6`:
 
-- **Consultazioni e Trattative Post-Elettorali / di Crisi Reali**: due incarichi politici successivi (prima forza/coalizione, poi seconda forza o pivot centrale) con concessioni ministeriali (Cencelli) e compromessi programmatici (fino a 2 dossier), barriere anti-accozzaglia simmetriche e governo tecnico solo dopo doppio fallimento reale o emergenza dichiarata.
-- **Decisioni di Sistema agli Attori del Sistema (Role-Play)**: eliminate le scorciatoie che lasciavano il giocatore decidere il governo del Paese, lo scioglimento delle Camere, le presidenziali dirette, lo scrutinio neutro al Quirinale o il destino di partiti non fondati da lui. Il giocatore decide solo per il proprio personaggio, partito (se Segretario) o incarico istituzionale effettivo.
-- **Memoria Istituzionale & Anti-Loop Premier**: nuovo registro `game.institutionalMemory` con cooldown reali per dimissioni da Premier (`730` giorni politico, `1460` tecnico/indipendente), rifiuti di incarico (`730` giorni), defezioni (`730` giorni), cadute governative (`365` giorni) e fine mandato tecnico (`1460` giorni), valido simmetricamente per giocatore e tecnocrati IA con generazione di nuovi tecnici senior a fine pool.
+- **Partiti di Estrema Sinistra ed Estrema Destra (Simmetrici e Rari)**: nuove famiglie `estrema_sinistra` (`ideo < 0.65`) ed `estrema_destra` (`ideo >= 3.45`) con cataloghi e nomi realistici italiani, frequenza rara (~1 nascita estrema ogni 6 nascite moderate) legata a crisi economica e vuoto di rappresentanza, copertura `20/20` regioni alla fondazione, isolamento dalle coalizioni moderate (con possibili cartelli radicali propri), esclusione dai governi di Unità Nazionale e repulsione strutturale dell'elettorato moderato che evita derive egemoniche.
+- **Segretari Maturi nei Decenni (Stop ai 18enni)**: corretto il bug di coercizione `Number(null) === 0` in `generateNewPolitician`, introdotte fasce d'età realistiche da quadri politici (`30–61` anni, `1.5%` prodigi `28–33`, tecnici `48–67`), crescita annua dell'esperienza dei veterani, selezione canonica `selectBestPartyLeaderCandidate` con età minima `35` anni (`30–34` solo per prodigi eccezionali, divieto assoluto `< 30`) e migrazione automatica dei salvataggi pre-`1.9.7` con `birthYear` corrotti.
+- **Distribuzione Realistica dei Sondaggi (Stop Uniformità)**: ricalibrati esponente di simpatia (`0.78`), scala di visibilità mediatica e premi di leadership/opposizione, soglia di buon governo e trasferimento asimmetrico di usura/crisi verso i principali sfidanti, bandwagon moderato quindicinale, effetto "voto utile" post-elettorale e confluenza/scioglimento dei micro-partiti cronici sotto soglia (preservando `SVP`, partito del giocatore e almeno un presidio per ciascun lato estremo).
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
