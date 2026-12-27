@@ -66,6 +66,10 @@ export const game = {
       coalitionVetoCooldowns:{},
       lastElectionTurn:-999,
       legislature:19,
+      // MEMORIA ISTITUZIONALE & ANTI-LOOP PREMIER (1.9.6)
+      institutionalMemory:[],
+      bisMandateUsedInLegislature:false,
+      lastConsultationsSummary:null,
       // ORDINAMENTO DELLO STATO E REGIME / GOLPE (PUNTI 4, 5, 8, 17)
       stateForm:'parlamentare', // 'parlamentare' | 'presidenziale' | 'premierato' | 'cancellierato' | 'federale' | 'assembleare'
       isDictatorship:false,
@@ -1816,6 +1820,33 @@ export function loadGame() {
       }
     });
 
+    // Migrazione 1.9.6: Memoria istituzionale anti-loop, flag mandato Bis e riepilogo consultazioni
+    if (!Array.isArray(game.institutionalMemory)) {
+      game.institutionalMemory = [];
+    } else {
+      game.institutionalMemory = game.institutionalMemory
+        .filter(item => item && typeof item === 'object' && item.kind)
+        .map(item => ({
+          id: item.id || `im_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          polId: item.polId || null,
+          nameNorm: normPolName(item.name || item.nameNorm || ''),
+          name: cleanPolDisplayName(item.name || ''),
+          partyId: item.partyId || null,
+          kind: String(item.kind),
+          turn: Number(item.turn) || 0,
+          dateStr: String(item.dateStr || ''),
+          reason: String(item.reason || ''),
+          cooldownUntilTurn: Number(item.cooldownUntilTurn) || 0
+        }))
+        .slice(-120);
+    }
+    if (typeof game.bisMandateUsedInLegislature !== 'boolean') {
+      game.bisMandateUsedInLegislature = false;
+    }
+    if (game.lastConsultationsSummary === undefined) {
+      game.lastConsultationsSummary = null;
+    }
+
     enforceSingleOfficeRule();
     reconcilePlayerPartyLeadership();
     syncDerivedAgesInState();
@@ -1829,6 +1860,89 @@ export function loadGame() {
 
 export function hasSavedGame() {
   return !!localStorage.getItem('montecitorio_save_v6');
+}
+
+// =========================================================================
+// MEMORIA ISTITUZIONALE E ANTI-LOOP PREMIER (1.9.6)
+// =========================================================================
+const PM_BLOCKING_MEMORY_KINDS = new Set([
+  'pm_resignation',
+  'pm_defection',
+  'mandate_refusal',
+  'tech_pm_term_ended',
+  'gov_collapse_pm'
+]);
+
+export function recordInstitutionalMemory({ polId = null, name = '', partyId = null, kind = '', reason = '', cooldownDays = 0 } = {}) {
+  if (!kind || (!name && !polId && !partyId)) return null;
+  if (!Array.isArray(game.institutionalMemory)) game.institutionalMemory = [];
+  const cleanName = cleanPolDisplayName(name || '');
+  const nameNorm = normPolName(cleanName);
+  const polObj = (polId && POLITICIANS.find(x => x.id === polId))
+    || (nameNorm && POLITICIANS.find(x => normPolName(x.name) === nameNorm))
+    || null;
+  const resolvedPolId = polId || polObj?.id || (nameNorm && isPlayerPolitician(cleanName) ? 'player_leader_pol' : null);
+  const cdDays = Math.max(0, Number(cooldownDays) || 0);
+  const rec = {
+    id: `im_${game.turn}_${game.institutionalMemory.length}_${Math.random().toString(36).slice(2, 6)}`,
+    polId: resolvedPolId,
+    nameNorm,
+    name: cleanName || polObj?.name || '',
+    partyId: partyId || null,
+    kind: String(kind),
+    turn: game.turn,
+    dateStr: fmtDate(game.date),
+    reason: String(reason || ''),
+    cooldownUntilTurn: cdDays > 0 ? (game.turn + cdDays) : game.turn
+  };
+  game.institutionalMemory.push(rec);
+  if (game.institutionalMemory.length > 120) {
+    game.institutionalMemory.splice(0, game.institutionalMemory.length - 120);
+  }
+  return rec;
+}
+
+export function getActiveInstitutionalCooldownRecord(polOrId, nameFallback = '', roleCheck = 'pm') {
+  const mem = Array.isArray(game.institutionalMemory) ? game.institutionalMemory : [];
+  if (mem.length === 0) return null;
+  const targetId = (typeof polOrId === 'object' && polOrId) ? polOrId.id : (typeof polOrId === 'string' ? polOrId : null);
+  const targetName = (typeof polOrId === 'object' && polOrId) ? (polOrId.name || nameFallback) : (nameFallback || (typeof polOrId === 'string' ? polOrId : ''));
+  const targetNorm = normPolName(targetName);
+  const idMatchObj = targetId ? POLITICIANS.find(x => x.id === targetId) : null;
+  const resolvedNorm = targetNorm || (idMatchObj ? normPolName(idMatchObj.name) : '');
+  const resolvedId = (idMatchObj ? idMatchObj.id : targetId) || (resolvedNorm && isPlayerPolitician(resolvedNorm) ? 'player_leader_pol' : null);
+
+  let best = null;
+  for (let i = 0; i < mem.length; i++) {
+    const rec = mem[i];
+    if (!rec || (Number(rec.cooldownUntilTurn) || 0) <= game.turn) continue;
+    if (roleCheck === 'pm' && !PM_BLOCKING_MEMORY_KINDS.has(rec.kind)) continue;
+    const idMatches = Boolean(resolvedId && rec.polId && rec.polId === resolvedId);
+    const nameMatches = Boolean(resolvedNorm && rec.nameNorm && rec.nameNorm === resolvedNorm);
+    if (idMatches || nameMatches) {
+      if (!best || rec.cooldownUntilTurn > best.cooldownUntilTurn) best = rec;
+    }
+  }
+  return best;
+}
+
+export function isBlockedByInstitutionalCooldown(polOrId, nameFallback = '', roleCheck = 'pm') {
+  return Boolean(getActiveInstitutionalCooldownRecord(polOrId, nameFallback, roleCheck));
+}
+
+export function clearPoliticalCooldownsAfterElectionWin(winningLeadParty) {
+  if (!winningLeadParty || !winningLeadParty.leader || winningLeadParty.id === 'ind') return;
+  const mem = Array.isArray(game.institutionalMemory) ? game.institutionalMemory : [];
+  const winNorm = normPolName(winningLeadParty.leader);
+  if (!winNorm) return;
+  const clearable = new Set(['pm_resignation', 'gov_collapse_pm', 'mandate_refusal']);
+  for (let i = 0; i < mem.length; i++) {
+    const rec = mem[i];
+    if (!rec || (Number(rec.cooldownUntilTurn) || 0) <= game.turn) continue;
+    if (rec.nameNorm === winNorm && clearable.has(rec.kind)) {
+      rec.cooldownUntilTurn = game.turn;
+    }
+  }
 }
 
 
@@ -1926,6 +2040,15 @@ export function resignPlayerOffice(officeType) {
   // PUNTO 15 (1.9): MAI assegnare stringhe fittizie come "In Consultazione (Quirinale)" a game.currentPM!
   if (officeType === 'all' || officeType === 'pm') {
     if (norm(game.currentPM) === lNorm) {
+      const wasTechOrInd = Boolean(game.isTechnicalGov || game.partyRole === 'independent' || game.playerPartyId === 'ind');
+      recordInstitutionalMemory({
+        polId: 'player_leader_pol',
+        name: leaderName,
+        partyId: game.playerPartyId || 'ind',
+        kind: 'pm_resignation',
+        cooldownDays: wasTechOrInd ? 1460 : 730,
+        reason: 'Dimissioni volontarie da Presidente del Consiglio'
+      });
       recordPoliticianHistory(leaderName, 'Rassegna le dimissioni da Presidente del Consiglio dei Ministri (Crisi di Governo)', 'Presidente del Consiglio');
       const vpPol = (game.vicePremiers || []).map(id => getPoliticianById(id)).find(pol => pol && isPoliticianActive(pol, { excludePlayer: true }) && norm(pol.name) !== lNorm);
       const govParties = (game.parties || []).filter(pt => pt.inGov).sort((a, b) => b.seats - a.seats);
