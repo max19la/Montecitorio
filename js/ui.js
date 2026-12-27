@@ -72,7 +72,9 @@ import {
   isPoliticianActive,
   getEffectivePoliticianPartyId,
   classifyInitialPoliticianSetupProfile,
-  getPlayerPartyRoleLabel
+  getPlayerPartyRoleLabel,
+  getPartyCabinetMinisters,
+  isPlayerCoalitionMajoritySecretary
 } from './state.js';
 
 import {
@@ -1058,7 +1060,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.7.1";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.8";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -3157,7 +3159,8 @@ export function renderCoalTab() {
       const coalPollSum = coalMembers.reduce((s,x)=>s+(x.poll||0), 0);
       const coalSeatsSum = coalMembers.reduce((s,x)=>s+(x.seats||0), 0);
       const coalLead = (!isInd && p.coalId !== 'none') ? getCoalLeaderParty(p.coalId) : p;
-      const isCoalLeader = (!isInd && coalLead && coalLead.id === p.id);
+      const isCoalLeader = (!isInd && p.coalId !== 'none' && isPlayerCoalitionMajoritySecretary(p.coalId));
+      const canInviteIntoCoalition = (!isInd && !isMember && (p.coalId === 'none' || isPlayerCoalitionMajoritySecretary(p.coalId)));
       const existingCoalIds = Array.from(new Set(game.parties.map(x => x.coalId))).filter(cid => cid && cid !== 'none' && cid !== p.coalId);
 
       const inspTarget = game.parties.find(x => x.id === game.selectedDossierPartyId) || otherParties[0] || game.parties[0];
@@ -3300,7 +3303,7 @@ export function renderCoalTab() {
                     <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','summit')">🤝 Vertice (12 ⚡)</button>
                     <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','attack')">⚔️ Attacca (10 ⚡)</button>
                     ${!isMember && cmp.hasVeto && cmp.progScore >= 48 ? `<button class="btn btn-m" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','liftVeto')">🕊️ Patto di Disgelo (20 ⚡)</button>` : ''}
-                    ${isInd ? `<button class="btn btn-w" style="padding:5px 8px; font-size:11px;" onclick="joinPartyAsMember('${o.id}')">📥 Iscriviti (${o.short})</button>` : (!isMember && !same && !cmp.hasVeto && cmp.total >= 52 ? `<button class="btn btn-m" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','invite')">➕ Patto di Coalizione (22 ⚡)</button>` : '')}
+                    ${isInd ? `<button class="btn btn-w" style="padding:5px 8px; font-size:11px;" onclick="joinPartyAsMember('${o.id}')">📥 Iscriviti (${o.short})</button>` : (canInviteIntoCoalition && !same && !cmp.hasVeto && cmp.total >= 52 ? `<button class="btn btn-m" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','invite')">➕ Patto di Coalizione (22 ⚡)</button>` : '')}
                     ${!isMember && same && isCoalLeader ? `<button class="btn btn-r" style="padding:5px 8px; font-size:11px;" onclick="expelCoalitionMember('${o.id}')">✖ Espelli dal Polo</button>` : ''}
                   </div>
                 `)}
@@ -3575,7 +3578,9 @@ export function renderGovTab() {
       const p = getP();
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const isPlayerActualPM = (normPolName(game.currentPM) === normPolName(game.leader.name)) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
-      const canOpenGovCrisis = !isSuperPartesPres && !game.isRetired && (isPlayerActualPM || (p.inGov && game.partyRole === 'secretary'));
+      const hasPartyMinsInCab = Boolean(p && p.id !== 'ind' && getPartyCabinetMinisters(p.id).length > 0);
+      const effectivePartyInGov = Boolean(p && (p.inGov || hasPartyMinsInCab));
+      const canOpenGovCrisis = !isSuperPartesPres && !game.isRetired && (isPlayerActualPM || (effectivePartyInGov && game.partyRole === 'secretary'));
       const curStateForm = STATE_FORMS.find(s => s.id === game.stateForm) || STATE_FORMS[0];
       const pIdeo = getPartyIdeoScore(p);
       const isExtremist = (pIdeo <= 0.85 || pIdeo >= 3.15);
@@ -3678,7 +3683,7 @@ export function renderGovTab() {
                 👑 <strong>Ruolo Costituzionale del Quirinale sul Bilancio (Art. 81 &amp; 87 Cost.):</strong> come Presidente della Repubblica autorizzi la presentazione alle Camere della Legge di Bilancio e ne verifichi la copertura finanziaria prima della promulgazione, senza partecipare all'indirizzo politico di maggioranza o opposizione.<br>
                 Usa la scheda <em>🪑 Emiciclo &amp; Quirinale</em> per esercitare <strong>Moral Suasion</strong> (-6 pt Spread), <strong>Rinvio ex Art. 74 Cost.</strong> o <strong>Verifica di Fiducia</strong> se la stabilità scende in crisi (&le; 38%).
               </div>
-            ` : ((p.inGov || isPlayerActualPM) && !game.isImprisoned ? `
+            ` : ((effectivePartyInGov || isPlayerActualPM) && !game.isImprisoned ? `
               <div class="fld">
                 <label style="display:flex; justify-content:space-between;"><span>Pressione Fiscale Complessiva:</span><strong id="lblTax" style="color:var(--gold-lt);">${game.budget.taxPressure.toFixed(1)}%</strong></label>
                 <input type="range" min="35.0" max="50.0" step="0.1" value="${game.budget.taxPressure}" oninput="document.getElementById('lblTax').innerText=Number(this.value).toFixed(1)+'%'; game.budget.taxPressure=Number(this.value); updateBudgetPreview();" />
@@ -5471,7 +5476,7 @@ export function closeGameSelectModal() {
       activeSelectElement = null;
     }
 
-export function openModal(title, bodyHtml, actions) {
+export function openModal(title, bodyHtml, actions, opts = {}) {
       if (title !== undefined) {
         const tEl = document.getElementById('mTitle');
         if (tEl) tEl.innerHTML = title;
@@ -5481,9 +5486,13 @@ export function openModal(title, bodyHtml, actions) {
         if (bEl) bEl.innerHTML = bodyHtml;
       }
       const actBox = document.getElementById('mChoices');
-      if (actions !== undefined && actBox) {
+      // Direttiva B.2 (1.9.8): se chiamata a 2 argomenti (title, bodyHtml) senza actions, forza sempre un pulsante Chiudi
+      const effectiveActions = (title !== undefined && actions === undefined)
+        ? [{ label: 'Chiudi', fn: closeModal }]
+        : actions;
+      if (effectiveActions !== undefined && actBox) {
         actBox.innerHTML = '';
-        (actions || [{ label: 'Chiudi', fn: closeModal }]).forEach(a => {
+        (effectiveActions || [{ label: 'Chiudi', fn: closeModal }]).forEach(a => {
           const b = document.createElement('button');
           b.className = 'm-btn';
           b.innerHTML = `<strong>${a.label}</strong>`;
@@ -5491,8 +5500,20 @@ export function openModal(title, bodyHtml, actions) {
           actBox.appendChild(b);
         });
       }
+      // Guardia anti-soft-lock (1.9.8): nessuna finestra modale può aprirsi con 0 pulsanti cliccabili
+      if (actBox && actBox.querySelectorAll('button').length === 0) {
+        const fallbackBtn = document.createElement('button');
+        fallbackBtn.className = 'm-btn';
+        fallbackBtn.innerHTML = '<strong>Chiudi</strong>';
+        fallbackBtn.onclick = closeModal;
+        actBox.appendChild(fallbackBtn);
+      }
 
       const bg = document.getElementById('modalBg');
+      const dismissible = opts?.dismissible !== false;
+      if (bg) bg.dataset.dismissible = dismissible ? 'true' : 'false';
+      const closeBtn = document.getElementById('mCloseBtn');
+      if (closeBtn) closeBtn.style.display = dismissible ? '' : 'none';
       const tagEl = document.getElementById('mTag');
       const titleEl = document.getElementById('mTitle');
       const bannerEl = document.getElementById('mSurfaceBanner');
@@ -5650,6 +5671,14 @@ export function closeModal() {
       if (bg) bg.classList.remove('open');
       const tagEl = document.getElementById('mTag');
       if (tagEl) tagEl.textContent = 'DISPACCIO ISTITUZIONALE';
+    }
+
+export function dismissActiveModal() {
+      const bg = document.getElementById('modalBg');
+      if (!bg || !bg.classList.contains('open')) return false;
+      if (bg.dataset.dismissible === 'false') return false;
+      closeModal();
+      return true;
     }
 
 export function setTicker(txt) {
@@ -5846,7 +5875,10 @@ export function initGlobalSearchEngine() {
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape') return;
-    if (document.getElementById('gameSelectModalBg')?.classList.contains('open')) return;
+    if (document.getElementById('gameSelectModalBg')?.classList.contains('open')) {
+      closeGameSelectModal();
+      return;
+    }
     const drop = document.getElementById('globalSearchResults');
     if (drop && drop.style.display === 'block') {
       clearGlobalSearch();
@@ -5860,7 +5892,11 @@ export function initGlobalSearchEngine() {
       closePartyInspectorModal();
       return;
     }
-    if (!document.getElementById('modalBg')?.classList.contains('open') && activeOverlayTab !== null) {
+    if (document.getElementById('modalBg')?.classList.contains('open')) {
+      dismissActiveModal();
+      return;
+    }
+    if (activeOverlayTab !== null) {
       closeOverlayWindow();
     }
   });
