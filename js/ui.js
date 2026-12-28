@@ -74,7 +74,8 @@ import {
   classifyInitialPoliticianSetupProfile,
   getPlayerPartyRoleLabel,
   getPartyCabinetMinisters,
-  isPlayerCoalitionMajoritySecretary
+  isPlayerCoalitionMajoritySecretary,
+  getPoliticianCurrentCompass
 } from './state.js';
 
 import {
@@ -1299,23 +1300,23 @@ export function renderCareerTab() {
 
 function renderPlayerCompassSVG(partyColor) {
       const pPol = ensurePlayerInPoliticians();
-      let rawEcon = 0.0, rawSoc = 0.0;
-      if (Array.isArray(pPol?.ideo) && pPol.ideo.length >= 2) {
-        rawEcon = pPol.ideo[0];
-        rawSoc = pPol.ideo[1];
-      } else if (game.leader?.compass) {
-        rawEcon = game.leader.compass.economic ?? 0.0;
-        rawSoc = game.leader.compass.social ?? 0.0;
-      }
-      const econ = Math.max(-2.0, Math.min(2.0, rawEcon));
-      const soc = Math.max(-2.0, Math.min(2.0, rawSoc));
+      const curC = getPoliticianCurrentCompass(pPol);
+      const baseC = pPol?.baseCompass || game.leader?.baseCompass || curC;
+      const econ = Math.max(-2.0, Math.min(2.0, curC.economic ?? 0.0));
+      const soc = Math.max(-2.0, Math.min(2.0, curC.social ?? 0.0));
+      const baseE = Math.max(-2.0, Math.min(2.0, baseC.economic ?? econ));
+      const baseS = Math.max(-2.0, Math.min(2.0, baseC.social ?? soc));
       const svgX = 130 + (econ / 2.0) * 100;
       const svgY = 130 - (soc / 2.0) * 100;
+      const bSvgX = 130 + (baseE / 2.0) * 100;
+      const bSvgY = 130 - (baseS / 2.0) * 100;
+      const moved = Math.hypot(econ - baseE, soc - baseS) >= 0.05;
       const col = readablePartyColor(partyColor || '#60a5fa');
       const gridLines = [30, 55, 80, 105, 130, 155, 180, 205, 230].map(pos =>
         `<line x1="${pos}" y1="30" x2="${pos}" y2="230" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>` +
         `<line x1="30" y1="${pos}" x2="230" y2="${pos}" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>`
       ).join('');
+      const recentLog = (pPol?.compassLog || game.leader?.compassLog || []).slice(0, 3);
       return `
         <svg viewBox="0 0 260 260" style="width:210px; height:210px; background:#060b16; border-radius:8px; border:1px solid rgba(148,163,184,0.28);">
           <rect x="30" y="30" width="100" height="100" fill="rgba(239,68,68,0.06)" />
@@ -1329,6 +1330,7 @@ function renderPlayerCompassSVG(partyColor) {
           <text x="130" y="248" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#cbd5e1" font-weight="700">PROGRESSISTA (-2)</text>
           <text x="30" y="122" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">STATO</text>
           <text x="230" y="122" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">MERCATO</text>
+          ${moved ? `<line x1="${bSvgX}" y1="${bSvgY}" x2="${svgX}" y2="${svgY}" stroke="rgba(253,224,71,0.5)" stroke-width="1.2" stroke-dasharray="2.5,2"/><circle cx="${bSvgX}" cy="${bSvgY}" r="3.2" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,1.5"/>` : ''}
           <line x1="${svgX}" y1="${svgY}" x2="${svgX}" y2="130" stroke="${col}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <line x1="${svgX}" y1="${svgY}" x2="130" y2="${svgY}" stroke="${col}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <circle cx="${svgX}" cy="${svgY}" r="9" fill="none" stroke="${col}" stroke-width="1.6" />
@@ -1336,7 +1338,9 @@ function renderPlayerCompassSVG(partyColor) {
         </svg>
         <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#cbd5e1; margin-top:6px;">
           X: <strong>${econ > 0 ? '+' : ''}${econ.toFixed(2)}</strong> &nbsp;|&nbsp; Y: <strong>${soc > 0 ? '+' : ''}${soc.toFixed(2)}</strong>
+          ${moved ? `<div style="font-size:9.5px; color:#94a3b8;">Origine: X ${baseE > 0 ? '+' : ''}${baseE.toFixed(2)} | Y ${baseS > 0 ? '+' : ''}${baseS.toFixed(2)}</div>` : ''}
         </div>
+        ${recentLog.length ? `<div style="margin-top:6px; text-align:left; font-size:10px; color:var(--muted); width:100%;">${recentLog.map(l => `<div>• ${l.label} (${l.dEcon >= 0 ? '+' : ''}${l.dEcon.toFixed(2)}X, ${l.dSoc >= 0 ? '+' : ''}${l.dSoc.toFixed(2)}Y)</div>`).join('')}</div>` : ''}
       `;
     }
 
@@ -4947,18 +4951,18 @@ export function openPoliticianCardModal(polId) {
     }
   }
 
-  let rawEcon = 0.0, rawSoc = 0.0;
-  if (Array.isArray(target.ideo) && target.ideo.length >= 2) {
-    rawEcon = target.ideo[0];
-    rawSoc = target.ideo[1];
-  } else if (target.compass) {
-    rawEcon = target.compass.economic ?? 0.0;
-    rawSoc = target.compass.social ?? 0.0;
-  }
-  const econ = Math.max(-2.0, Math.min(2.0, rawEcon));
-  const soc = Math.max(-2.0, Math.min(2.0, rawSoc));
+  const curC = getPoliticianCurrentCompass(target);
+  const baseC = target.baseCompass || curC;
+  const econ = Math.max(-2.0, Math.min(2.0, curC.economic ?? 0.0));
+  const soc = Math.max(-2.0, Math.min(2.0, curC.social ?? 0.0));
+  const baseE = Math.max(-2.0, Math.min(2.0, baseC.economic ?? econ));
+  const baseS = Math.max(-2.0, Math.min(2.0, baseC.social ?? soc));
   const svgX = 130 + (econ / 2.0) * 100;
   const svgY = 130 - (soc / 2.0) * 100;
+  const bSvgX = 130 + (baseE / 2.0) * 100;
+  const bSvgY = 130 - (baseS / 2.0) * 100;
+  const compassMoved = Math.hypot(econ - baseE, soc - baseS) >= 0.05;
+  const compassLogItems = Array.isArray(target.compassLog) ? target.compassLog.slice(0, 5) : [];
   const gridLines = [30, 55, 80, 105, 130, 155, 180, 205, 230].map(pos =>
     `<line x1="${pos}" y1="30" x2="${pos}" y2="230" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>` +
     `<line x1="30" y1="${pos}" x2="230" y2="${pos}" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>`
@@ -5025,6 +5029,7 @@ export function openPoliticianCardModal(polId) {
           <text x="30" y="122" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">STATO</text>
           <text x="230" y="122" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">MERCATO</text>
 
+          ${compassMoved ? `<line x1="${bSvgX}" y1="${bSvgY}" x2="${svgX}" y2="${svgY}" stroke="rgba(253,224,71,0.5)" stroke-width="1.2" stroke-dasharray="2.5,2"/><circle cx="${bSvgX}" cy="${bSvgY}" r="3.2" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,1.5"/>` : ''}
           <line x1="${svgX}" y1="${svgY}" x2="${svgX}" y2="130" stroke="${readablePartyColor(partyColor)}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <line x1="${svgX}" y1="${svgY}" x2="130" y2="${svgY}" stroke="${readablePartyColor(partyColor)}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <circle cx="${svgX}" cy="${svgY}" r="9" fill="none" stroke="${readablePartyColor(partyColor)}" stroke-width="1.6" />
@@ -5034,7 +5039,14 @@ export function openPoliticianCardModal(polId) {
         </svg>
 
         <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#cbd5e1; margin-top:7px;">
-          X: <strong>${econ > 0 ? '+' : ''}${econ.toFixed(2)}</strong> &nbsp;|&nbsp; Y: <strong>${soc > 0 ? '+' : ''}${soc.toFixed(2)}</strong>
+          X: <strong>${econ > 0 ? '+' : ''}${econ.toFixed(2)}</strong> &nbsp;|&nbsp; Y: <strong>${soc > 0 ? '+' : ''}${soc.toFixed(2)}</strong> (${(curC.ideoScore ?? 2.0).toFixed(2)}/4.0)
+          ${compassMoved ? `<div style="font-size:9.5px; color:#94a3b8; margin-top:2px;">Origine: X ${baseE > 0 ? '+' : ''}${baseE.toFixed(2)} | Y ${baseS > 0 ? '+' : ''}${baseS.toFixed(2)} (ΔX ${(econ - baseE) >= 0 ? '+' : ''}${(econ - baseE).toFixed(2)}, ΔY ${(soc - baseS) >= 0 ? '+' : ''}${(soc - baseS).toFixed(2)})</div>` : ''}
+        </div>
+        <div style="margin-top:7px; text-align:left; font-size:10.5px; color:var(--muted); border-top:1px solid var(--bd); padding-top:6px;">
+          <strong style="color:var(--gold-lt); font-size:10px;">Evoluzione Posizione Politica</strong>
+          ${compassLogItems.length
+            ? compassLogItems.map(l => `<div style="margin-top:2px;">• ${l.dateStr ? `${l.dateStr} — ` : ''}${l.label} <span style="font-family:'JetBrains Mono',monospace; color:#cbd5e1;">(${l.dEcon >= 0 ? '+' : ''}${Number(l.dEcon).toFixed(2)}X, ${l.dSoc >= 0 ? '+' : ''}${Number(l.dSoc).toFixed(2)}Y)</span></div>`).join('')
+            : `<div style="margin-top:2px;">Nessuno spostamento significativo registrato rispetto alla posizione iniziale.</div>`}
         </div>
       </div>
 

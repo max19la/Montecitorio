@@ -6,6 +6,7 @@
 import {
   BLOCS,
   DOSSIERS,
+  DOSSIER_COMPASS_WEIGHTS,
   FALLBACK_REGIONS,
   INITIAL_PARTIES,
   HOT_LAWS,
@@ -93,6 +94,10 @@ import {
   isPlayerPolitician,
   isPoliticianActive,
   detachPlayerFromParty,
+  ensurePoliticianCompassState,
+  getPoliticianCurrentCompass,
+  computeStancesCompass2D,
+  shiftPoliticianCompass,
   recordInstitutionalMemory,
   getActiveInstitutionalCooldownRecord,
   isBlockedByInstitutionalCooldown,
@@ -1635,6 +1640,10 @@ export function nextTurns(days) {
         // Segna se è maturato un evento casuale durante il salto temporale (solo se non sei in carcere)
         if (game.turn % 14 === 0 && !game.isImprisoned && !game.isRetired) {
           pendingWorldEvent = true;
+        }
+        // Direttiva B.3 (1.9.9): Trazione programmatica mensile sul Political Compass (ogni 30 turni)
+        if (game.turn % 30 === 0) {
+          monthlyCompassProgramTraction();
         }
       }
 
@@ -3868,6 +3877,13 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
       }
 
       recalcPolls(true);
+      {
+        const s2d = computeStancesCompass2D(newParty.stances);
+        [leaderPolObj, ...defectingPols].filter(Boolean).forEach(sp => {
+          const c = getPoliticianCurrentCompass(sp);
+          shiftPoliticianCompass(sp, (s2d.economic - c.economic) * 0.18, (s2d.social - c.social) * 0.18, `Scissione e fondazione ${newParty.short}`, { maxStep: 0.12 });
+        });
+      }
       addFeed(`🚨 <strong>SCISSIONE TRAUMATICA IN PARLAMENTO!</strong> <strong>${newParty.leader}</strong> rompe con ${parentParty.name} e fonda <strong>${newParty.name} (${newParty.short})</strong> portando via ${movedSeats} deputati!`, 'cr');
       setTicker(`SCISSIONE: Nasce "${newParty.name}" (${newParty.short}) di ${newParty.leader} con ${movedSeats} deputati!`);
 
@@ -6241,6 +6257,11 @@ export function joinPartyAsMember(targetId) {
       target.wingAge = game.leader.age;
       game.leader.internalSupport = 42;
       ensurePlayerInPoliticians();
+      {
+        const t2d = computeStancesCompass2D(target.stances);
+        const curC = getPoliticianCurrentCompass(ensurePlayerInPoliticians());
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), (t2d.economic - curC.economic) * 0.14, (t2d.social - curC.social) * 0.14, `Adesione a ${target.short}`, { maxStep: 0.10 });
+      }
       recordPoliticianHistory(game.leader.name, `Aderisce a ${target.name} (${target.short}) come Capocorrente nazionale`, `Capocorrente ${target.short}`);
       addFeed(`➡️ <strong>INGRESSO IN ${target.short}:</strong> <strong>${game.leader.name}</strong> entra nella direzione nazionale di <strong>${target.name}</strong> (guidato da ${target.leader}) come Capocorrente col 42% dei delegati!`);
       updateAllUI();
@@ -6391,9 +6412,18 @@ export function setStance(key, idx) {
       if (!useTurnAction('stance_' + key, `Modifica Dossier ${key.toUpperCase()}`)) return;
       game.ap -= cost;
 
+      // Trazione programmatica mensile (Direttiva B.3 — 1.9.9)
+      function computeDossierStepDelta(dossierKey, deltaSteps, scale = 0.055) {
+        const w = DOSSIER_COMPASS_WEIGHTS[dossierKey] || { econ: 0.5, soc: 0.5 };
+        return { econ: deltaSteps * scale * w.econ, soc: deltaSteps * scale * w.soc };
+      }
+
       if (game.partyRole === 'independent') {
+        const oldVal = game.personalStances[key] ?? 2;
         game.personalStances[key] = idx;
-        game.leader.personalIdeo = getPartyIdeoScore(p);
+        const d = computeDossierStepDelta(key, idx - oldVal, 0.055);
+        const dObj = DOSSIERS.find(x => x.key === key);
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), d.econ, d.soc, `Linea programmatica su ${dObj ? dObj.title.replace(/^\d+\.\s*/, '') : key.toUpperCase()}`, { maxStep: 0.14 });
         addFeed(`📜 Aggiornata la tua piattaforma programmatica personale su <em>${key.toUpperCase()}</em> (${STANCE_LABELS[idx].tag}).`);
       } else {
         const oldVal = p.stances[key] ?? 2;
@@ -6403,7 +6433,9 @@ export function setStance(key, idx) {
 
         p.stances[key] = idx;
         game.personalStances[key] = idx;
-        game.leader.personalIdeo = +(game.leader.personalIdeo * 0.75 + getPartyIdeoScore(p) * 0.25).toFixed(2);
+        const d = computeDossierStepDelta(key, idx - oldVal, 0.055);
+        const dObj = DOSSIERS.find(x => x.key === key);
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), d.econ, d.soc, `Linea programmatica su ${dObj ? dObj.title.replace(/^\d+\.\s*/, '') : key.toUpperCase()}`, { maxStep: 0.14 });
         p.area = getIdeoLabel(getPartyIdeoScore(p)).replace(/^[^\s]+\s/, '');
 
         if (wasCloserToBase) {
@@ -6577,6 +6609,15 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
       if (!isInd && myDist >= 2 && forceAgainstParty) {
         p.leaderTrust = Math.max(10, (p.leaderTrust ?? 78) - 12);
         p.cohesion = Math.max(15, (p.cohesion ?? 80) - 8);
+      }
+      {
+        const wD = DOSSIER_COMPASS_WEIGHTS[law.dossier] || { econ: 0.5, soc: 0.5 };
+        const dir = targetStance - 2;
+        const sc = forceAgainstParty ? 0.065 : 0.045;
+        const plC = getPoliticianCurrentCompass(ensurePlayerInPoliticians());
+        const dE = dir === 0 ? -Math.sign(plC.economic) * 0.04 * wD.econ : dir * sc * wD.econ;
+        const dS = dir === 0 ? -Math.sign(plC.social) * 0.04 * wD.soc : dir * sc * wD.soc;
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), dE, dS, `DDL ${law.title}`, { maxStep: 0.14 });
       }
 
       let yesVotes = 0;
@@ -7326,6 +7367,10 @@ export function executeGovDecree(decreeId) {
       game.ap -= dec.costAP;
       dec.run(game, game.playerPartyId);
       game.budget.deficit = computeStructuralDeficit(game.budget, game.defenseSpendGDP, game.fiscalAdjustment);
+      {
+        const isExpansion = (Number(dec.deficitImpact) || 0) > 0;
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), isExpansion ? -0.06 : 0.06, isExpansion ? -0.02 : 0.03, `Decreto ${dec.title}`, { maxStep: 0.10 });
+      }
       recalcPolls(true);
       addFeed(`🏛️ <strong>CONSIGLIO DEI MINISTRI:</strong> Varato il <strong>${dec.title}</strong> su impulso di ${game.leader.name} (Deficit pubblico al ${game.budget.deficit}%)!`, 'ok');
       openModal(
@@ -8206,6 +8251,7 @@ export function euAction(mode) {
         if (!useTurnAction('eu_pnrr', 'Sblocca Rata PNRR')) return;
         game.ap -= 20;
         changeForeignRel('eu_com', +10);
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), 0.02, -0.06, 'Intesa PNRR con Bruxelles', { maxStep: 0.10 });
         game.spread = Math.max(60, game.spread - 14);
         game.gdp = Math.min(3.5, +(game.gdp + 0.12).toFixed(2));
         addFeed(`💶 <strong>INTESA CON BRUXELLES:</strong> Sbloccata la nuova rata del PNRR (+0.12% PIL, -14 pt Spread).`);
@@ -8214,6 +8260,7 @@ export function euAction(mode) {
         if (!useTurnAction('eu_veto', 'Veto Italiano a Bruxelles')) return;
         game.ap -= 18;
         changeForeignRel('eu_com', -14);
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), -0.01, 0.08, 'Veto al Consiglio Europeo', { maxStep: 0.10 });
         game.spread += 12;
         shiftBloc(game.playerPartyId, 'identitari', 6);
         shiftBloc(game.playerPartyId, 'nazionalisti', 6);
@@ -8235,6 +8282,7 @@ export function natoAction(mode) {
         game.ap -= 20;
         game.defenseSpendGDP = +(Math.min(3.0, game.defenseSpendGDP + 0.35)).toFixed(2);
         changeForeignRel('usa', +12);
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), 0.02, 0.04, 'Aumento spese difesa NATO', { maxStep: 0.08 });
         changeForeignRel('ukraine', +10);
         addFeed(`🪖 <strong>VERTICE NATO:</strong> L'Italia porta la spesa per la Difesa al <strong>${game.defenseSpendGDP}% del PIL</strong>. Plauso di Washington e Zelensky, dura nota di Mosca!`);
       } else if (mode === 'cutSpend') {
@@ -8243,6 +8291,7 @@ export function natoAction(mode) {
         game.ap -= 18;
         game.defenseSpendGDP = +(Math.max(0.9, game.defenseSpendGDP - 0.30)).toFixed(2);
         changeForeignRel('usa', -14);
+        shiftPoliticianCompass(ensurePlayerInPoliticians(), -0.03, -0.06, 'Taglio spese militari', { maxStep: 0.08 });
         changeForeignRel('ukraine', -15);
         changeForeignRel('russia', +12);
         addFeed(`🕊️ <strong>STOP INVIO ARMI & TAGLIO SPESE MILITARI (${game.defenseSpendGDP}% PIL):</strong> Gelo con Casa Bianca e Zelensky, mentre Putin apre al dialogo energetico con Roma.`);
@@ -9489,6 +9538,11 @@ export function triggerAiPoliticianDefection() {
   pol.partyId = toParty.id;
   if (!game.politicianPartyMap) game.politicianPartyMap = {};
   game.politicianPartyMap[pol.id] = toParty.id;
+  {
+    const t2d = computeStancesCompass2D(toParty.stances);
+    const c = getPoliticianCurrentCompass(pol);
+    shiftPoliticianCompass(pol, (t2d.economic - c.economic) * 0.14, (t2d.social - c.social) * 0.14, `Adesione a ${toParty.short}`, { maxStep: 0.10 });
+  }
 
   const transfer = Math.min(0.12, Math.max(0.03, (fromParty.poll || 1) * 0.025));
   applyPersistentPollDelta(game, toParty.id, transfer);
@@ -11101,4 +11155,55 @@ export function openCoalitionAdmissionRequestModal(applicantParty, coalId) {
       }
     ]
   );
+}
+
+// Direttiva B.3 (1.9.9): Trazione programmatica e di governo mensile sul Political Compass (preserva diversità interna)
+export function monthlyCompassProgramTraction() {
+  const partyTarget2D = new Map();
+  const govParties = [];
+  for (const pt of (game.parties || [])) {
+    if (!pt || pt.id === 'ind' || pt.id === 'tech') continue;
+    const t2d = computeStancesCompass2D(pt.stances);
+    partyTarget2D.set(pt.id, { ...t2d, short: pt.short });
+    if (pt.inGov) govParties.push({ pt, t2d });
+  }
+  let govE = 0, govS = 0, govW = 0;
+  for (const { pt, t2d } of govParties) {
+    const w = Math.max(1, pt.seats || Math.round(pt.poll * 4));
+    govE += t2d.economic * w;
+    govS += t2d.social * w;
+    govW += w;
+  }
+  const hasGov2D = govW > 0;
+  if (hasGov2D) { govE /= govW; govS /= govW; }
+
+  const cabSet = new Set(Object.values(game.cabinet || {}).filter(Boolean).map(m => m.id));
+  const pmNorm = normPolName(game.currentPM);
+
+  for (const pol of POLITICIANS) {
+    if (!pol || !isPoliticianActive(pol)) continue;
+    const pid = getEffectivePoliticianPartyId(pol);
+    const pt2D = partyTarget2D.get(pid);
+    const isInCab = cabSet.has(pol.id) || (pmNorm && normPolName(pol.name) === pmNorm);
+    if (!pt2D && !isInCab) continue;
+    ensurePoliticianCompassState(pol);
+    const bE = pol.baseCompass.economic;
+    const bS = pol.baseCompass.social;
+    let eqE = bE, eqS = bS;
+    if (pt2D && isInCab && hasGov2D) {
+      eqE = 0.52 * bE + 0.30 * pt2D.economic + 0.18 * govE;
+      eqS = 0.52 * bS + 0.30 * pt2D.social + 0.18 * govS;
+    } else if (pt2D) {
+      eqE = 0.62 * bE + 0.38 * pt2D.economic;
+      eqS = 0.62 * bS + 0.38 * pt2D.social;
+    } else if (isInCab && hasGov2D) {
+      eqE = 0.72 * bE + 0.28 * govE;
+      eqS = 0.72 * bS + 0.28 * govS;
+    }
+    const dE = eqE - pol.compass.economic;
+    const dS = eqS - pol.compass.social;
+    if (Math.abs(dE) > 0.04 || Math.abs(dS) > 0.04) {
+      shiftPoliticianCompass(pol, dE * 0.045, dS * 0.045, isInCab ? 'Azione collegiale di Governo' : `Linea programmatica ${pt2D.short}`, { maxStep: 0.035 });
+    }
+  }
 }

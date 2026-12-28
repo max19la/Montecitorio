@@ -593,6 +593,23 @@ export const STANCE_LABELS = [
       { idx:4, cls:'sb-4', tag:'🦅 Estrema Destra / Sovranista', short:'🦅 Estrema Dx' }
     ];
 
+export const DOSSIER_COMPASS_WEIGHTS = {
+  tax: { econ: 1.00, soc: 0.15 },
+  work: { econ: 1.00, soc: 0.15 },
+  welfare: { econ: 0.95, soc: 0.20 },
+  industry: { econ: 0.85, soc: 0.25 },
+  infra: { econ: 0.60, soc: 0.35 },
+  energy: { econ: 0.50, soc: 0.50 },
+  rights: { econ: 0.05, soc: 1.00 },
+  imm: { econ: 0.15, soc: 1.00 },
+  justice: { econ: 0.15, soc: 0.85 },
+  security: { econ: 0.15, soc: 0.95 },
+  inst: { econ: 0.25, soc: 0.80 },
+  eu: { econ: 0.30, soc: 0.85 },
+  foreign: { econ: 0.20, soc: 0.90 },
+  edu: { econ: 0.40, soc: 0.70 }
+};
+
 export const DOSSIERS = [
       { key:'tax', title:'1. Fisco, Tasse e Patrimoniale', opts:[
         'Esproprio grandi rendite, Patrimoniale 5% sopra 1M€ e lotta dura al capitale',
@@ -2209,6 +2226,16 @@ export const POLITICIANS = [
 ];
 
 const _BASE_POLITICIANS_SNAP = JSON.stringify(POLITICIANS);
+const _INITIAL_COMPASS_SNAPSHOT = new Map(
+  POLITICIANS.map(p => [p.id, p.compass ? { economic: p.compass.economic, social: p.compass.social, ideoScore: p.compass.ideoScore } : { economic: 0, social: 0, ideoScore: 2.0 }])
+);
+POLITICIANS.forEach(p => {
+  const snap = _INITIAL_COMPASS_SNAPSHOT.get(p.id) || { economic: 0, social: 0, ideoScore: 2.0 };
+  p.compass = { ...snap };
+  p.baseCompass = { ...snap };
+  p.ideo = [snap.economic, snap.social, snap.ideoScore];
+  p.compassLog = [];
+});
 export const BASE_POLITICIAN_IDS = new Set(POLITICIANS.map(p => p.id));
 export function resetBasePoliticians() {
   const fresh = JSON.parse(_BASE_POLITICIANS_SNAP);
@@ -2218,6 +2245,11 @@ export function resetBasePoliticians() {
     p.birthMonth = bd.birthMonth;
     p.birthDay = bd.birthDay;
     p.enteredPoliticsTurn = -Math.max(365, Math.max(1, (Number(p.age) || 45) - 30) * 365);
+    const snap = _INITIAL_COMPASS_SNAPSHOT.get(p.id) || p.compass || { economic: 0, social: 0, ideoScore: 2.0 };
+    p.compass = { ...snap };
+    p.baseCompass = { ...snap };
+    p.ideo = [snap.economic, snap.social, snap.ideoScore];
+    p.compassLog = [];
   });
   POLITICIANS.splice(0, POLITICIANS.length, ...fresh);
   return POLITICIANS;

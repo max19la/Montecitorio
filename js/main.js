@@ -349,6 +349,8 @@ export function startGame() {
           prestige: initPrestige,
           internalSupport: initSupport,
           compass: buildLeaderCompass(ideoVal, chosenPol),
+          baseCompass: buildLeaderCompass(ideoVal, chosenPol),
+          compassLog: [],
           history: hist
         };
 
