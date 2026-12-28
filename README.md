@@ -1,16 +1,15 @@
-# 🇮🇹 MONTECITORIO 1.9.9.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.9.2 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.9.1
-La patch `1.9.9.1 — Flusso e schede` corregge sei problemi di flusso, biografia e coerenza dei dati sopra la `1.9.9`, preservando compatibilità piena con i salvataggi `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.9.2
+La patch `1.9.9.2 — Compass e indipendenti` rifonda il modello dinamico del Political Compass e la rappresentazione di tutti i politici non affiliati sopra la `1.9.9.1`, mantenendo piena compatibilità con i salvataggi `montecitorio_save_v6`:
 
-- **Finestre Evento Chiudibili Senza Loop e Senza Avanzamento Data**: distinzione esplicita tra eventi informativi (`kind: 'info'`, segnati come visti una sola volta in `resolvedEventKeys`) ed eventi decisionali (`kind: 'decision'`, salvati in `pendingDecision` con blocco avanzamento data e pulsante **Riapri** nel dock temporale persistente anche dopo salvataggio/ricaricamento). Chiudere con `✕`, click fuori o `Escape` non avanza mai la data e non risolve da solo una decisione.
-- **Deduplicazione Biografica Completa**: chiavi canoniche estese a cariche istituzionali, ministeri, governatori, segretari, capicorrente e ruoli parlamentari/locali (incluse varianti e sigle), preservando i mandati storici distinti separati da interruzione e sanitizzando anche i salvataggi preesistenti.
-- **Età dei Deceduti Congelata alla Morte**: `getPoliticianAge()` e `syncDerivedAgesInState()` congelano l'età all'anno/data del decesso in scheda, ricerca, albo, elenchi e tooltip, mentre i politici vivi continuano a invecchiare normalmente.
-- **Deceduti Fuori dagli Elenchi Membri e Pool di Selezione**: i politici scomparsi sono esclusi da elenchi membri di partito, conteggi e pool di selezione/candidatura, restando ricercabili come figure storiche con biografia preservata.
-- **Limite di Due Mandati Regionali per Tutti i Ruoli**: registro persistente `regionalTermsHistory` e controllo unificato in `isCandidateEligibleForGovernorship()` e `proposeRegionalCandidateModal()` per segretario, capocorrente, membro semplice e indipendente (anche da salvataggi preesistenti), lasciando possibile candidarsi in altre regioni.
-- **Dossier e Schermata di Morte Senza Mandati Parlamentari Inventati**: fonte unica condivisa `getPoliticianBiographyHistory()` senza diciture fisse *"Deputato 2018–2022"* o *"Senatore dal 2022"* su personaggi mai stati parlamentari.
+- **Modello Political Compass Ancorato (Zero Deriva all'Origine)**: eliminato l'azzeramento all'origine dei personaggi custom in `ensurePlayerInPoliticians`/`ensurePoliticianCompassState`, aggiunto `pensions` a `DOSSIER_COMPASS_WEIGHTS`, introdotto `anchorCompass` plastico con raggio di diversità interna `R_WING = 0.28` e nessuna trazione passiva per indipendenti fuori dal Governo.
+- **Voti e Azioni Connessi al Compass**: cabine di voto nazionali, referendarie (leggi, Costituzione e trattati UE/NATO allineati alla convenzione assi) e regionali, dossier, DDL, decreti, politica estera, adesioni e scissioni spostano il compass in misura percepibile con regola asimmetrica coerente/contrario e log leggibile delle cause.
+- **Etichette Indipendenti Dinamiche Ovunque**: selettore unico `getIndependentIdeologyMeta()` con isteresi (`1.75`/`2.25` ± `0.08`) che classifica ogni politico non affiliato — ministri, Premier tecnici, governatori, giocatore, ricerca, albo, organigrammi e modali — come *Indipendente di Sinistra (`IND-SX`)*, *Indipendente di Centro (`IND-C`)* o *Indipendente di Destra (`IND-DX`)* con colori coerenti.
+- **Indipendenti Regionali Coerenti con la Polarizzazione**: profilo `computeRegionalIdeologicalProfile(regId)` con indice `polIdx ∈ [0, 1]`, pool non-partitico diversificato (`35%`/`30%`/`35%`), selezione IA guidata dalla polarizzazione regionale e formula `baseShare` pesata sullo spazio elettorale reale del blocco.
+- **Migrazione Salvataggi `1.9.9.1`**: riparazione chirurgica dei personaggi custom azzerati all'origine tramite `game.personalStances` senza toccare la storia del personaggio né i veri centristi.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 

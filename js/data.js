@@ -614,6 +614,7 @@ export const HISTORICAL_PREMIER_ID_ALIASES = {
 export const DOSSIER_COMPASS_WEIGHTS = {
   tax: { econ: 1.00, soc: 0.15 },
   work: { econ: 1.00, soc: 0.15 },
+  pensions: { econ: 0.90, soc: 0.25 },
   welfare: { econ: 0.95, soc: 0.20 },
   industry: { econ: 0.85, soc: 0.25 },
   infra: { econ: 0.60, soc: 0.35 },
@@ -2251,8 +2252,10 @@ POLITICIANS.forEach(p => {
   const snap = _INITIAL_COMPASS_SNAPSHOT.get(p.id) || { economic: 0, social: 0, ideoScore: 2.0 };
   p.compass = { ...snap };
   p.baseCompass = { ...snap };
+  p.anchorCompass = { economic: snap.economic, social: snap.social };
   p.ideo = [snap.economic, snap.social, snap.ideoScore];
   p.compassLog = [];
+  p.indArea = null;
 });
 export const BASE_POLITICIAN_IDS = new Set(POLITICIANS.map(p => p.id));
 export function resetBasePoliticians() {
@@ -2266,8 +2269,10 @@ export function resetBasePoliticians() {
     const snap = _INITIAL_COMPASS_SNAPSHOT.get(p.id) || p.compass || { economic: 0, social: 0, ideoScore: 2.0 };
     p.compass = { ...snap };
     p.baseCompass = { ...snap };
+    p.anchorCompass = { economic: snap.economic, social: snap.social };
     p.ideo = [snap.economic, snap.social, snap.ideoScore];
     p.compassLog = [];
+    p.indArea = null;
   });
   POLITICIANS.splice(0, POLITICIANS.length, ...fresh);
   return POLITICIANS;
