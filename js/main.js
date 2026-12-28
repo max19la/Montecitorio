@@ -413,10 +413,7 @@ export function startGame() {
           game.leader = {
             polId: 'player_leader_pol',
             name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:74, internalSupport:50, compass:buildLeaderCompass(ideo),
-            history: [
-              'Senatore della Repubblica (Dal 2022)',
-              'Deputato della Repubblica (2018–2022)'
-            ]
+            history: []
           };
           game.partyRole = 'independent';
           game.playerPartyId = 'ind';
@@ -458,8 +455,7 @@ export function startGame() {
             polId: 'player_leader_pol',
             name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:defVal, prestige:65, internalSupport:85, compass:buildLeaderCompass(defVal),
             history: [
-              `Segretario Nazionale ${cShort} (Dal 2026)`,
-              'Deputato della Repubblica (Dal 2022)'
+              `Segretario Nazionale ${cShort} (Dal 2026)`
             ]
           };
           game.personalStances = { ...stances };
@@ -483,12 +479,10 @@ export function startGame() {
           const customHist = role === 'secretary'
             ? [
                 ...(p.id === 'fdi' ? ['Presidente del Consiglio dei Ministri (Dal 2026)'] : []),
-                `Segretario Nazionale ${p.short} (Dal 2026)`,
-                'Deputato della Repubblica (Dal 2018)'
+                `Segretario Nazionale ${p.short} (Dal 2026)`
               ]
             : [
-                'Deputato della Repubblica (Dal 2022)',
-                `Consigliere Regionale ${region} (2018–2022)`
+                `Capocorrente ${p.short} (Dal 2026)`
               ];
           game.leader = { polId: 'player_leader_pol', name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:role==='secretary'?82:70, internalSupport:role==='secretary'?80:52, compass:buildLeaderCompass(ideo), history:customHist };
           if (role === 'secretary') {
@@ -640,6 +634,12 @@ targetScope.recordOutgoingPremierForCabinetBan = State.recordOutgoingPremierForC
 targetScope.advanceGovernmentIndexOnNewCabinet = State.advanceGovernmentIndexOnNewCabinet;
 targetScope.isExcludedAsRecentExPremierFromCabinet = State.isExcludedAsRecentExPremierFromCabinet;
 targetScope.dismissActiveModal = UI.dismissActiveModal;
+targetScope.updatePendingDecisionUI = UI.updatePendingDecisionUI;
+targetScope.reopenPendingDecisionModal = Engine.reopenPendingDecisionModal;
+targetScope.hasPendingDecision = State.hasPendingDecision;
+targetScope.clearPendingDecision = State.clearPendingDecision;
+targetScope.markEventResolved = State.markEventResolved;
+targetScope.isEventResolved = State.isEventResolved;
 targetScope.getRegionalCandidacyBlockReason = State.getRegionalCandidacyBlockReason;
 targetScope.clearIncompatibleRegionalCustomCandidates = State.clearIncompatibleRegionalCustomCandidates;
 targetScope.computeRequiredPartyRosterSize = Engine.computeRequiredPartyRosterSize;
@@ -652,6 +652,10 @@ targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
 targetScope.syncGovernorsPartyAffiliation = State.syncGovernorsPartyAffiliation;
 targetScope.resolveCanonicalCareerEntry = State.resolveCanonicalCareerEntry;
+targetScope.getPoliticianBiographyHistory = State.getPoliticianBiographyHistory;
+targetScope.getRegionalTermsServedByPerson = State.getRegionalTermsServedByPerson;
+targetScope.recordRegionalTermForPerson = State.recordRegionalTermForPerson;
+targetScope.syncRegionalTermsHistoryFromState = State.syncRegionalTermsHistoryFromState;
 targetScope.extractItalianSurname = State.extractItalianSurname;
 targetScope.toRomanNumeral = State.toRomanNumeral;
 targetScope.registerNewSwornCabinet = State.registerNewSwornCabinet;

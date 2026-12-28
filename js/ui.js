@@ -78,7 +78,13 @@ import {
   getPoliticianCurrentCompass,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
-  setDraftIsReshuffle
+  setDraftIsReshuffle,
+  setPendingDecision,
+  clearPendingDecision,
+  markEventResolved,
+  isEventResolved,
+  hasPendingDecision,
+  getPoliticianBiographyHistory
 } from './state.js';
 
 import {
@@ -632,6 +638,20 @@ export function setActiveTimeButtonUI(days = 1) {
 }
 
 export function setTimeSpeedAndAdvance(days) {
+  if (hasPendingDecision()) {
+    updatePendingDecisionUI();
+    const bg = document.getElementById('modalBg');
+    if (!bg || !bg.classList.contains('open')) {
+      if (typeof window !== 'undefined' && typeof window.reopenPendingDecisionModal === 'function') {
+        window.reopenPendingDecisionModal();
+      }
+    }
+    return;
+  }
+  const bg = document.getElementById('modalBg');
+  if (bg && bg.classList.contains('open')) {
+    return;
+  }
   setActiveTimeButtonUI(days);
   nextTurns(days);
 }
@@ -1064,7 +1084,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.1";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1291,7 +1311,7 @@ export function filterCareerPoliticiansDir(queryStr = '') {
           <span style="width:28px; height:28px; border-radius:50%; border:1.5px solid ${col}; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>
           <span style="min-width:0; flex:1; display:flex; flex-direction:column;">
             <strong style="color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pol.name}</strong>
-            <small style="color:var(--muted); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><span style="color:${col}; font-weight:800;">${short}</span> • ${pol.region || 'Nazionale'} • ${pol.age || '?'}a</small>
+            <small style="color:var(--muted); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><span style="color:${col}; font-weight:800;">${short}</span> • ${pol.region || 'Nazionale'} • ${getPoliticianAge(pol)}a${pol.isDeceased ? ` • 🖤${pol.deceasedYear ? ` ${pol.deceasedYear}` : ''}` : ''}</small>
           </span>
         </button>`;
       }).join('');
@@ -1818,6 +1838,7 @@ export function renderMyPartyTab() {
         { name:"Circoli Territoriali", leader:"Amministratori Locali", share:14, desc:"Base militante regionale." }
       ];
       const partyPols = POLITICIANS.filter(x => {
+        if (!x || x.isDeceased) return false;
         const curPid = (game.politicianPartyMap && game.politicianPartyMap[x.id]) ? game.politicianPartyMap[x.id] : x.partyId;
         return curPid === p.id;
       });
@@ -2256,21 +2277,8 @@ export function renderPersonalCardTab() {
 export function renderCareerHistoryTab() {
       const box = document.getElementById('cCareerHistory');
       if (!box) return;
-      const pPol = ensurePlayerInPoliticians();
       const offices = getPlayerOfficesList();
-      const rawHist = [
-        ...(Array.isArray(game.leader.history) ? game.leader.history : []),
-        ...(Array.isArray(pPol?.history) ? pPol.history : [])
-      ];
-      const history = [];
-      const seen = new Set();
-      rawHist.forEach(item => {
-        const s = String(item || '').trim();
-        if (s && !seen.has(s.toLowerCase())) {
-          seen.add(s.toLowerCase());
-          history.push(s);
-        }
-      });
+      const history = getPoliticianBiographyHistory('player_leader_pol');
 
       const ambitions = [
         { title: 'Segretario Nazionale', req: 'Vincere Congresso (≥ 51% delegati)', ok: game.partyRole === 'secretary', detail: `Forza corrente: ${game.leader.internalSupport}%` },
@@ -4883,6 +4891,7 @@ export function updateAllUI() {
       if (badgeEl && feedBoxEl && feedBoxEl.children) {
         badgeEl.textContent = String(feedBoxEl.children.length);
       }
+      updatePendingDecisionUI();
     }
 
     /* PUNTO 6 (v6.2): ISPETTORE GLOBALE DEL PARTITO CLICCABILE DA QUALSIASI MENU DEL GIOCO!
@@ -4901,22 +4910,7 @@ export function openPoliticianCardModal(polId) {
   }
   if (isPlayer) {
     const pPol = ensurePlayerInPoliticians();
-    const rawList = [
-      ...(pPol && Array.isArray(pPol.history) ? pPol.history : []),
-      ...(Array.isArray(game.leader.history) ? game.leader.history : []),
-      ...(Array.isArray(game.politicianHistoryMap?.[pPol?.id || 'player_leader_pol']) ? game.politicianHistoryMap[pPol?.id || 'player_leader_pol'] : [])
-    ];
-    const mergedHistory = [];
-    const seenH = new Set();
-    rawList.forEach(h => {
-      if (h && !seenH.has(h)) {
-        seenH.add(h);
-        mergedHistory.push(h);
-      }
-    });
-    if (mergedHistory.length === 0) {
-      mergedHistory.push('Deputato della Repubblica (Dal 2022)');
-    }
+    const mergedHistory = getPoliticianBiographyHistory('player_leader_pol');
     target = {
       id: pPol ? pPol.id : 'player_leader_pol',
       name: game.leader.name,
@@ -4954,9 +4948,7 @@ export function openPoliticianCardModal(polId) {
           loyalty: 85,
           compass: { economic: 0.0, social: 0.0, ideoScore: foundParty.ideoScore || 2.0 },
           bio: `Figura di vertice di ${foundParty.name}.`,
-          history: [
-            foundParty.leader === polId ? `Segretario Nazionale ${foundParty.short} (Dal 2022)` : `Deputato della Repubblica (Dal 2022)`
-          ]
+          history: foundParty.leader === polId ? [`Segretario Nazionale ${foundParty.short} (Dal ${game.date?.getFullYear?.() || 2026})`] : []
         };
       } else {
         target = {
@@ -4973,7 +4965,7 @@ export function openPoliticianCardModal(polId) {
           loyalty: 75,
           compass: { economic: 0.0, social: 0.0, ideoScore: 2.0 },
           bio: 'Personalità del panorama politico e istituzionale italiano.',
-          history: ['Deputato della Repubblica (Dal 2022)']
+          history: []
         };
       }
     }
@@ -4998,9 +4990,9 @@ export function openPoliticianCardModal(polId) {
   const activeOffice = getPersonCurrentOffice(target.name);
   const curOffice = activeOffice || target.role || 'Membro dell\'Assemblea';
 
-  // Direttiva C.3 (1.9.9): usa lo storico già sanitizzato senza iniezione duplicata basata su slice(0, 18)
-  const displayHistory = Array.isArray(target.history) ? target.history.filter(Boolean) : [];
-  const isInactiveForBadge = Boolean(target.isDeceased || target.isRetiredPol);
+  // Direttiva C.3 (1.9.9) + 1.9.9.1: fonte unica sanitizzata e deduplicata senza mandati parlamentari inventati
+  const displayHistory = isPlayer ? (Array.isArray(target.history) ? target.history : []) : getPoliticianBiographyHistory(target);
+  const isInactiveForBadge = Boolean(target.isDeceased || target.isRetiredPol || (isPlayer && (game.isDead || game.isRetired)));
 
   const curC = getPoliticianCurrentCompass(target);
   const baseC = target.baseCompass || curC;
@@ -5134,7 +5126,7 @@ export function openPoliticianCardModal(polId) {
               const isCurrent = !isInactiveForBadge && /\(Dal\s+\d{4}\)$/i.test(String(h));
               return `<li><span style="color:${isCurrent ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isCurrent ? '800' : '500'};">${h}</span></li>`;
             }).join('')
-          : `<li><span style="color:#e2e8f0; font-weight:500;">Deputato della Repubblica (Dal 2022)</span></li>`
+          : `<li><span style="color:var(--muted); font-style:italic;">Nessun incarico istituzionale registrato nella partita.</span></li>`
         }
       </ul>
     </div>
@@ -5176,8 +5168,9 @@ export function openPartyInspectorModal(partyId) {
         { name:"Circoli Territoriali", leader:"Amministratori Locali", share:14, desc:"Base militante regionale." }
       ];
 
-      // Punto 16a & 16c: Considera anche eventuali trasferimenti registrati in politicianPartyMap
+      // Punto 16a & 16c + 1.9.9.1: Considera trasferimenti in politicianPartyMap ed esclude sempre i politici deceduti
       const partyPols = POLITICIANS.filter(x => {
+        if (!x || x.isDeceased) return false;
         const curPid = (game.politicianPartyMap && game.politicianPartyMap[x.id]) ? game.politicianPartyMap[x.id] : x.partyId;
         return curPid === target.id;
       });
@@ -5542,7 +5535,46 @@ export function closeGameSelectModal() {
       activeSelectElement = null;
     }
 
+let activeModalMeta = { kind: 'info', eventKey: null };
+
+export function updatePendingDecisionUI() {
+      const bar = document.getElementById('pendingDecisionBar');
+      const btnReopen = document.getElementById('btnReopenPendingDecision');
+      const pending = hasPendingDecision() ? game.pendingDecision : null;
+      if (bar) {
+        bar.style.display = pending ? 'flex' : 'none';
+      }
+      if (btnReopen && pending) {
+        const shortTitle = String(pending.title || 'Decisione istituzionale').replace(/<[^>]+>/g, '').trim();
+        btnReopen.textContent = `⚠️ Decisione pendente: ${shortTitle} — Riapri`;
+        btnReopen.title = `Riapri la finestra per risolvere: ${shortTitle}`;
+      }
+      [1, 7, 30].forEach(step => {
+        const b = document.getElementById(`btnTime${step}`);
+        if (!b) return;
+        b.classList.toggle('is-blocked', Boolean(pending));
+        b.setAttribute('aria-disabled', pending ? 'true' : 'false');
+        b.title = pending
+          ? 'Risolvi prima la decisione pendente per avanzare di data'
+          : `Avanza di ${step} ${step === 1 ? 'giorno' : 'giorni'}`;
+      });
+    }
+
 export function openModal(title, bodyHtml, actions, opts = {}) {
+      const kind = opts?.kind || (opts?.pendingDecision ? 'decision' : 'info');
+      const eventKey = opts?.eventKey || opts?.pendingDecision?.key || null;
+
+      // Guardia anti-duplicato per eventi informativi già visti/risolti
+      if (kind === 'info' && eventKey && isEventResolved(eventKey)) {
+        return false;
+      }
+
+      if (kind === 'decision' && opts?.pendingDecision) {
+        setPendingDecision(opts.pendingDecision, opts.reopenHandler || null);
+      }
+
+      activeModalMeta = { kind, eventKey };
+
       if (title !== undefined) {
         const tEl = document.getElementById('mTitle');
         if (tEl) tEl.innerHTML = title;
@@ -5554,11 +5586,11 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
       const actBox = document.getElementById('mChoices');
       // Direttiva B.2 (1.9.8): se chiamata a 2 argomenti (title, bodyHtml) senza actions, forza sempre un pulsante Chiudi
       const effectiveActions = (title !== undefined && actions === undefined)
-        ? [{ label: 'Chiudi', fn: closeModal }]
+        ? [{ label: 'Chiudi', fn: () => closeModal({ markInfoResolved: kind === 'info', eventKey }) }]
         : actions;
       if (effectiveActions !== undefined && actBox) {
         actBox.innerHTML = '';
-        (effectiveActions || [{ label: 'Chiudi', fn: closeModal }]).forEach(a => {
+        (effectiveActions || [{ label: 'Chiudi', fn: () => closeModal({ markInfoResolved: kind === 'info', eventKey }) }]).forEach(a => {
           const b = document.createElement('button');
           b.className = 'm-btn';
           b.innerHTML = `<strong>${a.label}</strong>`;
@@ -5571,13 +5603,16 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
         const fallbackBtn = document.createElement('button');
         fallbackBtn.className = 'm-btn';
         fallbackBtn.innerHTML = '<strong>Chiudi</strong>';
-        fallbackBtn.onclick = closeModal;
+        fallbackBtn.onclick = () => closeModal({ markInfoResolved: kind === 'info', eventKey });
         actBox.appendChild(fallbackBtn);
       }
 
       const bg = document.getElementById('modalBg');
       const dismissible = opts?.dismissible !== false;
-      if (bg) bg.dataset.dismissible = dismissible ? 'true' : 'false';
+      if (bg) {
+        bg.dataset.dismissible = dismissible ? 'true' : 'false';
+        bg.dataset.modalKind = kind;
+      }
       const closeBtn = document.getElementById('mCloseBtn');
       if (closeBtn) closeBtn.style.display = dismissible ? '' : 'none';
       const tagEl = document.getElementById('mTag');
@@ -5730,20 +5765,33 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
       }
 
       if (bg) bg.classList.add('open');
+      updatePendingDecisionUI();
+      return true;
     }
 
-export function closeModal() {
+export function closeModal(opts = {}) {
       const bg = document.getElementById('modalBg');
       if (bg) bg.classList.remove('open');
       setDraftIsReshuffle(false);
       const tagEl = document.getElementById('mTag');
       if (tagEl) tagEl.textContent = 'DISPACCIO ISTITUZIONALE';
+      if (opts && opts.resolveDecision === true) {
+        clearPendingDecision(opts.eventKey || activeModalMeta.eventKey);
+      } else if (opts && opts.markInfoResolved === true && (opts.eventKey || activeModalMeta.eventKey)) {
+        markEventResolved(opts.eventKey || activeModalMeta.eventKey);
+      }
+      activeModalMeta = { kind: 'info', eventKey: null };
+      updatePendingDecisionUI();
     }
 
 export function dismissActiveModal() {
       const bg = document.getElementById('modalBg');
       if (!bg || !bg.classList.contains('open')) return false;
       if (bg.dataset.dismissible === 'false') return false;
+      // Chiudere una finestra (X / click fuori / Escape) non avanza MAI la data e non risolve MAI una decisione pendente.
+      if (activeModalMeta.kind === 'info' && activeModalMeta.eventKey) {
+        markEventResolved(activeModalMeta.eventKey);
+      }
       closeModal();
       return true;
     }
@@ -5913,7 +5961,7 @@ export function onGlobalSearchInput(rawVal) {
       const pColor = pt?.color || '#94a3b8';
       const pLabel = pt ? pt.short : (curPid === 'tech' ? 'Super Partes / Tecnico' : 'Indipendente');
       const ageTxt = getPoliticianAge(pol);
-      const statusTag = pol.isDeceased ? ' • [Scomparso]' : (pol.isRetiredPol ? ' • [Ritirato]' : '');
+      const statusTag = pol.isDeceased ? ` • [Scomparso${pol.deceasedYear ? ` nel ${pol.deceasedYear}` : ''}]` : (pol.isRetiredPol ? ' • [Ritirato]' : '');
       return `
         <button type="button" class="gs-res-item" onclick="clearGlobalSearch();openPoliticianCardModal('${String(pol.id).replace(/'/g, "\\'")}')">
           <span class="gs-res-avatar" style="border-color:${pColor};">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>

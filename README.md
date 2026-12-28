@@ -1,14 +1,16 @@
-# 🇮🇹 MONTECITORIO 1.9.9 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.9.1 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.9
-La `1.9.9` completa identità e rappresentazione istituzionale, preservando tutti i sistemi `1.9.4`–`1.9.8`, l'orologio di gioco e la compatibilità con `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.9.1
+La patch `1.9.9.1 — Flusso e schede` corregge sei problemi di flusso, biografia e coerenza dei dati sopra la `1.9.9`, preservando compatibilità piena con i salvataggi `montecitorio_save_v6`:
 
-- **Gruppo A — Presidenti di Regione Indipendenti & Mappa Tratteggiata**: candidature indipendenti (giocatore e IA) con formula competitiva e sostegno esterno senza assorbimento partitico; regioni con governatore indipendente rese con tratteggio diagonale semitrasparente rosso (Sinistra), grigio (Centro) o blu (Destra) su mappa centrale e Panoramica, legenda aggiornata e sincronizzazione automatica nei passaggi partito ↔ indipendente.
-- **Gruppo B — Political Compass Dinamico**: separazione `baseCompass` / `compass`, movimento causale da azioni dirette, DDL, decreti, programma, politica estera, scissioni e trazione mensile che preserva la diversità interna, con punto d'origine e cause recenti leggibili nella scheda personale.
-- **Gruppo C — Biografia Senza Incarichi Duplicati**: eliminata la doppia riga gialla/bianca al Quirinale, chiavi canoniche per tutte le cariche (`resolveCanonicalCareerEntry`), fusione degli artefatti nello stesso anno e solo le cariche realmente in corso evidenziate in giallo.
-- **Gruppo D — Nomi dei Governi con Numerazione Romana**: base storica dei Premier (`Governo Meloni`, `Governo Conte III`, `Governo Draghi II`, disambiguazione omonimi come `Governo Letta II` vs `Governo G. Letta`), distinzione tra nuovo governo, rimpasto (senza incremento) e reggenza, e Albo Storico dei Governi in partita.
+- **Finestre Evento Chiudibili Senza Loop e Senza Avanzamento Data**: distinzione esplicita tra eventi informativi (`kind: 'info'`, segnati come visti una sola volta in `resolvedEventKeys`) ed eventi decisionali (`kind: 'decision'`, salvati in `pendingDecision` con blocco avanzamento data e pulsante **Riapri** nel dock temporale persistente anche dopo salvataggio/ricaricamento). Chiudere con `✕`, click fuori o `Escape` non avanza mai la data e non risolve da solo una decisione.
+- **Deduplicazione Biografica Completa**: chiavi canoniche estese a cariche istituzionali, ministeri, governatori, segretari, capicorrente e ruoli parlamentari/locali (incluse varianti e sigle), preservando i mandati storici distinti separati da interruzione e sanitizzando anche i salvataggi preesistenti.
+- **Età dei Deceduti Congelata alla Morte**: `getPoliticianAge()` e `syncDerivedAgesInState()` congelano l'età all'anno/data del decesso in scheda, ricerca, albo, elenchi e tooltip, mentre i politici vivi continuano a invecchiare normalmente.
+- **Deceduti Fuori dagli Elenchi Membri e Pool di Selezione**: i politici scomparsi sono esclusi da elenchi membri di partito, conteggi e pool di selezione/candidatura, restando ricercabili come figure storiche con biografia preservata.
+- **Limite di Due Mandati Regionali per Tutti i Ruoli**: registro persistente `regionalTermsHistory` e controllo unificato in `isCandidateEligibleForGovernorship()` e `proposeRegionalCandidateModal()` per segretario, capocorrente, membro semplice e indipendente (anche da salvataggi preesistenti), lasciando possibile candidarsi in altre regioni.
+- **Dossier e Schermata di Morte Senza Mandati Parlamentari Inventati**: fonte unica condivisa `getPoliticianBiographyHistory()` senza diciture fisse *"Deputato 2018–2022"* o *"Senatore dal 2022"* su personaggi mai stati parlamentari.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
