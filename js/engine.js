@@ -576,11 +576,10 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
   const pPol = ensurePlayerInPoliticians();
   if (pPol) {
     pPol.partyId = newId;
-  }
-  syncGovernorsPartyAffiliation();
     if (!game.politicianPartyMap) game.politicianPartyMap = {};
     game.politicianPartyMap[pPol.id] = newId;
   }
+  syncGovernorsPartyAffiliation();
   const rising = generateNewPolitician(newId);
   newP.wingLeader = rising.name;
   newP.wingAge = rising.age;
@@ -5437,10 +5436,10 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       const cleanPmName = pmCandidate ? pmCandidate.name : 'Marta Cartabia';
       registerNewSwornCabinet({
         pmName: cleanPmName,
-        pmPolId: chosenPol?.id || null,
+        pmPolId: null,
         kind: mode === 'unity' ? 'technical_unity' : 'technical_pure',
         coalName: mode === 'unity' ? 'Unità Nazionale' : 'Tecnico del Presidente',
-        partyShorts: mode === 'unity' ? govParties.map(p => p.short) : ['TECN.']
+        partyShorts: mode === 'unity' ? (game.parties || []).filter(p => p.inGov).map(p => p.short) : ['TECN.']
       });
       game.currentPM = `${cleanPmName} (Tecnico)`;
       game.currentGovCoalId = 'none';

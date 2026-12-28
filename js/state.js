@@ -1796,7 +1796,8 @@ export function saveGame() {
     for (let i = 0; i < POLITICIANS.length; i++) {
       const p = POLITICIANS[i];
       if (!p || !p.id || !BASE_POLITICIAN_IDS.has(p.id)) continue;
-      if (p.isRetiredPol || p.isDeceased || p.isStatesperson || p.retiredYear || p.deceasedYear) {
+      const compassChanged = Boolean(p.compassLog?.length || (p.baseCompass && p.compass && (p.compass.economic !== p.baseCompass.economic || p.compass.social !== p.baseCompass.social)));
+      if (p.isRetiredPol || p.isDeceased || p.isStatesperson || p.retiredYear || p.deceasedYear || compassChanged) {
         basePoliticianLifecycle[p.id] = {
           isRetiredPol: !!p.isRetiredPol,
           isDeceased: !!p.isDeceased,
@@ -2173,6 +2174,11 @@ export function loadGame() {
     }
 
     // Migrazione 1.9.9 (Gruppo D): base storica e nome ufficiale del governo corrente senza doppia numerazione
+    if (!parsed.game.currentGovName || !parsed.game.premierCabinetCounts) {
+      game.currentGovName = null;
+      game.premierCabinetCounts = null;
+      game.governmentHistory = [];
+    }
     if (!game.premierCabinetCounts || typeof game.premierCabinetCounts !== 'object' || !game.currentGovName) {
       const counts = { ...HISTORICAL_PREMIER_PREGAME_COUNTS };
       const pastSet = new Set();

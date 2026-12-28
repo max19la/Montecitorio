@@ -645,6 +645,17 @@ targetScope.clearIncompatibleRegionalCustomCandidates = State.clearIncompatibleR
 targetScope.computeRequiredPartyRosterSize = Engine.computeRequiredPartyRosterSize;
 targetScope.getPartyCabinetMinisters = State.getPartyCabinetMinisters;
 targetScope.isPlayerCoalitionMajoritySecretary = State.isPlayerCoalitionMajoritySecretary;
+targetScope.getPoliticianCurrentCompass = State.getPoliticianCurrentCompass;
+targetScope.shiftPoliticianCompass = State.shiftPoliticianCompass;
+targetScope.classifyIndependentCompassArea = State.classifyIndependentCompassArea;
+targetScope.isIndependentGovernor = State.isIndependentGovernor;
+targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
+targetScope.syncGovernorsPartyAffiliation = State.syncGovernorsPartyAffiliation;
+targetScope.resolveCanonicalCareerEntry = State.resolveCanonicalCareerEntry;
+targetScope.extractItalianSurname = State.extractItalianSurname;
+targetScope.toRomanNumeral = State.toRomanNumeral;
+targetScope.registerNewSwornCabinet = State.registerNewSwornCabinet;
+targetScope.getCurrentGovernmentDisplayLabel = State.getCurrentGovernmentDisplayLabel;
 
 // Auto-inizializzazione immediata e robusta della schermata di setup
 export function bootstrapApp() {
