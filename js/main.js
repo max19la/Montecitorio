@@ -16,6 +16,7 @@ import {
   DOSSIERS,
   INITIAL_PARTIES,
   INITIAL_GOVERNORS,
+  HISTORICAL_PREMIER_PREGAME_COUNTS,
   BLOCS,
   HOT_LAWS,
   LOGO_COLORS,
@@ -200,6 +201,25 @@ export function startGame() {
       game.spawnStats = { total: 0, moderate: 0, extremeLeft: 0, extremeRight: 0, byFamily: {} };
       game.governmentIndex = 1;
       game.lastOutgoingPM = null;
+      game.premierCabinetCounts = { ...HISTORICAL_PREMIER_PREGAME_COUNTS, meloni_p: 1 };
+      game.currentGovName = 'Governo Meloni';
+      game.currentGovNumberForPM = 1;
+      game.currentGovCaretaker = null;
+      game.governmentHistory = [{
+        govIndex: 1,
+        name: 'Governo Meloni',
+        pmId: 'meloni_p',
+        pmName: 'Giorgia Meloni',
+        cabinetNumber: 1,
+        kind: 'political',
+        coalName: 'Centrodestra',
+        partyShorts: ['FdI', 'Lega', 'FI', 'NM'],
+        startTurn: 1,
+        startDateStr: '22 Ott 2022',
+        endTurn: null,
+        endDateStr: null,
+        endReason: null
+      }];
       game.funds = 450;
       game.ap = 100;
       game.govStability = 76;

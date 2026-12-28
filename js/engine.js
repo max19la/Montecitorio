@@ -51,6 +51,10 @@ import {
   draftGovParties, setDraftGovParties,
   draftPMName, setDraftPMName,
   draftCoalKey, setDraftCoalKey,
+  draftIsReshuffle, setDraftIsReshuffle,
+  registerNewSwornCabinet,
+  markCurrentCabinetCollapsed,
+  getCurrentGovernmentDisplayLabel,
   getP,
   getCoalName,
   hasUsedTurnAction,
@@ -2106,6 +2110,8 @@ export function preparePremierCessationCrisis(ceasedPol, isDeath = true, partySu
 
   game.currentPM = regent.name;
   game.govStability = 0;
+  markCurrentCabinetCollapsed(isDeath ? 'Scomparsa in carica del Presidente del Consiglio' : 'Ritiro del Presidente del Consiglio');
+  game.currentGovCaretaker = { regentName: regent.name, regentRole, sinceDateStr: fmtDate(game.date) };
 
   return {
     kind: isDeath ? 'death' : 'retirement',
@@ -5429,7 +5435,13 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       game.vicePremiers = [];
       game.technocratPM = pmCandidate ? pmCandidate.id : 'cartabia_p';
       const cleanPmName = pmCandidate ? pmCandidate.name : 'Marta Cartabia';
-      advanceGovernmentIndexOnNewCabinet(cleanPmName);
+      registerNewSwornCabinet({
+        pmName: cleanPmName,
+        pmPolId: chosenPol?.id || null,
+        kind: mode === 'unity' ? 'technical_unity' : 'technical_pure',
+        coalName: mode === 'unity' ? 'Unità Nazionale' : 'Tecnico del Presidente',
+        partyShorts: mode === 'unity' ? govParties.map(p => p.short) : ['TECN.']
+      });
       game.currentPM = `${cleanPmName} (Tecnico)`;
       game.currentGovCoalId = 'none';
       game.govPriority = priority;
@@ -5491,7 +5503,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       const govParties = game.parties.filter(p => p.inGov && p.seats > 0).sort((a, b) => b.seats - a.seats);
       setDraftCabinet({});
       game.cabinet = {};
-      recordPoliticianHistory(cleanPmName, mode === 'unity' ? `Presidente del Consiglio dei Ministri (Governo di Unità Nazionale)` : `Presidente del Consiglio dei Ministri (Governo Tecnico)`, `Presidente del Consiglio (Tecnico)`);
+      recordPoliticianHistory(cleanPmName, `Presidente del Consiglio dei Ministri — ${game.currentGovName}`, `Presidente del Consiglio (Tecnico)`);
 
       // 1. Elezione dei Presidenti di Senato (Art. 58 Cost.: età >= 40) e Camera tra parlamentari autorevoli della nuova maggioranza (o figure tecniche di garanzia)
       const isEligibleGovSpeaker = (p, isSenate) => {
@@ -5640,8 +5652,8 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       const formulaLabel = mode === 'unity'
         ? `GOVERNO DI UNITÀ NAZIONALE (${techCount} Tecnici + ${polCount} Ministri dei Partiti: ${govParties.slice(0, 6).map(x => x.short).join('-')})`
         : `GOVERNO TECNICO PURO DEL PRESIDENTE (15 Ministri Tecnici con fiducia esterna)`;
-      addFeed(`🏛️ <strong>${formulaLabel}:</strong> Il Quirinale conferisce l'incarico a <strong>${cleanPmName}</strong>! Lo Spread scende a ${game.spread} pt e la stabilità risale all'84%.`, 'ok');
-      setTicker(`${mode === 'unity' ? 'UNITÀ NAZIONALE' : 'GOVERNO TECNICO'}: Giuramento al Quirinale dell'Esecutivo ${cleanPmName}!`);
+      addFeed(`🏛️ <strong>${game.currentGovName.toUpperCase()} — ${formulaLabel}:</strong> Il Quirinale conferisce l'incarico a <strong>${cleanPmName}</strong>! Lo Spread scende a ${game.spread} pt e la stabilità risale all'84%.`, 'ok');
+      setTicker(`${game.currentGovName.toUpperCase()}: Giuramento al Quirinale dell'Esecutivo ${cleanPmName}!`);
       closeModal();
       updateAllUI();
     }
@@ -5808,11 +5820,12 @@ export function generateCencelliDraft(govParties = draftGovParties) {
       });
     }
 
-export function openManualGovernmentFormationModal(govParties, pmName, coalKey) {
+export function openManualGovernmentFormationModal(govParties, pmName, coalKey, opts = {}) {
       // PUNTO 2 (1.9): Barriera costituzionale assoluta — solo il Presidente del Consiglio incaricato (o il Presidente Esecutivo nel Presidenzialismo) compone il Governo!
       const isDesignatedPM = normPolName(pmName) === normPolName(game.leader?.name)
         || (game.stateForm === 'presidenziale' && game.president?.isPlayer)
         || game.isDictatorship;
+      setDraftIsReshuffle(Boolean(opts?.isReshuffle));
       if (!isDesignatedPM) {
         autoFormGovAI(govParties, pmName, coalKey);
         return;
@@ -5966,8 +5979,20 @@ export function finalizeManualGovernment() {
       const ids = new Set(draftGovParties.map(p => p.id));
       const totS = draftGovParties.reduce((s,p)=>s+p.seats,0) || 1;
       const totalCencelliWeight = MINISTRIES.reduce((s,m)=>s+m.weight, 0) + 6;
+      const isReshuffleOnly = Boolean(draftIsReshuffle);
+      setDraftIsReshuffle(false);
       game.parties.forEach(p => { p.inGov = ids.has(p.id); });
-      advanceGovernmentIndexOnNewCabinet(draftPMName);
+      if (!isReshuffleOnly) {
+        registerNewSwornCabinet({
+          pmName: draftPMName,
+          kind: 'political',
+          coalName: getCoalName(draftCoalKey),
+          partyShorts: draftGovParties.map(p => p.short)
+        });
+      } else if (Array.isArray(game.governmentHistory) && game.governmentHistory.length > 0) {
+        const curRec = game.governmentHistory[game.governmentHistory.length - 1];
+        if (curRec && curRec.endTurn === null) curRec.partyShorts = draftGovParties.map(p => p.short);
+      }
       game.currentPM = draftPMName;
       game.currentGovCoalId = draftCoalKey;
       game.isTechnicalGov = false;
@@ -5978,7 +6003,9 @@ export function finalizeManualGovernment() {
         game.nextElectionDate = new Date(game.date.getFullYear() + 5, game.date.getMonth(), game.date.getDate());
       }
 
-      recordPoliticianHistory(draftPMName, `Presidente del Consiglio dei Ministri`, `Presidente del Consiglio`);
+      if (!isReshuffleOnly) {
+        recordPoliticianHistory(draftPMName, `Presidente del Consiglio dei Ministri — ${game.currentGovName}`, `Presidente del Consiglio`);
+      }
 
       const fallbackActivePool = POLITICIANS.filter(x => isPoliticianActive(x, { excludePlayer: true }) && (ids.has(getEffectivePoliticianPartyId(x)) || getEffectivePoliticianPartyId(x) === 'tech'));
       const fallbackMinPool = fallbackActivePool.filter(x => !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
@@ -6047,13 +6074,18 @@ export function finalizeManualGovernment() {
       }
 
       const myMin = getPlayerMinistry();
-      addFeed(`🏛️ <strong>GIURAMENTO AL QUIRINALE E FIDUCIA:</strong> Nasce il <strong>Governo ${game.currentPM}</strong>! Eletti <strong>${game.senateSpeaker.name}</strong> Presidente del Senato e <strong>${game.chamberSpeaker.name}</strong> Presidente della Camera.${myMin && game.currentPM !== game.leader.name ? ` <strong>Il Premier ${game.currentPM} ti ha nominato Ministro (${myMin.ministry.name})!</strong>` : ''}`, 'ok');
-      setTicker(`NUOVO GOVERNO: ${game.currentPM} giura al Quirinale. ${game.senateSpeaker.name} al Senato, ${game.chamberSpeaker.name} alla Camera.`);
+      addFeed(isReshuffleOnly
+        ? `🏛️ <strong>RIMPASTO DEL ${game.currentGovName.toUpperCase()}:</strong> Giurano al Quirinale i nuovi Ministri dell'Esecutivo guidato da <strong>${game.currentPM}</strong>.`
+        : `🏛️ <strong>GIURAMENTO AL QUIRINALE E FIDUCIA:</strong> Nasce il <strong>${game.currentGovName}</strong> (${game.currentPM})! Eletti <strong>${game.senateSpeaker.name}</strong> Presidente del Senato e <strong>${game.chamberSpeaker.name}</strong> Presidente della Camera.${myMin && game.currentPM !== game.leader.name ? ` <strong>Il Premier ${game.currentPM} ti ha nominato Ministro (${myMin.ministry.name})!</strong>` : ''}`, 'ok');
+      setTicker(isReshuffleOnly
+        ? `RIMPASTO: Aggiornata la squadra di governo del ${game.currentGovName}.`
+        : `NUOVO GOVERNO: Giura al Quirinale il ${game.currentGovName} (${game.currentPM})!`);
       closeModal();
       updateAllUI();
     }
 
 export function autoFormGovAI(govParties, pmName, coalKey) {
+      setDraftIsReshuffle(false);
       setDraftGovParties(govParties);
       setDraftPMName(pmName);
       setDraftCoalKey(coalKey);
@@ -7880,7 +7912,7 @@ export function openCrisis() {
       // PUNTO 21 (1.7): Nella Repubblica Presidenziale non esistono crisi parlamentari di governo (separazione dei poteri)!
       if (game.stateForm === 'presidenziale') {
         if (game.president.isPlayer || isPlayerPM) {
-          openManualGovernmentFormationModal(game.parties.filter(x => x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId);
+          openManualGovernmentFormationModal(game.parties.filter(x => x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId, { isReshuffle: true });
         } else {
           alert("🦅 SEPARAZIONE DEI POTERI (Repubblica Presidenziale):\nNel Presidenzialismo solo il Presidente della Repubblica eletto dal popolo può nominare o rimpastare i Ministri dell'Esecutivo!");
         }
@@ -7910,7 +7942,7 @@ export function openCrisis() {
           [
             {
               label: `🏛️ Rimpasto Esecutivo nella Coalizione Eletta (${getCoalName(p.coalId)})`,
-              fn: () => { closeModal(); openManualGovernmentFormationModal(game.parties.filter(x => x.coalId === p.coalId && x.seats > 0), game.currentPM, p.coalId); }
+              fn: () => { closeModal(); openManualGovernmentFormationModal(game.parties.filter(x => x.coalId === p.coalId && x.seats > 0), game.currentPM, p.coalId, { isReshuffle: true }); }
             },
             {
               label: "🗳️ Simul Stabunt, Simul Cadent: Dimissioni del Premier Eletto e Scioglimento Automatico delle Camere (45g)",

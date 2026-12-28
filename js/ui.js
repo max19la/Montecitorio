@@ -76,7 +76,9 @@ import {
   getPartyCabinetMinisters,
   isPlayerCoalitionMajoritySecretary,
   getPoliticianCurrentCompass,
-  getGovernorVisualMeta
+  getGovernorVisualMeta,
+  getCurrentGovernmentDisplayLabel,
+  setDraftIsReshuffle
 } from './state.js';
 
 import {
@@ -559,7 +561,7 @@ export function renderMapCorners() {
       meta: resolveHolderPartyMeta(presName, isPresidential ? null : 'ind', !isPresidential)
     },
     {
-      role: 'Pres. Consiglio',
+      role: game.currentGovCaretaker ? `Reggente · ${game.currentGovName || 'Governo'}` : `Pres. Consiglio · ${game.currentGovName || 'Governo'}`,
       name: pmName,
       clickId: normPolName(pmName) === leaderNorm ? 'player_leader_pol' : pmName,
       isMe: normPolName(pmName) === leaderNorm,
@@ -1416,7 +1418,7 @@ export function renderPanoramicaTab() {
         parties: partiesByPoll.map(x => `${x.id}:${Number(x.poll || 0).toFixed(1)}:${x.seats || 0}:${x.inGov ? 1 : 0}:${getPollDelta(x).toFixed(1)}`),
         coals: sortedCoals.map(([cid, d]) => `${cid}:${d.poll.toFixed(1)}:${d.parties.map(x => x.short).join(',')}`),
         gov: [
-          game.currentPM, game.currentGovCoalId, game.isTechnicalGov ? 1 : 0, game.techGovMode,
+          game.currentPM, game.currentGovName, game.currentGovCaretaker?.regentName || '', game.currentGovCoalId, game.isTechnicalGov ? 1 : 0, game.techGovMode,
           game.isDictatorship ? 1 : 0, game.stateForm, game.chamberSpeaker?.name, game.senateSpeaker?.name,
           game.leader?.name, myMin?.ministry?.id || '', myGov?.regId || ''
         ],
@@ -1548,16 +1550,17 @@ export function renderPanoramicaTab() {
       }).join('');
 
       // 5. SETTORE BASSO A SINISTRA — GOVERNO
-      let govStatusText = `${getCoalName(game.currentGovCoalId)} · ${govS}/400s`;
+      const curGovDisp = getCurrentGovernmentDisplayLabel({ withStatus: true });
+      let govStatusText = `${curGovDisp} · ${govS}/400s`;
       let govStatusCls = '';
       if (game.isDictatorship) {
         govStatusText = game.dictatorshipName || 'Regime autoritario';
         govStatusCls = 'is-crisis';
-      } else if (game.govStability <= 0) {
-        govStatusText = 'Crisi aperta / Dimissionario';
+      } else if (game.govStability <= 0 || game.currentGovCaretaker) {
+        govStatusText = `${curGovDisp}`;
         govStatusCls = 'is-crisis';
       } else if (game.isTechnicalGov) {
-        govStatusText = game.techGovMode === 'pure_tech' ? 'Governo Tecnico Puro' : 'Unità Nazionale (Tecnico)';
+        govStatusText = `${curGovDisp} · ${game.techGovMode === 'pure_tech' ? 'Tecnico' : 'Unità Naz.'}`;
         govStatusCls = 'is-tech';
       }
 
@@ -2802,6 +2805,23 @@ export function renderCommTab() {
             return `<div class="box"><div style="display:flex; justify-content:space-between;"><h4>${b.name}</h4><strong style="font-size:12px; color:var(--gold-lt);">${b.share}%</strong></div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-top:5px;"><span>Affinità Programma: <strong style="color:${m>=60?'#34d399':(m>=40?'#fde047':'#f87171')};">${m}%</strong></span><span>1° Partito: <strong style="color:${topP?.color || '#fff'};">${topP?.short || 'N/D'}</strong></span></div></div>`;
           }).join('')}
         </div>
+
+        <div class="box" style="margin-top:12px; margin-bottom:0; border-color:rgba(212,175,55,0.34);">
+          <h4 style="color:#fde68a; margin:0 0 8px 0;">📜 Albo Storico dei Governi della Repubblica (in Partita)</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+            ${(Array.isArray(game.governmentHistory) ? [...game.governmentHistory].reverse() : []).map(gr => `
+              <div style="background:var(--bg-0); border:1px solid ${gr.endTurn === null ? 'var(--gold)' : 'var(--bd)'}; border-radius:7px; padding:7px 10px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${gr.endTurn === null ? 'var(--gold-lt)' : '#fff'};">${gr.name}</strong>
+                  <span style="color:var(--muted);"> · Premier: ${polLink(gr.pmName)} (${gr.coalName || (gr.partyShorts || []).join('-')})</span>
+                </div>
+                <div style="font-size:10.5px; color:${gr.endTurn === null ? '#34d399' : 'var(--muted)'};">
+                  ${gr.startDateStr} — ${gr.endDateStr ? `${gr.endDateStr}${gr.endReason ? ` · ${gr.endReason}` : ''}` : 'In carica'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       `;
     }
 
@@ -3086,6 +3106,23 @@ export function renderLawsTab() {
             `;
           }).join('')}
         </div>
+
+        <div class="box" style="margin-top:12px; margin-bottom:0; border-color:rgba(212,175,55,0.34);">
+          <h4 style="color:#fde68a; margin:0 0 8px 0;">📜 Albo Storico dei Governi della Repubblica (in Partita)</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+            ${(Array.isArray(game.governmentHistory) ? [...game.governmentHistory].reverse() : []).map(gr => `
+              <div style="background:var(--bg-0); border:1px solid ${gr.endTurn === null ? 'var(--gold)' : 'var(--bd)'}; border-radius:7px; padding:7px 10px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${gr.endTurn === null ? 'var(--gold-lt)' : '#fff'};">${gr.name}</strong>
+                  <span style="color:var(--muted);"> · Premier: ${polLink(gr.pmName)} (${gr.coalName || (gr.partyShorts || []).join('-')})</span>
+                </div>
+                <div style="font-size:10.5px; color:${gr.endTurn === null ? '#34d399' : 'var(--muted)'};">
+                  ${gr.startDateStr} — ${gr.endDateStr ? `${gr.endDateStr}${gr.endReason ? ` · ${gr.endReason}` : ''}` : 'In carica'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       `;
     }
 
@@ -3369,7 +3406,7 @@ export function renderMinTab() {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <h4 style="color:#fde68a; margin:0;">
-                🟢 PARTITI ATTUALMENTE AL GOVERNO (${game.isTechnicalGov ? 'Governo Tecnico di Garanzia' : (isPresidential ? `Esecutivo Presidenziale ${game.president.name}` : `Coalizione ${getCoalName(game.currentGovCoalId)} — Governo ${game.currentPM}`)})
+                🟢 ${getCurrentGovernmentDisplayLabel({ withStatus: true }).toUpperCase()} (${game.isTechnicalGov ? 'Governo Tecnico di Garanzia' : (isPresidential ? `Esecutivo Presidenziale` : `Coalizione ${getCoalName(game.currentGovCoalId)}`)})
               </h4>
               <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
                 ${isPresidential ? `Presidente della Repubblica e Capo dell'Esecutivo: <strong style="color:var(--gold-lt);">${polLink(game.president.name)}</strong>` : `Presidente del Consiglio in carica: <strong style="color:var(--gold-lt);">${polLink(game.currentPM)}</strong>`} •
@@ -3409,7 +3446,7 @@ export function renderMinTab() {
               ${oppParties.map(pt => `<span style="cursor:pointer; color:${pt.color}; font-weight:700; margin-left:6px;" onclick="openPartyInspectorModal('${pt.id}')">${pt.short} (${pt.seats}s)</span>`).join(' • ')}
             </div>
           ` : ''}
-          ${isPlayerPM && !game.isImprisoned ? `<div style="margin-top:8px; text-align:right;"><button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId)">🏛️ ${isPresidential ? 'Rimpasto Diretto del Gabinetto Presidenziale' : 'Rimpasto Generale al Quirinale'}</button></div>` : ''}
+          ${isPlayerPM && !game.isImprisoned ? `<div style="margin-top:8px; text-align:right;"><button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">🏛️ ${isPresidential ? 'Rimpasto Diretto del Gabinetto Presidenziale' : 'Rimpasto Generale al Quirinale'}</button></div>` : ''}
         </div>
         </div>
 
@@ -3577,6 +3614,23 @@ export function renderMinTab() {
               </div>
             `;
           }).join('')}
+        </div>
+
+        <div class="box" style="margin-top:12px; margin-bottom:0; border-color:rgba(212,175,55,0.34);">
+          <h4 style="color:#fde68a; margin:0 0 8px 0;">📜 Albo Storico dei Governi della Repubblica (in Partita)</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+            ${(Array.isArray(game.governmentHistory) ? [...game.governmentHistory].reverse() : []).map(gr => `
+              <div style="background:var(--bg-0); border:1px solid ${gr.endTurn === null ? 'var(--gold)' : 'var(--bd)'}; border-radius:7px; padding:7px 10px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${gr.endTurn === null ? 'var(--gold-lt)' : '#fff'};">${gr.name}</strong>
+                  <span style="color:var(--muted);"> · Premier: ${polLink(gr.pmName)} (${gr.coalName || (gr.partyShorts || []).join('-')})</span>
+                </div>
+                <div style="font-size:10.5px; color:${gr.endTurn === null ? '#34d399' : 'var(--muted)'};">
+                  ${gr.startDateStr} — ${gr.endDateStr ? `${gr.endDateStr}${gr.endReason ? ` · ${gr.endReason}` : ''}` : 'In carica'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
         </div>
       `;
     }
@@ -5681,6 +5735,7 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
 export function closeModal() {
       const bg = document.getElementById('modalBg');
       if (bg) bg.classList.remove('open');
+      setDraftIsReshuffle(false);
       const tagEl = document.getElementById('mTag');
       if (tagEl) tagEl.textContent = 'DISPACCIO ISTITUZIONALE';
     }

@@ -593,6 +593,24 @@ export const STANCE_LABELS = [
       { idx:4, cls:'sb-4', tag:'🦅 Estrema Destra / Sovranista', short:'🦅 Estrema Dx' }
     ];
 
+export const HISTORICAL_PREMIER_PREGAME_COUNTS = {
+  meloni_p: 0,
+  conte_p: 2,
+  draghi_p: 1,
+  gentiloni: 1,
+  renzi_p: 1,
+  eletta_q: 1,
+  tech_monti: 1,
+  prodi_p: 2,
+  dalema: 2,
+  tech_amato: 2,
+  dini_q: 1
+};
+export const HISTORICAL_PREMIER_ID_ALIASES = {
+  gentiloni_q: 'gentiloni',
+  prodi_q: 'prodi_p'
+};
+
 export const DOSSIER_COMPASS_WEIGHTS = {
   tax: { econ: 1.00, soc: 0.15 },
   work: { econ: 1.00, soc: 0.15 },
