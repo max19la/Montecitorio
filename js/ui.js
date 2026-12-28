@@ -70,12 +70,14 @@ import {
   getPoliticianAge,
   syncDerivedAgesInState,
   isPoliticianActive,
+  isPlayerPolitician,
   getEffectivePoliticianPartyId,
   classifyInitialPoliticianSetupProfile,
   getPlayerPartyRoleLabel,
   getPartyCabinetMinisters,
   isPlayerCoalitionMajoritySecretary,
   getPoliticianCurrentCompass,
+  getIndependentIdeologyMeta,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
   setDraftIsReshuffle,
@@ -286,22 +288,24 @@ function fmtShortIt(d) {
 
 function resolveHolderPartyMeta(holderName, explicitPartyId = null, forceSuperPartes = false) {
   if (forceSuperPartes) {
-    return { short: 'IND', color: '#e2e8f0', readable: '#e2e8f0' };
+    return { short: 'QUIR.', color: '#e2e8f0', readable: '#fde68a', fullLabel: 'Super Partes — Quirinale' };
   }
   const clean = cleanPolDisplayName(holderName);
+  if (!clean || clean === 'Vacante' || clean === 'N/D') {
+    return { short: 'VAC.', color: '#64748b', readable: '#94a3b8', fullLabel: 'Vacante' };
+  }
   const normName = normPolName(clean);
   let pid = explicitPartyId || null;
-  const pol = POLITICIANS.find(x => normPolName(x.name) === normName);
+  const pol = isPlayerPolitician(clean) ? ensurePlayerInPoliticians() : POLITICIANS.find(x => normPolName(x.name) === normName);
   if (!pid && pol) {
     pid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
   }
-  if (pid === 'ind') return { short: 'IND', color: '#e2e8f0', readable: '#e2e8f0' };
-  if (pid === 'tech') return { short: 'TECN.', color: '#94a3b8', readable: '#cbd5e1' };
-  const pt = (game.parties || []).find(x => x.id === pid);
+  const pt = (pid && pid !== 'ind' && pid !== 'tech') ? (game.parties || []).find(x => x.id === pid) : null;
   if (pt) {
-    return { short: pt.short, color: pt.color, readable: readablePartyColor(pt.color) };
+    return { short: pt.short, color: pt.color, readable: readablePartyColor(pt.color), fullLabel: `${pt.name} (${pt.short})` };
   }
-  return { short: 'IND', color: '#94a3b8', readable: '#cbd5e1' };
+  const indMeta = getIndependentIdeologyMeta(pol || clean);
+  return { short: indMeta.shortBadge, color: indMeta.solidColor, readable: indMeta.readableColor, fullLabel: indMeta.fullLabel };
 }
 
 function getStateFormLabel() {
@@ -913,8 +917,9 @@ export function renderSetupPoliticiansList(showAll = false) {
 
   const rowsHtml = filtered.slice(0, limit).map(({ pol, prof }) => {
     const isSel = pol.id === selectedId;
-    const col = prof.partyObj ? prof.partyObj.color : '#94a3b8';
-    const short = prof.partyObj ? prof.partyObj.short : (prof.isPresidentRep ? 'QUIR.' : 'IND');
+    const indM = (!prof.partyObj && !prof.isPresidentRep) ? (prof.indMeta || getIndependentIdeologyMeta(pol)) : null;
+    const col = prof.partyObj ? prof.partyObj.color : (prof.isPresidentRep ? '#e2e8f0' : indM.solidColor);
+    const short = prof.partyObj ? prof.partyObj.short : (prof.isPresidentRep ? 'QUIR.' : indM.shortBadge);
     const safeId = String(pol.id).replace(/'/g, "\\'");
     return `
       <div class="p-card ${isSel ? 'sel' : ''}" data-pol-id="${pol.id}" style="padding:6px 8px; gap:8px; cursor:pointer; align-items:center;" onclick="selectSetupPoliticianById('${safeId}')">
@@ -972,9 +977,12 @@ export function applyPresetPreview() {
       }
 
       const ideoVal = pol.compass?.ideoScore ?? legacyPreset?.ideo ?? 2.0;
+      const indMetaPrev = (!prof.partyObj && !prof.isPresidentRep) ? (prof.indMeta || getIndependentIdeologyMeta(pol)) : null;
       const partyBadgeTxt = prof.partyObj
         ? `<strong style="color:${readablePartyColor(prof.partyObj.color)};">${prof.partyObj.name} (${prof.partyObj.short})</strong>`
-        : `<strong style="color:#e2e8f0;">${prof.isPresidentRep ? 'Quirinale — Super Partes' : 'Indipendente / Tecnico Istituzionale'}</strong>`;
+        : (prof.isPresidentRep
+          ? `<strong style="color:#fde68a;">Quirinale — Super Partes</strong>`
+          : `<strong style="color:${indMetaPrev.readableColor};">${indMetaPrev.fullLabel} (${indMetaPrev.shortBadge})</strong>`);
       const descTxt = pol.bio || legacyPreset?.desc || (Array.isArray(pol.history) && pol.history.length ? pol.history.slice(0, 2).join(' • ') : `${pol.role || 'Esponente politico italiano'} (${pol.region || 'Italia'}).`);
 
       document.getElementById('presetInfoCard').innerHTML = `
@@ -1084,7 +1092,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.1";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.2";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1304,8 +1312,10 @@ export function filterCareerPoliticiansDir(queryStr = '') {
       listEl.innerHTML = shown.map(pol => {
         const curPid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
         const pt = partyById.get(curPid);
-        const col = pt ? readablePartyColor(pt.color) : '#94a3b8';
-        const short = pt ? pt.short : (curPid === 'tech' ? 'TECN.' : 'IND');
+        const isSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(pol.name) === normPolName(game.president?.name));
+        const indMeta = (!pt && !isSittingPres) ? getIndependentIdeologyMeta(pol) : null;
+        const col = pt ? readablePartyColor(pt.color) : (isSittingPres ? '#fde68a' : indMeta.readableColor);
+        const short = pt ? pt.short : (isSittingPres ? 'QUIR.' : indMeta.shortBadge);
         const safeId = String(pol.id).replace(/'/g, "\\'");
         return `<button type="button" class="albo-pol-card" onclick="openPoliticianCardModal('${safeId}')">
           <span style="width:28px; height:28px; border-radius:50%; border:1.5px solid ${col}; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>
@@ -2213,8 +2223,10 @@ export function renderPersonalCardTab() {
       const box = document.getElementById('cPersonalCard');
       if (!box) return;
       const p = getP();
+      const isSuperPartesPres = Boolean(game.president?.isPlayer && game.stateForm !== 'presidenziale');
       const isInd = isPlayerIndLike(p);
-      const curOffice = getPersonCurrentOffice(game.leader.name) || (isInd ? 'Cittadino Indipendente' : `${getPlayerPartyRoleLabel(p)} (${p.short})`);
+      const indMetaSelf = isInd ? getIndependentIdeologyMeta('player_leader_pol') : null;
+      const curOffice = getPersonCurrentOffice(game.leader.name) || (isInd ? (isSuperPartesPres ? 'Presidente della Repubblica (Super Partes)' : indMetaSelf.fullLabel) : `${getPlayerPartyRoleLabel(p)} (${p.short})`);
       const partyColor = isInd ? '#e2e8f0' : p.color;
 
       box.innerHTML = `
@@ -2248,7 +2260,7 @@ export function renderPersonalCardTab() {
             <table class="dossier-table" style="margin-bottom:12px;">
               <tr><th>Nome e Cognome</th><td><strong>${game.leader.name}</strong></td></tr>
               <tr><th>Età / Regione</th><td>${game.leader.age} anni · ${game.leader.region}</td></tr>
-              <tr><th>Appartenenza</th><td>${isInd ? 'Indipendente' : `${p.name} (${p.short})`}</td></tr>
+              <tr><th>Appartenenza</th><td>${isInd ? (isSuperPartesPres ? 'Super Partes — Quirinale' : `<strong style="color:${indMetaSelf.readableColor};">${indMetaSelf.fullLabel} (${indMetaSelf.shortBadge})</strong>`) : `${p.name} (${p.short})`}</td></tr>
               <tr><th>Ruolo / Carica</th><td style="color:var(--gold-lt);">${curOffice}</td></tr>
               <tr><th>Orientamento</th><td>${getIdeoLabel(game.leader.personalIdeo)} (${game.leader.personalIdeo}/4.0)</td></tr>
               <tr><th>Gradimento Personale</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#d8b4fe;">${Math.round(game.leader.prestige)}%</strong> <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('prestige')">ⓘ</button></td></tr>
@@ -2639,7 +2651,7 @@ function _legacyRenderCareerTabUnused() {
             </div>
             <p style="margin-bottom:6px;">
               Orientamento Ideologico: <strong style="color:var(--gold-lt);">${ideoLabel} (${myIdeo}/4.0)</strong><br>
-              Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? '👑 Presidente della Repubblica Italiana — Garante Super Partes (Quirinale)' : (isInd ? '📄 Personalità Indipendente (Tema Bianco Istituzionale)' : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
+              Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? '👑 Presidente della Repubblica Italiana — Garante Super Partes (Quirinale)' : (isInd ? `📄 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
             </p>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--bg-1); padding:7px; border-radius:6px; font-size:11px; text-align:center; margin-bottom:8px;">
               <div>Prestigio Personale<br><strong style="color:#d8b4fe; font-size:13px;">${game.leader.prestige}%</strong></div>
@@ -3430,7 +3442,7 @@ export function renderMinTab() {
                     ? '👑 Presidente del Consiglio (Guida dell\'Esecutivo)'
                     : (myMin
                       ? `💼 Ministro della Repubblica (${myMin.ministry.name.replace(/^[^\s]+\s/, '')})`
-                      : '👤 Personalità Indipendente fuori dai partiti'));
+                      : `👤 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})`));
                 return `<span style="background:rgba(148,163,184,0.18); color:#cbd5e1; border:1px solid #94a3b8; padding:4px 10px; border-radius:99px; font-size:11px; font-weight:800;">${indStatusLabel}</span>`;
               }
               return `<span style="background:${p.inGov ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${p.inGov ? '#34d399' : '#f87171'}; border:1px solid ${p.inGov ? '#10b981' : '#ef4444'}; padding:4px 10px; border-radius:99px; font-size:11px; font-weight:800;">
@@ -3576,6 +3588,8 @@ export function renderMinTab() {
           ${MINISTRIES.map(m => {
             const cur = game.cabinet[m.id] || { id: `vacant_${m.id}`, name: `Vacante (Interim ${m.name})`, age: '--', competence: 75, comp: 75, partyId: 'tech' };
             const mp = partyById.get(cur.partyId);
+            const isVacantMin = String(cur.id || '').startsWith('vacant_');
+            const minIndMeta = (!mp && !isVacantMin) ? getIndependentIdeologyMeta(cur.id || cur.name, { prevArea: cur.indArea || null }) : null;
             const isMe = (cur.isPlayer || cur.name === game.leader.name);
             const canReplaceThis = canReplaceMinisters;
             const allowedCandidates = canReplaceThis ? ministerPool : [];
@@ -3590,13 +3604,13 @@ export function renderMinTab() {
                 <div class="min-card-inner">
                   <div style="font-size:11px; color:#fde68a; font-weight:800; margin-bottom:5px;">${m.name}</div>
                   <div style="display:flex; align-items:center; gap:9px; margin-bottom:6px;">
-                    <span class="mini-svg" style="width:26px; height:26px;">${mp ? getPartySVG(mp.id, mp.short, mp.color) : getRepublicSealSVG('#38bdf8', 26)}</span>
+                    <span class="mini-svg" style="width:26px; height:26px;">${mp ? getPartySVG(mp.id, mp.short, mp.color) : getRepublicSealSVG(minIndMeta ? minIndMeta.solidColor : '#64748b', 26)}</span>
                     <div style="min-width:0; flex:1;">
                       <div style="font-size:13.5px; font-weight:900; color:#fff; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" onclick="openPoliticianCardModal('${cur.id}')">
                         ${isMe ? '👑 ' : ''}${cur.name} (${cur.age}a) ${isMe ? '<span style="font-size:9.5px; color:#fde68a;">[TU]</span>' : ''} 🔍
                       </div>
-                      <div style="font-size:11px; color:${mp ? readablePartyColor(mp.color) : '#7dd3fc'}; font-weight:800;">
-                        ${mp ? `${mp.name} (${mp.short})` : 'Tecnico Indipendente'}
+                      <div style="font-size:11px; color:${mp ? readablePartyColor(mp.color) : (minIndMeta ? minIndMeta.readableColor : '#94a3b8')}; font-weight:800;">
+                        ${mp ? `${mp.name} (${mp.short})` : (minIndMeta ? `${minIndMeta.fullLabel} (${minIndMeta.shortBadge})` : 'Vacante')}
                       </div>
                     </div>
                   </div>
@@ -3604,14 +3618,15 @@ export function renderMinTab() {
                     <span>Competenza</span>
                     <strong style="font-family:'JetBrains Mono',monospace; color:#f8fafc;">${cur.comp}/100</strong>
                   </div>
-                  <div class="p-bar" style="height:5px; margin-bottom:8px;"><div class="p-fill" style="width:${cur.comp || 75}%; background:${mp ? mp.color : '#38bdf8'};"></div></div>
+                  <div class="p-bar" style="height:5px; margin-bottom:8px;"><div class="p-fill" style="width:${cur.comp || 75}%; background:${mp ? mp.color : (minIndMeta ? minIndMeta.solidColor : '#64748b')};"></div></div>
                   ${canReplaceThis ? `
                     <select onchange="assignMin('${m.id}', this.value)" style="font-size:11px; padding:5px; margin-bottom:5px;">
                       <option value="">-- Proponi Sostituto (12 ⚡) --</option>
                       ${allowedCandidates.filter(pol => pol.id !== cur.id).map(pol => {
                         const pO = partyById.get(pol.partyId);
+                        const polBadge = pO ? pO.short : getIndependentIdeologyMeta(pol).shortBadge;
                         const busy = lookupOffice(pol, m.id);
-                        return `<option value="${pol.id}" ${busy?'disabled':''}>${pol.isPlayer?'👤 [TU] ':''}${pol.name} (${pO ? pO.short : 'Tecnico Ind.'} • Comp.${pol.comp})${busy?` [Già: ${busy}]`:''}</option>`;
+                        return `<option value="${pol.id}" ${busy?'disabled':''}>${pol.isPlayer?'👤 [TU] ':''}${pol.name} (${polBadge} • Comp.${pol.comp})${busy?` [Già: ${busy}]`:''}</option>`;
                       }).join('')}
                     </select>
                     <button class="btn" style="font-size:10px; padding:4px 6px; width:100%; border-color:#d4af37; color:#fde68a; background:rgba(212,175,55,0.14);" onclick="toggleVicePremierAction('${cur.id}')">
@@ -4313,7 +4328,7 @@ export function renderMapTab() {
           const gm = getGovernorVisualMeta(gov, 'main');
           const isSel = game.selectedMapRegion === r.id;
           const safeArg = r.id.replace(/'/g, "\\'");
-          return `<button type="button" class="reg-pill-btn ${isSel ? 'active' : ''}" style="border-left-color:${gm.solidColor}; border-left-style:${gm.isIndependent ? 'dashed' : 'solid'};" onclick="onMapRegionClick('${safeArg}')">${r.id}${gm.isIndependent ? ' · IND' : ''}</button>`;
+          return `<button type="button" class="reg-pill-btn ${isSel ? 'active' : ''}" style="border-left-color:${gm.solidColor}; border-left-style:${gm.isIndependent ? 'dashed' : 'solid'};" onclick="onMapRegionClick('${safeArg}')">${r.id}${gm.isIndependent ? ` · ${gm.areaBadge}` : ''}</button>`;
         }).join('');
       }
 
@@ -4712,8 +4727,12 @@ export function updateAllUI() {
           logoEl.innerHTML = '';
           if (logoEl.dataset) logoEl.dataset.curParty = 'ind';
         }
-        if (partyNameEl) partyNameEl.textContent = 'Indipendente';
-        if (partyShortEl) partyShortEl.textContent = 'Indipendente';
+        const isSuperPartesPres = Boolean(game.president?.isPlayer && game.stateForm !== 'presidenziale');
+        const topIndMeta = isSuperPartesPres
+          ? { fullLabel: 'Super Partes', shortBadge: 'QUIR.' }
+          : getIndependentIdeologyMeta('player_leader_pol');
+        if (partyNameEl) partyNameEl.textContent = topIndMeta.fullLabel;
+        if (partyShortEl) partyShortEl.textContent = topIndMeta.shortBadge;
       } else {
         if (logoEl) {
           logoEl.style.display = 'inline-flex';
@@ -4763,7 +4782,7 @@ export function updateAllUI() {
           roleEl.textContent = `Presidente ${myGov.regId}`;
         } else if (isInd) {
           roleEl.className = 'top-role-btn pill-role r-ind';
-          roleEl.textContent = 'Cittadino indipendente';
+          roleEl.textContent = getIndependentIdeologyMeta('player_leader_pol').fullLabel;
         } else if (isSec) {
           roleEl.className = `top-role-btn pill-role ${p.inGov ? 'r-gov' : 'r-opp'}`;
           roleEl.textContent = `Segretario · ${p.short}`;
@@ -4985,8 +5004,10 @@ export function openPoliticianCardModal(polId) {
   }
 
   const pt = game.parties.find(x => x.id === target.partyId);
-  const partyColor = pt ? pt.color : '#38bdf8';
-  const partyName = pt ? `${pt.name} (${pt.short})` : (target.partyId === 'tech' ? 'Tecnico Indipendente' : 'Indipendente');
+  const isTargetSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(target.name) === normPolName(game.president?.name));
+  const targetIndMeta = (!pt && !isTargetSittingPres) ? getIndependentIdeologyMeta(target) : null;
+  const partyColor = pt ? pt.color : (isTargetSittingPres ? '#e2e8f0' : targetIndMeta.solidColor);
+  const partyName = pt ? `${pt.name} (${pt.short})` : (isTargetSittingPres ? 'Super Partes — Quirinale' : `${targetIndMeta.fullLabel} (${targetIndMeta.shortBadge})`);
   const activeOffice = getPersonCurrentOffice(target.name);
   const curOffice = activeOffice || target.role || 'Membro dell\'Assemblea';
 
@@ -5478,15 +5499,17 @@ export function renderGameSelectOptions(queryStr) {
 
         if (presetPol) {
           const pObj = partyCatalog.find(p => p.id === presetPol.partyId);
-          const col = pObj ? pObj.color : '#94a3b8';
-          const short = pObj ? pObj.short : 'IND';
-          const roleLbl = presetPol.role === 'secretary' ? '👑 Segretario' : (presetPol.role === 'member' ? '⚔️ Capocorrente' : '📄 Indipendente');
+          const indM = !pObj ? getIndependentIdeologyMeta(presetPol.ideo ?? 2.0) : null;
+          const col = pObj ? pObj.color : indM.solidColor;
+          const short = pObj ? pObj.short : indM.shortBadge;
+          const roleLbl = presetPol.role === 'secretary' ? '👑 Segretario' : (presetPol.role === 'member' ? '⚔️ Capocorrente' : `📄 ${indM.fullLabel}`);
           badgeHtml = `<span style="background:${col}26; color:${col}; border:1px solid ${col}88; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:900; flex-shrink:0;">${short}</span>`;
           subHtml = `<div style="font-size:11px; color:var(--muted); margin-top:2px;">${roleLbl} • ${presetPol.region} • ${presetPol.desc || ''}</div>`;
         } else if (gamePol) {
           const pObj = partyCatalog.find(p => p.id === gamePol.partyId);
-          const col = pObj ? pObj.color : '#38bdf8';
-          const short = pObj ? pObj.short : 'TECNICO';
+          const indM = !pObj ? getIndependentIdeologyMeta(gamePol) : null;
+          const col = pObj ? pObj.color : indM.solidColor;
+          const short = pObj ? pObj.short : indM.shortBadge;
           badgeHtml = `<span style="background:${col}26; color:${col}; border:1px solid ${col}88; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:900; flex-shrink:0;">${short}</span>`;
           subHtml = `<div style="font-size:11px; color:var(--muted); margin-top:2px;">Età: ${gamePol.age}a • Competenza: <strong style="color:#34d399;">${gamePol.comp}/100</strong> • Autorevolezza: ${gamePol.clout || 75}</div>`;
         }
@@ -5958,8 +5981,10 @@ export function onGlobalSearchInput(rawVal) {
     html += shownPols.map(pol => {
       const curPid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
       const pt = (game.parties || []).find(x => x.id === curPid);
-      const pColor = pt?.color || '#94a3b8';
-      const pLabel = pt ? pt.short : (curPid === 'tech' ? 'Super Partes / Tecnico' : 'Indipendente');
+      const isSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(pol.name) === normPolName(game.president?.name));
+      const indMeta = (!pt && !isSittingPres) ? getIndependentIdeologyMeta(pol) : null;
+      const pColor = pt?.color || (isSittingPres ? '#fde68a' : indMeta.readableColor);
+      const pLabel = pt ? pt.short : (isSittingPres ? 'Quirinale — Super Partes' : `${indMeta.fullLabel} (${indMeta.shortBadge})`);
       const ageTxt = getPoliticianAge(pol);
       const statusTag = pol.isDeceased ? ` • [Scomparso${pol.deceasedYear ? ` nel ${pol.deceasedYear}` : ''}]` : (pol.isRetiredPol ? ' • [Ritirato]' : '');
       return `

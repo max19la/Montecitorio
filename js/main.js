@@ -115,7 +115,7 @@ export function initSetupUI() {
       if (polSel) {
         polSel.innerHTML = sortedPols.map(p => {
           const prof = classifyInitialPoliticianSetupProfile(p);
-          const shortTag = prof?.partyObj ? prof.partyObj.short : (prof?.isPresidentRep ? 'QUIRINALE' : 'IND');
+          const shortTag = prof?.partyObj ? prof.partyObj.short : (prof?.isPresidentRep ? 'QUIR.' : (prof?.indMeta?.shortBadge || 'IND-C'));
           return `<option value="${p.id}" ${p.id === 'mattarella' ? 'selected' : ''}>${p.name} (${p.age}a) — ${prof?.displayRoleBadge || p.role || 'Politico'} [${shortTag}]</option>`;
         }).join('');
         polSel.value = sortedPols.some(x => x.id === 'mattarella') ? 'mattarella' : (sortedPols[0]?.id || '');
@@ -356,6 +356,7 @@ export function startGame() {
               ? 52
               : (prof.startPartyRole === 'member' ? 34 : 50)));
 
+        const initCompReal = buildLeaderCompass(ideoVal, chosenPol);
         game.leader = {
           polId: chosenPol.id,
           name: chosenPol.name,
@@ -368,8 +369,10 @@ export function startGame() {
           personalIdeo: ideoVal,
           prestige: initPrestige,
           internalSupport: initSupport,
-          compass: buildLeaderCompass(ideoVal, chosenPol),
-          baseCompass: buildLeaderCompass(ideoVal, chosenPol),
+          compass: { ...initCompReal },
+          baseCompass: { ...initCompReal },
+          anchorCompass: { economic: initCompReal.economic, social: initCompReal.social },
+          indArea: State.classifyIndependentCompassArea(initCompReal.ideoScore),
           compassLog: [],
           history: hist
         };
@@ -409,15 +412,22 @@ export function startGame() {
         const role = (rawRole === 'president') ? 'independent' : rawRole;
 
         if (role === 'independent') {
-          const ideo = parseFloat(document.getElementById('inIndIdeo').value) || 2.0;
+          const ideo = parseFloat(document.getElementById('inIndIdeo').value);
+          const safeIdeo = Number.isFinite(ideo) ? ideo : 2.0;
+          const initC = buildLeaderCompass(safeIdeo);
           game.leader = {
             polId: 'player_leader_pol',
-            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:74, internalSupport:50, compass:buildLeaderCompass(ideo),
+            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: safeIdeo, prestige: 74, internalSupport: 50,
+            compass: { ...initC },
+            baseCompass: { ...initC },
+            anchorCompass: { economic: initC.economic, social: initC.social },
+            indArea: State.classifyIndependentCompassArea(initC.ideoScore),
+            compassLog: [],
             history: []
           };
           game.partyRole = 'independent';
           game.playerPartyId = 'ind';
-          DOSSIERS.forEach(d => game.personalStances[d.key] = Math.max(0, Math.min(4, Math.round(ideo))));
+          DOSSIERS.forEach(d => game.personalStances[d.key] = Math.max(0, Math.min(4, Math.round(safeIdeo))));
         } else if (role === 'founder') {
           const cName = document.getElementById('cName').value.trim() || "Alleanza Civica Riformista";
           const cShort = (document.getElementById('cShort').value.trim() || "ACR").toUpperCase().slice(0, 5);
@@ -451,9 +461,15 @@ export function startGame() {
           game.playerPartyId = 'custom';
           game.partyRole = 'secretary';
           game.funds = 120;
+          const initCF = buildLeaderCompass(defVal);
           game.leader = {
             polId: 'player_leader_pol',
-            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:defVal, prestige:65, internalSupport:85, compass:buildLeaderCompass(defVal),
+            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: defVal, prestige: 65, internalSupport: 85,
+            compass: { ...initCF },
+            baseCompass: { ...initCF },
+            anchorCompass: { economic: initCF.economic, social: initCF.social },
+            indArea: State.classifyIndependentCompassArea(initCF.ideoScore),
+            compassLog: [],
             history: [
               `Segretario Nazionale ${cShort} (Dal 2026)`
             ]
@@ -484,7 +500,17 @@ export function startGame() {
             : [
                 `Capocorrente ${p.short} (Dal 2026)`
               ];
-          game.leader = { polId: 'player_leader_pol', name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo:ideo, prestige:role==='secretary'?82:70, internalSupport:role==='secretary'?80:52, compass:buildLeaderCompass(ideo), history:customHist };
+          const initCP = buildLeaderCompass(ideo);
+          game.leader = {
+            polId: 'player_leader_pol', name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: ideo,
+            prestige: role === 'secretary' ? 82 : 70, internalSupport: role === 'secretary' ? 80 : 52,
+            compass: { ...initCP },
+            baseCompass: { ...initCP },
+            anchorCompass: { economic: initCP.economic, social: initCP.social },
+            indArea: State.classifyIndependentCompassArea(initCP.ideoScore),
+            compassLog: [],
+            history: customHist
+          };
           if (role === 'secretary') {
             p.wingLeader = p.leader; p.wingAge = p.leaderAge;
             p.leader = name; p.leaderAge = age;
@@ -528,13 +554,14 @@ export function startGame() {
       } else if (isChamSpeaker) {
         officeLabel = `🔔 Presidente della Camera dei Deputati (${getP().short})`;
       } else if (myMin) {
-        officeLabel = (game.playerPartyId === 'ind' || game.partyRole === 'independent')
-          ? `🏛️ ${myMin.ministry.name} (Tecnico Indipendente)`
+        const indMetaMin = (game.playerPartyId === 'ind' || game.partyRole === 'independent') ? State.getIndependentIdeologyMeta('player_leader_pol') : null;
+        officeLabel = indMetaMin
+          ? `🏛️ ${myMin.ministry.name} (${indMetaMin.fullLabel})`
           : `🏛️ ${myMin.ministry.name} (${getP().short})`;
       } else if (myGov) {
         officeLabel = `🦁 Presidente della Regione ${myGov.regId} (${getP().short})`;
       } else if (game.partyRole === 'independent') {
-        officeLabel = '📄 Personalità Indipendente della Repubblica';
+        officeLabel = `📄 ${State.getIndependentIdeologyMeta('player_leader_pol').fullLabel}`;
       } else if (game.partyRole === 'secretary') {
         officeLabel = `👑 Segretario Nazionale di ${getP().name}`;
       } else {
@@ -647,7 +674,11 @@ targetScope.getPartyCabinetMinisters = State.getPartyCabinetMinisters;
 targetScope.isPlayerCoalitionMajoritySecretary = State.isPlayerCoalitionMajoritySecretary;
 targetScope.getPoliticianCurrentCompass = State.getPoliticianCurrentCompass;
 targetScope.shiftPoliticianCompass = State.shiftPoliticianCompass;
+targetScope.applyTargetVoteCompassShift = State.applyTargetVoteCompassShift;
 targetScope.classifyIndependentCompassArea = State.classifyIndependentCompassArea;
+targetScope.getIndependentIdeologyMeta = State.getIndependentIdeologyMeta;
+targetScope.computeRegionalIdeologicalProfile = Engine.computeRegionalIdeologicalProfile;
+targetScope.computeReferendumVoteCompassTarget = Engine.computeReferendumVoteCompassTarget;
 targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
 targetScope.syncGovernorsPartyAffiliation = State.syncGovernorsPartyAffiliation;
