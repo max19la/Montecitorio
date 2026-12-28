@@ -120,14 +120,24 @@ import {
   getRegionalCandidacyBlockReason,
   clearIncompatibleRegionalCustomCandidates,
   getPartyCabinetMinisters,
-  isPlayerCoalitionMajoritySecretary
+  isPlayerCoalitionMajoritySecretary,
+  setPendingDecision,
+  clearPendingDecision,
+  markEventResolved,
+  isEventResolved,
+  hasPendingDecision,
+  getPendingDecisionReopenHandler,
+  getPoliticianBiographyHistory,
+  recordRegionalTermForPerson,
+  getRegionalTermsServedByPerson,
+  syncRegionalTermsHistoryFromState
 } from './state.js';
 
 // Safe UI bridge delegators
 const addFeed = (msg, type) => (typeof window !== 'undefined' && window.addFeed ? window.addFeed(msg, type) : console.log(msg));
 const setTicker = (msg) => (typeof window !== 'undefined' && window.setTicker ? window.setTicker(msg) : null);
 const openModal = (...args) => (typeof window !== 'undefined' && window.openModal ? window.openModal(...args) : null);
-const closeModal = () => (typeof window !== 'undefined' && window.closeModal ? window.closeModal() : null);
+const closeModal = (...args) => (typeof window !== 'undefined' && window.closeModal ? window.closeModal(...args) : null);
 const updateAllUI = () => (typeof window !== 'undefined' && window.updateAllUI ? window.updateAllUI() : null);
 const showTab = (...args) => (typeof window !== 'undefined' && window.showTab ? window.showTab(...args) : null);
 const renderMinTab = () => (typeof window !== 'undefined' && window.renderMinTab ? window.renderMinTab() : null);
@@ -301,64 +311,48 @@ export function togglePoliticalRetirement(retire = null) {
   updateAllUI();
 }
 
-// PUNTO 33 (1.8): Morte naturale a 80+ anni con resoconto storico della carriera (Fine Partita)
+// PUNTO 33 (1.8) + 1.9.9.1: Morte naturale a 80+ anni con resoconto storico coerente al 100% con il dossier
 export function triggerPlayerNaturalDeathModal() {
   game.isDead = true;
-  const leaderPol = POLITICIANS.find(x => x.isPlayer || x.name === game.leader.name);
-  recordPoliticianHistory(game.leader.name, `Scomparsa all'età di ${game.leader.age} anni dopo una lunga carriera istituzionale`, 'Deceduto');
+  const deathYear = game.date.getFullYear();
+  const ageAtDeath = getPoliticianAge(game.leader);
+  game.leader.deceasedYear = deathYear;
+  game.leader.deceasedMonth = game.date.getMonth() + 1;
+  game.leader.deceasedDay = game.date.getDate();
+  game.leader.ageAtDeath = ageAtDeath;
+  game.leader.age = ageAtDeath;
+  const leaderPol = POLITICIANS.find(x => x.isPlayer || normPolName(x.name) === normPolName(game.leader.name));
+  if (leaderPol) {
+    leaderPol.isDeceased = true;
+    leaderPol.deceasedYear = deathYear;
+    leaderPol.deceasedMonth = game.date.getMonth() + 1;
+    leaderPol.deceasedDay = game.date.getDate();
+    leaderPol.ageAtDeath = ageAtDeath;
+    leaderPol.age = ageAtDeath;
+  }
+  syncAllPoliticianCareersWithCurrentState();
 
-  // PUNTO 18 (1.8.1): Recupero completo del CV e della carriera storica reale
-  const historyList = [];
-  if (Array.isArray(game.leader?.history)) {
-    game.leader.history.forEach(h => {
-      const s = typeof h === 'string' ? h : h.title;
-      if (s && !historyList.includes(s)) historyList.push(s);
-    });
-  }
-  if (Array.isArray(leaderPol?.history)) {
-    leaderPol.history.forEach(h => {
-      const s = typeof h === 'string' ? h : h.title;
-      if (s && !historyList.includes(s)) historyList.push(s);
-    });
-  }
-  if (game.leader.name === 'Sergio Mattarella' || leaderPol?.id === 'mattarella' || leaderPol?.id === 'p_mattarella') {
-    const mattarellaRoles = [
-      "Presidente della Repubblica Italiana (2015–" + game.date.getFullYear() + ")",
-      "Giudice della Corte Costituzionale della Repubblica (2011–2015)",
-      "Ministro della Difesa (1999–2001)",
-      "Vicepresidente del Consiglio dei Ministri (1998–1999)",
-      "Ministro della Pubblica Istruzione (1989–1990)",
-      "Ministro per i Rapporti con il Parlamento (1987–1989)",
-      "Deputato della Repubblica Italiana (1983–2008)"
-    ];
-    mattarellaRoles.forEach(r => {
-      if (!historyList.some(existing => existing.includes(r.split(' (')[0]))) {
-        historyList.push(r);
-      }
-    });
-  }
-  if (historyList.length === 0) {
-    historyList.push(`Figura di rilievo della Repubblica Italiana (${game.date.getFullYear() - game.leader.age}–${game.date.getFullYear()})`);
-  }
+  // Fonte unica condivisa con dossier politico e scheda carriera: nessun mandato inventato
+  const historyList = getPoliticianBiographyHistory('player_leader_pol');
 
   addFeed(`🖤 <strong>ESEQUIE DI STATO PER ${game.leader.name.toUpperCase()}:</strong> Bandiere a mezz'asta su tutti gli edifici pubblici, campane a martello a Montecitorio e proclamazione del lutto nazionale di 3 giorni!`, 'cr');
-  setTicker(`LUTTO NAZIONALE: Scomparso all'età di ${game.leader.age} anni ${game.leader.name}. Esequie di Stato solenni.`);
+  setTicker(`LUTTO NAZIONALE: Scomparso all'età di ${ageAtDeath} anni ${game.leader.name}. Esequie di Stato solenni.`);
 
   const summaryHtml = `
     <div style="font-size:13px; line-height:1.6; color:var(--text);">
       <div style="background:rgba(226,185,59,0.12); border:1px solid var(--gold-bd); border-radius:10px; padding:14px; margin-bottom:14px; text-align:center;">
         <div style="font-size:22px; font-weight:900; color:var(--gold-lt); margin-bottom:4px;">🕊️ Esequie di Stato: ${game.leader.name}</div>
-        <div style="font-size:12px; color:var(--muted);">${game.date.getFullYear() - game.leader.age} – ${game.date.getFullYear()} (Età: ${game.leader.age} anni) • Prestigio Storico: <strong style="color:var(--gold);">${game.leader.prestige}%</strong></div>
+        <div style="font-size:12px; color:var(--muted);">${(game.leader.birthYear || (deathYear - ageAtDeath))} – ${deathYear} (Età alla scomparsa: ${ageAtDeath} anni) • Prestigio Storico: <strong style="color:var(--gold);">${game.leader.prestige}%</strong></div>
         <div style="margin-top:8px; font-size:12px; font-style:italic; color:var(--text-bright);">"Servitore rigoroso delle Istituzioni e testimone della Costituzione repubblicana."</div>
       </div>
       <div style="font-weight:800; color:var(--gold-lt); margin-bottom:8px;">📜 Resoconto Storico degli Incarichi Ricoperti nella Repubblica:</div>
       <div style="max-height:240px; overflow-y:auto; background:var(--bg-2); border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
-        ${historyList.map(item => `
+        ${historyList.length > 0 ? historyList.map(item => `
           <div style="display:flex; align-items:flex-start; gap:8px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:6px;">
             <span style="color:var(--gold);">🏛️</span>
             <div style="font-weight:700; color:var(--text);">${item}</div>
           </div>
-        `).join('')}
+        `).join('') : `<div style="color:var(--muted); font-style:italic;">Nessun incarico istituzionale registrato nella partita.</div>`}
       </div>
       <div style="background:rgba(255,255,255,0.03); border-radius:8px; padding:10px; font-size:12px; color:var(--muted); text-align:center;">
         Il feretro riceve gli onori dei Corazzieri e del Picchetto interforze. Si conclude qui la tua parabola politica.
@@ -376,7 +370,8 @@ export function triggerPlayerNaturalDeathModal() {
           if (typeof window !== 'undefined') window.location.reload();
         }
       }
-    ]
+    ],
+    { kind: 'info', eventKey: `player_death:${deathYear}` }
   );
   updateAllUI();
 }
@@ -608,6 +603,9 @@ function finishPartySplitWithCustomLogo(parentParty, pName, pShort, logoCfg, cus
 
 // PUNTO 31 (1.8): Transfughismo parlamentare — richiesta di adesione al partito del giocatore
 export function openDefectionOfferModal(pol, fromParty, toParty) {
+  if (!pol || !fromParty || !toParty) return;
+  const eventKey = `defection_offer:${pol.id}:${fromParty.id}:${toParty.id}:${game.turn}`;
+  if (isEventResolved(eventKey)) return;
   const p = getP();
   const seatsNotice = pol.role?.includes('Parlamentare') || pol.role?.includes('Deputato') || pol.role?.includes('Senatore') || pol.clout >= 70;
   
@@ -624,6 +622,7 @@ export function openDefectionOfferModal(pol, fromParty, toParty) {
       {
         label: `✅ Accetta ${pol.name} nel Partito (+Consenso${seatsNotice ? ', +1 Seggio' : ''})`,
         fn: () => {
+          clearPendingDecision(eventKey);
           const matchPol = POLITICIANS.find(x => x.id === pol.id || x.name === pol.name) || pol;
           matchPol.partyId = toParty.id;
           pol.partyId = toParty.id;
@@ -667,13 +666,24 @@ export function openDefectionOfferModal(pol, fromParty, toParty) {
       {
         label: `❌ Respingi la Richiesta (Difendi la Coerenza Ideologica di ${toParty.short})`,
         fn: () => {
+          clearPendingDecision(eventKey);
           toParty.cohesion = Math.min(100, (toParty.cohesion || 80) + 3);
           addFeed(`✋ <strong>TESSERAMENTO RESPINTO:</strong> Il Segretario ${game.leader.name} respinge la richiesta di adesione di ${pol.name} (+3% Coesione interna di ${toParty.short}).`);
           closeModal();
           updateAllUI();
         }
       }
-    ]
+    ],
+    {
+      kind: 'decision',
+      eventKey,
+      pendingDecision: {
+        key: eventKey,
+        title: `Tesseramento ${pol.name}`,
+        reopenType: 'defection_offer',
+        payload: { polId: pol.id, fromPartyId: fromParty.id, toPartyId: toParty.id }
+      }
+    }
   );
 }
 
@@ -1268,7 +1278,7 @@ export function openSecretaryImpeachmentModal(p, drift) {
           p.baseIdeo = getPartyIdeoScore(p);
           p.leaderTrust = 62;
           // La minoranza scissionista abbandona il partito!
-          closeModal();
+          closeModal({ resolveDecision: true });
           executePartySplit(p, false);
           addFeed(`👑 <strong>SOPRAVVISSUTO ALLA SFIDUCIA IN ${p.short}:</strong> ${game.leader.name} piega la fronda interna e impone la nuova linea ideologica, ma l'ala ortodossa di ${challenger} fa una scissione immediata!`, 'cr');
         } else {
@@ -1291,7 +1301,7 @@ export function openSecretaryImpeachmentModal(p, drift) {
           recalcPolls(true);
           addFeed(`🔨 <strong>SEGRETARIO SFIDUCIATO E DESTITUITO!</strong> L'Assemblea di <strong>${p.name}</strong> sfiducia <strong>${oldSec}</strong> per tradimento del programma! Eletto nuovo Segretario <strong>${challenger}</strong>, che ripristina immediatamente la linea storica del partito!`, 'cr');
           setTicker(`RIBALTONE IN ${p.short}: ${oldSec} sfiduciato dalla base! ${challenger} nuovo Segretario.`);
-          closeModal();
+          closeModal({ resolveDecision: true });
         }
         updateAllUI();
       };
@@ -1310,7 +1320,7 @@ export function openSecretaryImpeachmentModal(p, drift) {
         recalcDynamicVetoes();
         recalcPolls(true);
         addFeed(`🏳️ <strong>RETROMARCIA IN DIREZIONE ${p.short}:</strong> Per evitare la destituzione, ${game.leader.name} ritira la svolta programmatica e ripristina il manifesto storico del partito.`, 'cr');
-        closeModal(); updateAllUI();
+        closeModal({ resolveDecision: true }); updateAllUI();
       };
       box.appendChild(b2);
 
@@ -1321,13 +1331,23 @@ export function openSecretaryImpeachmentModal(p, drift) {
       b3.onclick = () => {
         const myNewStances = { ...p.stances };
         p.stances = { ...p.baseStances };
-        closeModal();
+        closeModal({ resolveDecision: true });
         executePartySplit(p, true, myNewStances);
         updateAllUI();
       };
       box.appendChild(b3);
 
-      openModal();
+      const impKey = `secretary_impeachment:${p.id}:${game.turn}`;
+      openModal(undefined, undefined, undefined, {
+        kind: 'decision',
+        eventKey: impKey,
+        pendingDecision: {
+          key: impKey,
+          title: `Assemblea Straordinaria ${p.short}`,
+          reopenType: 'secretary_impeachment',
+          payload: { partyId: p.id }
+        }
+      });
     }
 
     /* 1.9.7: Selezione ecologica realistica dei micro-partiti sotto soglia cronici (senza immortalità per initialPoll < 1.8%).
@@ -1513,9 +1533,107 @@ export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
     }
 
     /* BUG FIX 1: AVANZAMENTO DEL TEMPO SEMPRE VERITIERO AL 100% (+1G, +7G, +30G) + CAMPAGNA REFERENDARIA 30G (PUNTO 4) + RESET AZIONI GIORNALIERE (PUNTO 10) */
+export function reopenPendingDecisionModal() {
+      const dec = game.pendingDecision;
+      if (!dec || !dec.reopenType) return false;
+      const payload = dec.payload || {};
+      switch (dec.reopenType) {
+        case 'regional_election': {
+          const gov = game.governors?.[payload.regId];
+          const curY = game.date.getFullYear();
+          const curM = game.date.getMonth() + 1;
+          const stillDue = gov && (
+            payload.isEarly ||
+            curY > (gov.nextElectionYear || 2028) ||
+            (curY === (gov.nextElectionYear || 2028) && curM >= (gov.nextElectionMonth || 10)) ||
+            (gov.approval !== undefined && gov.approval <= 18)
+          );
+          if (!stillDue) {
+            clearPendingDecision(dec.key);
+            updateAllUI();
+            return false;
+          }
+          openRegionalElectionModal(payload.regId, Boolean(payload.isEarly));
+          return true;
+        }
+        case 'world_event':
+          triggerWorldEvent(payload.eventId || null);
+          return true;
+        case 'quirinale_ballot':
+          openQuirinaleBallotModal(payload.ballotNum || 1);
+          return true;
+        case 'direct_presidential':
+          openDirectPresidentialElectionModal();
+          return true;
+        case 'quirinale_succession':
+          openQuirinaleSuccessionAnnouncementModal(payload.ev);
+          return true;
+        case 'premier_cessation':
+          openPremierCessationAnnouncementModal(payload.ev);
+          return true;
+        case 'referendum_vote':
+          if (payload.ref) {
+            resolveActiveReferendumModal(payload.ref, false);
+            return true;
+          }
+          break;
+        case 'gov_fall':
+          triggerDramaticGovFallModal(payload.reason || 'Crisi di governo.');
+          return true;
+        case 'party_congress': {
+          const pt = game.parties.find(x => x.id === payload.partyId);
+          if (pt) { openPartyCongressModal(pt); return true; }
+          break;
+        }
+        case 'secretary_impeachment': {
+          const pt = game.parties.find(x => x.id === payload.partyId) || getP();
+          if (pt) { openSecretaryImpeachmentModal(pt); return true; }
+          break;
+        }
+        case 'defection_offer': {
+          const pol = getPoliticianById(payload.polId);
+          const fromP = game.parties.find(x => x.id === payload.fromPartyId);
+          const toP = game.parties.find(x => x.id === payload.toPartyId);
+          if (pol && fromP && toP) { openDefectionOfferModal(pol, fromP, toP); return true; }
+          break;
+        }
+        case 'coalition_admission': {
+          const appP = game.parties.find(x => x.id === payload.applicantPartyId);
+          if (appP && payload.coalId) { openCoalitionAdmissionRequestModal(appP, payload.coalId); return true; }
+          break;
+        }
+        case 'consultations': {
+          const handler = getPendingDecisionReopenHandler();
+          if (typeof handler === 'function') { handler(); return true; }
+          if (payload.ctx) { runQuirinaleConsultationsFlow(payload.ctx); return true; }
+          break;
+        }
+        default: {
+          const handler = getPendingDecisionReopenHandler();
+          if (typeof handler === 'function') { handler(); return true; }
+          break;
+        }
+      }
+      // Fallback anti-soft-lock: se la decisione pendente non è più ricostruibile, sblocca in sicurezza
+      clearPendingDecision(dec.key);
+      updateAllUI();
+      return false;
+    }
+
 export function nextTurns(days) {
       if (game.isDead) {
         alert("La tua parabola politica e storica si è conclusa con la tua scomparsa terrena.");
+        return;
+      }
+      // Invariante 1.9.9.1: non avanzare mai la data se esiste una decisione pendente o una finestra modale aperta
+      if (hasPendingDecision()) {
+        if (typeof document === 'undefined' || !document.getElementById('modalBg')?.classList.contains('open')) {
+          reopenPendingDecisionModal();
+        }
+        updateAllUI();
+        return;
+      }
+      if (typeof document !== 'undefined' && document.getElementById('modalBg')?.classList.contains('open')) {
         return;
       }
       let pendingWorldEvent = false;
@@ -1694,13 +1812,15 @@ export function nextTurns(days) {
         if (finishedRef) {
           resolveActiveReferendumModal(finishedRef);
         } else if (justFreedFromPrison) {
+          const prisonEvKey = `prison_release:${game.turn}`;
           openModal(
             "🔓 Scarcerazione da Rebibbia — Ritorno in Libertà",
             `<div style="font-size:13px; color:var(--text);">
               Hai terminato di scontare la tua condanna nel Carcere di Rebibbia.<br><br>
               I cancelli si aprono: torni alla vita pubblica come <strong>Libero Cittadino / Indipendente</strong> (poiché il tuo precedente partito eversivo era stato sciolto e messo fuori legge). Puoi ora ricostruire il tuo prestigio, iscriverti a un partito o fondare un nuovo movimento politico!
             </div>`,
-            [{ label: "Torna nell'Arena Politica", fn: () => { closeModal(); updateAllUI(); } }]
+            [{ label: "Torna nell'Arena Politica", fn: () => { closeModal({ markInfoResolved: true, eventKey: prisonEvKey }); updateAllUI(); } }],
+            { kind: 'info', eventKey: prisonEvKey }
           );
         } else if (!game.isDictatorship && !game.isImprisoned && game.date >= game.president.endDate) {
           if (game.stateForm === 'presidenziale') openDirectPresidentialElectionModal();
@@ -2043,10 +2163,12 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
         ? 'Chiudi e apri le Elezioni Presidenziali →'
         : 'Chiudi e convoca il Parlamento per il Quirinale →';
 
+      const qSuccKey = `quirinale_succession:${ev.name || 'pres'}:${game.date.getFullYear()}`;
       openModal(title, bodyHtml, [
         {
           label: btnLabel,
           fn: () => {
+            clearPendingDecision(qSuccKey);
             closeModal();
             addFeed(
               isPresidential
@@ -2060,7 +2182,16 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
             else openQuirinaleBallotModal(1);
           }
         }
-      ]);
+      ], {
+        kind: 'decision',
+        eventKey: qSuccKey,
+        pendingDecision: {
+          key: qSuccKey,
+          title: 'Successione al Quirinale',
+          reopenType: 'quirinale_succession',
+          payload: { ev }
+        }
+      });
     }
 
 // Direttiva A.3 (1.9.8): Caduta del Governo per morte/cessazione del Premier con reggenza ad interim (VP o Ministro più anziano) e consultazioni al Quirinale
@@ -2138,6 +2269,7 @@ export function openPremierCessationAnnouncementModal(ev) {
   const mTag = document.getElementById('mTag');
   if (mTag) mTag.textContent = isDeath ? 'LUTTO ISTITUZIONALE • PALAZZO CHIGI' : 'CRISI DI GOVERNO • PALAZZO CHIGI';
 
+  const pmCessKey = `premier_cessation:${ev.ceasedName || 'pm'}:${game.turn}`;
   openModal(
     isDeath
       ? `🖤 Scomparsa del Presidente del Consiglio ${ev.ceasedName}`
@@ -2157,6 +2289,7 @@ export function openPremierCessationAnnouncementModal(ev) {
         ? '🗳️ Simul Stabunt, Simul Cadent: Scioglimento delle Camere (45g) →'
         : '🏛️ Avvia le Consultazioni al Quirinale →',
       fn: () => {
+        clearPendingDecision(pmCessKey);
         closeModal();
         if (game.stateForm === 'premierato') {
           startElectoralCampaign(`Caduta del Governo ${ev.ceasedName} nel Premierato Elettivo!`);
@@ -2169,7 +2302,17 @@ export function openPremierCessationAnnouncementModal(ev) {
           });
         }
       }
-    }]
+    }],
+    {
+      kind: 'decision',
+      eventKey: pmCessKey,
+      pendingDecision: {
+        key: pmCessKey,
+        title: `Crisi a Palazzo Chigi (${ev.ceasedName})`,
+        reopenType: 'premier_cessation',
+        payload: { ev }
+      }
+    }
   );
 }
 
@@ -2191,7 +2334,15 @@ export function annualAgingAndSuccession() {
           const presPol = POLITICIANS.find(x => normPolName(x.name) === normPolName(outgoingPres) && !x.isPlayer);
           if (presPol) {
             presPol.isRetiredPol = true;
-            if (isDeath) { presPol.isDeceased = true; presPol.deceasedYear = curYear; }
+            if (isDeath) {
+              const pAgeAtDeath = getPoliticianAge(presPol);
+              presPol.isDeceased = true;
+              presPol.deceasedYear = curYear;
+              presPol.deceasedMonth = game.date.getMonth() + 1;
+              presPol.deceasedDay = game.date.getDate();
+              presPol.ageAtDeath = pAgeAtDeath;
+              presPol.age = pAgeAtDeath;
+            }
             else { presPol.retiredYear = curYear; }
           }
           recordPoliticianHistory(outgoingPres, isDeath ? `Scomparso durante il mandato al Quirinale all'età di ${outgoingAge} anni` : `Rassegna le dimissioni dal Quirinale per motivi d'età (${outgoingAge} anni)`, 'Presidente Emerito della Repubblica');
@@ -2281,9 +2432,14 @@ export function annualAgingAndSuccession() {
 
         if (pol.isRetiredPol && !pol.isDeceased) {
           if (pol.age >= 96 || (pol.age >= 88 && Math.random() < (pol.age - 86) * 0.08)) {
+            const frozenAge = getPoliticianAge(pol);
             pol.isDeceased = true;
             pol.deceasedYear = curYear;
-            recordPoliticianHistory(pol.name, `Scomparso all'età di ${pol.age} anni`, 'Deceduto');
+            pol.deceasedMonth = game.date.getMonth() + 1;
+            pol.deceasedDay = game.date.getDate();
+            pol.ageAtDeath = frozenAge;
+            pol.age = frozenAge;
+            recordPoliticianHistory(pol.name, `Scomparso all'età di ${frozenAge} anni`, 'Deceduto');
           }
           continue;
         }
@@ -2308,8 +2464,13 @@ export function annualAgingAndSuccession() {
           const isDeath = pol.age >= 90 || Math.random() < 0.32;
           pol.isRetiredPol = true;
           if (isDeath) {
+            const frozenAge = getPoliticianAge(pol);
             pol.isDeceased = true;
             pol.deceasedYear = curYear;
+            pol.deceasedMonth = game.date.getMonth() + 1;
+            pol.deceasedDay = game.date.getDate();
+            pol.ageAtDeath = frozenAge;
+            pol.age = frozenAge;
           } else {
             pol.retiredYear = curYear;
           }
@@ -2580,6 +2741,8 @@ export function openPartyCongressModal(party, reason) {
           }
           // PUNTO 12 (1.9): Pop-up esplicito con l'esito ufficiale delle primarie / congresso interno
           document.getElementById('mTag').textContent = `VERDETTO UFFICIALE COMMISSIONE CONGRESSUALE • ${party.short.toUpperCase()}`;
+          const congVerdictKey = `congress_verdict:${party.id}:${game.date.getFullYear()}`;
+          clearPendingDecision(`party_congress:${party.id}:${game.date.getFullYear()}`);
           openModal(
             wonCongress
               ? `👑 Vittoria al Congresso di ${party.name} (${myVoteShare}% a ${oppShare}%)!`
@@ -2604,7 +2767,8 @@ export function openPartyCongressModal(party, reason) {
               • <strong>Tuo Ruolo Attuale in ${party.short}:</strong> <strong>${game.partyRole === 'secretary' ? '👑 Segretario Nazionale (pieni poteri su Programma, Alleanze e Candidati Regionali)' : `⚔️ Capocorrente di Minoranza (${game.leader.internalSupport}% dei delegati)`}</strong><br>
               • <strong>Coesione del Partito:</strong> <strong>${party.cohesion}%</strong> • <strong>Fiducia nella Segreteria:</strong> <strong>${party.leaderTrust}%</strong>
             </div>`,
-            [{ label: wonCongress ? `🏛️ Assumi la Guida di ${party.short} →` : `Prendi atto del voto dei delegati`, fn: () => { closeModal(); updateAllUI(); } }]
+            [{ label: wonCongress ? `🏛️ Assumi la Guida di ${party.short} →` : `Prendi atto del voto dei delegati`, fn: () => { closeModal({ markInfoResolved: true, eventKey: congVerdictKey }); updateAllUI(); } }],
+            { kind: 'info', eventKey: congVerdictKey }
           );
           updateAllUI();
         };
@@ -2618,6 +2782,7 @@ export function openPartyCongressModal(party, reason) {
         declineBtn.style.borderColor = '#10b981';
         declineBtn.innerHTML = `<strong>🤝 Non candidarti alle Primarie (Sostieni il Congresso Unitario)</strong><span>Confermi ${party.leader} senza sfidarlo: +4% Fiducia Segreteria, +5% Coesione ${party.short}, +${game.leader.prestige >= 85 ? 1 : 2}% Prestigio, -${game.leader.internalSupport >= 35 ? 4 : 2}% Forza Corrente</span>`;
         declineBtn.onclick = () => {
+          clearPendingDecision(`party_congress:${party.id}:${game.date.getFullYear()}`);
           party.nextCongYear = game.date.getFullYear() + 3;
           game.lastCongressTurn = game.turn;
           party.leaderTrust = Math.min(95, (party.leaderTrust || 75) + 4);
@@ -2635,7 +2800,17 @@ export function openPartyCongressModal(party, reason) {
         box.appendChild(declineBtn);
       }
 
-      openModal();
+      const congKey = `party_congress:${party.id}:${game.date.getFullYear()}`;
+      openModal(undefined, undefined, undefined, {
+        kind: 'decision',
+        eventKey: congKey,
+        pendingDecision: {
+          key: congKey,
+          title: `Congresso Nazionale ${party.short}`,
+          reopenType: 'party_congress',
+          payload: { partyId: party.id }
+        }
+      });
     }
 
 export function startElectoralCampaign(reason) {
@@ -4400,7 +4575,7 @@ export function weeklyAIGovernmentAction() {
     }
 
     /* PUNTI 3, 10, 12 & 13: EVENTI SETTIMANALI PROFONDAMENTE CONTESTUALI AL RUOLO E ALLE SCADENZE CHIAVE (MILESTONES) */
-export function triggerWorldEvent() {
+export function triggerWorldEvent(forcedEventId = null) {
       const p = getP();
       const myMin = getPlayerMinistry();
       const isPM = (game.currentPM === game.leader.name || game.currentPM === `${game.leader.name} (Tecnico)`);
@@ -4425,24 +4600,62 @@ export function triggerWorldEvent() {
         <div class="ev-choices-label">Scegli la tua linea d'azione:</div>
       `;
 
+      const openWorldEventDecision = (ev, kicker, isMilestone) => {
+        if (!ev) return;
+        const evKey = (game.pendingDecision?.reopenType === 'world_event' && game.pendingDecision?.payload?.eventId === ev.id)
+          ? game.pendingDecision.key
+          : `world_event:${ev.id}:${game.turn}`;
+        if (isEventResolved(evKey)) return;
+        game.seenEvents.add(ev.id);
+        document.getElementById('mTag').textContent = ev.tag;
+        document.getElementById('mTitle').textContent = ev.title;
+        document.getElementById('mBody').innerHTML = renderEventNarrative(ev.body, kicker);
+        const box = document.getElementById('mChoices');
+        box.innerHTML = '';
+        ev.c.forEach(ch => {
+          const btn = document.createElement('button');
+          btn.className = 'm-btn';
+          btn.innerHTML = `<strong>${escapeEvHtml(ch.l)}</strong><span>${escapeEvHtml(ch.d)}</span>`;
+          btn.onclick = () => {
+            clearPendingDecision(evKey);
+            if (isMilestone) {
+              ch.f(game, p);
+              recalcPolls(true);
+            } else {
+              ch.f(game);
+              addFeed(`Evento "${ev.title}": hai scelto <em>${ch.l}</em>.`);
+            }
+            closeModal();
+            updateAllUI();
+          };
+          box.appendChild(btn);
+        });
+        openModal(undefined, undefined, undefined, {
+          kind: 'decision',
+          eventKey: evKey,
+          pendingDecision: {
+            key: evKey,
+            title: ev.title,
+            reopenType: 'world_event',
+            payload: { eventId: ev.id, eventKey: evKey }
+          }
+        });
+      };
+
+      if (forcedEventId) {
+        const forcedEv = WORLD_EVENTS.find(e => e.id === forcedEventId);
+        if (forcedEv) {
+          const isMs = String(forcedEv.role || '').startsWith('milestone_');
+          openWorldEventDecision(forcedEv, isMs ? 'Snodo Istituzionale' : 'Cronaca & Scelte di Governo', isMs);
+          return;
+        }
+      }
+
       if (milestoneRole && !isExile) {
         const msPool = WORLD_EVENTS.filter(e => e.role === milestoneRole && !game.seenEvents.has(e.id));
         if (msPool.length > 0) {
           const msEv = msPool[Math.floor(Math.random() * msPool.length)];
-          game.seenEvents.add(msEv.id);
-          document.getElementById('mTag').textContent = msEv.tag;
-          document.getElementById('mTitle').textContent = msEv.title;
-          document.getElementById('mBody').innerHTML = renderEventNarrative(msEv.body, 'Snodo Istituzionale');
-          const box = document.getElementById('mChoices');
-          box.innerHTML = '';
-          msEv.c.forEach(ch => {
-            const btn = document.createElement('button');
-            btn.className = 'm-btn';
-            btn.innerHTML = `<strong>${escapeEvHtml(ch.l)}</strong><span>${escapeEvHtml(ch.d)}</span>`;
-            btn.onclick = () => { ch.f(game, p); recalcPolls(true); closeModal(); updateAllUI(); };
-            box.appendChild(btn);
-          });
-          openModal();
+          openWorldEventDecision(msEv, 'Snodo Istituzionale', true);
           return;
         }
       }
@@ -4476,46 +4689,7 @@ export function triggerWorldEvent() {
       if (pool.length === 0) return;
       const ev = pool[Math.floor(Math.random() * pool.length)];
       if (!ev) return;
-      game.seenEvents.add(ev.id);
-
-      document.getElementById('mTag').textContent = ev.tag;
-      document.getElementById('mTitle').textContent = ev.title;
-      document.getElementById('mBody').innerHTML = renderEventNarrative(ev.body, 'Cronaca & Scelte di Governo');
-      const box = document.getElementById('mChoices');
-      box.innerHTML = '';
-      ev.c.forEach(ch => {
-        const btn = document.createElement('button');
-        btn.className = 'm-btn';
-        btn.innerHTML = `<strong>${escapeEvHtml(ch.l)}</strong><span>${escapeEvHtml(ch.d)}</span>`;
-        btn.onclick = () => { ch.f(game); addFeed(`Evento "${ev.title}": hai scelto <em>${ch.l}</em>.`); closeModal(); updateAllUI(); };
-        box.appendChild(btn);
-      });
-
-      // Direttiva C.1 (1.9.8): Primarie OPZIONALI per il Capocorrente (non obbligato a sfidare il Segretario uscente)
-      if (!isSec) {
-        const declineBtn = document.createElement('button');
-        declineBtn.className = 'm-btn';
-        declineBtn.style.borderColor = '#10b981';
-        declineBtn.innerHTML = `<strong>🤝 Non candidarti alle Primarie (Sostieni il Congresso Unitario)</strong><span>Confermi ${party.leader} senza sfidarlo: +4% Fiducia Segreteria, +5% Coesione ${party.short}, +${game.leader.prestige >= 85 ? 1 : 2}% Prestigio, -${game.leader.internalSupport >= 35 ? 4 : 2}% Forza Corrente</span>`;
-        declineBtn.onclick = () => {
-          party.nextCongYear = game.date.getFullYear() + 3;
-          game.lastCongressTurn = game.turn;
-          party.leaderTrust = Math.min(95, (party.leaderTrust || 75) + 4);
-          party.cohesion = Math.min(96, (party.cohesion || 75) + 5);
-          const prestGain = game.leader.prestige >= 85 ? 1 : 2;
-          const suppLoss = game.leader.internalSupport >= 35 ? 4 : 2;
-          game.leader.prestige = Math.min(100, game.leader.prestige + prestGain);
-          game.leader.internalSupport = Math.max(12, game.leader.internalSupport - suppLoss);
-          recordPoliticianHistory(game.leader.name, `Rinuncia a candidarsi alle Primarie di ${party.short}, sostenendo l'unità del partito`, `Capocorrente ${party.short}`);
-          addFeed(`🤝 <strong>CONGRESSO UNITARIO DI ${party.short.toUpperCase()}:</strong> <strong>${game.leader.name}</strong> sceglie di non candidarsi alle primarie; l'Assemblea riconferma <strong>${party.leader}</strong> alla Segreteria Nazionale (+5% coesione, +4% fiducia).`, 'ok');
-          setTicker(`CONGRESSO ${party.short}: ${game.leader.name} non si candida alle primarie, confermato ${party.leader}.`);
-          closeModal();
-          updateAllUI();
-        };
-        box.appendChild(declineBtn);
-      }
-
-      openModal();
+      openWorldEventDecision(ev, 'Cronaca & Scelte di Governo', false);
     }
 
     /* PUNTO 5 & PUNTO 9 (v6.2): ELEZIONE DIRETTA DEL PRESIDENTE DELLA REPUBBLICA SE L'ITALIA È REPUBBLICA PRESIDENZIALE */
@@ -4580,36 +4754,23 @@ export function openDirectPresidentialElectionModal() {
           const supportNote = (!c.isPlayer && winner.name !== c.name) ? ` (nonostante il tuo endorsement per ${c.name})` : '';
           addFeed(`🦅 <strong>ELEZIONI PRESIDENZIALI DIRETTE:</strong> Il popolo italiano elegge <strong>${winner.name}</strong> Presidente della Repubblica davanti a ${runnerUp.name}${supportNote}${winner.isPlayer ? ' (SEI SALITO AL QUIRINALE E GUIDI L\'ESECUTIVO!)' : ''}!`);
           setTicker(`QUIRINALE PRESIDENZIALE: ${winner.name} eletto direttamente dai cittadini italiani!`);
+          clearPendingDecision(`direct_presidential:${game.date.getFullYear()}`);
           closeModal(); updateAllUI();
         };
         box.appendChild(btn);
       });
 
-      // Direttiva C.1 (1.9.8): Primarie OPZIONALI per il Capocorrente (non obbligato a sfidare il Segretario uscente)
-      if (!isSec) {
-        const declineBtn = document.createElement('button');
-        declineBtn.className = 'm-btn';
-        declineBtn.style.borderColor = '#10b981';
-        declineBtn.innerHTML = `<strong>🤝 Non candidarti alle Primarie (Sostieni il Congresso Unitario)</strong><span>Confermi ${party.leader} senza sfidarlo: +4% Fiducia Segreteria, +5% Coesione ${party.short}, +${game.leader.prestige >= 85 ? 1 : 2}% Prestigio, -${game.leader.internalSupport >= 35 ? 4 : 2}% Forza Corrente</span>`;
-        declineBtn.onclick = () => {
-          party.nextCongYear = game.date.getFullYear() + 3;
-          game.lastCongressTurn = game.turn;
-          party.leaderTrust = Math.min(95, (party.leaderTrust || 75) + 4);
-          party.cohesion = Math.min(96, (party.cohesion || 75) + 5);
-          const prestGain = game.leader.prestige >= 85 ? 1 : 2;
-          const suppLoss = game.leader.internalSupport >= 35 ? 4 : 2;
-          game.leader.prestige = Math.min(100, game.leader.prestige + prestGain);
-          game.leader.internalSupport = Math.max(12, game.leader.internalSupport - suppLoss);
-          recordPoliticianHistory(game.leader.name, `Rinuncia a candidarsi alle Primarie di ${party.short}, sostenendo l'unità del partito`, `Capocorrente ${party.short}`);
-          addFeed(`🤝 <strong>CONGRESSO UNITARIO DI ${party.short.toUpperCase()}:</strong> <strong>${game.leader.name}</strong> sceglie di non candidarsi alle primarie; l'Assemblea riconferma <strong>${party.leader}</strong> alla Segreteria Nazionale (+5% coesione, +4% fiducia).`, 'ok');
-          setTicker(`CONGRESSO ${party.short}: ${game.leader.name} non si candida alle primarie, confermato ${party.leader}.`);
-          closeModal();
-          updateAllUI();
-        };
-        box.appendChild(declineBtn);
-      }
-
-      openModal();
+      const dpKey = `direct_presidential:${game.date.getFullYear()}`;
+      openModal(undefined, undefined, undefined, {
+        kind: 'decision',
+        eventKey: dpKey,
+        pendingDecision: {
+          key: dpKey,
+          title: 'Elezioni Presidenziali Dirette',
+          reopenType: 'direct_presidential',
+          payload: {}
+        }
+      });
     }
 
     /* PUNTI 4, 6, 7, 8 & 9: ELEZIONE DEL PRESIDENTE DELLA REPUBBLICA (ARTT. 83-84 COST.) CON PARTITO DI APPARTENENZA ESPLICITO E UNICITÀ RIGOROSA DELLE CARICHE */
@@ -5080,8 +5241,10 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         });
 
         if (topVotes >= quorum && topCandObj) {
+          clearPendingDecision(`quirinale_ballot:${ballotNum}:${game.date.getFullYear()}`);
           electWinner(topCandObj, topVotes, `(Eletto a scrutinio segreto superando il quorum di ${quorum} con ${topVotes} voti!)`);
         } else {
+          clearPendingDecision(`quirinale_ballot:${ballotNum}:${game.date.getFullYear()}`);
           const chosenVotes = cand ? (candidateVotes[cand.id] || 0) : 0;
           const sortedResults = computedCands
             .map(c => ({ name: c.cand.name, votes: candidateVotes[c.cand.id] || 0 }))
@@ -5091,6 +5254,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           const resultsSummary = sortedResults.slice(0, 4)
             .map(r => `• <strong>${r.name}:</strong> ${r.votes} voti`).join('<br>');
 
+          const nextBallotKey = `quirinale_ballot:${ballotNum + 1}:${game.date.getFullYear()}`;
           openModal(
             `💨 Fumata Nera al ${ballotNum}° Scrutinio (Quorum: ${quorum})`,
             `<div style="font-size:13px; line-height:1.55; color:var(--text);">
@@ -5110,7 +5274,17 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
                   openQuirinaleBallotModal(ballotNum + 1);
                 }
               }
-            ]
+            ],
+            {
+              kind: 'decision',
+              eventKey: nextBallotKey,
+              pendingDecision: {
+                key: nextBallotKey,
+                title: `Quirinale — ${ballotNum + 1}° Scrutinio`,
+                reopenType: 'quirinale_ballot',
+                payload: { ballotNum: ballotNum + 1 }
+              }
+            }
           );
           addFeed(`💨 <strong>FUMATA NERA AL ${ballotNum}° SCRUTINIO:</strong> Nessun candidato raggiunge il quorum di ${quorum} voti (in testa ${topCandObj?.name || 'dispersi'} con ${topVotes} voti).`);
         }
@@ -5137,7 +5311,17 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       btnBlank.innerHTML = `<strong>🏳️ ${isExtraParliamentary ? 'Assisti Neutrale allo Scrutinio' : 'Scheda Bianca Tattica'} (Esegui il ${ballotNum}° Scrutinio segreto dei Grandi Elettori)</strong>`;
       btnBlank.onclick = () => executeQuirinaleSecretScrutiny(null);
       box.appendChild(btnBlank);
-      openModal();
+      const qBallotKey = `quirinale_ballot:${ballotNum}:${game.date.getFullYear()}`;
+      openModal(undefined, undefined, undefined, {
+        kind: 'decision',
+        eventKey: qBallotKey,
+        pendingDecision: {
+          key: qBallotKey,
+          title: `Quirinale — ${ballotNum}° Scrutinio`,
+          reopenType: 'quirinale_ballot',
+          payload: { ballotNum }
+        }
+      });
     }
 
 function allocateExactSeats(items, totalSeats, weightFn, overwrite = false) {
@@ -5498,7 +5682,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       });
 
       const used = new Set([pmCandidate ? pmCandidate.id : 'cartabia_p']);
-      const techExperts = POLITICIANS.filter(p => p.partyId === 'tech' && (!pmCandidate || p.id !== pmCandidate.id) && !isUnavailable(p) && !isExcludedAsRecentExPremierFromCabinet(p, p.name, null));
+      const techExperts = POLITICIANS.filter(p => p.partyId === 'tech' && isPoliticianActive(p) && (!pmCandidate || p.id !== pmCandidate.id) && !isUnavailable(p) && !isExcludedAsRecentExPremierFromCabinet(p, p.name, null));
       const govParties = game.parties.filter(p => p.inGov && p.seats > 0).sort((a, b) => b.seats - a.seats);
       setDraftCabinet({});
       game.cabinet = {};
@@ -8919,6 +9103,8 @@ export function getRegionalCandidatesForElection(regId) {
 export function openRegionalElectionModal(regId, isEarly = false) {
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
       if (!gov) return;
+      const regEvKey = `regional_election:${regId}:${gov.nextElectionYear || game.date.getFullYear()}:${gov.nextElectionMonth || (game.date.getMonth() + 1)}:${isEarly ? 'early' : 'sched'}`;
+      if (isEventResolved(regEvKey)) return;
       const cands = getRegionalCandidatesForElection(regId);
       const totalBase = cands.reduce((s, c) => s + c.baseShare, 0) || 100;
       const p = getP();
@@ -8988,12 +9174,22 @@ export function openRegionalElectionModal(regId, isEarly = false) {
           if (st.orgGain && game.regOrg[regId] && p.id !== 'ind') {
             game.regOrg[regId][game.playerPartyId] = Math.min(100, (game.regOrg[regId][game.playerPartyId] || 50) + st.orgGain);
           }
+          clearPendingDecision(regEvKey);
           runRegionalElectionVote(regId, cands, st.boost);
         };
         box.appendChild(btn);
       });
 
-      openModal();
+      openModal(undefined, undefined, undefined, {
+        kind: 'decision',
+        eventKey: regEvKey,
+        pendingDecision: {
+          key: regEvKey,
+          title: `Elezioni Regionali ${regId}`,
+          reopenType: 'regional_election',
+          payload: { regId, isEarly }
+        }
+      });
     }
 
 export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, hasVotedCitizen = false) {
@@ -9037,9 +9233,14 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       const oldGovName = gov?.name;
       const oldGovPartyId = gov?.partyId;
       const oldGovCoalId = gov?.coalId;
+      if (oldGovName && (gov?.termsServed || 1) >= 2) {
+        recordRegionalTermForPerson(oldGovName, regId, gov.termsServed);
+      }
       const wPol = POLITICIANS.find(x => x.id === winner.polId || normPolName(x.name) === normPolName(winner.name));
       const isReelected = Boolean((gov?.polId && winner.polId && gov.polId === winner.polId) || (oldGovName && normPolName(oldGovName) === normPolName(winner.name)));
-      const newTermsServed = isReelected ? Math.min(2, (gov?.termsServed || 1) + 1) : 1;
+      const prevWinTerms = getRegionalTermsServedByPerson(wPol || winner.name, regId);
+      const newTermsServed = isReelected ? Math.min(2, Math.max(prevWinTerms, gov?.termsServed || 1) + 1) : Math.max(1, prevWinTerms + 1);
+      recordRegionalTermForPerson(winner.name, regId, newTermsServed);
       const sameCamp = Boolean(winner.partyId === oldGovPartyId || (oldGovCoalId && oldGovCoalId !== 'none' && winner.coalId === oldGovCoalId));
 
       const winIsInd = Boolean(winner.isIndependent || winner.partyId === 'ind');
@@ -9163,8 +9364,22 @@ export function proposeRegionalCandidateModal(regId) {
       const isInd = (game.partyRole === 'independent' || p.id === 'ind');
       const myCoal = isInd ? 'none' : (p.coalId || 'none');
 
-      // Direttiva A.3 (1.9.9): Autocandidatura del giocatore Indipendente (con incompatibilità e dimissioni preventive 1.9.8)
+      // Direttiva A.3 (1.9.9) + Limite 2 mandati (1.9.9.1): Autocandidatura del giocatore Indipendente
       if (isInd) {
+        const playerRegTerms = getRegionalTermsServedByPerson(game.leader.name, regId);
+        if (playerRegTerms >= 2) {
+          openModal(
+            `🔒 Limite dei Due Mandati Raggiunto in ${regId}`,
+            `<div style="font-size:13px; line-height:1.55; color:var(--text);">
+              Hai già completato <strong>${playerRegTerms} mandati</strong> come Presidente della Regione <strong>${regId}</strong> (L. 165/2004).<br><br>
+              Non puoi candidarti per un <strong>terzo mandato</strong> nella stessa Regione, né da Indipendente né tramite designazione di partito.<br>
+              <em>Resta possibile candidarti in una Regione diversa, nel rispetto delle regole di incompatibilità istituzionale.</em>
+            </div>`,
+            [{ label: 'Ho capito', fn: closeModal }],
+            { kind: 'info' }
+          );
+          return;
+        }
         const block = getRegionalCandidacyBlockReason(game.leader.name, regId);
         if (block && !block.canResignBeforeRunning) {
           const msg = block.code === 'other_region_governor'
@@ -9173,8 +9388,13 @@ export function proposeRegionalCandidateModal(regId) {
           alert(`⛔ CANDIDATURA NON AMMESSA IN ${regId.toUpperCase()}:\n${msg}`);
           return;
         }
-        if (!block && !isCandidateEligibleForGovernorship(game.leader.name, regId)) {
-          alert(`🔒 LIMITE DEI DUE MANDATI CONSECUTIVI (L. 165/2004):\nHai già svolto 2 mandati consecutivi alla Presidenza della Regione ${regId}.`);
+        if (!isCandidateEligibleForGovernorship(game.leader.name, regId, { allowResignablePrompt: Boolean(block?.canResignBeforeRunning) })) {
+          openModal(
+            `🔒 Candidatura Non Ammessa in ${regId}`,
+            `<div style="font-size:13px; line-height:1.55; color:var(--text);">Non risulti eleggibile alla Presidenza della Regione <strong>${regId}</strong> per limite di mandati (L. 165/2004) o incompatibilità vigente.</div>`,
+            [{ label: 'Ho capito', fn: closeModal }],
+            { kind: 'info' }
+          );
           return;
         }
         const isNative = (game.leader.region === regId);
@@ -9216,8 +9436,22 @@ export function proposeRegionalCandidateModal(regId) {
         return;
       }
 
-      // PUNTO 1 (1.8.1) + Direttive A.1 & A.2 (1.9.8): Se si gioca come membro (non Segretario), verifica prima la compatibilità di carica e il limite dei 2 mandati!
-      if (!isInd && game.partyRole === 'member') {
+      // PUNTO 1 (1.8.1) + Direttive A.1 & A.2 (1.9.8) + Limite 2 mandati (1.9.9.1): qualsiasi giocatore non Segretario (capocorrente o membro semplice)
+      if (!isInd && game.partyRole !== 'secretary') {
+        const playerRegTerms = getRegionalTermsServedByPerson(game.leader.name, regId);
+        if (playerRegTerms >= 2) {
+          openModal(
+            `🔒 Limite dei Due Mandati Raggiunto in ${regId}`,
+            `<div style="font-size:13px; line-height:1.55; color:var(--text);">
+              Hai già completato <strong>${playerRegTerms} mandati</strong> come Presidente della Regione <strong>${regId}</strong> (L. 165/2004).<br><br>
+              Non puoi candidarti per un <strong>terzo mandato</strong> nella stessa Regione, nemmeno chiedendo la designazione alla Segreteria di <strong>${p.short}</strong>.<br>
+              <em>Resta possibile candidarti in una Regione diversa, nel rispetto delle regole di incompatibilità istituzionale.</em>
+            </div>`,
+            [{ label: 'Ho capito', fn: closeModal }],
+            { kind: 'info' }
+          );
+          return;
+        }
         const block = getRegionalCandidacyBlockReason(game.leader.name, regId);
         if (block && !block.canResignBeforeRunning) {
           const msg = block.code === 'other_region_governor'
@@ -9226,8 +9460,13 @@ export function proposeRegionalCandidateModal(regId) {
           alert(`⛔ CANDIDATURA NON AMMESSA IN ${regId.toUpperCase()}:\n${msg}`);
           return;
         }
-        if (!block && !isCandidateEligibleForGovernorship(game.leader.name, regId)) {
-          alert(`🔒 LIMITE DEI DUE MANDATI CONSECUTIVI (L. 165/2004):\nHai già svolto 2 mandati consecutivi alla Presidenza della Regione ${regId} e non sei ricandidabile per un terzo mandato consecutivo in questa Regione.`);
+        if (!isCandidateEligibleForGovernorship(game.leader.name, regId, { allowResignablePrompt: Boolean(block?.canResignBeforeRunning) })) {
+          openModal(
+            `🔒 Limite dei Due Mandati Raggiunto in ${regId}`,
+            `<div style="font-size:13px; line-height:1.55; color:var(--text);">Hai già svolto 2 mandati alla Presidenza della Regione <strong>${regId}</strong> (L. 165/2004) e non sei ricandidabile per un terzo mandato in questa Regione.</div>`,
+            [{ label: 'Ho capito', fn: closeModal }],
+            { kind: 'info' }
+          );
           return;
         }
         const secName = p.leader;
@@ -9623,6 +9862,10 @@ export function isCandidateEligibleForGovernorship(polOrName, regId, opts = {}) 
     if (block) return false;
   }
 
+  if (getRegionalTermsServedByPerson(polObj || polOrName, regId) >= 2) {
+    return false;
+  }
+
   const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
   if (gov) {
     const isCurrentIncumbent = Boolean((cId && gov.polId && cId === gov.polId) || (gov.name && normPolName(gov.name) === cNorm));
@@ -9784,6 +10027,7 @@ export function checkAiPartySplit(p) {
 
 /* PUNTI 2 & 3 (1.8.2) & PUNTO 3 (1.9.1): CABINA ELETTORALE REGIONALE CON PARTITI E COLORI REALI */
 export function openRegionalCitizenVotingBoothModal(regId, cands, onVoted) {
+  const boothKey = `regional_booth:${regId}:${game.date.getFullYear()}:${game.turn}`;
   openModal(
     `🗳️ Cabina Elettorale di ${regId} — Esercizio del Voto di Cittadino`,
     `<div style="font-size:13.5px; line-height:1.6; color:var(--text);">
@@ -9797,12 +10041,24 @@ export function openRegionalCitizenVotingBoothModal(regId, cands, onVoted) {
       return {
         label: `🗳️ Vota ${cand.name} — <span style="color:${cand.color || '#93c5fd'};">${pName} (${pShort})</span>${cand.coalName ? ` • ${cand.coalName}` : ''}`,
         fn: () => {
+          clearPendingDecision(boothKey);
           addFeed(`🗳️ <strong>VOTO REGIONALE ESPRESSO:</strong> Nella cabina di ${regId} hai espresso il tuo voto per <strong>${cand.name}</strong> (${pName} — ${pShort}).`, 'ok');
           closeModal();
           if (onVoted) onVoted(cand);
         }
       };
-    })
+    }),
+    {
+      kind: 'decision',
+      eventKey: boothKey,
+      pendingDecision: {
+        key: boothKey,
+        title: `Cabina Elettorale ${regId}`,
+        reopenType: 'regional_election',
+        payload: { regId, isEarly: false }
+      },
+      reopenHandler: () => openRegionalCitizenVotingBoothModal(regId, cands, onVoted)
+    }
   );
 }
 
@@ -9814,6 +10070,7 @@ export function openReferendumCitizenVotingBoothModal(ref, onVoted) {
   const noAlign = ref.noAlignmentLabel || 'FRONTE DEL NO';
   const yesExp = ref.yesExplanation || `Approva: ${ref.targetLabel || ref.title}`;
   const noExp = ref.noExplanation || 'Mantiene la normativa attuale vigente';
+  const refKey = `referendum_vote:${ref.id || ref.title}:${game.turn}`;
 
   openModal(
     `🗳️ Cabina Elettorale — ${ref.title}`,
@@ -9836,6 +10093,7 @@ export function openReferendumCitizenVotingBoothModal(ref, onVoted) {
       {
         label: `✅ Vota SÌ — Approva la proposta (${yesAlign})`,
         fn: () => {
+          clearPendingDecision(refKey);
           addFeed(`🗳️ <strong>SCHEDA REFERENDARIA NELL'URNA:</strong> Hai votato <strong>SÌ</strong> al referendum <em>"${ref.title}"</em>.`, 'ok');
           closeModal();
           if (onVoted) onVoted('yes');
@@ -9844,17 +10102,30 @@ export function openReferendumCitizenVotingBoothModal(ref, onVoted) {
       {
         label: `❌ Vota NO — Respingi la proposta (${noAlign})`,
         fn: () => {
+          clearPendingDecision(refKey);
           addFeed(`🗳️ <strong>SCHEDA REFERENDARIA NELL'URNA:</strong> Hai votato <strong>NO</strong> al referendum <em>"${ref.title}"</em>.`, 'ok');
           closeModal();
           if (onVoted) onVoted('no');
         }
       }
-    ]
+    ],
+    {
+      kind: 'decision',
+      eventKey: refKey,
+      pendingDecision: {
+        key: refKey,
+        title: `Referendum: ${ref.title}`,
+        reopenType: 'referendum_vote',
+        payload: { ref }
+      },
+      reopenHandler: () => openReferendumCitizenVotingBoothModal(ref, onVoted)
+    }
   );
 }
 
 export function openNationalCitizenVotingBoothModal(reason, onVoted) {
   const eligibleParties = [...game.parties].filter(p => p.id !== 'ind').sort((a,b) => b.poll - a.poll);
+  const natKey = `national_booth:${game.date.getFullYear()}:${game.turn}`;
   openModal(
     "🗳️ Cabina Elettorale — Elezioni Politiche della Repubblica",
     `<div style="font-size:13px; line-height:1.55; color:var(--text);">
@@ -9865,13 +10136,25 @@ export function openNationalCitizenVotingBoothModal(reason, onVoted) {
     eligibleParties.map(pt => ({
       label: `🗳️ Vota ${pt.name} (${pt.short}) — Sondaggi: ${pt.poll}%`,
       fn: () => {
+        clearPendingDecision(natKey);
         applyPersistentPollDelta(game, pt.id, 0.08);
         recalcPolls(true);
         addFeed(`🗳️ <strong>SCHEDA DEPOSITATA NELL'URNA:</strong> Hai espresso il tuo voto di cittadino per <strong>${pt.name} (${pt.short})</strong>!`, 'ok');
         closeModal();
         if (onVoted) onVoted(pt);
       }
-    }))
+    })),
+    {
+      kind: 'decision',
+      eventKey: natKey,
+      pendingDecision: {
+        key: natKey,
+        title: 'Elezioni Politiche',
+        reopenType: 'national_elections',
+        payload: { reason }
+      },
+      reopenHandler: () => openNationalCitizenVotingBoothModal(reason, onVoted)
+    }
   );
 }
 
@@ -11265,6 +11548,7 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
     reason: reason
   });
 
+  const govFallKey = `gov_fall:${game.turn}`;
   openModal(
     "🚨 CRISI DI GOVERNO — IL GOVERNO È CADUTO!",
     `<div style="font-size:13.5px; line-height:1.6; color:var(--text);">
@@ -11289,6 +11573,7 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
           ? "🗳️ Simul Stabunt, Simul Cadent: Scioglimento Automatico delle Camere ed Elezioni (45g) →"
           : "🏛️ Sali al Colle per le Consultazioni del Presidente della Repubblica →",
         fn: () => {
+          clearPendingDecision(govFallKey);
           closeModal();
           if (game.stateForm === 'premierato') {
             startElectoralCampaign(`Caduta del Governo ${pmDisplayName} nel Premierato Elettivo (Simul Stabunt, Simul Cadent)!`);
@@ -11297,7 +11582,17 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
           }
         }
       }
-    ]
+    ],
+    {
+      kind: 'decision',
+      eventKey: govFallKey,
+      pendingDecision: {
+        key: govFallKey,
+        title: 'Crisi di Governo',
+        reopenType: 'gov_fall',
+        payload: { reason }
+      }
+    }
   );
   addFeed(`🚨 <strong>CRISI DI GOVERNO APERTA:</strong> Il Governo presieduto da <strong>${pmDisplayName}</strong> è ufficialmente caduto! Il Presidente della Repubblica apre le consultazioni al Quirinale.`, 'cr');
   setTicker(`CRISI ISTITUZIONALE: Caduto il Governo ${pmDisplayName}. Consultazioni aperte al Quirinale!`);
@@ -11316,6 +11611,8 @@ export function openCoalitionAdmissionRequestModal(applicantParty, coalId) {
     }
     return;
   }
+  const coalAdmKey = `coalition_admission:${applicantParty.id}:${coalId}:${game.turn}`;
+  if (isEventResolved(coalAdmKey)) return;
   const p = getP();
   const comp = computeCompat(p, applicantParty);
   openModal(
@@ -11333,6 +11630,7 @@ export function openCoalitionAdmissionRequestModal(applicantParty, coalId) {
       {
         label: `✅ Accetta l'ingresso di ${applicantParty.short} in ${getCoalName(coalId)}`,
         fn: () => {
+          clearPendingDecision(coalAdmKey);
           applicantParty.coalId = coalId;
           if (game.coalitionVetoCooldowns) delete game.coalitionVetoCooldowns[applicantParty.id];
           addFeed(`🤝 <strong>ACCORDO DI COALIZIONE:</strong> ${game.leader.name} ha accolto la richiesta di <strong>${applicantParty.name} (${applicantParty.short})</strong>, che entra ufficialmente nella coalizione <strong>${getCoalName(coalId)}</strong>!`, 'ok');
@@ -11343,6 +11641,7 @@ export function openCoalitionAdmissionRequestModal(applicantParty, coalId) {
       {
         label: `⛔ Poni il Veto Politico del Leader (Respingi per 180 giorni)`,
         fn: () => {
+          clearPendingDecision(coalAdmKey);
           if (!game.coalitionVetoCooldowns) game.coalitionVetoCooldowns = {};
           game.coalitionVetoCooldowns[applicantParty.id] = game.turn + 180;
           adjPairRel(p.id, applicantParty.id, -6);
@@ -11351,7 +11650,17 @@ export function openCoalitionAdmissionRequestModal(applicantParty, coalId) {
           updateAllUI();
         }
       }
-    ]
+    ],
+    {
+      kind: 'decision',
+      eventKey: coalAdmKey,
+      pendingDecision: {
+        key: coalAdmKey,
+        title: `Ingresso ${applicantParty.short} in ${getCoalName(coalId)}`,
+        reopenType: 'coalition_admission',
+        payload: { applicantPartyId: applicantParty.id, coalId }
+      }
+    }
   );
 }
 

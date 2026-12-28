@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.9 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.9.9.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -2424,6 +2424,35 @@
       border-color: #ffffff;
       box-shadow: 0 0 14px rgba(248, 250, 252, 0.28);
     }
+    .btn-time.is-blocked {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+    .pending-decision-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+    .btn-pending-reopen {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.96), rgba(217, 119, 6, 0.92));
+      color: #0b1120;
+      border: 1px solid #fde68a;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      white-space: nowrap;
+      max-width: min(86vw, 420px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-pending-reopen:hover {
+      filter: brightness(1.08);
+    }
 
     /* =====================================================================
        COMPONENTI INTERNI (SONDAGGI, CARTE, PROGRAMMA, LEGGI)
@@ -3742,22 +3771,22 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.9</div>
-      <h1>MONTECITORIO 1.9.9</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.9.1</div>
+      <h1>MONTECITORIO 1.9.9.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.9 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.9.9.1 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.9</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Indipendenti Regionali, Bussola Dinamica &amp; Governi Romani</span>
+          <span>🔥 Novità della Versione 1.9.9.1</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Flusso Eventi, Biografie, Deceduti &amp; Limite Mandati</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Presidenti di Regione Indipendenti &amp; Mappa Tratteggiata</strong>: candidati indipendenti per giocatore e IA con voto competitivo e sostegno esterno senza assorbimento; regioni governate da indipendenti rese con tratteggio diagonale semitrasparente rosso (sinistra), grigio (centro) o blu (destra) in base al political compass.<br>
-          • <strong>Political Compass Dinamico</strong>: posizione iniziale e corrente distinte con movimento causale da azioni, DDL, decreti, programma, politica estera, scissioni e trazione mensile che preserva la diversità interna, con cause recenti leggibili in scheda.<br>
-          • <strong>Biografia Pulita &amp; Nomi dei Governi con Numeri Romani</strong>: eliminati i duplicati degli incarichi attuali (una sola riga gialla per carica in corso); governi nominati dal cognome del Premier con numerazione romana e base storica (es. <em>Governo Meloni</em>, <em>Governo Conte III</em>, <em>Governo Draghi II</em>) e Albo Storico in partita.
+          • <strong>Finestre Evento Senza Loop e Senza Avanzamento Data</strong>: chiudere un modale con ✕, click fuori o Escape non avanza mai la data; eventi informativi segnati come visti una sola volta; eventi decisionali (es. regionali) mantenuti pendenti con blocco tempo e pulsante <em>Riapri</em> persistente anche dopo salvataggio/ricaricamento.<br>
+          • <strong>Biografie &amp; Dossier Coerenti</strong>: deduplicazione canonica estesa a tutte le cariche (istituzioni, ministeri, governatori, segretari, capicorrente, ruoli parlamentari), mandati storici distinti preservati ed eliminati i mandati parlamentari inventati da dossier e schermata di morte.<br>
+          • <strong>Deceduti &amp; Limite 2 Mandati Regionali</strong>: età dei politici deceduti congelata all'anno di morte ovunque ed esclusione da elenchi membri, conteggi e pool di selezione (restando ricercabili come figure storiche); limite dei 2 mandati regionali applicato a tutti i ruoli del giocatore (segretario, capocorrente, membro, indipendente) anche da salvataggi preesistenti.
         </div>
       </div>
 
@@ -4430,6 +4459,11 @@
 
           <!-- PULSANTIERA TEMPO ANCORATA IN BASSO AL CENTRO -->
           <div id="timeDock" class="time-dock" role="group" aria-label="Controlli avanzamento tempo">
+            <div id="pendingDecisionBar" class="pending-decision-bar" style="display:none;" role="status" aria-live="polite">
+              <button type="button" id="btnReopenPendingDecision" class="btn-pending-reopen" onclick="reopenPendingDecisionModal()">
+                ⚠️ Decisione pendente — Riapri
+              </button>
+            </div>
             <div id="floatingTimeDock">
               <button type="button" id="btnTime1" class="btn-time btn-t1 is-active" onclick="setTimeSpeedAndAdvance(1)">+1 giorno</button>
               <button type="button" id="btnTime7" class="btn-time btn-t7" onclick="setTimeSpeedAndAdvance(7)">+7 giorni</button>
