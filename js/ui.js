@@ -74,7 +74,11 @@ import {
   classifyInitialPoliticianSetupProfile,
   getPlayerPartyRoleLabel,
   getPartyCabinetMinisters,
-  isPlayerCoalitionMajoritySecretary
+  isPlayerCoalitionMajoritySecretary,
+  getPoliticianCurrentCompass,
+  getGovernorVisualMeta,
+  getCurrentGovernmentDisplayLabel,
+  setDraftIsReshuffle
 } from './state.js';
 
 import {
@@ -557,7 +561,7 @@ export function renderMapCorners() {
       meta: resolveHolderPartyMeta(presName, isPresidential ? null : 'ind', !isPresidential)
     },
     {
-      role: 'Pres. Consiglio',
+      role: game.currentGovCaretaker ? `Reggente · ${game.currentGovName || 'Governo'}` : `Pres. Consiglio · ${game.currentGovName || 'Governo'}`,
       name: pmName,
       clickId: normPolName(pmName) === leaderNorm ? 'player_leader_pol' : pmName,
       isMe: normPolName(pmName) === leaderNorm,
@@ -1060,7 +1064,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.8";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1299,23 +1303,23 @@ export function renderCareerTab() {
 
 function renderPlayerCompassSVG(partyColor) {
       const pPol = ensurePlayerInPoliticians();
-      let rawEcon = 0.0, rawSoc = 0.0;
-      if (Array.isArray(pPol?.ideo) && pPol.ideo.length >= 2) {
-        rawEcon = pPol.ideo[0];
-        rawSoc = pPol.ideo[1];
-      } else if (game.leader?.compass) {
-        rawEcon = game.leader.compass.economic ?? 0.0;
-        rawSoc = game.leader.compass.social ?? 0.0;
-      }
-      const econ = Math.max(-2.0, Math.min(2.0, rawEcon));
-      const soc = Math.max(-2.0, Math.min(2.0, rawSoc));
+      const curC = getPoliticianCurrentCompass(pPol);
+      const baseC = pPol?.baseCompass || game.leader?.baseCompass || curC;
+      const econ = Math.max(-2.0, Math.min(2.0, curC.economic ?? 0.0));
+      const soc = Math.max(-2.0, Math.min(2.0, curC.social ?? 0.0));
+      const baseE = Math.max(-2.0, Math.min(2.0, baseC.economic ?? econ));
+      const baseS = Math.max(-2.0, Math.min(2.0, baseC.social ?? soc));
       const svgX = 130 + (econ / 2.0) * 100;
       const svgY = 130 - (soc / 2.0) * 100;
+      const bSvgX = 130 + (baseE / 2.0) * 100;
+      const bSvgY = 130 - (baseS / 2.0) * 100;
+      const moved = Math.hypot(econ - baseE, soc - baseS) >= 0.05;
       const col = readablePartyColor(partyColor || '#60a5fa');
       const gridLines = [30, 55, 80, 105, 130, 155, 180, 205, 230].map(pos =>
         `<line x1="${pos}" y1="30" x2="${pos}" y2="230" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>` +
         `<line x1="30" y1="${pos}" x2="230" y2="${pos}" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>`
       ).join('');
+      const recentLog = (pPol?.compassLog || game.leader?.compassLog || []).slice(0, 3);
       return `
         <svg viewBox="0 0 260 260" style="width:210px; height:210px; background:#060b16; border-radius:8px; border:1px solid rgba(148,163,184,0.28);">
           <rect x="30" y="30" width="100" height="100" fill="rgba(239,68,68,0.06)" />
@@ -1329,6 +1333,7 @@ function renderPlayerCompassSVG(partyColor) {
           <text x="130" y="248" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#cbd5e1" font-weight="700">PROGRESSISTA (-2)</text>
           <text x="30" y="122" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">STATO</text>
           <text x="230" y="122" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">MERCATO</text>
+          ${moved ? `<line x1="${bSvgX}" y1="${bSvgY}" x2="${svgX}" y2="${svgY}" stroke="rgba(253,224,71,0.5)" stroke-width="1.2" stroke-dasharray="2.5,2"/><circle cx="${bSvgX}" cy="${bSvgY}" r="3.2" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,1.5"/>` : ''}
           <line x1="${svgX}" y1="${svgY}" x2="${svgX}" y2="130" stroke="${col}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <line x1="${svgX}" y1="${svgY}" x2="130" y2="${svgY}" stroke="${col}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <circle cx="${svgX}" cy="${svgY}" r="9" fill="none" stroke="${col}" stroke-width="1.6" />
@@ -1336,7 +1341,9 @@ function renderPlayerCompassSVG(partyColor) {
         </svg>
         <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#cbd5e1; margin-top:6px;">
           X: <strong>${econ > 0 ? '+' : ''}${econ.toFixed(2)}</strong> &nbsp;|&nbsp; Y: <strong>${soc > 0 ? '+' : ''}${soc.toFixed(2)}</strong>
+          ${moved ? `<div style="font-size:9.5px; color:#94a3b8;">Origine: X ${baseE > 0 ? '+' : ''}${baseE.toFixed(2)} | Y ${baseS > 0 ? '+' : ''}${baseS.toFixed(2)}</div>` : ''}
         </div>
+        ${recentLog.length ? `<div style="margin-top:6px; text-align:left; font-size:10px; color:var(--muted); width:100%;">${recentLog.map(l => `<div>• ${l.label} (${l.dEcon >= 0 ? '+' : ''}${l.dEcon.toFixed(2)}X, ${l.dSoc >= 0 ? '+' : ''}${l.dSoc.toFixed(2)}Y)</div>`).join('')}</div>` : ''}
       `;
     }
 
@@ -1389,8 +1396,9 @@ export function renderPanoramicaTab() {
 
       const regSigArr = regions.map(r => {
         const g = game.governors?.[r.id] || INITIAL_GOVERNORS[r.id];
+        const m = getGovernorVisualMeta(g, 'pan');
         const mLeft = ((g?.nextElectionYear || 2028) - curYear) * 12 + ((g?.nextElectionMonth || 10) - curMonth);
-        return `${r.id}:${g?.partyId || ''}:${(!game.isDictatorship && mLeft <= 2) ? 'V' : ''}:${(!game.isDictatorship && (g?.approval ?? 55) <= 35) ? 'C' : ''}`;
+        return `${r.id}:${g?.partyId || ''}:${m.areaKey || ''}:${(!game.isDictatorship && mLeft <= 2) ? 'V' : ''}:${(!game.isDictatorship && (g?.approval ?? 55) <= 35) ? 'C' : ''}`;
       });
 
       const cabSigArr = ['interni', 'esteri', 'mef', 'difesa', 'giustizia'].map(id => {
@@ -1410,7 +1418,7 @@ export function renderPanoramicaTab() {
         parties: partiesByPoll.map(x => `${x.id}:${Number(x.poll || 0).toFixed(1)}:${x.seats || 0}:${x.inGov ? 1 : 0}:${getPollDelta(x).toFixed(1)}`),
         coals: sortedCoals.map(([cid, d]) => `${cid}:${d.poll.toFixed(1)}:${d.parties.map(x => x.short).join(',')}`),
         gov: [
-          game.currentPM, game.currentGovCoalId, game.isTechnicalGov ? 1 : 0, game.techGovMode,
+          game.currentPM, game.currentGovName, game.currentGovCaretaker?.regentName || '', game.currentGovCoalId, game.isTechnicalGov ? 1 : 0, game.techGovMode,
           game.isDictatorship ? 1 : 0, game.stateForm, game.chamberSpeaker?.name, game.senateSpeaker?.name,
           game.leader?.name, myMin?.ministry?.id || '', myGov?.regId || ''
         ],
@@ -1524,12 +1532,12 @@ export function renderPanoramicaTab() {
         const isAtVote = !game.isDictatorship && mLeft <= 2;
         const isInCrisis = !game.isDictatorship && (gov?.approval ?? 55) <= 35;
         const isMyGovReg = Boolean(myGov && myGov.regId === r.id);
-        const govParty = (game.parties || []).find(x => x.id === gov?.partyId);
-        const govColor = govParty?.color || '#64748b';
-        const govShort = govParty?.short || (gov?.partyId === 'ind' ? 'IND' : 'CIV');
+        const govMeta = getGovernorVisualMeta(gov, 'pan');
+        const govColor = govMeta.fill;
+        const govShort = govMeta.shortBadge;
         const showBadge = !microRegs.has(r.id) || isAtVote || isInCrisis || isMyGovReg;
-        const badgeStroke = isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : 'rgba(255,255,255,0.45)'));
-        const badgeTxt = `${r.id}: ${gov?.name || 'N/D'} (${govShort})${isAtVote ? ' • AL VOTO' : (isInCrisis ? ' • IN CRISI' : '')}`;
+        const badgeStroke = isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : (govMeta.isIndependent ? govMeta.readableColor : 'rgba(255,255,255,0.45)')));
+        const badgeTxt = `${r.id}: ${gov?.name || 'N/D'} (${govMeta.fullLabel})${isAtVote ? ' • AL VOTO' : (isInCrisis ? ' • IN CRISI' : '')}`;
         return `
           <g onclick="event.stopPropagation();onMapRegionClick('${safeAttr(r.id)}')">
             <path d="${r.path}" fill="${govColor}" class="reg-shape ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}" data-gtip="${esc(badgeTxt)}"></path>
@@ -1542,16 +1550,17 @@ export function renderPanoramicaTab() {
       }).join('');
 
       // 5. SETTORE BASSO A SINISTRA — GOVERNO
-      let govStatusText = `${getCoalName(game.currentGovCoalId)} · ${govS}/400s`;
+      const curGovDisp = getCurrentGovernmentDisplayLabel({ withStatus: true });
+      let govStatusText = `${curGovDisp} · ${govS}/400s`;
       let govStatusCls = '';
       if (game.isDictatorship) {
         govStatusText = game.dictatorshipName || 'Regime autoritario';
         govStatusCls = 'is-crisis';
-      } else if (game.govStability <= 0) {
-        govStatusText = 'Crisi aperta / Dimissionario';
+      } else if (game.govStability <= 0 || game.currentGovCaretaker) {
+        govStatusText = `${curGovDisp}`;
         govStatusCls = 'is-crisis';
       } else if (game.isTechnicalGov) {
-        govStatusText = game.techGovMode === 'pure_tech' ? 'Governo Tecnico Puro' : 'Unità Nazionale (Tecnico)';
+        govStatusText = `${curGovDisp} · ${game.techGovMode === 'pure_tech' ? 'Tecnico' : 'Unità Naz.'}`;
         govStatusCls = 'is-tech';
       }
 
@@ -1704,11 +1713,15 @@ export function renderPanoramicaTab() {
             </div>
             <div class="pan-reg-map-wrap">
               <svg id="panMiniMapSvg" class="pan-mini-map-svg" viewBox="22 16 476 606" preserveAspectRatio="xMidYMid meet" aria-label="Mappa delle 20 regioni italiane">
+                <defs>${buildIndGovernorSvgDefs('panIndHatch')}</defs>
                 ${miniMapPaths}
               </svg>
               <div class="pan-reg-legend">
                 <span><span style="color:#fde047;">●</span> Al voto</span>
                 <span><span style="color:#ef4444;">●</span> Crisi</span>
+                <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:-1px;background:repeating-linear-gradient(45deg,rgba(220,38,38,0.42) 0 2px,rgba(248,113,113,0.92) 2px 4px);border:1px solid #f87171;"></span> Ind. SX</span>
+                <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:-1px;background:repeating-linear-gradient(45deg,rgba(100,116,139,0.45) 0 2px,rgba(203,213,225,0.92) 2px 4px);border:1px solid #cbd5e1;"></span> Ind. C</span>
+                <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:-1px;background:repeating-linear-gradient(45deg,rgba(37,99,235,0.42) 0 2px,rgba(96,165,250,0.92) 2px 4px);border:1px solid #60a5fa;"></span> Ind. DX</span>
               </div>
             </div>
           </section>
@@ -2290,9 +2303,9 @@ export function renderCareerHistoryTab() {
           <div class="box" style="margin-bottom:0;">
             <h4 style="color:var(--gold-lt);">Storia Politica &amp; Curriculum</h4>
             <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.65;">
-              ${history.length > 0 ? history.map((h, i) => {
-                const isOngoing = /\(Dal\s+\d{4}\)/i.test(h);
-                return `<li style="color:${isOngoing || i === 0 ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isOngoing ? '800' : '500'};">${h}</li>`;
+              ${history.length > 0 ? history.map(h => {
+                const isOngoing = !game.isDead && !game.isRetired && /\(Dal\s+\d{4}\)$/i.test(h);
+                return `<li style="color:${isOngoing ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isOngoing ? '800' : '500'};">${h}</li>`;
               }).join('') : `<li>Esponente politico della Repubblica Italiana</li>`}
             </ul>
           </div>
@@ -2792,6 +2805,23 @@ export function renderCommTab() {
             return `<div class="box"><div style="display:flex; justify-content:space-between;"><h4>${b.name}</h4><strong style="font-size:12px; color:var(--gold-lt);">${b.share}%</strong></div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-top:5px;"><span>Affinità Programma: <strong style="color:${m>=60?'#34d399':(m>=40?'#fde047':'#f87171')};">${m}%</strong></span><span>1° Partito: <strong style="color:${topP?.color || '#fff'};">${topP?.short || 'N/D'}</strong></span></div></div>`;
           }).join('')}
         </div>
+
+        <div class="box" style="margin-top:12px; margin-bottom:0; border-color:rgba(212,175,55,0.34);">
+          <h4 style="color:#fde68a; margin:0 0 8px 0;">📜 Albo Storico dei Governi della Repubblica (in Partita)</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+            ${(Array.isArray(game.governmentHistory) ? [...game.governmentHistory].reverse() : []).map(gr => `
+              <div style="background:var(--bg-0); border:1px solid ${gr.endTurn === null ? 'var(--gold)' : 'var(--bd)'}; border-radius:7px; padding:7px 10px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${gr.endTurn === null ? 'var(--gold-lt)' : '#fff'};">${gr.name}</strong>
+                  <span style="color:var(--muted);"> · Premier: ${polLink(gr.pmName)} (${gr.coalName || (gr.partyShorts || []).join('-')})</span>
+                </div>
+                <div style="font-size:10.5px; color:${gr.endTurn === null ? '#34d399' : 'var(--muted)'};">
+                  ${gr.startDateStr} — ${gr.endDateStr ? `${gr.endDateStr}${gr.endReason ? ` · ${gr.endReason}` : ''}` : 'In carica'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       `;
     }
 
@@ -3076,6 +3106,23 @@ export function renderLawsTab() {
             `;
           }).join('')}
         </div>
+
+        <div class="box" style="margin-top:12px; margin-bottom:0; border-color:rgba(212,175,55,0.34);">
+          <h4 style="color:#fde68a; margin:0 0 8px 0;">📜 Albo Storico dei Governi della Repubblica (in Partita)</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+            ${(Array.isArray(game.governmentHistory) ? [...game.governmentHistory].reverse() : []).map(gr => `
+              <div style="background:var(--bg-0); border:1px solid ${gr.endTurn === null ? 'var(--gold)' : 'var(--bd)'}; border-radius:7px; padding:7px 10px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${gr.endTurn === null ? 'var(--gold-lt)' : '#fff'};">${gr.name}</strong>
+                  <span style="color:var(--muted);"> · Premier: ${polLink(gr.pmName)} (${gr.coalName || (gr.partyShorts || []).join('-')})</span>
+                </div>
+                <div style="font-size:10.5px; color:${gr.endTurn === null ? '#34d399' : 'var(--muted)'};">
+                  ${gr.startDateStr} — ${gr.endDateStr ? `${gr.endDateStr}${gr.endReason ? ` · ${gr.endReason}` : ''}` : 'In carica'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       `;
     }
 
@@ -3359,7 +3406,7 @@ export function renderMinTab() {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <h4 style="color:#fde68a; margin:0;">
-                🟢 PARTITI ATTUALMENTE AL GOVERNO (${game.isTechnicalGov ? 'Governo Tecnico di Garanzia' : (isPresidential ? `Esecutivo Presidenziale ${game.president.name}` : `Coalizione ${getCoalName(game.currentGovCoalId)} — Governo ${game.currentPM}`)})
+                🟢 ${getCurrentGovernmentDisplayLabel({ withStatus: true }).toUpperCase()} (${game.isTechnicalGov ? 'Governo Tecnico di Garanzia' : (isPresidential ? `Esecutivo Presidenziale` : `Coalizione ${getCoalName(game.currentGovCoalId)}`)})
               </h4>
               <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
                 ${isPresidential ? `Presidente della Repubblica e Capo dell'Esecutivo: <strong style="color:var(--gold-lt);">${polLink(game.president.name)}</strong>` : `Presidente del Consiglio in carica: <strong style="color:var(--gold-lt);">${polLink(game.currentPM)}</strong>`} •
@@ -3399,7 +3446,7 @@ export function renderMinTab() {
               ${oppParties.map(pt => `<span style="cursor:pointer; color:${pt.color}; font-weight:700; margin-left:6px;" onclick="openPartyInspectorModal('${pt.id}')">${pt.short} (${pt.seats}s)</span>`).join(' • ')}
             </div>
           ` : ''}
-          ${isPlayerPM && !game.isImprisoned ? `<div style="margin-top:8px; text-align:right;"><button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId)">🏛️ ${isPresidential ? 'Rimpasto Diretto del Gabinetto Presidenziale' : 'Rimpasto Generale al Quirinale'}</button></div>` : ''}
+          ${isPlayerPM && !game.isImprisoned ? `<div style="margin-top:8px; text-align:right;"><button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">🏛️ ${isPresidential ? 'Rimpasto Diretto del Gabinetto Presidenziale' : 'Rimpasto Generale al Quirinale'}</button></div>` : ''}
         </div>
         </div>
 
@@ -3567,6 +3614,23 @@ export function renderMinTab() {
               </div>
             `;
           }).join('')}
+        </div>
+
+        <div class="box" style="margin-top:12px; margin-bottom:0; border-color:rgba(212,175,55,0.34);">
+          <h4 style="color:#fde68a; margin:0 0 8px 0;">📜 Albo Storico dei Governi della Repubblica (in Partita)</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+            ${(Array.isArray(game.governmentHistory) ? [...game.governmentHistory].reverse() : []).map(gr => `
+              <div style="background:var(--bg-0); border:1px solid ${gr.endTurn === null ? 'var(--gold)' : 'var(--bd)'}; border-radius:7px; padding:7px 10px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="color:${gr.endTurn === null ? 'var(--gold-lt)' : '#fff'};">${gr.name}</strong>
+                  <span style="color:var(--muted);"> · Premier: ${polLink(gr.pmName)} (${gr.coalName || (gr.partyShorts || []).join('-')})</span>
+                </div>
+                <div style="font-size:10.5px; color:${gr.endTurn === null ? '#34d399' : 'var(--muted)'};">
+                  ${gr.startDateStr} — ${gr.endDateStr ? `${gr.endDateStr}${gr.endReason ? ` · ${gr.endReason}` : ''}` : 'In carica'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
         </div>
       `;
     }
@@ -4007,6 +4071,23 @@ const ITALY_MARITIME_BORDERS_SVG = [
   "M295.7,101.3 L282.5,113.9 L288.1,149.2 L322.0,194.5 L374.7,239.8 L435.0,292.7 L487.7,335.5 L500.9,370.7 L502.8,411.0 L493.3,463.9"
 ];
 
+function buildIndGovernorSvgDefs(prefix = 'indHatch') {
+  return `
+    <pattern id="${prefix}Left" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#dc2626" fill-opacity="0.34" />
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#f87171" stroke-width="3.0" stroke-opacity="0.82" />
+    </pattern>
+    <pattern id="${prefix}Center" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#64748b" fill-opacity="0.36" />
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3.0" stroke-opacity="0.82" />
+    </pattern>
+    <pattern id="${prefix}Right" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#2563eb" fill-opacity="0.34" />
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#60a5fa" stroke-width="3.0" stroke-opacity="0.82" />
+    </pattern>
+  `;
+}
+
 export function renderMapTab() {
       const svg = document.getElementById('itMapSvg');
       const side = document.getElementById('mapSide');
@@ -4074,9 +4155,9 @@ export function renderMapTab() {
             if (v > topVal) { topVal = v; topP = game.parties[i]; }
           }
           const { gov, isAtVote, isInCrisis } = buildRegFlags(r);
-          const govParty = game.parties.find(x => x.id === gov?.partyId);
-          const govColor = govParty?.color || '#64748b';
-          const govShort = govParty?.short || (gov?.partyId === 'ind' ? 'IND' : 'CIV');
+          const govMeta = getGovernorVisualMeta(gov, 'main');
+          const govColor = govMeta.fill;
+          const govShort = govMeta.shortBadge;
           const sel = game.selectedMapRegion === r.id && activeOverlayTab === 'tMap';
           const isMyGovReg = (myGov && myGov.regId === r.id);
           const pathEl = gEl.querySelector?.('path');
@@ -4084,13 +4165,13 @@ export function renderMapTab() {
             pathEl.setAttribute('fill', govColor);
             pathEl.setAttribute('class', `reg-shape ${sel ? 'sel-reg' : ''} ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}`);
             const titleEl = pathEl.querySelector?.('title');
-            if (titleEl) titleEl.textContent = `${r.id}: Presidente ${gov?.name || 'N/D'} (${govParty?.name || govShort}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)`;
+            if (titleEl) titleEl.textContent = `${r.id}: Presidente ${gov?.name || 'N/D'} (${govMeta.fullLabel}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)`;
           }
           const circEl = gEl.querySelector?.('circle');
           if (circEl) {
             circEl.setAttribute('r', isMyGovReg ? '10' : '8.5');
-            circEl.setAttribute('stroke', isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : 'rgba(255,255,255,0.45)')));
-            circEl.setAttribute('stroke-width', isMyGovReg || isAtVote || isInCrisis ? '1.8' : '0.7');
+            circEl.setAttribute('stroke', isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : (govMeta.isIndependent ? govMeta.readableColor : 'rgba(255,255,255,0.45)'))));
+            circEl.setAttribute('stroke-width', isMyGovReg || isAtVote || isInCrisis || govMeta.isIndependent ? '1.8' : '0.7');
             circEl.setAttribute('class', isAtVote ? 'reg-vote-ring' : '');
           }
           const txtEl = gEl.querySelector?.('text');
@@ -4115,15 +4196,15 @@ export function renderMapTab() {
             if (v > topVal) { topVal = v; topP = game.parties[i]; }
           }
           const { gov, isAtVote, isInCrisis } = buildRegFlags(r);
-          const govParty = game.parties.find(x => x.id === gov?.partyId);
-          const govColor = govParty?.color || '#64748b';
-          const govShort = govParty?.short || (gov?.partyId === 'ind' ? 'IND' : 'CIV');
+          const govMeta = getGovernorVisualMeta(gov, 'main');
+          const govColor = govMeta.fill;
+          const govShort = govMeta.shortBadge;
           const sel = game.selectedMapRegion === r.id && activeOverlayTab === 'tMap';
           const isMyGovReg = (myGov && myGov.regId === r.id);
           const safeAttr = r.id.replace(/"/g, '&quot;');
           const safeArg = r.id.replace(/'/g, "\\'");
-          const ringStroke = isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : 'rgba(255,255,255,0.45)'));
-          const ringW = isMyGovReg || isAtVote || isInCrisis ? '1.8' : '0.7';
+          const ringStroke = isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : (govMeta.isIndependent ? govMeta.readableColor : 'rgba(255,255,255,0.45)')));
+          const ringW = isMyGovReg || isAtVote || isInCrisis || govMeta.isIndependent ? '1.8' : '0.7';
           return `
             <g data-reg-id="${safeAttr}" onclick="onMapRegionClick('${safeArg}')">
               <path d="${r.path}" fill="${govColor}" class="reg-shape ${sel ? 'sel-reg' : ''} ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}"></path>
@@ -4139,6 +4220,7 @@ export function renderMapTab() {
               <stop offset="58%" stop-color="#061124" />
               <stop offset="100%" stop-color="#030812" />
             </radialGradient>
+            ${buildIndGovernorSvgDefs('indHatch')}
           </defs>
           <rect x="-1200" y="-600" width="3000" height="2200" fill="url(#medSeaGrad)" style="pointer-events:none;" />
           <g id="neighborCountriesLayer">${neighborsHtml}</g>
@@ -4160,9 +4242,10 @@ export function renderMapTab() {
           }
           const regId = g.getAttribute('data-reg-id');
           const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
-          const govParty = game.parties.find(x => x.id === gov?.partyId);
-          const govColor = govParty?.color || '#64748b';
-          const govShort = govParty?.short || 'IND';
+          const govMeta = getGovernorVisualMeta(gov, 'main');
+          const govParty = govMeta.partyObj;
+          const govColor = govMeta.solidColor;
+          const govShort = govMeta.shortBadge;
           const rp = game.regionPolls?.[regId] || {};
           const top3 = [...game.parties].sort((a, b) => (rp[b.id] || 0) - (rp[a.id] || 0)).slice(0, 3);
           const cy = game.date.getFullYear(), cm = game.date.getMonth() + 1;
@@ -4171,17 +4254,17 @@ export function renderMapTab() {
           const inCrisis = !game.isDictatorship && (gov?.approval ?? 55) <= 35;
           const monthsShort = ['', 'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
           const vStr = `${monthsShort[gov?.nextElectionMonth || 10] || 'Ott'} ${gov?.nextElectionYear || 2028}`;
-          tip.style.borderTopColor = readablePartyColor(govColor);
+          tip.style.borderTopColor = govMeta.isIndependent ? govMeta.readableColor : readablePartyColor(govColor);
           tip.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
               <strong style="font-family:'Cinzel',serif; font-size:13px; color:#fff;">${regId}</strong>
               ${atVote ? `<span style="background:rgba(253,224,71,0.18); color:#fde047; border:1px solid #fde047; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px;">🗳️ ALLE URNE</span>` : (inCrisis ? `<span style="background:rgba(239,68,68,0.22); color:#fca5a5; border:1px solid #ef4444; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px;">⚠️ IN CRISI</span>` : `<span style="font-size:10px; color:var(--muted);">Voto: ${vStr}</span>`)}
             </div>
             <div style="display:flex; align-items:center; gap:8px; padding-bottom:6px; margin-bottom:6px; border-bottom:1px solid rgba(255,255,255,0.10);">
-              <span class="mini-svg" style="width:22px; height:22px;">${govParty ? getPartySVG(govParty.id, govParty.short, govParty.color) : getRepublicSealSVG('#94a3b8', 22)}</span>
+              <span class="mini-svg" style="width:22px; height:22px;">${govParty ? getPartySVG(govParty.id, govParty.short, govParty.color) : getRepublicSealSVG(govMeta.readableColor, 22)}</span>
               <div style="min-width:0; flex:1; font-size:11px; line-height:1.3;">
                 <div style="color:#fff; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${gov?.name || 'N/D'}</div>
-                <div style="color:${readablePartyColor(govColor)}; font-weight:700;">${govParty ? `${govParty.name} (${govShort})` : 'Indipendente'} • Grad. ${gov?.approval ?? 55}%</div>
+                <div style="color:${govMeta.isIndependent ? govMeta.readableColor : readablePartyColor(govColor)}; font-weight:700;">${govMeta.fullLabel} • Grad. ${gov?.approval ?? 55}%</div>
               </div>
             </div>
             <div style="font-size:9.5px; text-transform:uppercase; color:#94a3b8; font-weight:800; letter-spacing:0.04em; margin-bottom:4px;">Sondaggi Regionali (Top 3)</div>
@@ -4219,11 +4302,10 @@ export function renderMapTab() {
       if (quickBar && activeOverlayTab === 'tMap') {
         quickBar.innerHTML = regions.map(r => {
           const gov = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
-          const govParty = game.parties.find(x => x.id === gov?.partyId);
-          const col = govParty?.color || '#64748b';
+          const gm = getGovernorVisualMeta(gov, 'main');
           const isSel = game.selectedMapRegion === r.id;
           const safeArg = r.id.replace(/'/g, "\\'");
-          return `<button type="button" class="reg-pill-btn ${isSel ? 'active' : ''}" style="border-left-color:${col};" onclick="onMapRegionClick('${safeArg}')">${r.id}</button>`;
+          return `<button type="button" class="reg-pill-btn ${isSel ? 'active' : ''}" style="border-left-color:${gm.solidColor}; border-left-style:${gm.isIndependent ? 'dashed' : 'solid'};" onclick="onMapRegionClick('${safeArg}')">${r.id}${gm.isIndependent ? ' · IND' : ''}</button>`;
         }).join('');
       }
 
@@ -4236,7 +4318,9 @@ export function renderMapTab() {
       const regCd = Math.max(0, (game.regCooldowns[reg.id] || 0) - game.turn);
 
       const gov = game.governors[reg.id] || INITIAL_GOVERNORS[reg.id] || { name: 'Presidente Regionale', age: 55, partyId: topWin.id, coalId: topWin.coalId || 'CDX', approval: 55, majorityPct: 52, sinceYear: 2023, nextElectionYear: 2028, nextElectionMonth: 10 };
-      const govParty = game.parties.find(x => x.id === gov.partyId) || topWin;
+      const govMeta = getGovernorVisualMeta(gov, 'main');
+      const govParty = govMeta.partyObj;
+      const govCardColor = govMeta.solidColor;
       const isPlayerThisGov = (gov.isPlayer || gov.name === game.leader.name);
       const monthNamesShort = ['', 'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
       const nextVoteStr = `${monthNamesShort[gov.nextElectionMonth || 10] || 'Ott'} ${gov.nextElectionYear || 2028}`;
@@ -4249,8 +4333,8 @@ export function renderMapTab() {
           </span>
         </div>
 
-        <!-- PUNTO 10 (1.7.1): PALAZZO DELLA REGIONE, GOVERNATORE IN CARICA & POLITICA REGIONALE -->
-        <div style="background:linear-gradient(145deg, rgba(15,23,42,0.92), rgba(8,13,26,0.96)); border:1px solid ${isPlayerThisGov ? 'var(--gold)' : govParty.color + '88'}; border-left:4px solid ${govParty.color}; border-radius:11px; padding:10px 12px; margin-bottom:10px;">
+        <!-- PUNTO 10 (1.7.1) + 1.9.9: PALAZZO DELLA REGIONE, GOVERNATORE IN CARICA (PARTITO O INDIPENDENTE) -->
+        <div style="background:linear-gradient(145deg, rgba(15,23,42,0.92), rgba(8,13,26,0.96)); border:1px solid ${isPlayerThisGov ? 'var(--gold)' : govCardColor + '88'}; border-left:4px ${govMeta.isIndependent ? 'dashed' : 'solid'} ${govMeta.isIndependent ? govMeta.readableColor : govCardColor}; border-radius:11px; padding:10px 12px; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
             <div>
               <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; color:var(--gold-lt);">
@@ -4260,8 +4344,9 @@ export function renderMapTab() {
                 ${polLink(gov.name)} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${getPoliticianAge(gov.polId || gov.name)}a)</span>
               </div>
               <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-                Partito: <strong style="color:${govParty.color}; cursor:pointer;" onclick="openPartyInspectorModal('${govParty.id}')">${govParty.name} (${govParty.short})</strong> •
-                Giunta: <strong>${getCoalName(gov.coalId)} (${gov.majorityPct || 53}%)</strong>
+                ${govMeta.isIndependent
+                  ? `Appartenenza: <strong style="color:${govMeta.readableColor};">${govMeta.fullLabel}</strong> • Giunta: <strong>Civica / Autonoma (${gov.majorityPct || 52}%)</strong>`
+                  : `Partito: <strong style="color:${govParty.color}; cursor:pointer;" onclick="openPartyInspectorModal('${govParty.id}')">${govParty.name} (${govParty.short})</strong> • Giunta: <strong>${getCoalName(gov.coalId)} (${gov.majorityPct || 53}%)</strong>`}
               </div>
             </div>
             <div style="text-align:right; background:rgba(255,255,255,0.04); padding:4px 8px; border-radius:7px; border:1px solid var(--bd);">
@@ -4274,7 +4359,7 @@ export function renderMapTab() {
             <span>Gradimento Cittadini verso il Governatore:</span>
             <strong style="color:${(gov.approval||55)>=55?'#34d399':((gov.approval||55)>=42?'#fde047':'#f87171')};">${gov.approval || 55}%</strong>
           </div>
-          <div class="p-bar" style="height:6px; margin-bottom:8px;"><div class="p-fill" style="width:${gov.approval || 55}%; background:${govParty.color};"></div></div>
+          <div class="p-bar" style="height:6px; margin-bottom:8px;"><div class="p-fill" style="width:${gov.approval || 55}%; background:${govCardColor};"></div></div>
 
           ${!game.isImprisoned && !game.isRetired ? (
             isSuperPartesPres ? `
@@ -4913,52 +4998,22 @@ export function openPoliticianCardModal(polId) {
   const activeOffice = getPersonCurrentOffice(target.name);
   const curOffice = activeOffice || target.role || 'Membro dell\'Assemblea';
 
-  // PUNTO 4 (1.7.1): Uniforma rigorosamente tutte le voci della carriera (pre-partita e in-game) nel formato "Carica (YYYY–YYYY)" o "Carica (Dal YYYY)"
-  const rawHistory = Array.isArray(target.history) ? [...target.history] : [];
-  const closedBaseTitles = new Set();
-  rawHistory.forEach(item => {
-    const mClosed = String(item).match(/^(.*?)\s*\(\d{4}[–-]\d{4}\)$/);
-    if (mClosed) closedBaseTitles.add(mClosed[1].trim().toLowerCase());
-  });
-  const displayHistory = [];
-  const seenClean = new Set();
-  rawHistory.forEach(item => {
-    const s = String(item).trim();
-    if (!s) return;
-    // Scarta vecchie voci "(Dal XXXX)" se nella cronologia esiste già la corrispondente voce chiusa "(XXXX–YYYY)"
-    const mOngoing = s.match(/^(.*?)\s*\(Dal\s+\d{4}\)$/i);
-    if (mOngoing && closedBaseTitles.has(mOngoing[1].trim().toLowerCase()) && rawHistory.indexOf(item) > 0) {
-      return;
-    }
-    if (!seenClean.has(s.toLowerCase())) {
-      seenClean.add(s.toLowerCase());
-      displayHistory.push(s);
-    }
-  });
+  // Direttiva C.3 (1.9.9): usa lo storico già sanitizzato senza iniezione duplicata basata su slice(0, 18)
+  const displayHistory = Array.isArray(target.history) ? target.history.filter(Boolean) : [];
+  const isInactiveForBadge = Boolean(target.isDeceased || target.isRetiredPol);
 
-  if (activeOffice) {
-    const cleanActive = normalizeCareerTitle(activeOffice);
-    const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
-    if (cleanActive && cleanActive !== '__CLOSE_PARTY_LEADER__') {
-      const alreadyHasActive = displayHistory.some(h => h.toLowerCase().includes(cleanActive.toLowerCase().slice(0, 18)));
-      if (!alreadyHasActive) {
-        displayHistory.unshift(`${cleanActive} (Dal ${curYear})`);
-      }
-    }
-  }
-
-  let rawEcon = 0.0, rawSoc = 0.0;
-  if (Array.isArray(target.ideo) && target.ideo.length >= 2) {
-    rawEcon = target.ideo[0];
-    rawSoc = target.ideo[1];
-  } else if (target.compass) {
-    rawEcon = target.compass.economic ?? 0.0;
-    rawSoc = target.compass.social ?? 0.0;
-  }
-  const econ = Math.max(-2.0, Math.min(2.0, rawEcon));
-  const soc = Math.max(-2.0, Math.min(2.0, rawSoc));
+  const curC = getPoliticianCurrentCompass(target);
+  const baseC = target.baseCompass || curC;
+  const econ = Math.max(-2.0, Math.min(2.0, curC.economic ?? 0.0));
+  const soc = Math.max(-2.0, Math.min(2.0, curC.social ?? 0.0));
+  const baseE = Math.max(-2.0, Math.min(2.0, baseC.economic ?? econ));
+  const baseS = Math.max(-2.0, Math.min(2.0, baseC.social ?? soc));
   const svgX = 130 + (econ / 2.0) * 100;
   const svgY = 130 - (soc / 2.0) * 100;
+  const bSvgX = 130 + (baseE / 2.0) * 100;
+  const bSvgY = 130 - (baseS / 2.0) * 100;
+  const compassMoved = Math.hypot(econ - baseE, soc - baseS) >= 0.05;
+  const compassLogItems = Array.isArray(target.compassLog) ? target.compassLog.slice(0, 5) : [];
   const gridLines = [30, 55, 80, 105, 130, 155, 180, 205, 230].map(pos =>
     `<line x1="${pos}" y1="30" x2="${pos}" y2="230" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>` +
     `<line x1="30" y1="${pos}" x2="230" y2="${pos}" stroke="rgba(148,163,184,0.12)" stroke-width="0.6"/>`
@@ -5025,6 +5080,7 @@ export function openPoliticianCardModal(polId) {
           <text x="30" y="122" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">STATO</text>
           <text x="230" y="122" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7" fill="#94a3b8" font-weight="700">MERCATO</text>
 
+          ${compassMoved ? `<line x1="${bSvgX}" y1="${bSvgY}" x2="${svgX}" y2="${svgY}" stroke="rgba(253,224,71,0.5)" stroke-width="1.2" stroke-dasharray="2.5,2"/><circle cx="${bSvgX}" cy="${bSvgY}" r="3.2" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,1.5"/>` : ''}
           <line x1="${svgX}" y1="${svgY}" x2="${svgX}" y2="130" stroke="${readablePartyColor(partyColor)}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <line x1="${svgX}" y1="${svgY}" x2="130" y2="${svgY}" stroke="${readablePartyColor(partyColor)}" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>
           <circle cx="${svgX}" cy="${svgY}" r="9" fill="none" stroke="${readablePartyColor(partyColor)}" stroke-width="1.6" />
@@ -5034,7 +5090,14 @@ export function openPoliticianCardModal(polId) {
         </svg>
 
         <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#cbd5e1; margin-top:7px;">
-          X: <strong>${econ > 0 ? '+' : ''}${econ.toFixed(2)}</strong> &nbsp;|&nbsp; Y: <strong>${soc > 0 ? '+' : ''}${soc.toFixed(2)}</strong>
+          X: <strong>${econ > 0 ? '+' : ''}${econ.toFixed(2)}</strong> &nbsp;|&nbsp; Y: <strong>${soc > 0 ? '+' : ''}${soc.toFixed(2)}</strong> (${(curC.ideoScore ?? 2.0).toFixed(2)}/4.0)
+          ${compassMoved ? `<div style="font-size:9.5px; color:#94a3b8; margin-top:2px;">Origine: X ${baseE > 0 ? '+' : ''}${baseE.toFixed(2)} | Y ${baseS > 0 ? '+' : ''}${baseS.toFixed(2)} (ΔX ${(econ - baseE) >= 0 ? '+' : ''}${(econ - baseE).toFixed(2)}, ΔY ${(soc - baseS) >= 0 ? '+' : ''}${(soc - baseS).toFixed(2)})</div>` : ''}
+        </div>
+        <div style="margin-top:7px; text-align:left; font-size:10.5px; color:var(--muted); border-top:1px solid var(--bd); padding-top:6px;">
+          <strong style="color:var(--gold-lt); font-size:10px;">Evoluzione Posizione Politica</strong>
+          ${compassLogItems.length
+            ? compassLogItems.map(l => `<div style="margin-top:2px;">• ${l.dateStr ? `${l.dateStr} — ` : ''}${l.label} <span style="font-family:'JetBrains Mono',monospace; color:#cbd5e1;">(${l.dEcon >= 0 ? '+' : ''}${Number(l.dEcon).toFixed(2)}X, ${l.dSoc >= 0 ? '+' : ''}${Number(l.dSoc).toFixed(2)}Y)</span></div>`).join('')
+            : `<div style="margin-top:2px;">Nessuno spostamento significativo registrato rispetto alla posizione iniziale.</div>`}
         </div>
       </div>
 
@@ -5067,8 +5130,11 @@ export function openPoliticianCardModal(polId) {
       <h4 style="color:var(--gold-lt); margin-bottom:4px;">📜 Curriculum & Storico Istituzionale</h4>
       <ul style="margin:0; padding-left:18px; font-size:11.5px; color:var(--muted); line-height:1.6;">
         ${(displayHistory && displayHistory.length > 0)
-          ? displayHistory.map((h, i) => `<li><span style="color:${i === 0 ? 'var(--gold-lt)' : '#fff'}; font-weight:${i === 0 ? '800' : '500'};">${h}</span></li>`).join('')
-          : `<li><span style="color:var(--gold-lt); font-weight:800;">Deputato della Repubblica (Dal 2022)</span></li>`
+          ? displayHistory.map(h => {
+              const isCurrent = !isInactiveForBadge && /\(Dal\s+\d{4}\)$/i.test(String(h));
+              return `<li><span style="color:${isCurrent ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isCurrent ? '800' : '500'};">${h}</span></li>`;
+            }).join('')
+          : `<li><span style="color:#e2e8f0; font-weight:500;">Deputato della Repubblica (Dal 2022)</span></li>`
         }
       </ul>
     </div>
@@ -5669,6 +5735,7 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
 export function closeModal() {
       const bg = document.getElementById('modalBg');
       if (bg) bg.classList.remove('open');
+      setDraftIsReshuffle(false);
       const tagEl = document.getElementById('mTag');
       if (tagEl) tagEl.textContent = 'DISPACCIO ISTITUZIONALE';
     }

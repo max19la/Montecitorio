@@ -593,6 +593,41 @@ export const STANCE_LABELS = [
       { idx:4, cls:'sb-4', tag:'🦅 Estrema Destra / Sovranista', short:'🦅 Estrema Dx' }
     ];
 
+export const HISTORICAL_PREMIER_PREGAME_COUNTS = {
+  meloni_p: 0,
+  conte_p: 2,
+  draghi_p: 1,
+  gentiloni: 1,
+  renzi_p: 1,
+  eletta_q: 1,
+  tech_monti: 1,
+  prodi_p: 2,
+  dalema: 2,
+  tech_amato: 2,
+  dini_q: 1
+};
+export const HISTORICAL_PREMIER_ID_ALIASES = {
+  gentiloni_q: 'gentiloni',
+  prodi_q: 'prodi_p'
+};
+
+export const DOSSIER_COMPASS_WEIGHTS = {
+  tax: { econ: 1.00, soc: 0.15 },
+  work: { econ: 1.00, soc: 0.15 },
+  welfare: { econ: 0.95, soc: 0.20 },
+  industry: { econ: 0.85, soc: 0.25 },
+  infra: { econ: 0.60, soc: 0.35 },
+  energy: { econ: 0.50, soc: 0.50 },
+  rights: { econ: 0.05, soc: 1.00 },
+  imm: { econ: 0.15, soc: 1.00 },
+  justice: { econ: 0.15, soc: 0.85 },
+  security: { econ: 0.15, soc: 0.95 },
+  inst: { econ: 0.25, soc: 0.80 },
+  eu: { econ: 0.30, soc: 0.85 },
+  foreign: { econ: 0.20, soc: 0.90 },
+  edu: { econ: 0.40, soc: 0.70 }
+};
+
 export const DOSSIERS = [
       { key:'tax', title:'1. Fisco, Tasse e Patrimoniale', opts:[
         'Esproprio grandi rendite, Patrimoniale 5% sopra 1M€ e lotta dura al capitale',
@@ -1444,7 +1479,7 @@ export const POLITICIANS = [
   {"id": "deluca_salv", "name": "Salvatore De Luca", "age": 44, "gender": "M", "region": "Sicilia", "partyId": "scn", "role": "Coordinatore Organizzativo Regionale", "pref": "lavoro", "competence": 79, "comp": 79, "clout": 77, "skill": 77, "prestige": 77, "loyalty": 94, "compass": {"economic": -0.2, "social": 0.3, "ideoScore": 1.9}, "ideo": [-0.2, 0.3, 1.9], "bio": "Dirigente organizzativo di Sud chiama Nord e coordinatore dei circoli civici nelle province siciliane.", "history": ["Coordinatore provinciale (Dal 2022)"]},
   {"id": "kompatscher", "name": "Arno Kompatscher", "age": 55, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Landeshauptmann / Presidente", "pref": "interni", "competence": 92, "comp": 92, "clout": 93, "skill": 93, "prestige": 93, "loyalty": 98, "compass": {"economic": 1.0, "social": -0.3, "ideoScore": 2.2}, "ideo": [1.0, -0.3, 2.2], "bio": "Presidente della Provincia Autonoma di Bolzano e alfiere del modello di autonomia altoatesino.", "history": ["Presidente Provincia Autonoma Bolzano (Dal 2014)"]},
   {"id": "achammer", "name": "Philipp Achammer", "age": 41, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Obmann del Partito", "pref": "mim", "competence": 87, "comp": 87, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 96, "compass": {"economic": 0.9, "social": -0.2, "ideoScore": 2.3}, "ideo": [0.9, -0.2, 2.3], "bio": "Segretario politico (Obmann) della SVP e assessore provinciale alla cultura tedesca.", "history": ["Obmann SVP (Dal 2014)"]},
-  {"id": "steger_d", "name": "Dieter Steger", "age": 62, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Capogruppo a Roma / Giurista", "pref": "interni", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 97, "compass": {"economic": 1.1, "social": -0.1, "ideoScore": 2.4}, "ideo": [1.1, -0.1, 2.4], "bio": "Giurista e capogruppo delle Autonomie a Montecitorio, negoziatore dell'autonomia differenziata.", "history": ["Presidente del Consiglio dei Ministri Provinciale Bolzano (Dal 2022)", "Deputato della Repubblica e Capogruppo (Dal 2022)"]},
+  {"id": "steger_d", "name": "Dieter Steger", "age": 62, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Capogruppo a Roma / Giurista", "pref": "interni", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 97, "compass": {"economic": 1.1, "social": -0.1, "ideoScore": 2.4}, "ideo": [1.1, -0.1, 2.4], "bio": "Giurista e capogruppo delle Autonomie a Montecitorio, negoziatore dell'autonomia differenziata.", "history": ["Presidente del Consiglio Provinciale Bolzano (Dal 2022)", "Deputato della Repubblica e Capogruppo (Dal 2022)"]},
   {"id": "gebhard", "name": "Renate Gebhard", "age": 49, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Vicepresidente del Partito", "pref": "lavoro", "competence": 85, "comp": 85, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 95, "compass": {"economic": 0.8, "social": -0.4, "ideoScore": 2.1}, "ideo": [0.8, -0.4, 2.1], "bio": "Avvocato e deputata, presidente della Commissione per le pari opportunità di Bolzano.", "history": ["Vicepresidente SVP (Dal 2022)", "Deputato della Repubblica (Dal 2013)"]},
   {"id": "unterberger", "name": "Julia Unterberger", "age": 64, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Presidente Gruppo Autonomie Senato", "pref": "giustizia", "competence": 89, "comp": 89, "clout": 87, "skill": 87, "prestige": 87, "loyalty": 96, "compass": {"economic": 1.0, "social": -0.7, "ideoScore": 2.0}, "ideo": [1.0, -0.7, 2.0], "bio": "Presidente del Gruppo per le Autonomie al Senato, difensore rigorosa dei diritti delle donne.", "history": ["Presidente Gruppo Autonomie Senato (Dal 2018)"]},
   {"id": "durnwalder_m", "name": "Meinhard Durnwalder", "age": 50, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Senatore / Capocorrente Valli", "pref": "agricoltura", "competence": 83, "comp": 83, "clout": 81, "skill": 81, "prestige": 81, "loyalty": 94, "compass": {"economic": 1.2, "social": 0.1, "ideoScore": 2.5}, "ideo": [1.2, 0.1, 2.5], "bio": "Senatore di lingua tedesca, rappresentante dell'agricoltura montana e delle comunità alpine.", "history": ["Senatore della Repubblica (Dal 2018)"]},
@@ -1494,7 +1529,7 @@ export const POLITICIANS = [
   {"id": "rashid", "name": "Ali Rashid", "age": 72, "gender": "M", "region": "Lazio", "partyId": "ptd", "role": "Diplomatico ed Ex Parlamentare per la Pace", "pref": "esteri", "competence": 84, "comp": 84, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 95, "compass": {"economic": -1.6, "social": -1.7, "ideoScore": 0.7}, "ideo": [-1.6, -1.7, 0.7], "bio": "Già primo segretario della delegazione palestinese in Italia e deputato della Repubblica, esperto di diplomazia mediorientale.", "history": ["Deputato della Repubblica (2006–2008)"]},
   {"id": "maraio_p", "name": "Enzo Maraio", "age": 47, "gender": "M", "region": "Campania", "partyId": "psi", "role": "Segretario Nazionale", "pref": "governo", "competence": 84, "comp": 84, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 98, "compass": {"economic": -1.1, "social": -1.2, "ideoScore": 1.5}, "ideo": [-1.1, -1.2, 1.5], "bio": "Segretario Nazionale del Partito Socialista Italiano, erede della tradizione del garofano rosso.", "history": ["Segretario PSI (Dal 2019)"]},
   {"id": "iorio_l", "name": "Luigi Iorio", "age": 43, "gender": "M", "region": "Campania", "partyId": "psi", "role": "Vicesegretario Nazionale / Giurista", "pref": "interni", "competence": 81, "comp": 81, "clout": 80, "skill": 80, "prestige": 80, "loyalty": 95, "compass": {"economic": -1.0, "social": -1.1, "ideoScore": 1.6}, "ideo": [-1.0, -1.1, 1.6], "bio": "Avvocato, vicesegretario e coordinatore dell'iniziativa legislativa sui diritti dei lavoratori autonomi.", "history": ["Vicesegretario Nazionale PSI (Dal 2022)", "Coordinatore consulte giuridiche (Dal 2022)"]},
-  {"id": "nencini_r", "name": "Riccardo Nencini", "age": 66, "gender": "M", "region": "Toscana", "partyId": "psi", "role": "Presidente Onorario / Ex Viceministro", "pref": "mit", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 94, "compass": {"economic": -1.1, "social": -1.0, "ideoScore": 1.6}, "ideo": [-1.1, -1.0, 1.6], "bio": "Presidente del Gabinetto Vieusseux, già Viceministro alle Infrastrutture e Presidente del Consiglio Toscano.", "history": ["Presidente del Consiglio dei Ministri Toscana (Dal 2022)", "Senatore della Repubblica (Dal 2022)", "Viceministro MIT (2014–2018)"]},
+  {"id": "nencini_r", "name": "Riccardo Nencini", "age": 66, "gender": "M", "region": "Toscana", "partyId": "psi", "role": "Presidente Onorario / Ex Viceministro", "pref": "mit", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 94, "compass": {"economic": -1.1, "social": -1.0, "ideoScore": 1.6}, "ideo": [-1.1, -1.0, 1.6], "bio": "Presidente del Gabinetto Vieusseux, già Viceministro alle Infrastrutture e Presidente del Consiglio Toscano.", "history": ["Presidente del Consiglio Regionale Toscana (2000–2010)", "Senatore della Repubblica (Dal 2022)", "Viceministro MIT (2014–2018)"]},
   {"id": "pisani_m", "name": "Maria Pisani", "age": 38, "gender": "F", "region": "Lazio", "partyId": "psi", "role": "Responsabile Pari Opportunità e Giovani", "pref": "cultura", "competence": 80, "comp": 80, "clout": 78, "skill": 78, "prestige": 78, "loyalty": 94, "compass": {"economic": -1.2, "social": -1.4, "ideoScore": 1.4}, "ideo": [-1.2, -1.4, 1.4], "bio": "Già presidente del Forum Nazionale dei Giovani, delegata alle politiche giovanili socialiste.", "history": ["Presidente Forum Nazionale Giovani (Dal 2022)"]},
   {"id": "biscardini", "name": "Roberto Biscardini", "age": 78, "gender": "M", "region": "Lombardia", "partyId": "psi", "role": "Coordinatore Fondazione Milano Socialista", "pref": "mit", "competence": 82, "comp": 82, "clout": 79, "skill": 79, "prestige": 79, "loyalty": 92, "compass": {"economic": -1.2, "social": -1.1, "ideoScore": 1.5}, "ideo": [-1.2, -1.1, 1.5], "bio": "Architetto e urbanista, senatore storico, animatore del socialismo riformista lombardo.", "history": ["Senatore della Repubblica (2004–2006)"]},
   {"id": "moffa", "name": "Silvano Moffa", "age": 74, "gender": "M", "region": "Lazio", "partyId": "psi", "role": "Responsabile Lavoro e Mezzogiorno", "pref": "lavoro", "competence": 83, "comp": 83, "clout": 81, "skill": 81, "prestige": 81, "loyalty": 91, "compass": {"economic": -0.8, "social": -0.6, "ideoScore": 1.8}, "ideo": [-0.8, -0.6, 1.8], "bio": "Già Presidente della Provincia di Roma e Presidente della Commissione Lavoro della Camera.", "history": ["Presidente Commissione Lavoro Camera (Dal 2022)", "Presidente Provincia di Roma (1998–2003)"]},
@@ -1503,7 +1538,7 @@ export const POLITICIANS = [
   {"id": "locatelli_p", "name": "Pia Locatelli", "age": 76, "gender": "F", "region": "Lombardia", "partyId": "psi", "role": "Presidente Onoraria Internazionale Socialista Donne", "pref": "esteri", "competence": 86, "comp": 86, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 95, "compass": {"economic": -1.1, "social": -1.4, "ideoScore": 1.4}, "ideo": [-1.1, -1.4, 1.4], "bio": "Già Presidente dell'Internazionale Socialista Donne, europarlamentare e deputata socialista.", "history": ["Deputato della Repubblica (2013–2018)", "Europarlamentare (2004–2009)"]},
   {"id": "delbue", "name": "Mauro Del Bue", "age": 75, "gender": "M", "region": "Emilia-Romagna", "partyId": "psi", "role": "Direttore Avanti! / Ex Sottosegretario Trasporti", "pref": "mit", "competence": 84, "comp": 84, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 94, "compass": {"economic": -1.0, "social": -1.0, "ideoScore": 1.6}, "ideo": [-1.0, -1.0, 1.6], "bio": "Storico direttore dell'Avanti!, giornalista e già Sottosegretario ai Trasporti.", "history": ["Deputato della Repubblica per 4 legislature (Dal 2022)", "Sottosegretario Trasporti (2007–2008)"]},
   {"id": "mastella_c", "name": "Clemente Mastella", "age": 78, "gender": "M", "region": "Campania", "partyId": "ndc", "role": "Segretario Nazionale e Fondatore", "pref": "governo", "competence": 86, "comp": 86, "clout": 95, "skill": 95, "prestige": 95, "loyalty": 98, "compass": {"economic": 0.2, "social": 0.4, "ideoScore": 2.3}, "ideo": [0.2, 0.4, 2.3], "bio": "Sindaco di Benevento, fondatore di Noi di Centro, già Guardasigilli e Ministro del Lavoro.", "history": ["Sindaco Benevento (Dal 2016)", "Ministro della Giustizia (2006–2008)", "Ministro del Lavoro (1994–1995)"]},
-  {"id": "lonardo", "name": "Sandra Lonardo Mastella", "age": 72, "gender": "F", "region": "Campania", "partyId": "ndc", "role": "Presidente del Partito", "pref": "lavoro", "competence": 82, "comp": 82, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 96, "compass": {"economic": 0.3, "social": 0.5, "ideoScore": 2.4}, "ideo": [0.3, 0.5, 2.4], "bio": "Già Presidente del Consiglio Regionale della Campania e Senatrice della Repubblica.", "history": ["Senatore della Repubblica (2018–2022)", "Presidente del Consiglio dei Ministri Campania (2005–2010)"]},
+  {"id": "lonardo", "name": "Sandra Lonardo Mastella", "age": 72, "gender": "F", "region": "Campania", "partyId": "ndc", "role": "Presidente del Partito", "pref": "lavoro", "competence": 82, "comp": 82, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 96, "compass": {"economic": 0.3, "social": 0.5, "ideoScore": 2.4}, "ideo": [0.3, 0.5, 2.4], "bio": "Già Presidente del Consiglio Regionale della Campania e Senatrice della Repubblica.", "history": ["Senatore della Repubblica (2018–2022)", "Presidente del Consiglio Regionale Campania (2005–2010)"]},
   {"id": "cesa_l_udc", "name": "Lorenzo Cesa", "age": 75, "gender": "M", "region": "Lazio", "partyId": "ndc", "role": "Leader Storico Scudo Crociato", "pref": "esteri", "competence": 85, "comp": 85, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 95, "compass": {"economic": 0.5, "social": 0.8, "ideoScore": 2.6}, "ideo": [0.5, 0.8, 2.6], "bio": "Segretario nazionale dello Scudo Crociato, garante della tradizione democristiana popolare.", "history": ["Deputato della Repubblica (Dal 2006)", "Europarlamentare (2014–2019)", "Europarlamentare (2004–2006)"]},
   {"id": "binetti", "name": "Paola Binetti", "age": 82, "gender": "F", "region": "Lazio", "partyId": "ndc", "role": "Responsabile Bioetica e Famiglia", "pref": "salute", "competence": 84, "comp": 84, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 94, "compass": {"economic": 0.4, "social": 1.0, "ideoScore": 2.7}, "ideo": [0.4, 1.0, 2.7], "bio": "Neuropsichiatra infantile, già parlamentare, alfiere dei valori cattolici della vita e della famiglia.", "history": ["Deputato della Repubblica e Senatore della Repubblica (2006–2022)"]},
   {"id": "depoli", "name": "Antonio De Poli", "age": 63, "gender": "M", "region": "Veneto", "partyId": "ndc", "role": "Presidente Nazionale UdC / Questore Camera", "pref": "interni", "competence": 84, "comp": 84, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 96, "compass": {"economic": 0.6, "social": 0.7, "ideoScore": 2.5}, "ideo": [0.6, 0.7, 2.5], "bio": "Deputato Questore della Camera, dirigente storico del centro cattolico moderato in Veneto.", "history": ["Questore Camera Deputati (Dal 2022)", "Europarlamentare (2004–2005)"]},
@@ -1581,7 +1616,7 @@ export const POLITICIANS = [
   {"id": "roberti_f", "name": "Francesco Roberti", "age": 59, "gender": "M", "region": "Molise", "partyId": "fi", "role": "Presidente della Regione Molise", "pref": "mit", "competence": 84, "comp": 84, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 93, "compass": {"economic": 1.0, "social": 0.5, "ideoScore": 2.5}, "ideo": [1.0, 0.5, 2.5], "bio": "Presidente della Regione Molise, ingegnere ed ex Sindaco di Termoli e Presidente della Provincia di Campobasso.", "history": ["Presidente della Regione Molise (Dal 2023)", "Sindaco di Termoli (2019–2023)", "Presidente Provincia di Campobasso (2019–2023)"]},
   {"id": "emiliano", "name": "Michele Emiliano", "age": 67, "gender": "M", "region": "Puglia", "partyId": "pd", "role": "Presidente della Regione Puglia", "pref": "giustizia", "competence": 88, "comp": 88, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 84, "compass": {"economic": -0.7, "social": -0.4, "ideoScore": 1.4}, "ideo": [-0.7, -0.4, 1.4], "bio": "Presidente della Regione Puglia per due mandati, già magistrato antimafia e Sindaco di Bari.", "history": ["Presidente della Regione Puglia (Dal 2015)", "Sindaco di Bari (2004–2014)", "Segretario Regionale PD Puglia (2007–2014)"]},
   {"id": "bardi_v", "name": "Vito Bardi", "age": 74, "gender": "M", "region": "Basilicata", "partyId": "fi", "role": "Presidente della Regione Basilicata", "pref": "interni", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 93, "compass": {"economic": 1.0, "social": 0.4, "ideoScore": 2.5}, "ideo": [1.0, 0.4, 2.5], "bio": "Presidente della Regione Basilicata per due mandati, già Generale di Corpo d'Armata e Comandante in Seconda della Guardia di Finanza.", "history": ["Presidente della Regione Basilicata (Dal 2019)", "Comandante in Seconda Guardia di Finanza (2013–2014)"]},
-  {"id": "schifani", "name": "Renato Schifani", "age": 76, "gender": "M", "region": "Sicilia", "partyId": "fi", "role": "Presidente della Regione Siciliana", "pref": "giustizia", "competence": 89, "comp": 89, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 94, "compass": {"economic": 1.1, "social": 0.6, "ideoScore": 2.5}, "ideo": [1.1, 0.6, 2.5], "bio": "Presidente della Regione Siciliana, avvocato cassazionista ed ex Presidente del Senato della Repubblica.", "history": ["Presidente della Regione Siciliana (Dal 2022)", "Senatore della Repubblica (1996–2022)", "Presidente del Senato della Repubblica della Repubblica (2008–2013)"]},
+  {"id": "schifani", "name": "Renato Schifani", "age": 76, "gender": "M", "region": "Sicilia", "partyId": "fi", "role": "Presidente della Regione Siciliana", "pref": "giustizia", "competence": 89, "comp": 89, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 94, "compass": {"economic": 1.1, "social": 0.6, "ideoScore": 2.5}, "ideo": [1.1, 0.6, 2.5], "bio": "Presidente della Regione Siciliana, avvocato cassazionista ed ex Presidente del Senato della Repubblica.", "history": ["Presidente della Regione Siciliana (Dal 2022)", "Senatore della Repubblica (1996–2022)", "Presidente del Senato della Repubblica (2008–2013)"]},
   {"id": "colao_v", "name": "Vittorio Colao", "age": 64, "gender": "M", "region": "Lombardia", "partyId": "tech", "role": "Ex Ministro Transizione Digitale / Manager", "pref": "mimit", "competence": 95, "comp": 95, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 95, "compass": {"economic": 1.5, "social": -0.5, "ideoScore": 2.2}, "ideo": [1.5, -0.5, 2.2], "bio": "Manager internazionale ed ex AD del Gruppo Vodafone, già Ministro per l'Innovazione Tecnologica e la Transizione Digitale.", "history": ["Ministro Innovazione Tecnologica e Transizione Digitale (2021–2022)", "Presidente Task Force Ripresa Economica (2020)"]},
   {"id": "cingolani_r", "name": "Roberto Cingolani", "age": 64, "gender": "M", "region": "Puglia", "partyId": "tech", "role": "Fisico / Ex Ministro Transizione Ecologica", "pref": "mase", "competence": 95, "comp": 95, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 95, "compass": {"economic": 1.1, "social": -0.3, "ideoScore": 2.2}, "ideo": [1.1, -0.3, 2.2], "bio": "Fisico di fama internazionale, già Direttore Scientifico dell'IIT, Ministro della Transizione Ecologica e AD di Leonardo.", "history": ["Amministratore Delegato Leonardo (Dal 2023)", "Ministro della Transizione Ecologica (2021–2022)", "Direttore Scientifico Istituto Italiano di Tecnologia (2005–2019)"]},
   {"id": "lamorgese_l", "name": "Luciana Lamorgese", "age": 72, "gender": "F", "region": "Basilicata", "partyId": "tech", "role": "Prefetto / Ex Ministro dell'Interno", "pref": "interni", "competence": 93, "comp": 93, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 97, "compass": {"economic": 0.4, "social": -0.4, "ideoScore": 1.9}, "ideo": [0.4, -0.4, 1.9], "bio": "Prefetto di Milano e Venezia, Consigliere di Stato ed ex Ministro dell'Interno nei Governi Conte II e Draghi.", "history": ["Ministro dell'Interno (2019–2022)", "Consigliere di Stato (2018–2019)", "Prefetto di Milano (2017–2018)"]},
@@ -2209,6 +2244,16 @@ export const POLITICIANS = [
 ];
 
 const _BASE_POLITICIANS_SNAP = JSON.stringify(POLITICIANS);
+const _INITIAL_COMPASS_SNAPSHOT = new Map(
+  POLITICIANS.map(p => [p.id, p.compass ? { economic: p.compass.economic, social: p.compass.social, ideoScore: p.compass.ideoScore } : { economic: 0, social: 0, ideoScore: 2.0 }])
+);
+POLITICIANS.forEach(p => {
+  const snap = _INITIAL_COMPASS_SNAPSHOT.get(p.id) || { economic: 0, social: 0, ideoScore: 2.0 };
+  p.compass = { ...snap };
+  p.baseCompass = { ...snap };
+  p.ideo = [snap.economic, snap.social, snap.ideoScore];
+  p.compassLog = [];
+});
 export const BASE_POLITICIAN_IDS = new Set(POLITICIANS.map(p => p.id));
 export function resetBasePoliticians() {
   const fresh = JSON.parse(_BASE_POLITICIANS_SNAP);
@@ -2218,6 +2263,11 @@ export function resetBasePoliticians() {
     p.birthMonth = bd.birthMonth;
     p.birthDay = bd.birthDay;
     p.enteredPoliticsTurn = -Math.max(365, Math.max(1, (Number(p.age) || 45) - 30) * 365);
+    const snap = _INITIAL_COMPASS_SNAPSHOT.get(p.id) || p.compass || { economic: 0, social: 0, ideoScore: 2.0 };
+    p.compass = { ...snap };
+    p.baseCompass = { ...snap };
+    p.ideo = [snap.economic, snap.social, snap.ideoScore];
+    p.compassLog = [];
   });
   POLITICIANS.splice(0, POLITICIANS.length, ...fresh);
   return POLITICIANS;

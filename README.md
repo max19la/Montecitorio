@@ -1,22 +1,14 @@
-# 🇮🇹 MONTECITORIO 1.9.8 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.9 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.8
-La `1.9.8` risolve le incompatibilità tra cariche, il dimensionamento del roster dei partiti grandi, i soft-lock delle finestre modali e le prerogative di ruolo, preservando interfaccia principale, sistemi `1.9.4`–`1.9.7.1` e compatibilità con i salvataggi su `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.9
+La `1.9.9` completa identità e rappresentazione istituzionale, preservando tutti i sistemi `1.9.4`–`1.9.8`, l'orologio di gioco e la compatibilità con `montecitorio_save_v6`:
 
-- **Gruppo A — Una Persona, Una Carica alla Volta**:
-  - **A1 (Governatore in altra regione)**: `getRegionalCandidacyBlockReason` vieta a un Presidente di Regione in carica di candidarsi in una seconda regione.
-  - **A2 (Ministro/Presidente di Camera o Senato candidato Governatore)**: candidatura ammessa solo previa dimissione esplicita dall'incarico nazionale (`-3` stabilità governo, `-4` soddisfazione alleati, ANSA); eventuali designazioni regionali preesistenti (`customCandidate`) vengono ripulite automaticamente all'assunzione di una carica incompatibile.
-  - **A3 (Morte del Presidente del Consiglio)**: caduta immediata del governo, reggenza del Vicepremier attivo o del Ministro più anziano, successione di partito separata e mai automatica sul reggente, e sequenza ordinata in 2 tempi (popup annuncio morte -> consultazioni al Quirinale `1.9.6`/`1.9.7.1` solo dopo la chiusura).
-  - **A4 (Ritiro dalla vita politica)**: sgancio completo da partito, segreteria, capocorrente, correnti e candidature regionali (`playerPartyId = 'ind'`, `partyRole = 'independent'`, `isRetiredPol = true`), con migrazione automatica per i salvataggi precedenti.
-- **Gruppo B — Roster Proporzionato & Zero Finestre Senza Uscita**:
-  - **B1 (Partiti grandi coperti)**: `computeRequiredPartyRosterSize(pt)` dimensiona dinamicamente il roster su governatori, seggi/Cencelli e almeno `4` quadri liberi (cap `46`/`48`), con generazione mirata in `generateCencelliDraft` se un partito esaurisce i quadri durante la formazione del governo.
-  - **B2 (Stop soft-lock Calabria & Audit Modali)**: `proposeRegionalCandidateModal` con `0` candidati liberi offre 3 vie d'uscita reali (promozione nuovo quadro territoriale, rinvio, rinuncia); `#modalBg` dispone ora di `✕` (`#mCloseBtn`), chiusura su `Escape` e click esterno (`dismissActiveModal()`), fix chiamate `openModal` a 2 argomenti e guardia anti-soft-lock a 0 bottoni.
-- **Gruppo C — Prerogative di Ruolo**:
-  - **C1 (Primarie opzionali per il Capocorrente)**: nei congressi triennali il Capocorrente può scegliere di non candidarsi sostenendo il congresso unitario (con regola simmetrica anche per l'IA).
-  - **C2 (Scissione con Ministri al Governo)**: se la scissione da un partito di governo porta con sé almeno un Ministro in carica, il nuovo partito mantiene `inGov = true` e dispone dell'azione `Ritira dal Governo (Apri Crisi)` per aprire la crisi ritirando la propria delegazione.
-  - **C3 (Prerogative di Coalizione)**: inviti, accettazioni/veti d'ingresso (`openCoalitionAdmissionRequestModal`), espulsioni e rinomina della coalizione spettano esclusivamente al Segretario del partito di maggioranza della coalizione (`isPlayerCoalitionMajoritySecretary`).
+- **Gruppo A — Presidenti di Regione Indipendenti & Mappa Tratteggiata**: candidature indipendenti (giocatore e IA) con formula competitiva e sostegno esterno senza assorbimento partitico; regioni con governatore indipendente rese con tratteggio diagonale semitrasparente rosso (Sinistra), grigio (Centro) o blu (Destra) su mappa centrale e Panoramica, legenda aggiornata e sincronizzazione automatica nei passaggi partito ↔ indipendente.
+- **Gruppo B — Political Compass Dinamico**: separazione `baseCompass` / `compass`, movimento causale da azioni dirette, DDL, decreti, programma, politica estera, scissioni e trazione mensile che preserva la diversità interna, con punto d'origine e cause recenti leggibili nella scheda personale.
+- **Gruppo C — Biografia Senza Incarichi Duplicati**: eliminata la doppia riga gialla/bianca al Quirinale, chiavi canoniche per tutte le cariche (`resolveCanonicalCareerEntry`), fusione degli artefatti nello stesso anno e solo le cariche realmente in corso evidenziate in giallo.
+- **Gruppo D — Nomi dei Governi con Numerazione Romana**: base storica dei Premier (`Governo Meloni`, `Governo Conte III`, `Governo Draghi II`, disambiguazione omonimi come `Governo Letta II` vs `Governo G. Letta`), distinzione tra nuovo governo, rimpasto (senza incremento) e reggenza, e Albo Storico dei Governi in partita.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 
