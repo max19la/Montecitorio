@@ -653,7 +653,7 @@ export function vacateOfficesForPresident(target) {
       ? "Presidente della Repubblica e Capo dell'Esecutivo"
       : "Presidente della Repubblica — Super Partes";
   }
-  recordPoliticianHistory(clean, "Eletto Presidente della Repubblica al Quirinale", electedPol?.role || "Presidente della Repubblica");
+  // Direttiva C.2 (1.9.9): rimossa la chiamata duplicata a recordPoliticianHistory qui; la voce viene aperta una sola volta al giuramento in electWinner.
 
   // Nel Presidenzialismo il Presidente della Repubblica È anche Capo dell'Esecutivo
   if (isPresidentialForm) {
@@ -1116,7 +1116,189 @@ export function getPersonCurrentOffice(polOrIdOrName, ignoreSlot = null, useDraf
       return null;
     }
 
-    /* PUNTO 6: SINCRONIZZAZIONE AUTOMATICA E CHIUSURA CARICHE CONCLUSE NEL CV DI TUTTI I POLITICI */
+// Direttiva C.1 (1.9.9): Chiave canonica univoca per ogni incarico (elimina duplicati da abbreviazioni/varianti)
+export function resolveCanonicalCareerEntry(rawTitle, polId = null) {
+  const s = String(rawTitle || '').replace(/\s*\((?:Dal\s+\d{4}|\d{4}(?:[–-]\d{4})?)\)\s*$/i, '').trim();
+  const low = s.toLowerCase();
+  if (!s) return { key: 'other:', canonicalTitle: '', category: 'other', rank: 12 };
+
+  if (low.includes('presidente della repubblica') && !low.includes('supplente')) {
+    return { key: 'quirinale', canonicalTitle: 'Presidente della Repubblica', category: 'quirinale', rank: 1 };
+  }
+  if ((low.includes('presidente del consiglio') || /\bpremier\b/i.test(low)) &&
+      !/regionale|provinciale|nazionale|superiore|di stato/i.test(low)) {
+    const govTag = s.match(/—\s*(Governo\s+.+)$/i);
+    const title = govTag ? `Presidente del Consiglio dei Ministri — ${govTag[1].trim()}` : 'Presidente del Consiglio dei Ministri';
+    const key = govTag ? `pm:${govTag[1].trim().toLowerCase()}` : 'pm';
+    return { key, canonicalTitle: title, category: 'pm', rank: 2 };
+  }
+  if (low.includes('presidente del senato')) {
+    return { key: 'senate', canonicalTitle: 'Presidente del Senato della Repubblica', category: 'senate', rank: 3 };
+  }
+  if (low.includes('presidente della camera')) {
+    return { key: 'chamber', canonicalTitle: 'Presidente della Camera dei Deputati', category: 'chamber', rank: 4 };
+  }
+  if (low.includes('viceministr') || low.includes('sottosegretar')) {
+    return { key: `sub:${low.replace(/[^a-z0-9]+/g, '_')}`, canonicalTitle: s, category: 'sub_ministry', rank: 9 };
+  }
+  if (low.includes('ministro') || low.includes('vicepremier mit')) {
+    const minPatterns = [
+      ['mef', /mef|economia|finanze/i, "Ministro dell'Economia e delle Finanze"],
+      ['interni', /interno|viminale/i, "Ministro dell'Interno"],
+      ['esteri', /esteri|farnesina/i, 'Ministro degli Affari Esteri'],
+      ['difesa', /difesa/i, 'Ministro della Difesa'],
+      ['giustizia', /giustizia/i, 'Ministro della Giustizia'],
+      ['mimit', /mimit|mise|imprese|sviluppo economico/i, 'Ministro delle Imprese e del Made in Italy'],
+      ['lavoro', /lavoro/i, 'Ministro del Lavoro e delle Politiche Sociali'],
+      ['salute', /salute/i, 'Ministro della Salute'],
+      ['mit', /\bmit\b|infrastrutture|trasporti/i, 'Ministro delle Infrastrutture e dei Trasporti'],
+      ['mase', /mase|ambiente/i, "Ministro dell'Ambiente e della Sicurezza Energetica"],
+      ['mim', /\bmim\b|istruzione/i, "Ministro dell'Istruzione e del Merito"],
+      ['cultura', /cultura|\bmic\b/i, 'Ministro della Cultura'],
+      ['mur', /\bmur\b|universit/i, "Ministro dell'Università e della Ricerca"],
+      ['turismo', /turismo/i, 'Ministro del Turismo'],
+      ['agricoltura', /masaf|agricoltura/i, "Ministro dell'Agricoltura"]
+    ];
+    for (const [mId, re, canon] of minPatterns) {
+      if (re.test(s)) return { key: `ministry:${mId}`, canonicalTitle: canon, category: 'ministry', rank: 5 };
+    }
+    if (/^ministro$/i.test(s) && polId) {
+      for (const [mId, pid] of Object.entries(INITIAL_CABINET_MAP || {})) {
+        if (pid === polId) {
+          const found = minPatterns.find(x => x[0] === mId);
+          if (found) return { key: `ministry:${mId}`, canonicalTitle: found[2], category: 'ministry', rank: 5 };
+        }
+      }
+    }
+    return { key: `ministry:hist_${low.replace(/[^a-z0-9]+/g, '_')}`, canonicalTitle: s, category: 'ministry', rank: 5 };
+  }
+  const govAliasMap = [
+    ['Friuli-Venezia Giulia', /friuli|fvg/i],
+    ['Trentino-Alto Adige', /trentino|alto adige|provincia autonoma bolzano|provincia autonoma trento/i],
+    ['Sicilia', /sicilia/i],
+    ["Valle d'Aosta", /valle d['’]aosta|vda/i]
+  ];
+  if (/presidente.*regione|presidente fvg|presidente provincia autonoma|governatore/i.test(low)) {
+    for (const [rName, re] of govAliasMap) {
+      if (re.test(s)) return { key: `governor:${rName.toLowerCase()}`, canonicalTitle: `Presidente della Regione ${rName}`, category: 'governor', rank: 6 };
+    }
+    for (const r of (FALLBACK_REGIONS || [])) {
+      if (low.includes(r.id.toLowerCase())) {
+        return { key: `governor:${r.id.toLowerCase()}`, canonicalTitle: `Presidente della Regione ${r.id}`, category: 'governor', rank: 6 };
+      }
+    }
+    return { key: `governor:${low.replace(/[^a-z0-9]+/g, '_')}`, canonicalTitle: s, category: 'governor', rank: 6 };
+  }
+  if (!low.includes('vice') && (/^(?:segretari[oa]|leader\s|portavoce nazionale|presidente m5s|presidente pdf|obmann\s)/i.test(s))) {
+    const sh = s.replace(/^(?:Segretario Nazionale|Segretario Fondatore|Segretario|Segretaria|Leader|Portavoce Nazionale|Presidente|Obmann)\s+/i, '').trim();
+    return { key: `party_leader:${sh.toLowerCase()}`, canonicalTitle: sh ? `Segretario Nazionale ${sh}` : s, category: 'party_leader', rank: 7 };
+  }
+  if (/^capocorrente\b/i.test(s)) {
+    const sh = s.replace(/^Capocorrente\s+/i, '').trim();
+    return { key: `party_wing:${sh.toLowerCase()}`, canonicalTitle: s, category: 'party_wing', rank: 8 };
+  }
+  if (low.includes('capogruppo') || low.includes('vicesegretari')) {
+    return { key: `party_role:${low.replace(/[^a-z0-9]+/g, '_')}`, canonicalTitle: s, category: 'capogruppo', rank: 10 };
+  }
+  if (low.includes('deputat') || low.includes('senat') || low.includes('europarlamentare')) {
+    return { key: `mp:${low.replace(/[^a-z0-9]+/g, '_')}`, canonicalTitle: s, category: 'mp', rank: 11 };
+  }
+  return { key: `other:${low.replace(/[^a-z0-9]+/g, '_')}`, canonicalTitle: s, category: 'other', rank: 12 };
+}
+
+export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, polId = null, isInactive = false) {
+  const list = Array.isArray(histList) ? histList : [];
+  const liveByKey = new Map(liveEntries.map(e => [e.canonical.key, e]));
+  const liveCats = new Set(liveEntries.map(e => e.canonical.category));
+  const hasTopInst = liveEntries.some(e => ['quirinale', 'pm', 'senate', 'chamber', 'ministry', 'governor'].includes(e.canonical.category));
+
+  const ongoingMap = new Map();
+  const closedList = [];
+
+  const parseItem = (raw) => {
+    const str = String(raw || '').trim();
+    if (!str) return null;
+    const mOn = str.match(/^(.*?)\s*\(Dal\s+(\d{4})\)$/i);
+    if (mOn) return { base: mOn[1].trim(), isOngoing: true, startYear: parseInt(mOn[2], 10), endYear: null };
+    const mRange = str.match(/^(.*?)\s*\((\d{4})[–-](\d{4})\)$/);
+    if (mRange) return { base: mRange[1].trim(), isOngoing: false, startYear: parseInt(mRange[2], 10), endYear: parseInt(mRange[3], 10) };
+    const mSingle = str.match(/^(.*?)\s*\((\d{4})\)$/);
+    if (mSingle) return { base: mSingle[1].trim(), isOngoing: false, startYear: parseInt(mSingle[2], 10), endYear: parseInt(mSingle[2], 10) };
+    return { base: str, isOngoing: false, startYear: 0, endYear: 0 };
+  };
+
+  for (const raw of list) {
+    const p = parseItem(raw);
+    if (!p || !p.base) continue;
+    const canon = resolveCanonicalCareerEntry(p.base, polId);
+    const liveMatch = liveByKey.get(canon.key) || (canon.category === 'pm' && liveEntries.find(e => e.canonical.category === 'pm'));
+
+    if (p.isOngoing) {
+      const isTrackedClosed = ['quirinale', 'pm', 'senate', 'chamber', 'ministry', 'governor', 'party_leader', 'party_wing', 'sub_ministry'].includes(canon.category);
+      const shouldKeepOpen = !isInactive && (
+        Boolean(liveMatch) ||
+        (!isTrackedClosed && !(hasTopInst && ['mp', 'capogruppo', 'other'].includes(canon.category)))
+      );
+      if (shouldKeepOpen) {
+        const keyUse = liveMatch ? liveMatch.canonical.key : canon.key;
+        const titleUse = liveMatch ? liveMatch.canonical.canonicalTitle : canon.canonicalTitle;
+        const rankUse = liveMatch ? liveMatch.canonical.rank : canon.rank;
+        const prev = ongoingMap.get(keyUse);
+        if (!prev || p.startYear < prev.startYear) {
+          ongoingMap.set(keyUse, { key: keyUse, title: titleUse, startYear: p.startYear, rank: rankUse, cat: canon.category });
+        }
+      } else {
+        const endYr = curYear;
+        closedList.push({ key: canon.key, title: canon.canonicalTitle || p.base, startYear: p.startYear, endYear: endYr, rank: canon.rank, cat: canon.category });
+      }
+    } else {
+      closedList.push({ key: canon.key, title: canon.canonicalTitle || p.base, startYear: p.startYear, endYear: p.endYear, rank: canon.rank, cat: canon.category });
+    }
+  }
+
+  if (!isInactive) {
+    for (const le of liveEntries) {
+      if (!ongoingMap.has(le.canonical.key)) {
+        ongoingMap.set(le.canonical.key, {
+          key: le.canonical.key,
+          title: le.canonical.canonicalTitle,
+          startYear: le.sinceYear || curYear,
+          rank: le.canonical.rank,
+          cat: le.canonical.category
+        });
+      }
+    }
+  }
+
+  // Fusione anti-duplicato: se esiste voce chiusa con stessa key e endYear >= ongoing.startYear (es. artefatto "Presidente della Repubblica (2029)" + "(Dal 2029)"), fondi in una sola voce attiva
+  const filteredClosed = [];
+  const seenClosed = new Set();
+  for (const c of closedList) {
+    const on = ongoingMap.get(c.key);
+    if (on && c.endYear && c.endYear >= on.startYear) {
+      if (c.startYear && c.startYear < on.startYear) on.startYear = c.startYear;
+      continue;
+    }
+    const sig = `${c.key}|${c.startYear}|${c.endYear}`;
+    if (seenClosed.has(sig)) continue;
+    seenClosed.add(sig);
+    filteredClosed.push(c);
+  }
+
+  const openOrdered = Array.from(ongoingMap.values()).sort((a, b) => (a.rank - b.rank) || (b.startYear - a.startYear));
+  const closedOrdered = filteredClosed.sort((a, b) => (b.endYear - a.endYear) || (b.startYear - a.startYear));
+
+  const out = [
+    ...openOrdered.map(o => `${o.title} (Dal ${o.startYear})`),
+    ...closedOrdered.map(c => {
+      if (!c.startYear) return c.title;
+      return (c.endYear && c.endYear > c.startYear) ? `${c.title} (${c.startYear}–${c.endYear})` : `${c.title} (${c.startYear})`;
+    })
+  ];
+  return out;
+}
+
+    /* PUNTO 6 + Direttiva C.2 (1.9.9): SINCRONIZZAZIONE AUTOMATICA, DEDUPLICAZIONE E ORDINAMENTO CARICHE NEL CV */
 export function syncAllPoliticianCareersWithCurrentState() {
       const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
       const norm = normPolName;
@@ -1140,7 +1322,7 @@ export function syncAllPoliticianCareersWithCurrentState() {
       if (game.governors) {
         for (const [regId, gov] of Object.entries(game.governors)) {
           if (gov && gov.name) {
-            activeGovMap.set(norm(gov.name), regId);
+            activeGovMap.set(norm(gov.name), { regId, sinceYear: gov.sinceYear || gov.termStartYear || curYear });
           }
         }
       }
@@ -1154,123 +1336,74 @@ export function syncAllPoliticianCareersWithCurrentState() {
         }
       }
 
-      const govPartyIds = new Set((game.parties || []).filter(pt => pt.inGov).map(pt => pt.id));
       if (!game.politicianHistoryMap) game.politicianHistoryMap = {};
       if (!game.politicianRoleMap) game.politicianRoleMap = {};
 
-      const syncHistoryList = (histList, pNorm, partyId) => {
-        if (!Array.isArray(histList)) return;
-        for (let i = 0; i < histList.length; i++) {
-          const item = histList[i];
-          const m = item.match(/^(.*?)\s*\(Dal\s+(\d{4})\)$/i);
-          if (!m) continue;
-          const baseTitle = m[1].trim();
-          const startYr = parseInt(m[2], 10);
-          const cat = getOfficeCategory(baseTitle);
-          let shouldClose = false;
-
-          if (cat === 'quirinale' && pNorm !== activePres) shouldClose = true;
-          else if (cat === 'pm' && pNorm !== activePM) shouldClose = true;
-          else if (cat === 'senate' && pNorm !== activeSen) shouldClose = true;
-          else if (cat === 'chamber' && pNorm !== activeCham) shouldClose = true;
-          else if (cat === 'ministry' && !activeMinMap.has(pNorm)) shouldClose = true;
-          else if (cat === 'sub_ministry' && (activeMinMap.has(pNorm) || pNorm === activePM || pNorm === activePres || (partyId && partyId !== 'tech' && govPartyIds.size > 0 && !govPartyIds.has(partyId)))) shouldClose = true;
-          else if (cat === 'governor') {
-            const curReg = activeGovMap.get(pNorm);
-            if (!curReg || !baseTitle.toLowerCase().includes(curReg.toLowerCase())) shouldClose = true;
-          }
-          else if (cat === 'party_leader' && !activeLeaderMap.has(pNorm)) shouldClose = true;
-
-          if (shouldClose) {
-            histList[i] = startYr >= curYear ? `${baseTitle} (${startYr})` : `${baseTitle} (${startYr}–${curYear})`;
-          }
+      const buildLiveEntriesFor = (pNorm, polId) => {
+        const entries = [];
+        if (pNorm === activePres) {
+          entries.push({ canonical: resolveCanonicalCareerEntry('Presidente della Repubblica', polId), sinceYear: curYear });
+        } else if (pNorm === activePM) {
+          const pmTitle = game.currentGovName ? `Presidente del Consiglio dei Ministri — ${game.currentGovName}` : 'Presidente del Consiglio dei Ministri';
+          entries.push({ canonical: resolveCanonicalCareerEntry(pmTitle, polId), sinceYear: curYear });
+        } else if (pNorm === activeSen) {
+          entries.push({ canonical: resolveCanonicalCareerEntry('Presidente del Senato della Repubblica', polId), sinceYear: curYear });
+        } else if (pNorm === activeCham) {
+          entries.push({ canonical: resolveCanonicalCareerEntry('Presidente della Camera dei Deputati', polId), sinceYear: curYear });
+        } else if (activeMinMap.has(pNorm)) {
+          entries.push({ canonical: resolveCanonicalCareerEntry(activeMinMap.get(pNorm), polId), sinceYear: curYear });
+        } else if (activeGovMap.has(pNorm)) {
+          const gInfo = activeGovMap.get(pNorm);
+          entries.push({ canonical: resolveCanonicalCareerEntry(`Presidente della Regione ${gInfo.regId}`, polId), sinceYear: gInfo.sinceYear });
         }
+        if (pNorm !== activePres && activeLeaderMap.has(pNorm)) {
+          entries.push({ canonical: resolveCanonicalCareerEntry(`Segretario Nazionale ${activeLeaderMap.get(pNorm)}`, polId), sinceYear: curYear });
+        }
+        return entries;
       };
 
       for (const pol of POLITICIANS) {
         const pNorm = norm(pol.name);
         if (!pNorm) continue;
-        if (!Array.isArray(pol.history)) pol.history = [];
-        let histMutated = false;
-        for (let i = 0; i < pol.history.length; i++) {
-          const prev = pol.history[i];
-          const m = prev.match(/^(.*?)\s*\(Dal\s+(\d{4})\)$/i);
-          if (!m) continue;
-          const baseTitle = m[1].trim();
-          const startYr = parseInt(m[2], 10);
-          const cat = getOfficeCategory(baseTitle);
-          let shouldClose = false;
+        const isInactive = Boolean(pol.isDeceased || pol.isRetiredPol);
+        const liveEntries = isInactive ? [] : buildLiveEntriesFor(pNorm, pol.id);
+        const sanitized = sanitizePoliticianHistoryList(pol.history, liveEntries, curYear, pol.id, isInactive);
+        pol.history = sanitized;
 
-          if (cat === 'quirinale' && pNorm !== activePres) shouldClose = true;
-          else if (cat === 'pm' && pNorm !== activePM) shouldClose = true;
-          else if (cat === 'senate' && pNorm !== activeSen) shouldClose = true;
-          else if (cat === 'chamber' && pNorm !== activeCham) shouldClose = true;
-          else if (cat === 'ministry' && !activeMinMap.has(pNorm)) shouldClose = true;
-          else if (cat === 'sub_ministry' && (activeMinMap.has(pNorm) || pNorm === activePM || pNorm === activePres || (pol.partyId && pol.partyId !== 'tech' && govPartyIds.size > 0 && !govPartyIds.has(pol.partyId)))) shouldClose = true;
-          else if (cat === 'governor') {
-            const curReg = activeGovMap.get(pNorm);
-            if (!curReg || !baseTitle.toLowerCase().includes(curReg.toLowerCase())) shouldClose = true;
-          }
-          else if (cat === 'party_leader' && !activeLeaderMap.has(pNorm)) shouldClose = true;
-
-          if (shouldClose) {
-            pol.history[i] = startYr >= curYear ? `${baseTitle} (${startYr})` : `${baseTitle} (${startYr}–${curYear})`;
-            histMutated = true;
-          }
-        }
-
-        // Assicura che la carica attiva attuale sia registrata in cima a pol.history e aggiorna pol.role
-        let currentLiveTitle = null;
         let currentRoleBadge = null;
         if (pNorm === activePres) {
-          currentLiveTitle = 'Presidente della Repubblica';
           currentRoleBadge = game.stateForm === 'presidenziale' ? "Presidente della Repubblica e Capo dell'Esecutivo" : 'Presidente della Repubblica';
         } else if (pNorm === activePM) {
-          currentLiveTitle = 'Presidente del Consiglio dei Ministri';
           currentRoleBadge = activeLeaderMap.has(pNorm) ? `Presidente del Consiglio & Segretario ${activeLeaderMap.get(pNorm)}` : 'Presidente del Consiglio dei Ministri';
         } else if (pNorm === activeSen) {
-          currentLiveTitle = 'Presidente del Senato della Repubblica';
           currentRoleBadge = 'Presidente del Senato della Repubblica';
         } else if (pNorm === activeCham) {
-          currentLiveTitle = 'Presidente della Camera dei Deputati';
           currentRoleBadge = 'Presidente della Camera dei Deputati';
         } else if (activeMinMap.has(pNorm)) {
-          currentLiveTitle = activeMinMap.get(pNorm);
-          currentRoleBadge = activeLeaderMap.has(pNorm) ? `${currentLiveTitle} & Segretario ${activeLeaderMap.get(pNorm)}` : currentLiveTitle;
+          currentRoleBadge = activeLeaderMap.has(pNorm) ? `${activeMinMap.get(pNorm)} & Segretario ${activeLeaderMap.get(pNorm)}` : activeMinMap.get(pNorm);
         } else if (activeGovMap.has(pNorm)) {
-          currentLiveTitle = `Presidente della Regione ${activeGovMap.get(pNorm)}`;
-          currentRoleBadge = currentLiveTitle;
+          currentRoleBadge = `Presidente della Regione ${activeGovMap.get(pNorm).regId}`;
         } else if (activeLeaderMap.has(pNorm)) {
-          currentLiveTitle = `Segretario Nazionale ${activeLeaderMap.get(pNorm)}`;
           currentRoleBadge = `Segretario Nazionale ${activeLeaderMap.get(pNorm)}`;
         } else if (pol.role && /^(?:Presidente del Consiglio|Ministro\b|Vicepremier|Presidente del Senato|Presidente della Camera|Presidente della Regione|Governatore|Segretario Nazionale)/i.test(pol.role)) {
           currentRoleBadge = pol.partyId === 'tech' ? 'Personalità Istituzionale / Tecnico' : 'Parlamentare & Dirigente Nazionale';
         }
 
-        if (currentLiveTitle) {
-          const targetCat = getOfficeCategory(currentLiveTitle);
-          const hasOngoing = pol.history.some(h => h.toLowerCase().includes('(dal ') && getOfficeCategory(h.replace(/\s*\(Dal.*$/i, '')) === targetCat);
-          if (!hasOngoing) {
-            pol.history.unshift(`${currentLiveTitle} (Dal ${curYear})`);
-            histMutated = true;
-          }
-        }
         if (currentRoleBadge && pol.role !== currentRoleBadge) {
           pol.role = currentRoleBadge;
           game.politicianRoleMap[pol.id] = currentRoleBadge;
         }
-        if (histMutated || game.politicianHistoryMap[pol.id]) {
-          game.politicianHistoryMap[pol.id] = [...pol.history];
-        }
+        game.politicianHistoryMap[pol.id] = [...pol.history];
       }
 
-      // Sincronizza anche game.leader.history
       const leaderNorm = norm(game.leader?.name);
-      if (leaderNorm && Array.isArray(game.leader?.history)) {
-        syncHistoryList(game.leader.history, leaderNorm, game.playerPartyId);
+      if (leaderNorm) {
         const matchingPol = POLITICIANS.find(p => norm(p.name) === leaderNorm);
         if (matchingPol && Array.isArray(matchingPol.history) && matchingPol.history.length > 0) {
           game.leader.history = [...matchingPol.history];
+        } else if (Array.isArray(game.leader?.history)) {
+          const isInactivePl = Boolean(game.isDead || game.isRetired);
+          game.leader.history = sanitizePoliticianHistoryList(game.leader.history, isInactivePl ? [] : buildLiveEntriesFor(leaderNorm, game.leader.polId), curYear, game.leader.polId, isInactivePl);
         }
       }
     }

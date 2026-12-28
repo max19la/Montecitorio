@@ -4934,14 +4934,14 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           if (!game.pastPresidents.includes(prevPresName)) game.pastPresidents.push(prevPresName);
         }
         game.presTermsServed = isReelected ? ((game.presTermsServed || 1) + 1) : 1;
-        vacateOfficesForPresident(winnerCand.name);
-
+        // Direttiva C.2 (1.9.9): aggiorna game.president PRIMA di vacateOfficesForPresident per evitare la chiusura immediata della nuova carica
         game.president.name = winnerCand.name;
         game.president.age = winnerCand.age;
         game.president.area = 'Presidente della Repubblica — Super Partes';
         game.president.endDate = new Date(game.date.getFullYear() + 7, game.date.getMonth(), game.date.getDate());
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
+        vacateOfficesForPresident(winnerCand.name);
         if (winnerCand.id === 'draghi' || winnerCand.id === 'draghi_p') game.spread = Math.max(65, game.spread - 22);
 
         recordPoliticianHistory(winnerCand.name, `Eletto Presidente della Repubblica Italiana (${ballotNum}° scrutinio, ${votes} voti)`, 'Presidente della Repubblica');

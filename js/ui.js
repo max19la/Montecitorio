@@ -2300,9 +2300,9 @@ export function renderCareerHistoryTab() {
           <div class="box" style="margin-bottom:0;">
             <h4 style="color:var(--gold-lt);">Storia Politica &amp; Curriculum</h4>
             <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.65;">
-              ${history.length > 0 ? history.map((h, i) => {
-                const isOngoing = /\(Dal\s+\d{4}\)/i.test(h);
-                return `<li style="color:${isOngoing || i === 0 ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isOngoing ? '800' : '500'};">${h}</li>`;
+              ${history.length > 0 ? history.map(h => {
+                const isOngoing = !game.isDead && !game.isRetired && /\(Dal\s+\d{4}\)$/i.test(h);
+                return `<li style="color:${isOngoing ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isOngoing ? '800' : '500'};">${h}</li>`;
               }).join('') : `<li>Esponente politico della Repubblica Italiana</li>`}
             </ul>
           </div>
@@ -4944,39 +4944,9 @@ export function openPoliticianCardModal(polId) {
   const activeOffice = getPersonCurrentOffice(target.name);
   const curOffice = activeOffice || target.role || 'Membro dell\'Assemblea';
 
-  // PUNTO 4 (1.7.1): Uniforma rigorosamente tutte le voci della carriera (pre-partita e in-game) nel formato "Carica (YYYY–YYYY)" o "Carica (Dal YYYY)"
-  const rawHistory = Array.isArray(target.history) ? [...target.history] : [];
-  const closedBaseTitles = new Set();
-  rawHistory.forEach(item => {
-    const mClosed = String(item).match(/^(.*?)\s*\(\d{4}[–-]\d{4}\)$/);
-    if (mClosed) closedBaseTitles.add(mClosed[1].trim().toLowerCase());
-  });
-  const displayHistory = [];
-  const seenClean = new Set();
-  rawHistory.forEach(item => {
-    const s = String(item).trim();
-    if (!s) return;
-    // Scarta vecchie voci "(Dal XXXX)" se nella cronologia esiste già la corrispondente voce chiusa "(XXXX–YYYY)"
-    const mOngoing = s.match(/^(.*?)\s*\(Dal\s+\d{4}\)$/i);
-    if (mOngoing && closedBaseTitles.has(mOngoing[1].trim().toLowerCase()) && rawHistory.indexOf(item) > 0) {
-      return;
-    }
-    if (!seenClean.has(s.toLowerCase())) {
-      seenClean.add(s.toLowerCase());
-      displayHistory.push(s);
-    }
-  });
-
-  if (activeOffice) {
-    const cleanActive = normalizeCareerTitle(activeOffice);
-    const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
-    if (cleanActive && cleanActive !== '__CLOSE_PARTY_LEADER__') {
-      const alreadyHasActive = displayHistory.some(h => h.toLowerCase().includes(cleanActive.toLowerCase().slice(0, 18)));
-      if (!alreadyHasActive) {
-        displayHistory.unshift(`${cleanActive} (Dal ${curYear})`);
-      }
-    }
-  }
+  // Direttiva C.3 (1.9.9): usa lo storico già sanitizzato senza iniezione duplicata basata su slice(0, 18)
+  const displayHistory = Array.isArray(target.history) ? target.history.filter(Boolean) : [];
+  const isInactiveForBadge = Boolean(target.isDeceased || target.isRetiredPol);
 
   const curC = getPoliticianCurrentCompass(target);
   const baseC = target.baseCompass || curC;
@@ -5106,8 +5076,11 @@ export function openPoliticianCardModal(polId) {
       <h4 style="color:var(--gold-lt); margin-bottom:4px;">📜 Curriculum & Storico Istituzionale</h4>
       <ul style="margin:0; padding-left:18px; font-size:11.5px; color:var(--muted); line-height:1.6;">
         ${(displayHistory && displayHistory.length > 0)
-          ? displayHistory.map((h, i) => `<li><span style="color:${i === 0 ? 'var(--gold-lt)' : '#fff'}; font-weight:${i === 0 ? '800' : '500'};">${h}</span></li>`).join('')
-          : `<li><span style="color:var(--gold-lt); font-weight:800;">Deputato della Repubblica (Dal 2022)</span></li>`
+          ? displayHistory.map(h => {
+              const isCurrent = !isInactiveForBadge && /\(Dal\s+\d{4}\)$/i.test(String(h));
+              return `<li><span style="color:${isCurrent ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isCurrent ? '800' : '500'};">${h}</span></li>`;
+            }).join('')
+          : `<li><span style="color:#e2e8f0; font-weight:500;">Deputato della Repubblica (Dal 2022)</span></li>`
         }
       </ul>
     </div>
