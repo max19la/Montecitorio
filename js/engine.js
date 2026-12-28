@@ -98,6 +98,10 @@ import {
   getPoliticianCurrentCompass,
   computeStancesCompass2D,
   shiftPoliticianCompass,
+  classifyIndependentCompassArea,
+  isIndependentGovernor,
+  getGovernorVisualMeta,
+  syncGovernorsPartyAffiliation,
   recordInstitutionalMemory,
   getActiveInstitutionalCooldownRecord,
   isBlockedByInstitutionalCooldown,
@@ -568,6 +572,8 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
   const pPol = ensurePlayerInPoliticians();
   if (pPol) {
     pPol.partyId = newId;
+  }
+  syncGovernorsPartyAffiliation();
     if (!game.politicianPartyMap) game.politicianPartyMap = {};
     game.politicianPartyMap[pPol.id] = newId;
   }
@@ -1409,8 +1415,15 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null) {
         : 999;
       let movedToHeir = 0;
       deadPols.forEach(pol => {
-        const hasOffice = Boolean(getPersonCurrentOffice(pol));
-        if (heirParty && (hasOffice || (heirActiveCount + movedToHeir < 32 && movedToHeir < 3))) {
+        const curOff = getPersonCurrentOffice(pol);
+        const isGov = Boolean(curOff && curOff.startsWith('Presidente della Regione'));
+        const hasOffice = Boolean(curOff);
+        if (isGov) {
+          const affineHeir = heirParty && (mergeIntoParty || Math.abs(getPoliticianCurrentCompass(pol).ideoScore - getPartyIdeoScore(heirParty)) <= 0.50);
+          const targetPid = affineHeir ? heirParty.id : 'ind';
+          pol.partyId = targetPid;
+          game.politicianPartyMap[pol.id] = targetPid;
+        } else if (heirParty && (hasOffice || (heirActiveCount + movedToHeir < 32 && movedToHeir < 3))) {
           pol.partyId = heirParty.id;
           game.politicianPartyMap[pol.id] = heirParty.id;
           movedToHeir++;
@@ -1419,6 +1432,7 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null) {
           pol.retiredYear = game.date.getFullYear();
         }
       });
+      syncGovernorsPartyAffiliation();
 
       if (game.playerPartyId === deadParty.id) {
         game.playerPartyId = 'ind';
@@ -6191,6 +6205,7 @@ export function internalPartyAction(mode) {
         game.partyRole = 'independent';
         game.playerPartyId = 'ind';
         ensurePlayerInPoliticians();
+        syncGovernorsPartyAffiliation();
         ensurePartyRegionalCoverage(oldP.id);
         recordPoliticianHistory(game.leader.name, `Restituisce la tessera di ${oldP.name} (${oldP.short}) e diventa Indipendente`, `Personalità Indipendente`);
         document.body.classList.add('theme-ind');
@@ -6257,6 +6272,7 @@ export function joinPartyAsMember(targetId) {
       target.wingAge = game.leader.age;
       game.leader.internalSupport = 42;
       ensurePlayerInPoliticians();
+      syncGovernorsPartyAffiliation();
       {
         const t2d = computeStancesCompass2D(target.stances);
         const curC = getPoliticianCurrentCompass(ensurePlayerInPoliticians());
@@ -8754,24 +8770,116 @@ export function getRegionalCandidatesForElection(regId) {
         if (c) list.push(c);
       }
 
-      // Se il giocatore è Indipendente e si è candidato personalmente in questa regione (nel rispetto del limite dei 2 mandati)
-      if (gov?.customCandidate?.partyId === 'ind' && isCandidateEligibleForGovernorship(gov.customCandidate, regId) && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
-        list.push({
-          polId: gov.customCandidate.polId || 'player_leader_pol',
-          name: gov.customCandidate.name,
+      // Direttiva A.3 (1.9.9): Candidati Indipendenti (giocatore, uscente indipendente e civico IA) con formula competitiva e sostegno esterno senza assorbimento
+      const regWeightSum = activeParties.reduce((s, pt) => s + regShare(pt), 0) || 1;
+      const regMeanIdeo = activeParties.reduce((s, pt) => s + getPartyIdeoScore(pt) * regShare(pt), 0) / regWeightSum;
+      const hashRegElec = (str) => {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+      };
+      const buildIndependentCandEntry = (polObj, isPlCand, isIncCand, isNatCand) => {
+        const cIdeo = getPoliticianCurrentCompass(polObj).ideoScore;
+        const areaKey = classifyIndependentCompassArea(cIdeo, isIncCand ? (gov?.indArea || null) : null);
+        const areaLabel = areaKey === 'left' ? 'Indipendente di Sinistra' : (areaKey === 'right' ? 'Indipendente di Destra' : 'Indipendente di Centro');
+        const areaBadge = areaKey === 'left' ? 'IND-SX' : (areaKey === 'right' ? 'IND-DX' : 'IND-C');
+        const solidColor = areaKey === 'left' ? '#dc2626' : (areaKey === 'right' ? '#2563eb' : '#64748b');
+        const prest = isPlCand ? (game.leader?.prestige || 65) : (polObj.clout || polObj.prestige || 76);
+        const comp = isPlCand ? Math.max(76, game.leader?.prestige || 75) : (polObj.comp || 78);
+
+        // Sostegno esterno opzionale di micro-partiti non coalizzati affini (senza assorbimento partitico)
+        const supportedByShorts = [];
+        let supportedPollSum = 0;
+        if (prest >= 78) {
+          for (let i = list.length - 1; i >= 0; i--) {
+            const c = list[i];
+            if (c.isIndependent || c.coalId !== 'none') continue;
+            const pt = game.parties.find(x => x.id === c.partyId);
+            if (!pt || pt.id === game.playerPartyId || pt.id === gov?.partyId) continue;
+            if (regShare(pt) >= 9.0) continue;
+            if (Math.abs(getPartyIdeoScore(pt) - cIdeo) <= 0.42) {
+              supportedByShorts.push(pt.short);
+              supportedPollSum += regShare(pt);
+              list.splice(i, 1);
+            }
+          }
+        }
+        const civicAppeal = 5.5 + Math.max(0, prest - 55) * 0.34 + Math.max(0, comp - 70) * 0.14;
+        const nativeBonus = isNatCand ? 4.5 : -2.5;
+        const ideoFit = Math.max(-2.5, 3.2 - Math.abs(cIdeo - regMeanIdeo) * 3.0);
+        const windowBonus = ((gov?.approval ?? 55) <= 42 ? (43 - (gov?.approval ?? 55)) * 0.28 : 0) + (incumbentTermLimitReached ? 2.4 : 0);
+        const incBonus = isIncCand ? (6.5 + ((gov?.approval ?? 55) - 50) * 0.22) : 0;
+        const supportShare = 0.72 * supportedPollSum;
+        const baseShare = +Math.max(3.5, civicAppeal + nativeBonus + ideoFit + windowBonus + incBonus + supportShare).toFixed(2);
+        return {
+          polId: polObj.id || (isPlCand ? 'player_leader_pol' : norm(polObj.name)),
+          name: polObj.name,
           partyId: 'ind',
-          partyName: 'Indipendente',
-          partyShort: 'IND',
+          isIndependent: true,
+          indArea: areaKey,
+          partyName: areaLabel,
+          partyShort: areaBadge,
           coalId: 'none',
-          coalName: null,
-          coalPollSum: 0,
-          label: 'Lista Indipendente (IND)',
-          isIncumbent: false,
-          region: game.leader?.region || regId,
-          isNative: Boolean(gov.customCandidate.isNative),
-          color: '#f8fafc',
-          baseShare: Math.max(4, +((game.leader?.prestige || 60) * 0.16).toFixed(2))
-        });
+          coalName: supportedByShorts.length ? `Sostegno civico: ${supportedByShorts.join(', ')}` : null,
+          supportedByShorts,
+          coalPollSum: +supportedPollSum.toFixed(1),
+          label: `${areaLabel} (${areaBadge})`,
+          isIncumbent: isIncCand,
+          region: polObj.region || regId,
+          isNative: isNatCand,
+          color: solidColor,
+          baseShare
+        };
+      };
+
+      // 1) Giocatore indipendente autocandidato
+      if (gov?.customCandidate?.partyId === 'ind' && isCandidateEligibleForGovernorship(gov.customCandidate, regId) && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
+        const plPol = isPlayerPolitician(gov.customCandidate.name) ? ensurePlayerInPoliticians() : (getPoliticianById(gov.customCandidate.polId) || { id: gov.customCandidate.polId, name: gov.customCandidate.name, region: regId });
+        const isInc = Boolean(gov && !incumbentTermLimitReached && norm(gov.name) === norm(gov.customCandidate.name));
+        list.push(buildIndependentCandEntry(plPol, isPlayerPolitician(plPol), isInc, Boolean(gov.customCandidate.isNative || plPol.region === regId)));
+      }
+
+      // 2) Governatore uscente indipendente IA al 1° mandato
+      let hasAiInd = false;
+      if (gov && isIndependentGovernor(gov) && !incumbentTermLimitReached && !list.some(c => norm(c.name) === norm(gov.name))) {
+        const incPol = getPoliticianById(gov.polId) || getPoliticianById(gov.name);
+        if (incPol && isPoliticianActive(incPol, { excludePlayer: true }) && isCandidateEligibleForGovernorship(incPol, regId)) {
+          list.push(buildIndependentCandEntry(incPol, false, true, incPol.region === regId));
+          hasAiInd = true;
+        }
+      }
+
+      // 3) Candidato civico indipendente IA (prob. 42%, sale a 68% con giunta in crisi o fine 2° mandato)
+      if (!hasAiInd) {
+        const h = hashRegElec(`${regId}:${gov?.nextElectionYear || game.date.getFullYear()}`);
+        const prob = ((gov?.approval ?? 55) <= 40 || incumbentTermLimitReached) ? 0.68 : 0.42;
+        if ((h % 100) / 100 < prob) {
+          let aiIndPol = POLITICIANS.filter(x => {
+            const ep = getEffectivePoliticianPartyId(x);
+            if (ep !== 'ind' && ep !== 'tech') return false;
+            if (x.region !== regId || !isPoliticianActive(x, { excludePlayer: true })) return false;
+            if (list.some(c => norm(c.name) === norm(x.name))) return false;
+            const age = getPoliticianAge(x);
+            if (age < 36 || age > 78 || (x.clout || x.prestige || 70) < 72) return false;
+            return !getPersonCurrentOffice(x) && isCandidateEligibleForGovernorship(x, regId);
+          }).sort((a, b) => ((b.clout || b.prestige || 70) + (b.comp || 75)) - ((a.clout || a.prestige || 70) + (a.comp || 75)))[0];
+
+          if (!aiIndPol) {
+            aiIndPol = generateNewPolitician('ind', { pushToRoster: true, region: regId, minAge: 42, maxAge: 66 });
+            const targetIdeo = Math.max(0.6, Math.min(3.4, +(regMeanIdeo + ((h % 5) - 2) * 0.45).toFixed(2)));
+            const eVal = Math.max(-1.6, Math.min(1.6, +((targetIdeo - 2.0) * 0.85).toFixed(2)));
+            const sVal = Math.max(-1.6, Math.min(1.6, +((targetIdeo - 2.0) * 0.80).toFixed(2)));
+            aiIndPol.compass = { economic: eVal, social: sVal, ideoScore: targetIdeo };
+            aiIndPol.baseCompass = { ...aiIndPol.compass };
+            aiIndPol.ideo = [eVal, sVal, targetIdeo];
+            aiIndPol.clout = 75 + (h % 13);
+            aiIndPol.prestige = aiIndPol.clout;
+            aiIndPol.comp = 78 + ((h >>> 4) % 13);
+            aiIndPol.role = `Candidato Civico Indipendente (${regId})`;
+            invalidatePoliticianCache();
+          }
+          list.push(buildIndependentCandEntry(aiIndPol, false, false, true));
+        }
       }
 
       return list.sort((a, b) => b.baseShare - a.baseShare);
@@ -8876,7 +8984,9 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       const scored = cands.map(c => {
         // Oscillazione elettorale proporzionale e realistica (nessun ribaltamento sistematico dei piccoli partiti)
         let s = c.baseShare * (1 + (Math.random() * 0.12 - 0.06)) + (Math.random() * 1.4 - 0.7);
-        const matchesPlayer = (c.partyId === game.playerPartyId) || (myCoal && String(c.coalId || '').toLowerCase() === myCoal);
+        const matchesPlayer = (game.playerPartyId === 'ind' || game.partyRole === 'independent')
+          ? (normPolName(c.name) === normPolName(game.leader.name) || c.polId === 'player_leader_pol')
+          : ((c.partyId === game.playerPartyId) || (myCoal && String(c.coalId || '').toLowerCase() === myCoal));
         if (matchesPlayer) s += playerBoost;
         if (votedCandObj && (votedCandObj.polId === c.polId || votedCandObj.name === c.name)) s += 0.15;
         s = Math.max(0.4, s);
@@ -8901,13 +9011,17 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       const newTermsServed = isReelected ? Math.min(2, (gov?.termsServed || 1) + 1) : 1;
       const sameCamp = Boolean(winner.partyId === oldGovPartyId || (oldGovCoalId && oldGovCoalId !== 'none' && winner.coalId === oldGovCoalId));
 
+      const winIsInd = Boolean(winner.isIndependent || winner.partyId === 'ind');
       game.governors[regId] = {
         regId,
         polId: winner.polId,
         name: winner.name,
         age: getPoliticianAge(wPol || winner.name),
-        partyId: winner.partyId,
-        coalId: winner.coalId || 'none',
+        partyId: winIsInd ? 'ind' : winner.partyId,
+        isIndependent: winIsInd,
+        indArea: winIsInd ? classifyIndependentCompassArea(wPol || winner.name, isReelected ? (gov?.indArea || null) : null) : null,
+        supportedByShorts: winIsInd ? (winner.supportedByShorts || []) : [],
+        coalId: winIsInd ? 'none' : (winner.coalId || 'none'),
         approval: 62,
         termsServed: newTermsServed,
         termLimitedPolId: null,
@@ -9017,6 +9131,59 @@ export function proposeRegionalCandidateModal(regId) {
       const p = getP();
       const isInd = (game.partyRole === 'independent' || p.id === 'ind');
       const myCoal = isInd ? 'none' : (p.coalId || 'none');
+
+      // Direttiva A.3 (1.9.9): Autocandidatura del giocatore Indipendente (con incompatibilità e dimissioni preventive 1.9.8)
+      if (isInd) {
+        const block = getRegionalCandidacyBlockReason(game.leader.name, regId);
+        if (block && !block.canResignBeforeRunning) {
+          const msg = block.code === 'other_region_governor'
+            ? `Sei già Presidente della Regione ${block.regId}: non puoi candidarti in un'altra Regione (${regId}) mentre sei in carica.`
+            : `Ricopri già la carica incompatibile di ${block.officeLabel} e non puoi candidarti in ${regId}.`;
+          alert(`⛔ CANDIDATURA NON AMMESSA IN ${regId.toUpperCase()}:\n${msg}`);
+          return;
+        }
+        if (!block && !isCandidateEligibleForGovernorship(game.leader.name, regId)) {
+          alert(`🔒 LIMITE DEI DUE MANDATI CONSECUTIVI (L. 165/2004):\nHai già svolto 2 mandati consecutivi alla Presidenza della Regione ${regId}.`);
+          return;
+        }
+        const isNative = (game.leader.region === regId);
+        const minPrest = isNative ? 38 : 48;
+        if ((game.leader.prestige || 0) < minPrest) {
+          alert(`❌ PRESTIGIO INSUFFICIENTE:\nPer correre da Indipendente in ${regId} serve almeno il ${minPrest}% di Gradimento personale (attuale: ${Math.round(game.leader.prestige || 0)}%).`);
+          return;
+        }
+        const plPol = ensurePlayerInPoliticians();
+        const areaKey = classifyIndependentCompassArea(plPol);
+        const areaLabel = areaKey === 'left' ? 'Indipendente di Sinistra' : (areaKey === 'right' ? 'Indipendente di Destra' : 'Indipendente di Centro');
+        const confirmIndCand = () => {
+          if (!game.governors[regId]) game.governors[regId] = { ...INITIAL_GOVERNORS[regId] };
+          game.governors[regId].customCandidate = { polId: plPol.id, name: game.leader.name, partyId: 'ind', isIndependent: true, coalId: 'none', isManual: true, isDefault: false, isNative };
+          recordPoliticianHistory(game.leader.name, `Candidato Indipendente alla Presidenza della Regione ${regId}`, 'Candidato Governatore');
+          addFeed(`🗳️ <strong>CANDIDATURA INDIPENDENTE IN ${regId.toUpperCase()}:</strong> <strong>${game.leader.name}</strong> (${areaLabel}) si candida alla Presidenza della Regione ${regId}!`, 'ok');
+          closeModal();
+          updateAllUI();
+        };
+        if (block && block.canResignBeforeRunning) {
+          openModal(
+            `⚠️ Carica Incompatibile: ${block.officeLabel}`,
+            `<div style="font-size:13px; line-height:1.55; color:var(--text);">Ricopri l'incarico di <strong>${block.officeLabel}</strong>. Per candidarti da Indipendente in <strong>${regId}</strong> devi prima rassegnare le dimissioni (-3% Stabilità del Governo).</div>`,
+            [
+              { label: `📜 Dimettiti da ${block.officeLabel} e Candidati in ${regId}`, fn: () => { const resType = block.code === 'minister' ? 'minister' : (block.chamber === 'senate' ? 'senate' : 'chamber'); resignPlayerOffice(resType); game.govStability = Math.max(10, game.govStability - 3); confirmIndCand(); } },
+              { label: `Annulla (Resta ${block.officeLabel})`, fn: closeModal }
+            ]
+          );
+          return;
+        }
+        openModal(
+          `🙋 Candidatura Indipendente alla Presidenza di ${regId}`,
+          `<div style="font-size:13px; line-height:1.55; color:var(--text);">Corri come <strong>${areaLabel}</strong> (Bussola: ${getPoliticianCurrentCompass(plPol).ideoScore.toFixed(2)}/4.0) alle prossime elezioni regionali in <strong>${regId}</strong>.<br>• Radicamento: <strong>${isNative ? `🏡 Nativo di ${regId}` : `Fuori regione (${game.leader.region})`}</strong> • Gradimento: <strong>${Math.round(game.leader.prestige)}%</strong></div>`,
+          [
+            { label: `🗳️ Conferma Candidatura Indipendente in ${regId}`, fn: confirmIndCand },
+            { label: `Annulla`, fn: closeModal }
+          ]
+        );
+        return;
+      }
 
       // PUNTO 1 (1.8.1) + Direttive A.1 & A.2 (1.9.8): Se si gioca come membro (non Segretario), verifica prima la compatibilità di carica e il limite dei 2 mandati!
       if (!isInd && game.partyRole === 'member') {

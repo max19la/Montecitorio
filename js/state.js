@@ -1452,6 +1452,7 @@ export function enforceSingleOfficeRule() {
 
       // 7. Sincronizza immediatamente i CV di tutti i politici (PUNTO 6) e rimuove pre-candidature regionali divenute incompatibili (1.9.8)
       clearIncompatibleRegionalCustomCandidates();
+      syncGovernorsPartyAffiliation();
       invalidatePoliticianCache();
       syncAllPoliticianCareersWithCurrentState();
     }
@@ -2831,5 +2832,126 @@ export function shiftPoliticianCompass(polOrIdOrName, rawDEcon, rawDSoc, reasonL
     game.leader.personalIdeo = +newI.toFixed(2);
     game.leader.compassLog = [...(pol.compassLog || [])];
   }
+  // Aggiorna con isteresi l'area ideologica se il politico è un Governatore Indipendente in carica (Direttiva A.1)
+  if (game.governors) {
+    const pNorm = normPolName(pol.name);
+    for (const gov of Object.values(game.governors)) {
+      if (!gov || !isIndependentGovernor(gov)) continue;
+      if ((gov.polId && gov.polId === pol.id) || normPolName(gov.name) === pNorm) {
+        gov.indArea = classifyIndependentCompassArea(newI, gov.indArea || null);
+      }
+    }
+  }
   return pol.compass;
+}
+
+// =========================================================================
+// GOVERNATORI INDIPENDENTI & CLASSIFICAZIONE MAPPA TRATTEGGIATA (Direttive A.1–A.2 — 1.9.9)
+// =========================================================================
+export function classifyIndependentCompassArea(polOrScore, prevArea = null) {
+  const score = (typeof polOrScore === 'number' && Number.isFinite(polOrScore))
+    ? polOrScore
+    : getPoliticianCurrentCompass(polOrScore).ideoScore;
+  if (prevArea === 'left') {
+    if (score > 2.33) return 'right';
+    if (score >= 1.83) return 'center';
+    return 'left';
+  }
+  if (prevArea === 'right') {
+    if (score < 1.67) return 'left';
+    if (score <= 2.17) return 'center';
+    return 'right';
+  }
+  if (prevArea === 'center') {
+    if (score <= 1.67) return 'left';
+    if (score >= 2.33) return 'right';
+    return 'center';
+  }
+  if (score < 1.75) return 'left';
+  if (score > 2.25) return 'right';
+  return 'center';
+}
+
+export function isIndependentGovernor(gov) {
+  if (!gov) return false;
+  if (gov.isIndependent === true || gov.partyId === 'ind' || gov.partyId === 'tech') return true;
+  return !(game.parties || []).some(pt => pt && pt.id === gov.partyId);
+}
+
+export function getGovernorVisualMeta(gov, surface = 'main') {
+  if (!gov) {
+    return { isIndependent: false, partyObj: null, fill: '#64748b', solidColor: '#64748b', readableColor: '#cbd5e1', shortBadge: 'N/D', areaBadge: 'N/D', fullLabel: 'N/D', areaKey: null, areaLabel: null };
+  }
+  if (!isIndependentGovernor(gov)) {
+    const govParty = (game.parties || []).find(pt => pt && pt.id === gov.partyId);
+    if (govParty) {
+      return {
+        isIndependent: false,
+        partyObj: govParty,
+        fill: govParty.color || '#64748b',
+        solidColor: govParty.color || '#64748b',
+        readableColor: govParty.color || '#cbd5e1',
+        shortBadge: govParty.short,
+        areaBadge: govParty.short,
+        fullLabel: `${govParty.name} (${govParty.short})`,
+        areaKey: null,
+        areaLabel: null
+      };
+    }
+  }
+  const pol = (gov.isPlayer || isPlayerPolitician(gov.name))
+    ? ensurePlayerInPoliticians()
+    : (getPoliticianById(gov.polId) || getPoliticianById(gov.name));
+  const areaKey = classifyIndependentCompassArea(pol || gov.name, gov.indArea || null);
+  gov.indArea = areaKey;
+  gov.isIndependent = true;
+  gov.partyId = 'ind';
+  const prefix = surface === 'pan' ? 'panIndHatch' : 'indHatch';
+  const cfg = areaKey === 'left'
+    ? { solidColor: '#dc2626', readableColor: '#f87171', areaLabel: 'Indipendente di Sinistra', areaBadge: 'IND-SX', patternId: `${prefix}Left` }
+    : (areaKey === 'right'
+      ? { solidColor: '#2563eb', readableColor: '#60a5fa', areaLabel: 'Indipendente di Destra', areaBadge: 'IND-DX', patternId: `${prefix}Right` }
+      : { solidColor: '#64748b', readableColor: '#cbd5e1', areaLabel: 'Indipendente di Centro', areaBadge: 'IND-C', patternId: `${prefix}Center` });
+  const supNote = Array.isArray(gov.supportedByShorts) && gov.supportedByShorts.length > 0
+    ? ` (sost. ${gov.supportedByShorts.join(', ')})`
+    : '';
+  return {
+    isIndependent: true,
+    partyObj: null,
+    fill: `url(#${cfg.patternId})`,
+    solidColor: cfg.solidColor,
+    readableColor: cfg.readableColor,
+    shortBadge: 'IND',
+    areaBadge: cfg.areaBadge,
+    fullLabel: `${cfg.areaLabel}${supNote}`,
+    areaKey,
+    areaLabel: cfg.areaLabel
+  };
+}
+
+export function syncGovernorsPartyAffiliation() {
+  if (!game.governors) return;
+  for (const gov of Object.values(game.governors)) {
+    if (!gov || !gov.name) continue;
+    const isPl = Boolean(gov.isPlayer || isPlayerPolitician(gov.name) || gov.polId === 'player_leader_pol');
+    const pol = isPl ? ensurePlayerInPoliticians() : (getPoliticianById(gov.polId) || getPoliticianById(gov.name));
+    const effPid = isPl
+      ? ((game.partyRole === 'independent' || game.playerPartyId === 'ind') ? 'ind' : game.playerPartyId)
+      : (pol ? getEffectivePoliticianPartyId(pol) : gov.partyId);
+    const activePt = (effPid && effPid !== 'ind' && effPid !== 'tech')
+      ? (game.parties || []).find(pt => pt && pt.id === effPid)
+      : null;
+    if (activePt) {
+      gov.partyId = activePt.id;
+      gov.isIndependent = false;
+      gov.indArea = null;
+      gov.supportedByShorts = [];
+      gov.coalId = activePt.coalId || 'none';
+    } else {
+      gov.partyId = 'ind';
+      gov.isIndependent = true;
+      gov.coalId = 'none';
+      gov.indArea = classifyIndependentCompassArea(pol || gov.name, gov.indArea || null);
+    }
+  }
 }
