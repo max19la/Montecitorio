@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.9.9.4 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.10 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -92,7 +92,6 @@
         linear-gradient(rgba(255, 255, 255, 0.016) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
@@ -1068,7 +1067,11 @@
       stroke-width: 2.0;
     }
     .reg-vote-ring {
-      animation: pulseRegBadge 1.8s infinite ease-in-out;
+      stroke: #fde047;
+      stroke-width: 2.1px;
+    }
+    body.time-running-fast .reg-shape {
+      transition: none !important;
     }
 
     .map-hover-tooltip {
@@ -2429,6 +2432,63 @@
       cursor: not-allowed;
       filter: grayscale(0.5);
     }
+    .time-dock-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .time-status-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+    .time-status-badge.state-running {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(6, 78, 59, 0.55);
+    }
+    .time-status-badge.state-paused_decision {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.72);
+      background: rgba(120, 53, 15, 0.65);
+    }
+    .time-status-badge.state-paused_modal,
+    .time-status-badge.state-paused_background {
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(12, 74, 110, 0.55);
+    }
+    .time-dock-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.16);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    .btn-speed {
+      padding: 5px 8px;
+      min-width: 30px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-speed.is-speed-active {
+      background: rgba(var(--party-rgb), 0.34);
+      color: #ffffff;
+      border-color: var(--party-readable);
+    }
+    .btn-time-step {
+      padding: 5px 9px;
+      font-size: 11px;
+      opacity: 0.92;
+    }
     .pending-decision-bar {
       display: flex;
       align-items: center;
@@ -3042,7 +3102,7 @@
       border-radius: 50%;
       background: currentColor;
       margin-right: 6px;
-      animation: pulseDot 1.3s infinite ease-in-out;
+      animation: pulseDot 1.2s ease-in-out 3;
     }
     #modalBg[data-surface="dispatch"] #mTitle {
       font-family: 'Plus Jakarta Sans', sans-serif !important;
@@ -3124,7 +3184,7 @@
       height: 7px;
       border-radius: 50%;
       background: #ef4444;
-      animation: pulseDot 1.1s infinite ease-in-out;
+      animation: pulseDot 1.1s ease-in-out 3;
     }
     #modalBg[data-surface="scoreboard"] #mBody,
     #modalBg[data-surface="scoreboard"] .m-btn {
@@ -3771,22 +3831,22 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.9.9.4</div>
-      <h1>MONTECITORIO 1.9.9.4</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.10</div>
+      <h1>MONTECITORIO 1.10</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.9.9.4 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.10 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.9.9.4</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Nomi Coalizioni Dinamici &amp; Ecologia Partiti Regionali</span>
+          <span>🔥 Novità della Versione 1.10</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Modalità Pseudo-Live, Pausa Automatica &amp; Ottimizzazione CPU/GPU</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Nomi Coalizione Descrittivi e Dinamici</strong>: quando quasi tutto il blocco di destra è unito la coalizione si chiama <strong>Centrodestra</strong>; quando quasi tutto il blocco di sinistra è unito si chiama <strong>Centrosinistra</strong>. A blocchi spaccati restano nomi specifici e distinti; larghe intese trasversali e governi tecnici mantengono etichette dedicate, con isteresi anti-sfarfallio e storia dei governi passati invariata.<br>
-          • <strong>Fine dell'Immortalità dei Partiti Regionali (SVP e Autonomisti)</strong>: rimossi tutti i pavimenti minimi, rigenerazioni di voti ed esenzioni hardcoded; i partiti con <code>regionalBase</code> seguono la soglia territoriale reale del 20% regionale (Rosatellum), possono governare a lungo se mantengono consenso ma anche subire declino, scissioni locali, fusioni o scioglimento.<br>
-          • <strong>Ecologia di Lungo Periodo &amp; Scioglimento del Partito del Giocatore</strong>: ricambio realistico su orizzonti di 60 anni, bonifica completa dei riferimenti orfani alla morte di un partito e modale decisionale chiara per il giocatore (confluenza, passaggio a Indipendente dinamico o rifondazione d'emergenza) senza soft-lock.
+          • <strong>Flusso Pseudo-Live con Pausa/Riprendi e 4 Velocità</strong>: il tempo scorre da solo un giorno alla volta alla velocità scelta (<code>1×</code> 3s/g, <code>2×</code> 1,5s/g, <code>3×</code> 0,75s/g, <code>4×</code> 0,3s/g), con barra spaziatrice per Pausa/Riprendi e i passi manuali (<code>+1g</code>, <code>+7g</code>, <code>+30g</code>) sempre disponibili in pausa.<br>
+          • <strong>Pausa Automatica su Ogni Decisione del Giocatore</strong>: consultazioni, crisi di governo, congressi del tuo partito, elezioni, offerte di carica, morte del tuo partito ed eventi a scelta fermano sempre il tempo finché non decidi; le notizie ANSA scorrono senza interrompere il gioco, mentre qualsiasi finestra aperta sospende lo scheduler finché stai leggendo.<br>
+          • <strong>Ottimizzazione CPU/GPU e Robustezza</strong>: rimosse le animazioni GPU infinite sulla mappa filtrata, memoizzati tema `:root`, mappa SVG e anagrafica, zero recuperi arretrati al rientro da scheda in background e caricamento salvataggi sempre in pausa.
         </div>
       </div>
 
@@ -4457,17 +4517,27 @@
             </section>
           </div>
 
-          <!-- PULSANTIERA TEMPO ANCORATA IN BASSO AL CENTRO -->
+          <!-- PULSANTIERA TEMPO PSEUDO-LIVE ANCORATA IN BASSO AL CENTRO (1.10) -->
           <div id="timeDock" class="time-dock" role="group" aria-label="Controlli avanzamento tempo">
             <div id="pendingDecisionBar" class="pending-decision-bar" style="display:none;" role="status" aria-live="polite">
               <button type="button" id="btnReopenPendingDecision" class="btn-pending-reopen" onclick="reopenPendingDecisionModal()">
                 ⚠️ Decisione pendente — Riapri
               </button>
             </div>
+            <div class="time-dock-status-row">
+              <span id="timeStatusBadge" class="time-status-badge state-paused_manual" aria-live="polite">⏸ In pausa · 1× (3s/g)</span>
+            </div>
             <div id="floatingTimeDock">
-              <button type="button" id="btnTime1" class="btn-time btn-t1 is-active" onclick="setTimeSpeedAndAdvance(1)">+1 giorno</button>
-              <button type="button" id="btnTime7" class="btn-time btn-t7" onclick="setTimeSpeedAndAdvance(7)">+7 giorni</button>
-              <button type="button" id="btnTime30" class="btn-time btn-t30" onclick="setTimeSpeedAndAdvance(30)">+30 giorni</button>
+              <button type="button" id="btnTimePlayPause" class="btn-time" onclick="toggleTimePlayPause()" aria-pressed="false" data-gtip="Avvia o metti in pausa lo scorrimento (Spazio)">▶ Riprendi</button>
+              <span class="time-dock-sep" aria-hidden="true"></span>
+              <button type="button" id="btnSpeed1" class="btn-time btn-speed is-speed-active" onclick="setPseudoLiveSpeed(1)" aria-pressed="true" data-gtip="Velocità 1×: 1 giorno ogni 3 secondi">1×</button>
+              <button type="button" id="btnSpeed2" class="btn-time btn-speed" onclick="setPseudoLiveSpeed(2)" aria-pressed="false" data-gtip="Velocità 2×: 1 giorno ogni 1,5 secondi">2×</button>
+              <button type="button" id="btnSpeed3" class="btn-time btn-speed" onclick="setPseudoLiveSpeed(3)" aria-pressed="false" data-gtip="Velocità 3×: 1 giorno ogni 0,75 secondi">3×</button>
+              <button type="button" id="btnSpeed4" class="btn-time btn-speed" onclick="setPseudoLiveSpeed(4)" aria-pressed="false" data-gtip="Velocità 4×: 1 giorno ogni 0,3 secondi">4×</button>
+              <span class="time-dock-sep" aria-hidden="true"></span>
+              <button type="button" id="btnTime1" class="btn-time btn-time-step btn-t1" onclick="setTimeSpeedAndAdvance(1)" data-gtip="Avanza manualmente di 1 giorno">+1g</button>
+              <button type="button" id="btnTime7" class="btn-time btn-time-step btn-t7" onclick="setTimeSpeedAndAdvance(7)" data-gtip="Salto manuale di 7 giorni">+7g</button>
+              <button type="button" id="btnTime30" class="btn-time btn-time-step btn-t30" onclick="setTimeSpeedAndAdvance(30)" data-gtip="Salto manuale di 30 giorni">+30g</button>
             </div>
           </div>
         </div><!-- /.stage-main -->
