@@ -134,13 +134,29 @@ let activeOverlayTab = null;
 let activeTimeStep = 1;
 const ANSA_UI_STORAGE_KEY = 'montecitorio_ui_ansa_open';
 const ALL_WINDOW_IDS = [
-  'tPanoramica','tMin','tParl','tMap','tLaws','tGov','tForeign',
+  'tPanoramica','tMin','tParl','tQuirinale','tMap','tLaws','tGov','tForeign',
   'tMyParty','tProg','tComm','tCongress','tTreasury','tCoal',
   'tFoundParty','tJoinParty',
   'tPersonalCard','tCareerHistory','tRelations','tActions'
 ];
 const PARTY_ONLY_TABS = new Set(['tMyParty','tProg','tComm','tCongress','tCoal']);
 const IND_ONLY_TABS = new Set(['tFoundParty','tJoinParty']);
+const GOV_ONLY_TABS = new Set(['tGov','tForeign']);
+
+export function isPlayerInGovernmentScope(pObj = null, myMinObj = undefined) {
+  if (game.isImprisoned || game.inExile || game.isRetired) return false;
+  if (game.isDictatorship) return true;
+  const isPresidential = (game.stateForm === 'presidenziale');
+  if (game.president?.isPlayer) return isPresidential;
+  const p = pObj || getP();
+  const isInd = isPlayerIndLike(p);
+  const myMin = myMinObj !== undefined ? myMinObj : getPlayerMinistry();
+  const isPlayerPM = normPolName(game.currentPM) === normPolName(game.leader?.name) && Boolean((p && p.inGov) || game.isTechnicalGov);
+  if (isPlayerPM) return true;
+  if (myMin) return true;
+  if (!isInd && p && p.inGov) return true;
+  return false;
+}
 const _lastNumMap = new Map();
 const _activeTweens = new Map();
 let _rafId = 0;
@@ -1499,6 +1515,9 @@ export function showTab(rawTabId, btnEl) {
         return;
       }
       if (!ALL_WINDOW_IDS.includes(tabId)) return;
+      if (GOV_ONLY_TABS.has(tabId) && !isPlayerInGovernmentScope()) {
+        return;
+      }
 
       activeOverlayTab = tabId;
       if (tabId === 'tPanoramica') _lastPanoramicaSig = '';
@@ -4836,6 +4855,12 @@ export function highlightParlParty(partyId) {
       });
     }
 
+export function renderQuirinaleTab() {
+      const box = document.getElementById('cQuirinale');
+      if (!box) return;
+      box.innerHTML = `<div class="box"><p>Quirinale in caricamento…</p></div>`;
+    }
+
 export function renderParlTab() {
       const box = document.getElementById('cParl');
       if (!box) return;
@@ -5168,6 +5193,13 @@ export function updateAllUI() {
       const isSenSpeaker = (!game.isDictatorship && game.senateSpeaker?.name === game.leader.name);
       const isChamSpeaker = (!game.isDictatorship && game.chamberSpeaker?.name === game.leader.name);
 
+      // Commuta Blocco Azione di governo (visibile solo se al governo)
+      const hasGovScope = isPlayerInGovernmentScope(p, myMin);
+      const blockGovAct = document.getElementById('navBlockGovAction');
+      const divGovAct = document.getElementById('navDivGovAction');
+      if (blockGovAct) blockGovAct.style.display = hasGovScope ? 'flex' : 'none';
+      if (divGovAct) divGovAct.style.display = hasGovScope ? 'block' : 'none';
+
       // Commuta Blocco 2 della barra sinistra tra Partito e Indipendente
       const blockMember = document.getElementById('navBlockPartyMember');
       const blockInd = document.getElementById('navBlockPartyInd');
@@ -5176,8 +5208,12 @@ export function updateAllUI() {
       const treasTitleEl = document.getElementById('winTitleTreasury');
       if (treasTitleEl) treasTitleEl.textContent = isInd ? 'Tesoreria personale' : 'Tesoreria';
 
-      // Reindirizza se il pannello aperto appartiene a un blocco appena nascosto
+      // Chiudi o reindirizza in modo sicuro se il pannello aperto non è più accessibile
       if (activeOverlayTab) {
+        if (!hasGovScope && GOV_ONLY_TABS.has(activeOverlayTab)) {
+          closeOverlayWindow();
+          return;
+        }
         if (isInd && PARTY_ONLY_TABS.has(activeOverlayTab)) {
           showTab('tPersonalCard');
           return;
@@ -5359,6 +5395,7 @@ export function updateAllUI() {
         tPanoramica: renderPanoramicaTab,
         tMin: renderMinTab,
         tParl: renderParlTab,
+        tQuirinale: renderQuirinaleTab,
         tLaws: renderLawsTab,
         tGov: renderGovTab,
         tForeign: renderForeignTab,
