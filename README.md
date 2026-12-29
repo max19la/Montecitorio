@@ -1,8 +1,14 @@
-# 🇮🇹 MONTECITORIO 1.10 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.10.1 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.10
+## ✨ Novità principali della Versione 1.10.1 (Testi chiari)
+La versione `1.10.1 — Testi chiari` riscrive in italiano giornalistico e diretto i testi di referendum, ANSA, ticker, eventi, scelte, alert e ribbon, senza modificare meccaniche, probabilità, costi, effetti o layout:
+
+- **Referendum leggibili in 2 secondi**: formato unico `Referendum: <domanda>? · SÌ = <esito> · NO = <esito> · Urne tra X giorni · SÌ Y%` su barra superiore, scheda, urna e risultato per tutti i canali (leggi calde, opposizione, governo, trattati UE/NATO), con piena retrocompatibilità per i salvataggi `1.10`.
+- **ANSA, ticker, eventi e alert senza maiuscole gridate né burocratese**: rimossi i titoli TUTTO MAIUSCOLO e i richiami giuridici decorativi, mantenendo chiari effetti numerici e regole reali.
+
+## ✨ Novità della Versione 1.10 (Pseudo-live)
 La versione `1.10 — Pseudo-live` trasforma l'avanzamento a turni in uno scorrimento pseudo-live con pausa automatica su ogni decisione del giocatore e ottimizzazione CPU/GPU, mantenendo intatte tutte le meccaniche di simulazione e la piena compatibilità con i salvataggi `montecitorio_save_v6`:
 
 - **Scheduler Pseudo-Live Unico (`1×`..`4×` + Pausa/Riprendi)**: `1×` (`3s/giorno`), `2×` (`1,5s/giorno`), `3×` (`0,75s/giorno`), `4×` (`0,3s/giorno`), basato su `setTimeout` singolo auto-cadenzato con guardia anti-rientro e respiro minimo garantito `45 ms` per tick (zero code arretrate, zero doppi avanzamenti, zero recuperi al rientro da scheda in background). Scorciatoia `Barra Spaziatrice` per Pausa/Riprendi e passi manuali `+1g` / `+7g` / `+30g` sempre disponibili in pausa.

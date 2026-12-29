@@ -4343,3 +4343,417 @@ export function syncRegionalTermsHistoryFromState() {
     }
   }
 }
+
+/* =====================================================================
+   1.10.1 — FONDAMENTA EDITORIALI: FORMATI BREVI REFERENDUM (TUTTI I CANALI)
+   ===================================================================== */
+export const REFERENDUM_COPY_BY_LAW = {
+  law_cannabis: {
+    questions: {
+      0: 'Legalizzare la cannabis?',
+      1: 'Tornare alla cannabis illegale ma depenalizzata?',
+      2: 'Introdurre la tolleranza zero sulla cannabis?'
+    },
+    states: {
+      0: 'la cannabis diventa legale',
+      1: 'resta illegale ma depenalizzata',
+      2: 'carcere anche per uso personale'
+    },
+    keepStates: {
+      0: 'resta legale',
+      1: 'resta vietata (uso personale depenalizzato)',
+      2: 'resta la tolleranza zero'
+    }
+  },
+  law_marriage: {
+    questions: {
+      0: 'Introdurre matrimonio egualitario e adozioni?',
+      1: 'Mantenere solo le unioni civili?',
+      2: 'Abolire le unioni civili?'
+    },
+    states: {
+      0: 'matrimonio egualitario e adozioni legali',
+      1: 'solo unioni civili senza adozioni',
+      2: 'unioni civili abolite'
+    },
+    keepStates: {
+      0: 'resta il matrimonio egualitario',
+      1: 'restano solo le unioni civili',
+      2: 'restano abolite le unioni civili'
+    }
+  },
+  law_eutanasia: {
+    questions: {
+      0: 'Legalizzare l’eutanasia?',
+      1: 'Limitare il fine vita alle regole della Consulta?',
+      2: 'Vietare del tutto l’eutanasia?'
+    },
+    states: {
+      0: 'l’eutanasia diventa legale',
+      1: 'solo casi ammessi dalla Corte Costituzionale',
+      2: 'divieto penale assoluto'
+    },
+    keepStates: {
+      0: 'resta legale',
+      1: 'restano le regole attuali della Consulta',
+      2: 'resta vietata'
+    }
+  },
+  law_weapons: {
+    questions: {
+      0: 'Restringere il porto d’armi privato?',
+      1: 'Tornare al porto d’armi regolamentato?',
+      2: 'Liberalizzare il porto d’armi e la difesa privata?'
+    },
+    states: {
+      0: 'stretta severa sulle armi private',
+      1: 'porto d’armi regolamentato',
+      2: 'porto d’armi libero e difesa allargata'
+    },
+    keepStates: {
+      0: 'restano i limiti severi',
+      1: 'restano le regole attuali sulle armi',
+      2: 'resta il porto d’armi libero'
+    }
+  },
+  law_citizenship: {
+    questions: {
+      0: 'Introdurre lo Ius Soli e la cittadinanza in 5 anni?',
+      1: 'Tornare alla cittadinanza dopo 10 anni?',
+      2: 'Portare la cittadinanza a 15 anni con revoca?'
+    },
+    states: {
+      0: 'cittadinanza dopo 5 anni o nascita/scuola in Italia',
+      1: 'cittadinanza dopo 10 anni di residenza',
+      2: '15 anni di residenza e revoca possibile'
+    },
+    keepStates: {
+      0: 'resta lo Ius Soli / 5 anni',
+      1: 'restano i 10 anni attuali',
+      2: 'resta la stretta a 15 anni'
+    }
+  },
+  law_minwage: {
+    questions: {
+      0: 'Introdurre il salario minimo a 10 €/ora?',
+      1: 'Abolire il salario minimo legale?'
+    },
+    states: {
+      0: 'salario minimo legale a 10 €/ora',
+      1: 'solo contratti collettivi nazionali'
+    },
+    keepStates: {
+      0: 'resta il salario minimo a 10 €/ora',
+      1: 'restano solo i contratti collettivi'
+    }
+  },
+  law_nuclear: {
+    questions: {
+      0: 'Vietare di nuovo il nucleare in Italia?',
+      1: 'Costruire centrali nucleari in Italia?'
+    },
+    states: {
+      0: 'stop alle centrali nucleari',
+      1: 'via libera ai nuovi reattori nucleari'
+    },
+    keepStates: {
+      0: 'resta vietato',
+      1: 'il piano nucleare prosegue'
+    }
+  },
+  law_gpa: {
+    questions: {
+      0: 'Legalizzare la maternità surrogata solidale?',
+      1: 'Tornare al divieto solo in Italia sulla surrogata?',
+      2: 'Rendere la surrogata reato anche all’estero?'
+    },
+    states: {
+      0: 'maternità surrogata solidale legale',
+      1: 'vietata solo in Italia',
+      2: 'reato punibile anche all’estero'
+    },
+    keepStates: {
+      0: 'resta legale in forma solidale',
+      1: 'resta vietata solo in Italia',
+      2: 'resta reato universale'
+    }
+  },
+  law_prostitution: {
+    questions: {
+      0: 'Mantenere la legge Merlin sulle case chiuse?',
+      1: 'Riaprire e tassare le case chiuse?',
+      2: 'Multare e punire i clienti della prostituzione?'
+    },
+    states: {
+      0: 'case chiuse vietate, attività non reato',
+      1: 'case chiuse legali e tassate',
+      2: 'reato e multe per i clienti'
+    },
+    keepStates: {
+      0: 'resta la legge Merlin',
+      1: 'restano legali le case chiuse',
+      2: 'resta il modello proibizionista'
+    }
+  },
+  law_abortion: {
+    questions: {
+      0: 'Potenziare la 194 con obbligo di non obiettori?',
+      1: 'Tornare alla legge 194 attuale?',
+      2: 'Restringere l’accesso all’aborto?'
+    },
+    states: {
+      0: 'obbligo di medici non obiettori negli ospedali',
+      1: 'aborto legale entro 90 giorni con obiezione',
+      2: 'forte stretta sull’aborto'
+    },
+    keepStates: {
+      0: 'resta la 194 potenziata',
+      1: 'resta la legge 194 attuale',
+      2: 'restano le restrizioni sull’aborto'
+    }
+  },
+  law_41bis: {
+    questions: {
+      0: 'Superare l’ergastolo ostativo?',
+      1: 'Blindare 41-bis ed ergastolo ostativo?'
+    },
+    states: {
+      0: 'riforma garantista dell’ergastolo ostativo',
+      1: '41-bis ed ergastolo ostativo confermati'
+    },
+    keepStates: {
+      0: 'resta la riforma garantista',
+      1: 'restano 41-bis ed ergastolo ostativo'
+    }
+  },
+  law_autonomy: {
+    questions: {
+      0: 'Abrogare l’autonomia differenziata?',
+      1: 'Mantenere l’autonomia con vincoli sui LEP?',
+      2: 'Passare al federalismo fiscale pieno?'
+    },
+    states: {
+      0: 'autonomia abrogata e fondo per il Sud',
+      1: 'autonomia con livelli essenziali garantiti',
+      2: '23 materie e gettito fiscale alle Regioni'
+    },
+    keepStates: {
+      0: 'resta lo Stato unitario',
+      1: 'resta la legge attuale con vincoli LEP',
+      2: 'resta il federalismo fiscale pieno'
+    }
+  },
+  law_magistrates: {
+    questions: {
+      0: 'Mantenere la carriera unica dei magistrati?',
+      1: 'Separare le carriere di PM e giudici?'
+    },
+    states: {
+      0: 'carriera unica e CSM unico',
+      1: 'carriere separate e doppio CSM a sorteggio'
+    },
+    keepStates: {
+      0: 'resta la carriera unica',
+      1: 'restano le carriere separate'
+    }
+  },
+  law_rdc: {
+    questions: {
+      0: 'Ripristinare il Reddito di Cittadinanza?',
+      1: 'Sostituire il RdC con l’Assegno di Inclusione?'
+    },
+    states: {
+      0: 'torna il Reddito di Cittadinanza universale',
+      1: 'sussidio solo per fragili e non occupabili'
+    },
+    keepStates: {
+      0: 'resta il Reddito di Cittadinanza',
+      1: 'resta l’Assegno di Inclusione'
+    }
+  },
+  law_wealth_tax: {
+    questions: {
+      0: 'Introdurre la patrimoniale del 2% sopra 1 milione?',
+      1: 'Tornare all’IRPEF a 3 aliquote?',
+      2: 'Introdurre la Flat Tax al 15% per tutti?'
+    },
+    states: {
+      0: 'patrimoniale 2% oltre 1 milione di euro',
+      1: 'IRPEF a 3 aliquote e flat tax fino a 85.000 €',
+      2: 'tassa piatta al 15% per tutti'
+    },
+    keepStates: {
+      0: 'resta la patrimoniale',
+      1: 'resta l’IRPEF attuale',
+      2: 'resta la Flat Tax al 15%'
+    }
+  },
+  law_greendeal: {
+    questions: {
+      0: 'Confermare lo stop alle auto benzina/diesel nel 2035?',
+      1: 'Chiedere una deroga italiana al Green Deal UE?'
+    },
+    states: {
+      0: 'stop motori termici dal 2035',
+      1: 'deroga nazionale con biocarburanti'
+    },
+    keepStates: {
+      0: 'resta lo stop UE al 2035',
+      1: 'resta la deroga nazionale'
+    }
+  },
+  law_jus_scholae: {
+    questions: {
+      0: 'Introdurre lo Ius Scholae dopo 5 anni di scuola?',
+      1: 'Mantenere la cittadinanza a 18 anni per i nati in Italia?',
+      2: 'Inasprire la naturalizzazione a 12 anni?'
+    },
+    states: {
+      0: 'cittadinanza ai minori dopo 5 anni di scuola',
+      1: 'richiesta a 18 anni per chi nasce in Italia',
+      2: '12 anni, esame B2 e soglia di reddito'
+    },
+    keepStates: {
+      0: 'resta lo Ius Scholae',
+      1: 'resta la legge attuale',
+      2: 'resta la stretta a 12 anni'
+    }
+  },
+  law_short_week: {
+    questions: {
+      0: 'Incentivare la settimana lavorativa di 36 ore?',
+      1: 'Tornare alle 40 ore ordinarie?',
+      2: 'Detassare gli straordinari con orari flessibili?'
+    },
+    states: {
+      0: 'settimana corta a 36 ore con incentivi',
+      1: 'orario ordinario a 40 ore',
+      2: 'flessibilità aziendale e straordinari detassati'
+    },
+    keepStates: {
+      0: 'resta la settimana corta',
+      1: 'restano le 40 ore',
+      2: 'resta la flessibilità aziendale'
+    }
+  },
+  law_public_health: {
+    questions: {
+      0: 'Ridurre la sanità privata convenzionata e assumere nel SSN?',
+      1: 'Mantenere il sistema sanitario misto attuale?',
+      2: 'Equiparare sanità pubblica e privata con detrazioni?'
+    },
+    states: {
+      0: 'tetto al privato e piano assunzioni SSN',
+      1: 'sistema misto pubblico e convenzionato',
+      2: 'parità pubblico-privato e polizze detraibili'
+    },
+    keepStates: {
+      0: 'resta il tetto al privato',
+      1: 'resta il sistema misto',
+      2: 'resta la parità pubblico-privato'
+    }
+  },
+  law_rai_reform: {
+    questions: {
+      0: 'Rendere la RAI indipendente dai partiti?',
+      1: 'Mantenere la governance RAI e il canone attuale?',
+      2: 'Abolire il canone RAI e privatizzare una rete?'
+    },
+    states: {
+      0: 'fondazione RAI indipendente stile BBC',
+      1: 'nomine parlamentari e canone in bolletta',
+      2: 'via il canone e privatizzazione di una rete'
+    },
+    keepStates: {
+      0: 'resta la RAI indipendente',
+      1: 'resta la RAI attuale',
+      2: 'resta la RAI senza canone'
+    }
+  },
+  law_beach_concessions: {
+    questions: {
+      0: 'Mettere subito a gara le spiagge con 50% di spiagge libere?',
+      1: 'Prorogare le concessioni balneari fino al 2027?',
+      2: 'Tutelare i gestori balneari storici?'
+    },
+    states: {
+      0: 'gare immediate e metà spiagge libere',
+      1: 'proroga con indennizzi fino al 2027',
+      2: 'prelazione per i concessionari storici'
+    },
+    keepStates: {
+      0: 'restano le gare immediate',
+      1: 'resta la proroga al 2027',
+      2: 'resta la tutela dei gestori storici'
+    }
+  },
+  law_voting_age_16: {
+    questions: {
+      0: 'Dare il voto ai sedicenni e ai fuorisede?',
+      1: 'Mantenere il voto a 18 anni con prova fuorisede?',
+      2: 'Limitare il voto ai 18 anni nel comune di residenza?'
+    },
+    states: {
+      0: 'voto a 16 anni e voto digitale/fuorisede',
+      1: 'voto a 18 anni con sperimentazione fuorisede',
+      2: 'voto solo a 18 anni nel comune di residenza'
+    },
+    keepStates: {
+      0: 'resta il voto ai 16enni',
+      1: 'resta il voto a 18 anni con prova fuorisede',
+      2: 'resta il voto solo in residenza'
+    }
+  }
+};
+
+export function buildReferendumShortMeta(ref, lawStates = null) {
+  if (!ref) return { question: 'Referendum popolare', yesOutcome: 'approva la proposta', noOutcome: 'resta tutto invariato' };
+  if (ref.shortQuestion && ref.yesOutcome && ref.noOutcome) {
+    return { question: ref.shortQuestion, yesOutcome: ref.yesOutcome, noOutcome: ref.noOutcome };
+  }
+  if (ref.kind === 'treaty') {
+    if (ref.treatyType === 'eu') {
+      return {
+        question: 'Uscire dall’Unione Europea?',
+        yesOutcome: 'l’Italia lascia UE ed euro',
+        noOutcome: 'l’Italia resta nell’UE'
+      };
+    }
+    if (ref.treatyType === 'nato') {
+      return {
+        question: 'Uscire dalla NATO?',
+        yesOutcome: 'l’Italia lascia la NATO e diventa neutrale',
+        noOutcome: 'l’Italia resta nella NATO'
+      };
+    }
+  }
+  const copy = ref.lawId ? REFERENDUM_COPY_BY_LAW[ref.lawId] : null;
+  if (copy) {
+    const tIdx = Number(ref.targetIdx);
+    const statesMap = lawStates || (typeof game !== 'undefined' ? game.lawStates : null) || {};
+    const curIdx = Number.isFinite(Number(ref.currentIdx)) ? Number(ref.currentIdx) : Number(statesMap[ref.lawId]);
+    const question = copy.questions[tIdx] || `Cambiare le regole su ${String(ref.title || '').replace(/^Referendum\s+Popolare\s+su\s+/i, '').replace(/^\d+\.\s*/, '')}?`;
+    const yesOutcome = copy.states[tIdx] || String(ref.targetLabel || 'approva la riforma').slice(0, 60);
+    const noOutcome = (Number.isFinite(curIdx) && copy.keepStates[curIdx]) ? copy.keepStates[curIdx] : 'resta la legge attuale';
+    return { question, yesOutcome, noOutcome };
+  }
+  const cleanTitle = String(ref.title || 'Referendum popolare')
+    .replace(/^Referendum\s+(?:Popolare\s+)?su\s+/i, '')
+    .replace(/^\d+\.\s*/, '')
+    .trim();
+  const cleanTarget = String(ref.targetLabel || 'approva la proposta').replace(/\s*\([^)]*\)/g, '').trim();
+  return {
+    question: cleanTitle.endsWith('?') ? cleanTitle : `${cleanTitle}?`,
+    yesOutcome: cleanTarget.length > 52 ? cleanTarget.slice(0, 49) + '…' : cleanTarget,
+    noOutcome: 'resta la situazione attuale'
+  };
+}
+
+export function formatReferendumRibbon(ref, lawStates = null) {
+  if (!ref) return '';
+  const meta = buildReferendumShortMeta(ref, lawStates);
+  const days = Math.max(0, Math.round(Number(ref.daysLeft ?? 0)));
+  const daysTxt = days === 1 ? '1 giorno' : `${days} giorni`;
+  const yesPct = Math.round(Number(ref.yesPct ?? 50));
+  return `Referendum: ${meta.question} · SÌ = ${meta.yesOutcome} · NO = ${meta.noOutcome} · Urne tra ${daysTxt} · SÌ ${yesPct}%`;
+}

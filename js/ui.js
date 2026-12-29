@@ -87,7 +87,9 @@ import {
   isEventResolved,
   hasPendingDecision,
   getPoliticianBiographyHistory,
-  TIME_SPEED_INTERVALS_MS
+  TIME_SPEED_INTERVALS_MS,
+  buildReferendumShortMeta,
+  formatReferendumRibbon
 } from './state.js';
 
 import {
@@ -289,7 +291,7 @@ function fmtShortIt(d) {
 
 function resolveHolderPartyMeta(holderName, explicitPartyId = null, forceSuperPartes = false) {
   if (forceSuperPartes) {
-    return { short: 'QUIR.', color: '#e2e8f0', readable: '#fde68a', fullLabel: 'Super Partes — Quirinale' };
+    return { short: 'QUIR.', color: '#e2e8f0', readable: '#fde68a', fullLabel: 'neutrale — Quirinale' };
   }
   const clean = cleanPolDisplayName(holderName);
   if (!clean || clean === 'Vacante' || clean === 'N/D') {
@@ -1238,7 +1240,7 @@ export function applyPresetPreview() {
       const partyBadgeTxt = prof.partyObj
         ? `<strong style="color:${readablePartyColor(prof.partyObj.color)};">${prof.partyObj.name} (${prof.partyObj.short})</strong>`
         : (prof.isPresidentRep
-          ? `<strong style="color:#fde68a;">Quirinale — Super Partes</strong>`
+          ? `<strong style="color:#fde68a;">Quirinale — neutrale</strong>`
           : `<strong style="color:${indMetaPrev.readableColor};">${indMetaPrev.fullLabel} (${indMetaPrev.shortBadge})</strong>`);
       const descTxt = pol.bio || legacyPreset?.desc || (Array.isArray(pol.history) && pol.history.length ? pol.history.slice(0, 2).join(' • ') : `${pol.role || 'Esponente politico italiano'} (${pol.region || 'Italia'}).`);
 
@@ -1349,7 +1351,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.10";
+      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.10.1";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1366,8 +1368,8 @@ export function openTutorialModal() {
             <p>Ogni partito ha <strong>3 correnti interne</strong> e tutte le <strong>20 Regioni italiane</strong> eleggono il proprio <strong>Governatore</strong>. Da Segretario il gioco schiera già di default il candidato più <strong>radicato nella regione</strong>, sempre modificabile manualmente; nel tempo nascono nuovi movimenti e scissioni.</p>
           </div>
           <div class="box">
-            <h4>🏛️ 4. Quirinale Super Partes, Premier & Cencelli</h4>
-            <p>Il <strong>Presidente della Repubblica</strong> è rigorosamente <strong>Super Partes</strong> (puoi sceglierlo tra i protagonisti reali o farti eleggere al Colle da Indipendente &ge; 50 anni). Solo il <strong>Premier incaricato</strong> compone il Governo (15 Ministri bilanciati col Manuale Cencelli D'Hondt e Segretari alleati Vicepremier).</p>
+            <h4>🏛️ 4. Quirinale neutrale, Premier & Cencelli</h4>
+            <p>Il <strong>Presidente della Repubblica</strong> è rigorosamente <strong>neutrale</strong> (puoi sceglierlo tra i protagonisti reali o farti eleggere al Colle da Indipendente &ge; 50 anni). Solo il <strong>Premier incaricato</strong> compone il Governo (15 Ministri bilanciati col Manuale Cencelli D'Hondt e Segretari alleati Vicepremier).</p>
           </div>
           <div class="box">
             <h4>⚖️ 5. Temi Caldi, Referendum e 6 Forme di Stato</h4>
@@ -2385,7 +2387,7 @@ export function renderFoundPartyTab() {
           </table>
           ${isSuperPartesPres ? `
             <div class="box" style="border-color:var(--gold); background:rgba(212,175,55,0.12); margin-bottom:10px;">
-              <p style="margin-bottom:8px;"><strong>Incompatibilità costituzionale (Art. 84 Cost.):</strong> come Presidente della Repubblica Super Partes non puoi fondare partiti politici durante il settennato al Quirinale.</p>
+              <p style="margin-bottom:8px;"><strong>Incompatibilità costituzionale:</strong> come Presidente della Repubblica neutrale non puoi fondare partiti politici durante il settennato al Quirinale.</p>
               <button type="button" class="btn btn-r" onclick="openResignationModal()">Rassegna Dimissioni dal Quirinale</button>
             </div>
           ` : (game.isImprisoned ? `
@@ -2444,7 +2446,7 @@ function renderJoinPartyGridOnly() {
               ${canJoin ? `
                 <button type="button" class="btn btn-m" style="flex:1; font-size:11px;" onclick="joinPartyAsMember('${target.id}')">Affiliati (30 Cap. pol.)</button>
               ` : `
-                <button type="button" class="btn" style="flex:1; font-size:10.5px;" disabled>${isSuperPartesPres ? 'Quirinale Super Partes' : (game.isImprisoned ? 'Detenuto' : (game.inExile ? 'In esilio' : (game.isRetired ? 'Ritirato' : 'Incompatibile')))}</button>
+                <button type="button" class="btn" style="flex:1; font-size:10.5px;" disabled>${isSuperPartesPres ? 'Quirinale neutrale' : (game.isImprisoned ? 'Detenuto' : (game.inExile ? 'In esilio' : (game.isRetired ? 'Ritirato' : 'Incompatibile')))}</button>
               `}
             </div>
           </div>
@@ -2465,7 +2467,7 @@ export function renderJoinPartyTab() {
               <p style="margin:0;">
                 Orientamento personale: <strong>${getIdeoLabel(myIdeo)} (${myIdeo.toFixed(2)}/4.0)</strong> ·
                 Ammissione consentita con distanza ideologica <strong>≤ 1.85</strong> (costo <strong>30 Cap. politico</strong>, ingresso come Capocorrente al 42%).
-                ${isSuperPartesPres ? ' <strong style="color:var(--gold-lt);">Come Presidente della Repubblica Super Partes puoi consultare tutti i partiti ma non tesserarti senza prima dimetterti.</strong>' : ''}
+                ${isSuperPartesPres ? ' <strong style="color:var(--gold-lt);">Come Presidente della Repubblica neutrale puoi consultare tutti i partiti ma non tesserarti senza prima dimetterti.</strong>' : ''}
               </p>
             </div>
             <input type="search" value="${_joinPartyFilterQuery.replace(/"/g,'&quot;')}" placeholder="Filtra partiti per nome o area..." oninput="filterJoinPartyList(this.value)" style="max-width:260px; padding:6px 11px; font-size:12px;" />
@@ -2483,7 +2485,7 @@ export function renderPersonalCardTab() {
       const isSuperPartesPres = Boolean(game.president?.isPlayer && game.stateForm !== 'presidenziale');
       const isInd = isPlayerIndLike(p);
       const indMetaSelf = isInd ? getIndependentIdeologyMeta('player_leader_pol') : null;
-      const curOffice = getPersonCurrentOffice(game.leader.name) || (isInd ? (isSuperPartesPres ? 'Presidente della Repubblica (Super Partes)' : indMetaSelf.fullLabel) : `${getPlayerPartyRoleLabel(p)} (${p.short})`);
+      const curOffice = getPersonCurrentOffice(game.leader.name) || (isInd ? (isSuperPartesPres ? 'Presidente della Repubblica (neutrale)' : indMetaSelf.fullLabel) : `${getPlayerPartyRoleLabel(p)} (${p.short})`);
       const partyColor = isInd ? '#e2e8f0' : p.color;
 
       box.innerHTML = `
@@ -2517,7 +2519,7 @@ export function renderPersonalCardTab() {
             <table class="dossier-table" style="margin-bottom:12px;">
               <tr><th>Nome e Cognome</th><td><strong>${game.leader.name}</strong></td></tr>
               <tr><th>Età / Regione</th><td>${game.leader.age} anni · ${game.leader.region}</td></tr>
-              <tr><th>Appartenenza</th><td>${isInd ? (isSuperPartesPres ? 'Super Partes — Quirinale' : `<strong style="color:${indMetaSelf.readableColor};">${indMetaSelf.fullLabel} (${indMetaSelf.shortBadge})</strong>`) : `${p.name} (${p.short})`}</td></tr>
+              <tr><th>Appartenenza</th><td>${isInd ? (isSuperPartesPres ? 'neutrale — Quirinale' : `<strong style="color:${indMetaSelf.readableColor};">${indMetaSelf.fullLabel} (${indMetaSelf.shortBadge})</strong>`) : `${p.name} (${p.short})`}</td></tr>
               <tr><th>Ruolo / Carica</th><td style="color:var(--gold-lt);">${curOffice}</td></tr>
               <tr><th>Orientamento</th><td>${getIdeoLabel(game.leader.personalIdeo)} (${game.leader.personalIdeo}/4.0)</td></tr>
               <tr><th>Gradimento Personale</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#d8b4fe;">${Math.round(game.leader.prestige)}%</strong> <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('prestige')">ⓘ</button></td></tr>
@@ -2552,9 +2554,9 @@ export function renderCareerHistoryTab() {
       const ambitions = [
         { title: 'Segretario Nazionale', req: 'Vincere Congresso (≥ 51% delegati)', ok: game.partyRole === 'secretary', detail: `Forza corrente: ${game.leader.internalSupport}%` },
         { title: 'Presidente di Regione', req: 'Candidatura e vittoria alle elezioni regionali', ok: Boolean(getPlayerGovernorship()), detail: getPlayerGovernorship() ? `In carica (${getPlayerGovernorship().regId})` : 'Designabile in Regioni' },
-        { title: 'Presidente del Senato', req: 'Età ≥ 40 anni (Art. 58 Cost.) e maggioranza', ok: game.leader.age >= 40, detail: `Età attuale: ${game.leader.age} anni` },
+        { title: 'Presidente del Senato', req: 'Età ≥ 40 anni e maggioranza', ok: game.leader.age >= 40, detail: `Età attuale: ${game.leader.age} anni` },
         { title: 'Governo Tecnico (Indip.)', req: 'Gradimento personale ≥ 72%', ok: game.leader.prestige >= 72, detail: `Gradimento attuale: ${Math.round(game.leader.prestige)}%` },
-        { title: 'Presidente della Repubblica', req: 'Età ≥ 50 anni (Art. 84 Cost.)', ok: game.leader.age >= 50, detail: `Età attuale: ${game.leader.age} anni` }
+        { title: 'Presidente della Repubblica', req: 'Età ≥ 50 anni', ok: game.leader.age >= 50, detail: `Età attuale: ${game.leader.age} anni` }
       ];
 
       box.innerHTML = `
@@ -2792,10 +2794,10 @@ export function renderActionsTab() {
                 <button type="button" class="btn" onclick="quirinaleAudienceAction()">Udienza Riservata al Quirinale (15 Cap. pol. → +8% Fiducia Colle)</button>
               ` : ''}
               ${game.president.isPlayer && !game.isDictatorship ? `
-                <button type="button" class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">Monito del Colle &amp; Moral Suasion (15 Cap. pol.)</button>
-                <button type="button" class="btn" onclick="quirinalePlayerAction('remand')">Rinvio Legge alle Camere ex Art. 74 Cost. (20 Cap. pol.)</button>
+                <button type="button" class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">Monito del Colle &amp; Pressione istituzionale (15 Cap. pol.)</button>
+                <button type="button" class="btn" onclick="quirinalePlayerAction('remand')">Rinvio Legge alle Camere (20 Cap. pol.)</button>
                 <button type="button" class="btn btn-w" onclick="quirinalePlayerAction('consult')">Verifica di Fiducia / Gabinetto (25 Cap. pol.)</button>
-                ${game.stateForm !== 'presidenziale' ? `<button type="button" class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">Scioglimento Camere ex Art. 88 Cost. (35 Cap. pol.)</button>` : ''}
+                ${game.stateForm !== 'presidenziale' ? `<button type="button" class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">Scioglimento Camere (35 Cap. pol.)</button>` : ''}
               ` : ''}
               ${myMin ? `
                 <button type="button" class="btn btn-m" onclick="playerMinistryAction('directive')">Direttiva Ministeriale (${myMin.ministry.name.split(' (')[0]} · 18 Cap. pol.)</button>
@@ -2908,7 +2910,7 @@ function _legacyRenderCareerTabUnused() {
             </div>
             <p style="margin-bottom:6px;">
               Orientamento Ideologico: <strong style="color:var(--gold-lt);">${ideoLabel} (${myIdeo}/4.0)</strong><br>
-              Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? '👑 Presidente della Repubblica Italiana — Garante Super Partes (Quirinale)' : (isInd ? `📄 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
+              Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? '👑 Presidente della Repubblica Italiana — Garante neutrale (Quirinale)' : (isInd ? `📄 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
             </p>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--bg-1); padding:7px; border-radius:6px; font-size:11px; text-align:center; margin-bottom:8px;">
               <div>Prestigio Personale<br><strong style="color:#d8b4fe; font-size:13px;">${game.leader.prestige}%</strong></div>
@@ -2929,7 +2931,7 @@ function _legacyRenderCareerTabUnused() {
                 <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Messaggio &amp; Saggio Costituzionale (20 ⚡ → +6% Prestigio)</button>
                 <button class="btn" onclick="indAction('cernobbio')">🎙️ Lectio Magistralis Istituzionale (25 ⚡ → +8% Prestigio)</button>
                 <div style="width:100%; font-size:11px; color:var(--gold-lt); background:rgba(212,175,55,0.10); border:1px solid var(--gold-bd); border-radius:6px; padding:6px 9px; margin-top:2px;">
-                  ⚖️ <strong>Incompatibilità Assoluta ex Art. 84 Cost.:</strong> come Presidente della Repubblica Super Partes non puoi fondare o dirigere partiti politici finché siedi al Quirinale.
+                  ⚖️ <strong>Incompatibilità Assoluta:</strong> come Presidente della Repubblica neutrale non puoi fondare o dirigere partiti politici finché siedi al Quirinale.
                 </div>
               </div>
             ` : (isInd ? `
@@ -2954,9 +2956,9 @@ function _legacyRenderCareerTabUnused() {
 
           <!-- LE 3 CORRENTI INTERNE DEL PARTITO (PUNTO 3) -->
           <div class="box">
-            <h4>🏛️ ${isSuperPartesPres ? 'Neutralità Super Partes del Colle del Quirinale' : `Correnti Politiche Interne in ${isInd ? 'Montecitorio' : p.name}`}</h4>
+            <h4>🏛️ ${isSuperPartesPres ? 'Neutralità neutrale del Colle del Quirinale' : `Correnti Politiche Interne in ${isInd ? 'Montecitorio' : p.name}`}</h4>
             ${isSuperPartesPres ? `
-              <p>In qualità di <strong>Presidente della Repubblica Italiana</strong> rappresenti l'unità nazionale (Art. 87 Cost.) al di sopra delle parti e degli schieramenti. Esercita le prerogative del Colle (Moral Suasion, Rinvio leggi ex Art. 74 Cost., Verifica di fiducia in caso di crisi e Scioglimento delle Camere ex Art. 88 Cost.) nella scheda <em>🪑 Emiciclo &amp; Quirinale</em>.</p>
+              <p>In qualità di <strong>Presidente della Repubblica Italiana</strong> rappresenti l'unità nazionale al di sopra delle parti e degli schieramenti. Esercita le prerogative del Colle (Pressione istituzionale, Rinvio leggi, Verifica di fiducia in caso di crisi e Scioglimento delle Camere) nella scheda <em>🪑 Emiciclo &amp; Quirinale</em>.</p>
             ` : (isInd ? `
               <p>Come personalità <strong>Indipendente</strong> non sei vincolato alla disciplina di partito. Puoi essere chiamato al Quirinale per guidare un Governo Istituzionale, essere eletto Presidente della Repubblica (se hai almeno 50 anni), fondare un movimento o iscriverti a uno dei partiti qui sotto.</p>
             ` : `
@@ -2977,9 +2979,9 @@ function _legacyRenderCareerTabUnused() {
         </div>
 
         <div class="box" style="margin-bottom:10px;">
-          <h4>${isSuperPartesPres ? '⚖️ Incompatibilità Costituzionale con l’Iscrizione ai Partiti (Art. 84 Cost.)' : '🔄 Passaggio a un Altro Partito & Effetto sui Partiti Personali'}</h4>
+          <h4>${isSuperPartesPres ? '⚖️ Incompatibilità Costituzionale con l’Iscrizione ai Partiti' : '🔄 Passaggio a un Altro Partito & Effetto sui Partiti Personali'}</h4>
           <p>${isSuperPartesPres
-            ? 'Finché ricopri l’ufficio di <strong>Presidente della Repubblica Super Partes</strong> non puoi tesserarti o assumere ruoli di corrente nei partiti politici. Puoi comunque cliccare su qualsiasi partito qui sotto per ispezionarne struttura, segreteria, correnti e programma.'
+            ? 'Finché ricopri l’ufficio di <strong>Presidente della Repubblica neutrale</strong> non puoi tesserarti o assumere ruoli di corrente nei partiti politici. Puoi comunque cliccare su qualsiasi partito qui sotto per ispezionarne struttura, segreteria, correnti e programma.'
             : 'Quando entri in un altro partito, entri come <strong>Capocorrente interno</strong> e devi vincere il Congresso per diventarne Segretario. Se lasci un partito che dipendeva dalla tua leadership (es. <em>Renzi lascia Italia Viva per il PD</em>), potrai scegliere se <strong>sciogliere il tuo vecchio partito facendolo confluire</strong> nel nuovo (+seggi e +forza corrente) o lasciarlo trasformare/crollare! E se sei Presidente del Consiglio e cambi casacca, si aprirà immediatamente la <strong>Crisi di Governo al Quirinale</strong>!'}</p>
         </div>
 
@@ -3007,7 +3009,7 @@ function _legacyRenderCareerTabUnused() {
                 ` : (game.isRetired ? `
                   <div style="font-size:10.5px; color:#fcd34d; margin-top:4px;">🏖️ Modalità Spettatore attiva</div>
                 ` : (isSuperPartesPres ? `
-                  <div style="font-size:10.5px; color:var(--gold-lt); margin-top:4px;">⚖️ Carica Super Partes (Quirinale)</div>
+                  <div style="font-size:10.5px; color:var(--gold-lt); margin-top:4px;">⚖️ Carica neutrale (Quirinale)</div>
                 ` : (isBlocked ? `
                   <div style="font-size:10.5px; color:#f87171; margin-top:4px;">⛔ ${bet ? `Rancore storico (${bet.reason})` : `Distanza ideologica eccessiva (${dist})`}</div>
                 ` : `
@@ -3049,7 +3051,7 @@ export function renderCommTab() {
         <div class="box" style="margin-bottom:10px; border-color:var(--gold-bd);">
           ${isSuperPartesPres ? `
             <div style="font-size:12px; color:var(--gold-lt); padding:4px 0;">
-              👑 <strong>Neutralità Comunicativa del Quirinale:</strong> il Presidente della Repubblica non partecipa a campagne elettorali di partito né raccoglie tesseramenti. Usa <em>Monito del Colle &amp; Moral Suasion</em> nella scheda <em>🪑 Emiciclo &amp; Quirinale</em> per parlare alla Nazione.
+              👑 <strong>Neutralità Comunicativa del Quirinale:</strong> il Presidente della Repubblica non partecipa a campagne elettorali di partito né raccoglie tesseramenti. Usa <em>Monito del Colle &amp; Pressione istituzionale</em> nella scheda <em>🪑 Emiciclo &amp; Quirinale</em> per parlare alla Nazione.
             </div>
           ` : `
             <div class="grid3">
@@ -3114,7 +3116,7 @@ export function renderProgTab() {
       document.getElementById('cProg').innerHTML = `
         ${isSuperPartesPres ? `
           <div class="box" style="border:1.5px solid var(--gold); background:rgba(212,175,55,0.12); margin-bottom:12px;">
-            <strong style="color:var(--gold-lt); font-size:12.5px;">👑 Garante Super Partes della Costituzione (Quirinale)</strong>
+            <strong style="color:var(--gold-lt); font-size:12.5px;">👑 Garante neutrale della Costituzione (Quirinale)</strong>
             <p style="font-size:11.5px; margin:2px 0 0 0;">Il Presidente della Repubblica non adotta programmi elettorali di parte né fissa temi bandiera di partito. I 14 Dossier qui sotto mostrano a titolo consultivo il tuo orientamento culturale originario.</p>
           </div>
         ` : ''}
@@ -3166,7 +3168,7 @@ export function renderProgTab() {
                   <span style="font-size:11px; color:var(--muted); margin-left:8px;">Posizione attuale: <strong>${STANCE_LABELS[cur].tag}</strong></span>
                 </div>
                 ${isSuperPartesPres
-                  ? `<span style="font-size:10.5px; color:var(--gold-lt);">⚖️ Quirinale Super Partes</span>`
+                  ? `<span style="font-size:10.5px; color:var(--gold-lt);">⚖️ Quirinale neutrale</span>`
                   : (isMember
                     ? `<span style="font-size:10.5px; color:${isF ? 'var(--gold-lt)' : 'var(--muted)'}; font-weight:700;">${isF ? `⭐ Tema Bandiera di ${p.short}` : '🔒 Bandiere riservate al Segretario'}</span>`
                     : `<button class="btn" style="background:${isF?'var(--gold)':'var(--bg-1)'}; color:${isF?'#000':'var(--muted)'}; padding:3px 9px; font-size:11px;" onclick="toggleFlag('${d.key}')">${isF?'⭐ Tema Bandiera':'☆ Imposta Bandiera'}</button>`)}
@@ -3180,7 +3182,7 @@ export function renderProgTab() {
                     <div class="st-opt ${cur===i?'active':''}" style="${lockedOpt && cur!==i ? 'opacity:0.65; cursor:not-allowed;' : ''}" onclick="setStance('${d.key}',${i})">
                       <div class="st-badge ${lbl.cls}">
                         <span>${lbl.short}</span>
-                        ${isBase ? '<span data-gtip="Posizione Storica dello Statuto del Partito">🏛️ Statuto</span>' : ''}
+                        ${isBase ? '<span data-gtip="Linea storica del partito">🏛️ Statuto</span>' : ''}
                       </div>
                       <div style="margin-top:3px;">${l}</div>
                     </div>
@@ -3234,49 +3236,50 @@ export function renderLawsTab() {
             </button>
           `).join('')}
         </div>
-        ${ref ? `
+        ${ref ? (() => {
+          const refMeta = buildReferendumShortMeta(ref, game.lawStates);
+          return `
           <div class="box ref-ballot-active" style="margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
               <div>
-                <div style="font-family:'Cinzel',serif; font-size:10px; font-weight:900; letter-spacing:1px; color:#1e3a8a;">SCHEDA PER IL REFERENDUM POPOLARE • REPUBBLICA ITALIANA</div>
-                <h4 style="margin:2px 0 0 0; color:#0f172a;">🗳️ ${ref.title.toUpperCase()}</h4>
-                <div style="font-size:12px; color:#1e293b; margin-top:2px;">Quesito: <strong>${ref.targetLabel}</strong></div>
+                <div style="font-size:10.5px; font-weight:800; letter-spacing:0.6px; color:#1e3a8a;">REFERENDUM ATTIVO</div>
+                <h4 style="margin:2px 0 0 0; color:#0f172a;">🗳️ ${refMeta.question}</h4>
               </div>
               <span style="background:#1e3a8a; color:#ffffff; font-family:'JetBrains Mono',monospace; font-weight:800; font-size:11px; padding:4px 10px; border-radius:4px;">
-                ⏳ ${ref.daysLeft}g • SÌ ${ref.yesPct.toFixed(1)}% • Comizi ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
+                ⏳ Urne tra ${ref.daysLeft}g · SÌ ${Math.round(ref.yesPct)}% · Comizi ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
               </span>
             </div>
             <div class="ref-yn-boxes">
               <div class="ref-ballot-box">
                 <span class="ref-box-letter">SÌ</span>
-                <div style="font-size:10.5px; font-weight:800; color:#065f46;">${ref.yesAlignmentLabel || 'SCHIERAMENTO DEL SÌ'}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#065f46;">${refMeta.yesOutcome}</div>
               </div>
               <div class="ref-ballot-box">
                 <span class="ref-box-letter">NO</span>
-                <div style="font-size:10.5px; font-weight:800; color:#991b1b;">${ref.noAlignmentLabel || 'SCHIERAMENTO DEL NO'}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#991b1b;">${refMeta.noOutcome}</div>
               </div>
             </div>
             <div class="p-bar" style="margin:6px 0 9px 0; background:#cbd5e1;"><div class="p-fill" style="width:${ref.yesPct}%; background:linear-gradient(90deg, #059669, #1e3a8a);"></div></div>
             ${isSuperPartesPres ? `
-              <div style="font-size:11px; color:#1e3a8a; font-weight:700;">⚖️ Il Presidente della Repubblica mantiene rigorosa neutralità super partes durante la campagna referendaria.</div>
+              <div style="font-size:11px; color:#1e3a8a; font-weight:700;">Il Presidente della Repubblica resta neutrale durante la campagna referendaria.</div>
             ` : `
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn btn-m" onclick="campaignReferendumAction('yes')">📣 Comizio Nazionale per il SÌ (18 ⚡ → +${estRefShift.toFixed(1)}% SÌ)</button>
-                <button class="btn btn-r" onclick="campaignReferendumAction('no')">🛑 Mobilitazione per il NO (18 ⚡ → +${estRefShift.toFixed(1)}% NO)</button>
+                <button class="btn btn-m" onclick="campaignReferendumAction('yes')">📣 Comizio per il SÌ (18 ⚡ → +${estRefShift.toFixed(1)}% SÌ)</button>
+                <button class="btn btn-r" onclick="campaignReferendumAction('no')">🛑 Comizio per il NO (18 ⚡ → +${estRefShift.toFixed(1)}% NO)</button>
               </div>
             `}
-          </div>
-        ` : ''}
+          </div>`;
+        })() : ''}
         <div class="box" style="border-color:${game.isDictatorship?'#ef4444':'var(--gold-bd)'}; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <h4 style="color:${game.isDictatorship?'#fca5a5':'var(--gold-lt)'};">
-                ${game.isDictatorship ? '🦅 Codici del Regime & Decreti Dittatoriali sui 22 Temi Sociali e Civili' : '⚖️ Codice dei Diritti & Stato Legale dei 22 Temi Caldi nella Repubblica Italiana'}
+                ${game.isDictatorship ? '🦅 Decreti di regime sui 22 temi civili' : '⚖️ I 22 temi civili ed economici'}
               </h4>
               <p>
                 ${game.isDictatorship
-                  ? 'Con il Parlamento esautorato, non hai bisogno di votazioni d\'Aula o Referendum: puoi <strong>imporre qualsiasi modifica normativa per Decreto Dittatoriale immediato (15 ⚡)</strong>, ma le misure impopolari faranno salire il Rischio Rivolta!'
-                  : 'Consulta lo stato legale attuale in Italia dei 16 grandi temi civili, penali ed economici. Puoi riformarli depositando un <strong>DDL in Parlamento (25 ⚡)</strong> oppure raccogliendo 500.000 firme per un <strong>Referendum Popolare (€ 45k • 30 ⚡ → avvia 30 giorni di Campagna Referendaria con vincolo di 1 anno tra due referendum sullo stesso tema)</strong>.'}
+                  ? 'Puoi imporre qualsiasi riforma per decreto immediato (15 ⚡). Le scelte impopolari aumentano il rischio rivolta.'
+                  : 'Puoi cambiare ogni legge in Parlamento con un <strong>DDL (25 ⚡)</strong> oppure lanciare un <strong>referendum (€ 45k · 30 ⚡ · campagna di 30 giorni)</strong>.'}
               </p>
             </div>
             <div style="background:var(--bg-1); border:1px solid var(--bd); padding:6px 12px; border-radius:8px; font-size:11.5px;">
@@ -3361,7 +3364,7 @@ export function renderLawsTab() {
                         ${game.isImprisoned ? `
                           <span style="font-size:10.5px; color:#f87171;">🔒 Detenuto a Rebibbia</span>
                         ` : (isSuperPartesPres ? `
-                          <span style="font-size:10.5px; color:var(--gold-lt);">⚖️ Quirinale Super Partes (Rinvio ex Art. 74 al Colle)</span>
+                          <span style="font-size:10.5px; color:var(--gold-lt);">⚖️ Quirinale neutrale (puoi rinviare la legge dal Colle)</span>
                         ` : (game.isDictatorship ? `
                           <button class="btn btn-r" style="padding:5px 9px; font-size:10.5px;" onclick="imposeHotLawByDecree('${law.id}', ${opt.idx})">
                             🦅 Imponi per Decreto (15 ⚡)
@@ -3496,11 +3499,11 @@ export function renderCoalTab() {
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
             <div>
               <h4 style="color:var(--gold-lt); margin-bottom:3px;">
-                🤝 Gestione Coalizione & Alleanze: <strong style="color:#fff;">${isSuperPartesPres ? 'Presidente della Repubblica (Super Partes)' : (isInd ? 'Indipendente / Non Coalizzato' : curCoalName)}</strong>
+                🤝 Gestione Coalizione & Alleanze: <strong style="color:#fff;">${isSuperPartesPres ? 'Presidente della Repubblica (neutrale)' : (isInd ? 'Indipendente / Non Coalizzato' : curCoalName)}</strong>
               </h4>
               <p>
                 ${isSuperPartesPres
-                  ? 'Come Presidente della Repubblica Super Partes mantieni imparzialità costituzionale verso tutti i gruppi parlamentari. <strong>Tocca qualsiasi partito o politico per consultarne la Scheda Completa!</strong>'
+                  ? 'Come Presidente della Repubblica neutrale mantieni imparzialità costituzionale verso tutti i gruppi parlamentari. <strong>Tocca qualsiasi partito o politico per consultarne la Scheda Completa!</strong>'
                   : (isInd
                     ? 'Come personalità Indipendente puoi dialogare con tutti i partiti, mediare tra i poli o iscriverti a una forza politica. <strong>Tocca qualsiasi icona di partito o nome di politico per aprirne la Scheda Completa!</strong>'
                     : `Membri del tuo Polo: <strong>${coalMembers.map(m=>m.short).join(' • ')}</strong> — Consenso Totale: <strong style="color:#34d399;">${coalPollSum.toFixed(1)}%</strong> (<strong>${coalSeatsSum} seggi</strong> su 400) • Leader Coalizione: <strong>${coalLead ? polLink(coalLead.leader) + ' (' + coalLead.short + ')' : polLink(p.leader)}</strong>.`)}
@@ -3694,7 +3697,7 @@ export function renderMinTab() {
               const isIndependent = (game.partyRole === 'independent' || p.id === 'ind' || game.partyRole === 'president_rep');
               if (isIndependent) {
                 const indStatusLabel = game.president.isPlayer
-                  ? '👑 Presidente della Repubblica (Super Partes)'
+                  ? '👑 Presidente della Repubblica (neutrale)'
                   : (isPlayerPM
                     ? '👑 Presidente del Consiglio (Guida dell\'Esecutivo)'
                     : (myMin
@@ -3756,7 +3759,7 @@ export function renderMinTab() {
                     🗳️ ${game.isDictatorship ? 'Nomina (15 ⚡)' : 'Voto Aula (25 ⚡)'}
                   </button>
                 </div>
-              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">${isSuperPartesPres ? '🔒 Autonomia regolamentare del Senato (Art. 63 Cost.)' : (p.id !== 'ind' && (p.seats || 0) > 0 && !game.isImprisoned && !game.isRetired ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"><button class="btn" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('senate','ambition')">🏛️ Candidatura di Garanzia (18 ⚡)</button>${p.inGov ? `<button class="btn btn-w" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('senate','bid')">🗳️ Chiedi Voto Aula (25 ⚡)</button>` : ''}</div>` : '🔒 Richiede gruppo parlamentare con seggi')}</div>`}
+              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">${isSuperPartesPres ? '🔒 Autonomia regolamentare del Senato' : (p.id !== 'ind' && (p.seats || 0) > 0 && !game.isImprisoned && !game.isRetired ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"><button class="btn" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('senate','ambition')">🏛️ Candidatura di Garanzia (18 ⚡)</button>${p.inGov ? `<button class="btn btn-w" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('senate','bid')">🗳️ Chiedi Voto Aula (25 ⚡)</button>` : ''}</div>` : '🔒 Richiede gruppo parlamentare con seggi')}</div>`}
             </div>
 
             <div class="box palace-mini-card" style="margin-bottom:0;">
@@ -3779,7 +3782,7 @@ export function renderMinTab() {
                     🗳️ ${game.isDictatorship ? 'Nomina (15 ⚡)' : 'Voto Aula (25 ⚡)'}
                   </button>
                 </div>
-              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">${isSuperPartesPres ? '🔒 Autonomia regolamentare della Camera (Art. 63 Cost.)' : (p.id !== 'ind' && (p.seats || 0) > 0 && !game.isImprisoned && !game.isRetired ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"><button class="btn" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('chamber','ambition')">🏛️ Candidatura di Garanzia (18 ⚡)</button>${p.inGov ? `<button class="btn btn-w" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('chamber','bid')">🗳️ Chiedi Voto Aula (25 ⚡)</button>` : ''}</div>` : '🔒 Richiede gruppo parlamentare con seggi')}</div>`}
+              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">${isSuperPartesPres ? '🔒 Autonomia regolamentare della Camera' : (p.id !== 'ind' && (p.seats || 0) > 0 && !game.isImprisoned && !game.isRetired ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"><button class="btn" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('chamber','ambition')">🏛️ Candidatura di Garanzia (18 ⚡)</button>${p.inGov ? `<button class="btn btn-w" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('chamber','bid')">🗳️ Chiedi Voto Aula (25 ⚡)</button>` : ''}</div>` : '🔒 Richiede gruppo parlamentare con seggi')}</div>`}
             </div>
           </div>
         </div>
@@ -3978,7 +3981,7 @@ export function renderGovTab() {
         <div class="box" style="border-color:var(--gold-bd); margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
-              <h4 style="color:var(--gold-lt);">📜 Ordinamento Costituzionale dello Stato (Art. 138 Cost.)</h4>
+              <h4 style="color:var(--gold-lt);">📜 Ordinamento Costituzionale dello Stato</h4>
               <p>
                 Assetto attuale: <strong style="color:#fff;">${curStateForm.icon} ${curStateForm.name}</strong> — <em>${curStateForm.desc}</em>
               </p>
@@ -4001,7 +4004,7 @@ export function renderGovTab() {
                   </div>
                   ${!isCur && !game.isImprisoned && !game.isRetired ? (
                     isSuperPartesPres
-                      ? `<div style="font-size:10.5px; color:var(--gold-lt);">⚖️ Iniziativa ex Art. 138 Cost. riservata alle Camere e al Governo</div>`
+                      ? `<div style="font-size:10.5px; color:var(--gold-lt);">⚖️ Iniziativa riservata alle Camere e al Governo</div>`
                       : ((!game.isDictatorship && p.seats === 0 && !p.inGov)
                         ? `<div style="font-size:10.5px; color:var(--muted);">🔒 Richiede rappresentanza parlamentare</div>`
                         : `<button class="btn btn-w" style="width:100%; font-size:11px;" onclick="proposeConstitutionalReform('${sf.id}')">
@@ -4025,8 +4028,8 @@ export function renderGovTab() {
             </div>
             ${isSuperPartesPres ? `
               <div style="font-size:12px; color:var(--txt); line-height:1.5; background:rgba(212,175,55,0.08); border:1px solid var(--gold-bd); padding:10px; border-radius:8px;">
-                👑 <strong>Ruolo Costituzionale del Quirinale sul Bilancio (Art. 81 &amp; 87 Cost.):</strong> come Presidente della Repubblica autorizzi la presentazione alle Camere della Legge di Bilancio e ne verifichi la copertura finanziaria prima della promulgazione, senza partecipare all'indirizzo politico di maggioranza o opposizione.<br>
-                Usa la scheda <em>🪑 Emiciclo &amp; Quirinale</em> per esercitare <strong>Moral Suasion</strong> (-6 pt Spread), <strong>Rinvio ex Art. 74 Cost.</strong> o <strong>Verifica di Fiducia</strong> se la stabilità scende in crisi (&le; 38%).
+                👑 <strong>Ruolo del Quirinale sul bilancio:</strong> autorizzi la manovra e ne verifichi le coperture, restando fuori dall’indirizzo politico.<br>
+                Usa la scheda <em>🪑 Emiciclo &amp; Quirinale</em> per esercitare <strong>Pressione istituzionale</strong> (-6 pt Spread), <strong>Rinvio</strong> o <strong>Verifica di Fiducia</strong> se la stabilità scende in crisi (&le; 38%).
               </div>
             ` : ((effectivePartyInGov || isPlayerActualPM) && !game.isImprisoned ? `
               <div class="fld">
@@ -4062,7 +4065,7 @@ export function renderGovTab() {
                   <button class="btn" onclick="oppFilibuster()">🧱 Ostruzionismo in Commissione Bilancio (20 ⚡)</button>
                   ${game.stateForm === 'presidenziale'
                     ? `<button class="btn" style="opacity:0.65;" onclick="tableSfiducia()">🦅 Separazione dei Poteri: Nessuna Fiducia Parlamentare nel Presidenzialismo</button>`
-                    : `<button class="btn btn-r" onclick="tableSfiducia()">⚖️ ${game.stateForm === 'cancellierato' ? `Deposita Sfiducia Costruttiva al Cancelliere (30 ⚡ • ${oppSignatories}/201 seggi)` : `Deposita Mozione di Sfiducia${game.stateForm === 'assembleare' ? ' Assembleare' : ' ex Art. 94 Cost.'} (30 ⚡ • Firme: ${oppSignatories}/${game.stateForm === 'assembleare' ? 25 : 40})`}</button>`
+                    : `<button class="btn btn-r" onclick="tableSfiducia()">⚖️ ${game.stateForm === 'cancellierato' ? `Deposita Sfiducia Costruttiva al Cancelliere (30 ⚡ • ${oppSignatories}/201 seggi)` : `Deposita Mozione di Sfiducia${game.stateForm === 'assembleare' ? ' Assembleare' : ''} (30 ⚡ • Firme: ${oppSignatories}/${game.stateForm === 'assembleare' ? 25 : 40})`}</button>`
                   }
                 </div>
               ` : ''}
@@ -4073,7 +4076,7 @@ export function renderGovTab() {
           ${isSuperPartesPres ? `
             <div class="box" style="border-color:var(--gold); background:linear-gradient(145deg, rgba(212,175,55,0.14), rgba(8,13,24,0.94)); margin-bottom:0;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <h4 style="color:var(--gold-lt);">🛡️ Comando delle Forze Armate &amp; Consiglio Supremo di Difesa (Art. 87 Cost.)</h4>
+                <h4 style="color:var(--gold-lt);">🛡️ Comando delle Forze Armate &amp; Consiglio Supremo di Difesa</h4>
                 <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981;">
                   Lealtà Costituzionale FF.AA.: ${100 - Math.max(0, game.militaryLoyalty - 30)}%
                 </span>
@@ -4212,7 +4215,7 @@ export function renderForeignTab() {
 
       const oppWarningBanner = !canManageForeign ? `
         <div class="box" style="border:2px solid ${isSuperPartesPres ? 'var(--gold)' : '#f59e0b'}; background:${isSuperPartesPres ? 'rgba(212,175,55,0.12)' : 'rgba(245,158,11,0.12)'}; margin-bottom:14px;">
-          <h4 style="color:${isSuperPartesPres ? 'var(--gold-lt)' : '#fde047'}; margin-bottom:4px;">${isSuperPartesPres ? '👑 Rappresentanza Internazionale del Capo dello Stato (Art. 87 Cost.)' : '🔒 Prerogativa Esclusiva del Governo in Carica (Palazzo Chigi & Farnesina)'}</h4>
+          <h4 style="color:${isSuperPartesPres ? 'var(--gold-lt)' : '#fde047'}; margin-bottom:4px;">${isSuperPartesPres ? '👑 Rappresentanza Internazionale del Capo dello Stato' : '🔒 Prerogativa Esclusiva del Governo in Carica (Palazzo Chigi & Farnesina)'}</h4>
           <p>
             ${game.isImprisoned
               ? 'Sei attualmente detenuto nel Carcere di Rebibbia: non hai alcun potere diplomatico.'
@@ -4657,7 +4660,7 @@ export function renderMapTab() {
           ${!game.isImprisoned && !game.isRetired ? (
             isSuperPartesPres ? `
               <div style="font-size:11px; color:var(--gold-lt); background:rgba(212,175,55,0.10); border:1px solid var(--gold-bd); border-radius:7px; padding:7px 9px;">
-                ⚖️ <strong>Garante dell'Unità Nazionale (Art. 87 &amp; 126 Cost.):</strong> il Presidente della Repubblica non designa candidati alla Presidenza delle Regioni né interviene nella competizione elettorale regionale.
+                ⚖️ <strong>Quirinale neutrale:</strong> il Capo dello Stato non candida né sostiene governatori regionali.
               </div>
             ` : `
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
@@ -4845,13 +4848,13 @@ export function renderParlTab() {
                 ${game.president.isPlayer ? `
                   <div style="background:rgba(212,175,55,0.12); border:1px solid var(--gold); border-radius:8px; padding:10px; margin-bottom:8px;">
                     <div style="font-size:12px; font-weight:800; color:var(--gold-lt); margin-bottom:6px;">
-                      🦅 ${isPresidential ? `Poteri Esecutivi del Presidente della Repubblica (${game.leader.name}):` : `Prerogative Costituzionali del Presidente della Repubblica (${game.leader.name}):`}
+                      🦅 ${isPresidential ? `Poteri esecutivi del Capo dello Stato (${game.leader.name}):` : `Azioni del Capo dello Stato (${game.leader.name}):`}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px;">
-                      <button class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">🎙️ ${isPresidential ? 'Messaggio Presidenziale alla Nazione (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)' : 'Monito del Colle & Moral Suasion (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)'}</button>
-                      <button class="btn" onclick="quirinalePlayerAction('remand')">📜 ${isPresidential ? 'Poni Veto Sospensivo Presidenziale su Legge del Parlamento (20 ⚡)' : 'Rinvia Legge alle Camere ex Art. 74 Cost. (20 ⚡ → +8% Fiducia Colle, +6% Prestigio)'}</button>
+                      <button class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">🎙️ ${isPresidential ? 'Messaggio Presidenziale alla Nazione (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)' : 'Monito del Colle & Pressione istituzionale (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)'}</button>
+                      <button class="btn" onclick="quirinalePlayerAction('remand')">📜 ${isPresidential ? 'Poni Veto Sospensivo Presidenziale su Legge del Parlamento (20 ⚡)' : 'Rinvia Legge alle Camere (20 ⚡ → +8% Fiducia Colle, +6% Prestigio)'}</button>
                       <button class="btn btn-w" style="${!isPresidential && game.govStability > 38 && govS >= 201 ? 'opacity:0.6;' : ''}" onclick="quirinalePlayerAction('consult')">🏛️ ${isPresidential ? 'Nomina / Revoca Direttamente i Ministri del Gabinetto Presidenziale (25 ⚡)' : `Rinvia il Governo ${game.currentPM} alle Camere per Verifica di Fiducia (25 ⚡ • Solo in crisi: Stab. ≤ 38%)`}</button>
-                      ${!isPresidential ? `<button class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">🗳️ Sciogli le Camere ex Art. 88 Cost. e Indici Elezioni (35 ⚡)</button>` : ''}
+                      ${!isPresidential ? `<button class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">🗳️ Sciogli le Camere e Indici Elezioni (35 ⚡)</button>` : ''}
                     </div>
                   </div>
                 ` : `
@@ -4859,7 +4862,7 @@ export function renderParlTab() {
                     <button class="btn" onclick="quirinaleAudienceAction()">🤝 Udienza Riservata al Colle (15 ⚡ → +8% Fiducia Quirinale)</button>
                     ${(game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120) ? `<button class="btn btn-m" onclick="quirinaleCampaignAction()">🏛️ Colloqui di Garanzia verso il Quirinale (18 ⚡ → +Autorevolezza Grandi Elettori)</button>` : ''}
                     <div style="font-size:11px; color:var(--muted); background:rgba(255,255,255,0.03); border:1px solid var(--bd); border-radius:7px; padding:8px 10px; line-height:1.45;">
-                      ⚖️ <strong>Art. 83–85 Cost. — Mandato Settennale &amp; Rieleggibilità:</strong> l'elezione del Presidente della Repubblica coinvolge <strong>458 Grandi Elettori</strong> (400 Parlamentari + 58 Delegati Regionali; quorum <strong>306</strong> nei primi 3 scrutini, <strong>230</strong> dal 4°) alla scadenza naturale del mandato (<strong>${fmtDate(game.president.endDate)}</strong>) o in caso di dimissioni/impedimento. Il Presidente uscente è costituzionalmente rieleggibile.
+                      ⚖️ <strong>Elezione del Quirinale:</strong> votano <strong>458 Grandi Elettori</strong> (quorum <strong>306</strong> nei primi 3 scrutini, <strong>230</strong> dal 4°). Scadenza mandato: <strong>${fmtDate(game.president.endDate)}</strong>; il Presidente uscente è rieleggibile.
                     </div>
                   </div>
                 `}
@@ -5007,7 +5010,7 @@ export function updateAllUI() {
         }
         const isSuperPartesPres = Boolean(game.president?.isPlayer && game.stateForm !== 'presidenziale');
         const topIndMeta = isSuperPartesPres
-          ? { fullLabel: 'Super Partes', shortBadge: 'QUIR.' }
+          ? { fullLabel: 'neutrale', shortBadge: 'QUIR.' }
           : getIndependentIdeologyMeta('player_leader_pol');
         if (partyNameEl) partyNameEl.textContent = topIndMeta.fullLabel;
         if (partyShortEl) partyShortEl.textContent = topIndMeta.shortBadge;
@@ -5137,12 +5140,8 @@ export function updateAllUI() {
       if (refRib) {
         if (game.activeReferendum && !game.isDictatorship) {
           refRib.style.display = 'block';
-          const rt = document.getElementById('refRibbonTitle');
-          if (rt) rt.innerText = `${game.activeReferendum.title} (${game.activeReferendum.targetLabel})`;
-          const rd = document.getElementById('refRibbonDays');
-          if (rd) rd.innerText = game.activeReferendum.daysLeft;
-          const ry = document.getElementById('refRibbonYes');
-          if (ry) ry.innerText = `${game.activeReferendum.yesPct.toFixed(1)}%`;
+          const rt = document.getElementById('refRibbonText');
+          if (rt) rt.innerText = formatReferendumRibbon(game.activeReferendum, game.lawStates);
         } else {
           refRib.style.display = 'none';
         }
@@ -5294,7 +5293,7 @@ export function openPoliticianCardModal(polId) {
   const isTargetSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(target.name) === normPolName(game.president?.name));
   const targetIndMeta = (!pt && !isTargetSittingPres) ? getIndependentIdeologyMeta(target) : null;
   const partyColor = pt ? pt.color : (isTargetSittingPres ? '#e2e8f0' : targetIndMeta.solidColor);
-  const partyName = pt ? `${pt.name} (${pt.short})` : (isTargetSittingPres ? 'Super Partes — Quirinale' : `${targetIndMeta.fullLabel} (${targetIndMeta.shortBadge})`);
+  const partyName = pt ? `${pt.name} (${pt.short})` : (isTargetSittingPres ? 'neutrale — Quirinale' : `${targetIndMeta.fullLabel} (${targetIndMeta.shortBadge})`);
   const activeOffice = getPersonCurrentOffice(target.name);
   const curOffice = activeOffice || target.role || 'Membro dell\'Assemblea';
 
@@ -5565,7 +5564,7 @@ export function openPartyInspectorModal(partyId) {
           ` : (isSuperPartesPres ? `
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
               <button class="btn" onclick="diploAct('${target.id}','summit');openPartyInspectorModal('${target.id}')">🤝 Consultazione Istituzionale con ${target.leader} (12 ⚡ → +12 Rel.)</button>
-              <span style="font-size:11px; color:var(--gold-lt);">⚖️ Neutralità Super Partes del Quirinale (Art. 84 &amp; 87 Cost.)</span>
+              <span style="font-size:11px; color:var(--gold-lt);">⚖️ Quirinale neutrale: non puoi partecipare a scelte di parte</span>
             </div>
           ` : `
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -5998,7 +5997,7 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
         if (surface === 'ballot' && btns.length === 2) {
           const b0 = btns[0].textContent || '';
           const b1 = btns[1].textContent || '';
-          if (/(?:^|[^A-Za-zÀ-ÿ])S[ÌI](?:$|[^A-Za-zÀ-ÿ])/i.test(b0) && /(?:^|[^A-Za-zÀ-ÿ])NO(?:$|[^A-Za-zÀ-ÿ])/i.test(b1)) {
+          if (/(?:^|[^A-Za-zà-ÿ])S[ÌI](?:$|[^A-Za-zà-ÿ])/i.test(b0) && /(?:^|[^A-Za-zà-ÿ])NO(?:$|[^A-Za-zà-ÿ])/i.test(b1)) {
             actBox.classList.add('ballot-yn-grid');
             btns[0].setAttribute('data-ballot-box', 'SÌ');
             btns[1].setAttribute('data-ballot-box', 'NO');
@@ -6278,7 +6277,7 @@ export function onGlobalSearchInput(rawVal) {
       const isSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(pol.name) === normPolName(game.president?.name));
       const indMeta = (!pt && !isSittingPres) ? getIndependentIdeologyMeta(pol) : null;
       const pColor = pt?.color || (isSittingPres ? '#fde68a' : indMeta.readableColor);
-      const pLabel = pt ? pt.short : (isSittingPres ? 'Quirinale — Super Partes' : `${indMeta.fullLabel} (${indMeta.shortBadge})`);
+      const pLabel = pt ? pt.short : (isSittingPres ? 'Quirinale — neutrale' : `${indMeta.fullLabel} (${indMeta.shortBadge})`);
       const ageTxt = getPoliticianAge(pol);
       const statusTag = pol.isDeceased ? ` • [Scomparso${pol.deceasedYear ? ` nel ${pol.deceasedYear}` : ''}]` : (pol.isRetiredPol ? ' • [Ritirato]' : '');
       return `
