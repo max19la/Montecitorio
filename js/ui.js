@@ -4722,9 +4722,9 @@ function computeSvgPathBounds(d) {
       return { minX, minY, maxX, maxY };
     }
 
-function computeRegionZoomTransform(reg) {
+function computeRegionZoomMetrics(reg) {
       const vbX = 35, vbY = 5, vbW = 495, vbH = 605;
-      if (!reg) return 'translate(0px, 0px) scale(1)';
+      if (!reg) return { transform: 'translate(0px, 0px) scale(1)', scale: 1 };
       const b = computeSvgPathBounds(reg.path);
       const rw = Math.max(18, b.maxX - b.minX);
       const rh = Math.max(18, b.maxY - b.minY);
@@ -4735,7 +4735,43 @@ function computeRegionZoomTransform(reg) {
       const targetCy = vbY + vbH / 2;
       const tx = targetCx - rcx * scale;
       const ty = targetCy - rcy * scale;
-      return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+      return {
+        transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`,
+        scale
+      };
+    }
+
+function getRegionZoomSigla(gm) {
+      if (!gm) return 'IND-C';
+      if (gm.isIndependent) {
+        if (gm.areaKey === 'sinistra') return 'IND-SX';
+        if (gm.areaKey === 'destra') return 'IND-DX';
+        return 'IND-C';
+      }
+      return gm.partyObj?.short || gm.shortBadge || 'N/D';
+    }
+
+function getRegionZoomFill(gm) {
+      if (!gm) return 'url(#regZoomHatchCenter)';
+      if (gm.isIndependent) {
+        if (gm.areaKey === 'sinistra') return 'url(#regZoomHatchLeft)';
+        if (gm.areaKey === 'destra') return 'url(#regZoomHatchRight)';
+        return 'url(#regZoomHatchCenter)';
+      }
+      // Garanzia contrasto: nessun colore troppo vicino allo sfondo scuro
+      const c = String(gm.solidColor || gm.fill || '#64748b');
+      if (/^#(0[0-9a-f]|1[0-9a-f]){3}$/i.test(c)) return '#475569';
+      return c;
+    }
+
+function isRegionAtVoteNow(gov) {
+      if (!gov || game.isDictatorship) return false;
+      const curYear = game.date.getFullYear();
+      const curMonth = game.date.getMonth() + 1;
+      const nextY = gov.nextElectionYear || 2028;
+      const nextM = gov.nextElectionMonth || 10;
+      const monthsUntilVote = ((nextY - curYear) * 12) + (nextM - curMonth);
+      return monthsUntilVote <= 2;
     }
 
 export function selectRegZoom(regId) {
@@ -4744,6 +4780,7 @@ export function selectRegZoom(regId) {
       const root = document.getElementById('regZoomRoot');
       if (!root) return;
       const stage = root.querySelector('.reg-v111-stage');
+      const svgEl = document.getElementById('regOnlySvg');
       const vp = document.getElementById('regZoomViewport');
       const detail = document.getElementById('regDetailPane');
       if (!stage || !vp || !detail) {
@@ -4753,20 +4790,35 @@ export function selectRegZoom(regId) {
       }
       const regions = (game.geoRegions && game.geoRegions.length === 20) ? game.geoRegions : FALLBACK_REGIONS;
       const selReg = _regZoomSelected ? regions.find(r => r.id === _regZoomSelected) : null;
+      const metrics = computeRegionZoomMetrics(selReg);
       stage.classList.toggle('is-zoomed', Boolean(selReg));
-      vp.style.transform = computeRegionZoomTransform(selReg);
+      vp.style.transform = metrics.transform;
+      if (svgEl) {
+        const lblPx = selReg ? Math.max(4.0, Math.min(8.6, 9.0 / Math.pow(metrics.scale, 0.72))) : 8.6;
+        svgEl.style.setProperty('--reg-lbl-size', `${lblPx.toFixed(2)}px`);
+      }
 
       const dimGroup = document.getElementById('regZoomDimGroup');
       const selGroup = document.getElementById('regZoomSelGroup');
       if (dimGroup && selGroup) {
         dimGroup.setAttribute('filter', selReg ? 'url(#regSoftDim)' : '');
-        const allPaths = root.querySelectorAll('.reg-v111-shape');
-        allPaths.forEach(el => {
-          const isMe = Boolean(selReg && el.dataset.reg === selReg.id);
-          el.classList.toggle('is-selected', isMe);
-          el.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
-          if (isMe && el.parentNode !== selGroup) selGroup.appendChild(el);
-          else if (!isMe && el.parentNode !== dimGroup) dimGroup.appendChild(el);
+        root.querySelectorAll('.reg-v111-node').forEach(node => {
+          const isMe = Boolean(selReg && node.dataset.reg === selReg.id);
+          const shape = node.querySelector('.reg-v111-shape');
+          const voteRing = node.querySelector('.reg-v111-vote-outline');
+          const lbl = node.querySelector('.reg-v111-label');
+          if (shape) {
+            shape.classList.toggle('is-selected', isMe);
+            shape.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
+          }
+          if (voteRing) {
+            voteRing.classList.toggle('is-selected', isMe);
+          }
+          if (lbl) {
+            lbl.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
+          }
+          if (isMe && node.parentNode !== selGroup) selGroup.appendChild(node);
+          else if (!isMe && node.parentNode !== dimGroup) dimGroup.appendChild(node);
         });
       }
       if (selReg) {
@@ -4876,27 +4928,45 @@ export function renderRegionsZoomTab() {
         game.president?.isPlayer ? 1 : 0,
         game.isImprisoned ? 1 : 0,
         game.isRetired ? 1 : 0,
+        game.isDictatorship ? 1 : 0,
+        game.date.getFullYear(),
+        game.date.getMonth(),
         regions.map(r => {
           const g = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
-          return `${r.id}:${g?.partyId || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}`;
+          return `${r.id}:${g?.partyId || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}:${isRegionAtVoteNow(g) ? 1 : 0}`;
         }).join('|')
       ].join('#');
       if (renderRegionsZoomTab._lastSig === regSig && root.childElementCount > 0) return;
       renderRegionsZoomTab._lastSig = regSig;
 
-      const buildRegPath = (r) => {
+      const buildRegNode = (r) => {
         const gov = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
         const gm = getGovernorVisualMeta(gov, 'main');
+        const atVote = isRegionAtVoteNow(gov);
         const safeId = r.id.replace(/'/g, "\\'");
-        const tip = `${r.id} — ${gov?.name || 'Presidente'}`.replace(/"/g, '&quot;');
+        const sigla = getRegionZoomSigla(gm);
+        const fillVal = getRegionZoomFill(gm);
+        const tip = `${r.id} — ${gov?.name || 'Presidente'} (${sigla})${atVote ? ' · Elezioni imminenti' : ''}`.replace(/"/g, '&quot;');
         const isMe = Boolean(selReg && selReg.id === r.id);
-        const cls = `reg-v111-shape${isMe ? ' is-selected' : (selReg ? ' is-dimmed' : '')}`;
-        return `<path d="${r.path}" fill="${gm.fill}" class="${cls}" data-reg="${r.id}" data-gtip="${tip}" onclick="selectRegZoom('${safeId}')"></path>`;
+        const isDim = Boolean(selReg && !isMe);
+        const shapeCls = `reg-v111-shape${isMe ? ' is-selected' : (isDim ? ' is-dimmed' : '')}`;
+        const lblCls = `reg-v111-label${isDim ? ' is-dimmed' : ''}${atVote ? ' is-at-vote' : ''}`;
+        const b = (!Number.isFinite(r.cx) || !Number.isFinite(r.cy)) ? computeSvgPathBounds(r.path) : null;
+        const lx = Number.isFinite(r.cx) ? r.cx : ((b.minX + b.maxX) / 2);
+        const ly = Number.isFinite(r.cy) ? r.cy : ((b.minY + b.maxY) / 2);
+        return `
+          <g class="reg-v111-node" data-reg="${r.id}">
+            <path d="${r.path}" fill="${fillVal}" class="${shapeCls}" data-reg="${r.id}" data-gtip="${tip}" onclick="selectRegZoom('${safeId}')"></path>
+            ${atVote ? `<path d="${r.path}" class="reg-v111-vote-outline${isMe ? ' is-selected' : ''}" data-vote-reg="${r.id}"></path>` : ''}
+            <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="${lblCls}">${sigla}</text>
+          </g>
+        `;
       };
 
-      const dimPaths = regions.filter(r => !selReg || r.id !== selReg.id).map(buildRegPath).join('');
-      const selPath = selReg ? buildRegPath(selReg) : '';
-      const vpTransform = computeRegionZoomTransform(selReg);
+      const dimNodes = regions.filter(r => !selReg || r.id !== selReg.id).map(buildRegNode).join('');
+      const selNode = selReg ? buildRegNode(selReg) : '';
+      const metrics = computeRegionZoomMetrics(selReg);
+      const lblPx = selReg ? Math.max(4.0, Math.min(8.6, 9.0 / Math.pow(metrics.scale, 0.72))) : 8.6;
 
       root.innerHTML = `
         <div class="reg-v111-header">
@@ -4905,16 +4975,27 @@ export function renderRegionsZoomTab() {
         <div class="reg-v111-stage ${selReg ? 'is-zoomed' : ''}">
           <div id="regDetailPane" class="reg-v111-detail">${selReg ? buildRegionDetailPanelHtml(selReg) : ''}</div>
           <div class="reg-v111-map-wrap">
-            <svg id="regOnlySvg" class="reg-v111-svg" viewBox="35 5 495 605" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa delle 20 regioni italiane">
+            <svg id="regOnlySvg" class="reg-v111-svg" style="--reg-lbl-size:${lblPx.toFixed(2)}px;" viewBox="35 5 495 605" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa delle 20 regioni italiane">
               <defs>
-                ${buildIndGovernorSvgDefs('indHatchRegOnly')}
+                <pattern id="regZoomHatchLeft" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+                  <rect width="7" height="7" fill="#dc2626" fill-opacity="0.72" />
+                  <line x1="0" y1="0" x2="0" y2="7" stroke="#fca5a5" stroke-width="2.4" stroke-opacity="0.92" />
+                </pattern>
+                <pattern id="regZoomHatchCenter" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+                  <rect width="7" height="7" fill="#64748b" fill-opacity="0.82" />
+                  <line x1="0" y1="0" x2="0" y2="7" stroke="#f1f5f9" stroke-width="2.4" stroke-opacity="0.90" />
+                </pattern>
+                <pattern id="regZoomHatchRight" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+                  <rect width="7" height="7" fill="#2563eb" fill-opacity="0.72" />
+                  <line x1="0" y1="0" x2="0" y2="7" stroke="#93c5fd" stroke-width="2.4" stroke-opacity="0.92" />
+                </pattern>
                 <filter id="regSoftDim" x="-5%" y="-5%" width="110%" height="110%">
                   <feGaussianBlur stdDeviation="1.4" />
                 </filter>
               </defs>
-              <g id="regZoomViewport" class="reg-v111-viewport" style="transform:${vpTransform};">
-                <g id="regZoomDimGroup" ${selReg ? 'filter="url(#regSoftDim)"' : ''}>${dimPaths}</g>
-                <g id="regZoomSelGroup">${selPath}</g>
+              <g id="regZoomViewport" class="reg-v111-viewport" style="transform:${metrics.transform};">
+                <g id="regZoomDimGroup" ${selReg ? 'filter="url(#regSoftDim)"' : ''}>${dimNodes}</g>
+                <g id="regZoomSelGroup">${selNode}</g>
               </g>
             </svg>
           </div>
