@@ -4095,6 +4095,52 @@ export function resolveDisambiguatedPremierLabel(personKey, fullName) {
   return clean;
 }
 
+export function toRomanNumeralStrict(n) {
+  let num = Math.floor(Number(n) || 0);
+  if (num < 1) return 'I';
+  const map = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+  let out = '';
+  for (const [v, sym] of map) {
+    while (num >= v) { out += sym; num -= v; }
+  }
+  return out;
+}
+
+export function classifyGovernmentAlignment5(govParties = null, opts = {}) {
+  const parties = Array.isArray(govParties)
+    ? govParties.filter(pt => pt && (pt.seats || 0) > 0)
+    : (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const isTech = opts.isTechnicalGov !== undefined ? Boolean(opts.isTechnicalGov) : Boolean(game.isTechnicalGov);
+  const totalSeats = parties.reduce((s, pt) => s + (pt.seats || 0), 0);
+  if (totalSeats <= 0) return 'Centro';
+
+  let leftSeats = 0;
+  let rightSeats = 0;
+  let weightedSum = 0;
+  for (const pt of parties) {
+    const sc = getPartyIdeoScore(pt);
+    const w = pt.seats || 0;
+    weightedSum += sc * w;
+    if (sc <= 1.65) leftSeats += w;
+    else if (sc >= 2.35) rightSeats += w;
+  }
+  const avg = weightedSum / totalSeats;
+  const isBroadGrandCoalition = (leftSeats / totalSeats) >= 0.25 && (rightSeats / totalSeats) >= 0.25;
+  if (isBroadGrandCoalition) return 'Centro';
+  if (isTech) {
+    if (avg < 1.10) return 'Sinistra';
+    if (avg < 1.65) return 'Centrosinistra';
+    if (avg <= 2.35) return 'Centro';
+    if (avg <= 3.15) return 'Centrodestra';
+    return 'Destra';
+  }
+  if (avg < 0.80) return 'Sinistra';
+  if (avg < 1.72) return 'Centrosinistra';
+  if (avg <= 2.28) return 'Centro';
+  if (avg <= 3.42) return 'Centrodestra';
+  return 'Destra';
+}
+
 export function formatCabinetOfficialName(premierLabel, num) {
   const rom = toRomanNumeral(num);
   return rom ? `Governo ${premierLabel} ${rom}` : `Governo ${premierLabel}`;
@@ -4136,6 +4182,8 @@ export function registerNewSwornCabinet({ pmName, pmPolId = null, kind = 'politi
   game.currentGovName = govName;
   game.currentGovNumberForPM = num;
 
+  const govPartiesLive = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const alignment5 = classifyGovernmentAlignment5(govPartiesLive, { isTechnicalGov: kind.startsWith('technical') });
   const rec = {
     govIndex: Number(game.governmentIndex) || 1,
     name: govName,
@@ -4143,6 +4191,7 @@ export function registerNewSwornCabinet({ pmName, pmPolId = null, kind = 'politi
     pmName: cleanName,
     cabinetNumber: num,
     kind,
+    alignment5,
     coalName: coalName || (kind.startsWith('technical') ? 'Tecnico / Unità Nazionale' : getCoalName(game.currentGovCoalId)),
     partyShorts: Array.isArray(partyShorts) ? [...partyShorts] : [],
     startTurn: game.turn || 1,
