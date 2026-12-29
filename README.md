@@ -1,14 +1,14 @@
-# 🇮🇹 MONTECITORIO 1.9.9.4 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.10 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.9.4
-La patch `1.9.9.4 — Coalizioni ed ecologia` conclude la serie `1.9.9.x` rendendo dinamici e descrittivi i nomi delle coalizioni e rimuovendo i meccanismi di immortalità dei partiti regionali, mantenendo piena compatibilità con i salvataggi `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.10
+La versione `1.10 — Pseudo-live` trasforma l'avanzamento a turni in uno scorrimento pseudo-live con pausa automatica su ogni decisione del giocatore e ottimizzazione CPU/GPU, mantenendo intatte tutte le meccaniche di simulazione e la piena compatibilità con i salvataggi `montecitorio_save_v6`:
 
-- **Nomi Coalizione Descrittivi e Dinamici (`Centrodestra` / `Centrosinistra`)**: classificazione live dei macro-blocchi (`classifyPartyMacroBloc`) su `ideoScore`, compass 2D e `regionalBase`; quando una coalizione copre quasi tutto il proprio blocco rilevante (`>= 78%` in acquisizione, isteresi `>= 70%` in mantenimento, senza grandi partiti rivali fuori né forze del blocco opposto), assume automaticamente il nome `Centrodestra` o `Centrosinistra`. A blocchi spaccati restano nomi specifici sempre distinti; larghe intese e governi tecnici mantengono etichette proprie; la storia dei governi passati (`governmentHistory`) resta invariata.
-- **Nessun Partito Immortale & Modello Unificato `regionalBase`**: rimosse tutte le 9 esenzioni hardcoded su `svp` (pavimenti sondaggi, rigenerazione `blocSympathy`, seggi garantiti, esenzione da scioglimento/fusioni/usura). I partiti regionali (`SVP` in Trentino-Alto Adige, `ScN` in Sicilia ed eventuali scissioni autonomiste) accedono ai seggi solo rispettando la soglia territoriale reale del `20%` regionale (Rosatellum L. 165/2017) e possono prosperare se governano bene ma anche declinare, subire scissioni locali, fondersi o sciogliersi.
-- **Ecologia di Lungo Periodo & Morte del Partito del Giocatore**: calibrazione della resilienza organizzativa su orizzonti di 60 anni, bonifica integrale dei riferimenti fantasma alla morte di un partito (`cleanupOrphanPartyReferences`) e modale decisionale (`player_party_extinction`) quando muore il partito del giocatore (confluenza in erede, passaggio a Indipendente dinamico o rifondazione d'emergenza una tantum), senza soft-lock.
-- **Migrazione Salvataggi `1.9.9.3`**: compatibilità completa con ricalcolo coerente dei nomi coalizione live, iniezione `regionalBase` su `SVP`/`ScN`, pulizia di `Renzo Testolin` in Valle d'Aosta e integrità dello storico governi.
+- **Scheduler Pseudo-Live Unico (`1×`..`4×` + Pausa/Riprendi)**: `1×` (`3s/giorno`), `2×` (`1,5s/giorno`), `3×` (`0,75s/giorno`), `4×` (`0,3s/giorno`), basato su `setTimeout` singolo auto-cadenzato con guardia anti-rientro e respiro minimo garantito `45 ms` per tick (zero code arretrate, zero doppi avanzamenti, zero recuperi al rientro da scheda in background). Scorciatoia `Barra Spaziatrice` per Pausa/Riprendi e passi manuali `+1g` / `+7g` / `+30g` sempre disponibili in pausa.
+- **Pausa Automatica su Tutte le Decisioni del Giocatore**: consultazioni al Quirinale, formazione governo, crisi di governo, congressi del proprio partito (rimosso il `setTimeout` asincrono), elezioni, offerte di carica, richieste di coalizione, morte del proprio partito ed eventi a scelta fermano sempre il tempo finché non si decide; qualsiasi modale aperta sospende lo scheduler durante la lettura, mentre le notizie puramente informative scorrono in ANSA senza pause.
+- **Ottimizzazione CPU/GPU (Mac SoC)**: eliminate le animazioni GPU infinite sull'SVG filtrato della mappa (`pulseRegBadge`), rimosso `background-attachment: fixed`, memoizzati `:root` CSS variables (`applyDynamicPartyTheme`), mappa SVG (`renderMapTab`) e anagrafica (`syncDerivedAgesInState`), e disattivato il tween `requestAnimationFrame` a velocità `3×`/`4×`.
+- **Migrazione Salvataggi `1.9.9.4`**: velocità preferita memorizzata nella partita; ogni salvataggio caricato parte sempre in pausa (`timeUserRunning = false`).
 
 ## 📁 Architettura & Moduli ES (`js/`)
 

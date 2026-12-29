@@ -86,7 +86,8 @@ import {
   markEventResolved,
   isEventResolved,
   hasPendingDecision,
-  getPoliticianBiographyHistory
+  getPoliticianBiographyHistory,
+  TIME_SPEED_INTERVALS_MS
 } from './state.js';
 
 import {
@@ -641,9 +642,264 @@ export function setActiveTimeButtonUI(days = 1) {
   });
 }
 
-export function setTimeSpeedAndAdvance(days) {
+// =========================================================================
+// SCHEDULER PSEUDO-LIVE UNICO CON GUARDIA ANTI-RIENTRO (1.10)
+// =========================================================================
+let _schedulerTimerId = null;
+let _isSteppingDay = false;
+let _lifecycleGeneration = 0;
+let _tabHidden = false;
+let _lastTickEndTime = 0;
+let _visibilityListenerBound = false;
+let _activeTimerCountDebug = 0;
+let _themeSkipCountDebug = 0;
+let _mapSkipCountDebug = 0;
+
+export function getPseudoLivePerfStats() {
+  return {
+    activeTimers: _activeTimerCountDebug,
+    themeSkips: _themeSkipCountDebug,
+    mapSkips: _mapSkipCountDebug,
+    effectiveState: getEffectiveSchedulerState()
+  };
+}
+
+export function isAnyBlockingModalOpen() {
+  if (typeof document === 'undefined') return false;
+  return Boolean(
+    document.getElementById('modalBg')?.classList.contains('open') ||
+    document.getElementById('partyInspectorModalBg')?.classList.contains('open') ||
+    document.getElementById('politicianModalBg')?.classList.contains('open') ||
+    document.getElementById('gameSelectModalBg')?.classList.contains('open')
+  );
+}
+
+export function getEffectiveSchedulerState() {
+  const setupEl = typeof document !== 'undefined' ? document.getElementById('setupView') : null;
+  const inSetup = Boolean(setupEl && setupEl.style && setupEl.style.display !== 'none' && setupEl.style.display !== '');
+  if (game.isDead || inSetup) return 'GAME_OVER';
+  if (hasPendingDecision()) return 'PAUSED_DECISION';
+  if (!game.timeUserRunning) return 'PAUSED_MANUAL';
+  if (isAnyBlockingModalOpen()) return 'PAUSED_MODAL';
+  if (_tabHidden) return 'PAUSED_BACKGROUND';
+  return 'RUNNING';
+}
+
+export function clearSchedulerTimer() {
+  if (_schedulerTimerId !== null) {
+    clearTimeout(_schedulerTimerId);
+    _schedulerTimerId = null;
+    _activeTimerCountDebug = 0;
+  }
+}
+
+export function stopPseudoLiveSchedulerForLifecycle() {
+  _lifecycleGeneration++;
+  clearSchedulerTimer();
+  _isSteppingDay = false;
+  game.timeUserRunning = false;
+  renderTimeDockState();
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis._stopPseudoLiveSchedulerForLifecycle = stopPseudoLiveSchedulerForLifecycle;
+}
+
+export function renderTimeDockState() {
+  const state = getEffectiveSchedulerState();
+  const speed = (game.timeSpeed === 1 || game.timeSpeed === 2 || game.timeSpeed === 3 || game.timeSpeed === 4) ? game.timeSpeed : 1;
+  const speedLabels = { 1: '1× (3s/g)', 2: '2× (1,5s/g)', 3: '3× (0,75s/g)', 4: '4× (0,3s/g)' };
+
+  const playBtn = document.getElementById('btnTimePlayPause');
+  if (playBtn) {
+    const isRunning = state === 'RUNNING';
+    playBtn.textContent = isRunning ? '⏸ Pausa' : '▶ Riprendi';
+    playBtn.classList.toggle('is-active', isRunning);
+    playBtn.classList.toggle('is-blocked', state === 'PAUSED_DECISION' || state === 'GAME_OVER');
+    playBtn.setAttribute('aria-pressed', isRunning ? 'true' : 'false');
+  }
+
+  [1, 2, 3, 4].forEach(sp => {
+    const btn = document.getElementById(`btnSpeed${sp}`);
+    if (btn) {
+      btn.classList.toggle('is-speed-active', sp === speed);
+      btn.setAttribute('aria-pressed', sp === speed ? 'true' : 'false');
+    }
+  });
+
+  const statusEl = document.getElementById('timeStatusBadge');
+  if (statusEl) {
+    statusEl.className = `time-status-badge state-${state.toLowerCase()}`;
+    if (state === 'RUNNING') {
+      statusEl.textContent = `● In scorrimento · ${speedLabels[speed]}`;
+    } else if (state === 'PAUSED_DECISION') {
+      statusEl.textContent = '⏸ Fermo — Decisione richiesta';
+    } else if (state === 'PAUSED_MODAL') {
+      statusEl.textContent = '⏸ Sospeso — Finestra aperta';
+    } else if (state === 'PAUSED_BACKGROUND') {
+      statusEl.textContent = '⏸ Sospeso — Scheda in background';
+    } else if (state === 'GAME_OVER') {
+      statusEl.textContent = '⏹ Partita conclusa';
+    } else {
+      statusEl.textContent = `⏸ In pausa · ${speedLabels[speed]}`;
+    }
+  }
+
+  if (typeof document !== 'undefined' && document.body && document.body.classList) {
+    document.body.classList.toggle('time-running-fast', state === 'RUNNING' && speed >= 3);
+  }
+}
+
+function scheduleNextPseudoLiveTick(overrideDelayMs = null) {
+  clearSchedulerTimer();
+  if (getEffectiveSchedulerState() !== 'RUNNING') {
+    renderTimeDockState();
+    return;
+  }
+  const speed = (game.timeSpeed === 1 || game.timeSpeed === 2 || game.timeSpeed === 3 || game.timeSpeed === 4) ? game.timeSpeed : 1;
+  const intervalMs = TIME_SPEED_INTERVALS_MS[speed] || 3000;
+  const delayMs = overrideDelayMs !== null ? Math.max(25, Math.round(overrideDelayMs)) : intervalMs;
+  const gen = _lifecycleGeneration;
+  _activeTimerCountDebug = 1;
+  _schedulerTimerId = setTimeout(() => {
+    _schedulerTimerId = null;
+    _activeTimerCountDebug = 0;
+    if (gen !== _lifecycleGeneration || _isSteppingDay) return;
+    if (getEffectiveSchedulerState() !== 'RUNNING') {
+      renderTimeDockState();
+      return;
+    }
+    const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    _isSteppingDay = true;
+    try {
+      nextTurns(1);
+    } finally {
+      _isSteppingDay = false;
+      _lastTickEndTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    }
+    const elapsed = Math.max(0, _lastTickEndTime - t0);
+    if (getEffectiveSchedulerState() === 'RUNNING') {
+      const nextInterval = TIME_SPEED_INTERVALS_MS[game.timeSpeed] || 3000;
+      scheduleNextPseudoLiveTick(Math.max(45, nextInterval - elapsed));
+    } else {
+      renderTimeDockState();
+    }
+  }, delayMs);
+  renderTimeDockState();
+}
+
+export function onBlockingModalOpened() {
+  clearSchedulerTimer();
+  renderTimeDockState();
+}
+
+export function syncSchedulerAfterModalChange() {
+  // Se la cronaca delle consultazioni è stata chiusa con Escape/X e c'è un'offerta di Presidenza d'Aula in attesa, aprila prima di riprendere
+  if (game._pendingPlayerSpeakerOffer && !isAnyBlockingModalOpen() && !hasPendingDecision()) {
+    const off = game._pendingPlayerSpeakerOffer;
+    game._pendingPlayerSpeakerOffer = null;
+    if (typeof window !== 'undefined' && typeof window.openPlayerSpeakerOfferModal === 'function') {
+      window.openPlayerSpeakerOfferModal(off);
+      return;
+    }
+  }
+  const state = getEffectiveSchedulerState();
+  if (state === 'RUNNING') {
+    if (_schedulerTimerId === null && !_isSteppingDay) {
+      const intervalMs = TIME_SPEED_INTERVALS_MS[game.timeSpeed] || 3000;
+      scheduleNextPseudoLiveTick(Math.min(400, intervalMs));
+    }
+  } else {
+    clearSchedulerTimer();
+  }
+  renderTimeDockState();
+}
+
+export function pausePseudoLive() {
+  game.timeUserRunning = false;
+  clearSchedulerTimer();
+  renderTimeDockState();
+}
+
+export function resumePseudoLive() {
+  if (game.isDead) return false;
   if (hasPendingDecision()) {
     updatePendingDecisionUI();
+    renderTimeDockState();
+    if (!document.getElementById('modalBg')?.classList.contains('open')) {
+      if (typeof window !== 'undefined' && typeof window.reopenPendingDecisionModal === 'function') {
+        window.reopenPendingDecisionModal();
+      }
+    }
+    return false;
+  }
+  game.timeUserRunning = true;
+  if (getEffectiveSchedulerState() === 'RUNNING') {
+    const intervalMs = TIME_SPEED_INTERVALS_MS[game.timeSpeed] || 3000;
+    scheduleNextPseudoLiveTick(Math.min(350, intervalMs));
+  } else {
+    renderTimeDockState();
+  }
+  return true;
+}
+
+export function toggleTimePlayPause() {
+  if (game.isDead) return false;
+  if (hasPendingDecision()) {
+    updatePendingDecisionUI();
+    renderTimeDockState();
+    if (!document.getElementById('modalBg')?.classList.contains('open')) {
+      if (typeof window !== 'undefined' && typeof window.reopenPendingDecisionModal === 'function') {
+        window.reopenPendingDecisionModal();
+      }
+    }
+    return false;
+  }
+  if (game.timeUserRunning) {
+    pausePseudoLive();
+    return false;
+  }
+  return resumePseudoLive();
+}
+
+export function setPseudoLiveSpeed(speed) {
+  const sp = Number(speed);
+  if (sp !== 1 && sp !== 2 && sp !== 3 && sp !== 4) return;
+  game.timeSpeed = sp;
+  if (getEffectiveSchedulerState() === 'RUNNING' && !_isSteppingDay) {
+    const newInterval = TIME_SPEED_INTERVALS_MS[sp] || 3000;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const sinceLast = _lastTickEndTime > 0 ? Math.max(0, now - _lastTickEndTime) : 0;
+    const remaining = Math.max(25, newInterval - sinceLast);
+    scheduleNextPseudoLiveTick(remaining);
+  } else {
+    renderTimeDockState();
+  }
+}
+
+export function initPseudoLiveScheduler() {
+  if (typeof document === 'undefined' || _visibilityListenerBound) return;
+  _visibilityListenerBound = true;
+  document.addEventListener('visibilitychange', () => {
+    _tabHidden = Boolean(document.hidden);
+    if (_tabHidden) {
+      clearSchedulerTimer();
+      renderTimeDockState();
+    } else if (getEffectiveSchedulerState() === 'RUNNING' && !_isSteppingDay) {
+      const intervalMs = TIME_SPEED_INTERVALS_MS[game.timeSpeed] || 3000;
+      scheduleNextPseudoLiveTick(intervalMs);
+    } else {
+      renderTimeDockState();
+    }
+  });
+}
+
+export function setTimeSpeedAndAdvance(days) {
+  if (game.timeUserRunning) {
+    pausePseudoLive();
+  }
+  if (hasPendingDecision()) {
+    updatePendingDecisionUI();
+    renderTimeDockState();
     const bg = document.getElementById('modalBg');
     if (!bg || !bg.classList.contains('open')) {
       if (typeof window !== 'undefined' && typeof window.reopenPendingDecisionModal === 'function') {
@@ -652,12 +908,12 @@ export function setTimeSpeedAndAdvance(days) {
     }
     return;
   }
-  const bg = document.getElementById('modalBg');
-  if (bg && bg.classList.contains('open')) {
+  if (isAnyBlockingModalOpen()) {
     return;
   }
   setActiveTimeButtonUI(days);
   nextTurns(days);
+  renderTimeDockState();
 }
 
 export function onTopIdentityClick() {
@@ -765,7 +1021,8 @@ function _stepTweens(now) {
 
 function setAnimatedMetric(el, key, targetNum, formatter, flashOnDelta = true) {
   if (!el || !Number.isFinite(targetNum)) return;
-  if (!_lastNumMap.has(key) || Math.abs(_lastNumMap.get(key) - targetNum) < 0.001) {
+  const isFastLive = getEffectiveSchedulerState() === 'RUNNING' && (game.timeSpeed || 1) >= 3;
+  if (isFastLive || !_lastNumMap.has(key) || Math.abs(_lastNumMap.get(key) - targetNum) < 0.001) {
     _lastNumMap.set(key, targetNum);
     el.innerHTML = formatter(targetNum);
     return;
@@ -1092,7 +1349,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.4";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.10";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -4170,8 +4427,8 @@ export function renderMapTab() {
 
       const existingGroups = typeof svg.querySelectorAll === 'function' ? svg.querySelectorAll('g[data-reg-id]') : [];
       if (existingGroups.length === regions.length && svg.querySelector?.('#italyNationalBorderLayer')) {
-        regions.forEach((r, idx) => {
-          const gEl = existingGroups[idx];
+        const regVisualParts = [];
+        const regComputed = regions.map(r => {
           const rp = game.regionPolls[r.id] || {};
           let topP = game.parties[0];
           let topVal = -1;
@@ -4181,30 +4438,41 @@ export function renderMapTab() {
           }
           const { gov, isAtVote, isInCrisis } = buildRegFlags(r);
           const govMeta = getGovernorVisualMeta(gov, 'main');
-          const govColor = govMeta.fill;
-          const govShort = govMeta.shortBadge;
           const sel = game.selectedMapRegion === r.id && activeOverlayTab === 'tMap';
           const isMyGovReg = (myGov && myGov.regId === r.id);
-          const pathEl = gEl.querySelector?.('path');
-          if (pathEl) {
-            pathEl.setAttribute('fill', govColor);
-            pathEl.setAttribute('class', `reg-shape ${sel ? 'sel-reg' : ''} ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}`);
-            const titleEl = pathEl.querySelector?.('title');
-            if (titleEl) titleEl.textContent = `${r.id}: Presidente ${gov?.name || 'N/D'} (${govMeta.fullLabel}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)`;
-          }
-          const circEl = gEl.querySelector?.('circle');
-          if (circEl) {
-            circEl.setAttribute('r', isMyGovReg ? '10' : '8.5');
-            circEl.setAttribute('stroke', isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : (govMeta.isIndependent ? govMeta.readableColor : 'rgba(255,255,255,0.45)'))));
-            circEl.setAttribute('stroke-width', isMyGovReg || isAtVote || isInCrisis || govMeta.isIndependent ? '1.8' : '0.7');
-            circEl.setAttribute('class', isAtVote ? 'reg-vote-ring' : '');
-          }
-          const txtEl = gEl.querySelector?.('text');
-          if (txtEl) {
-            txtEl.setAttribute('fill', isMyGovReg || isAtVote ? '#fde047' : '#fff');
-            txtEl.textContent = govShort;
-          }
+          regVisualParts.push(`${r.id}:${govMeta.fill}:${govMeta.shortBadge}:${sel?1:0}:${isAtVote?1:0}:${isInCrisis?1:0}:${isMyGovReg?1:0}:${topP?.id||''}:${(topVal||0).toFixed(1)}`);
+          return { r, rp, topP, gov, isAtVote, isInCrisis, govMeta, sel, isMyGovReg };
         });
+        const mapSig = `${curYear}-${curMonth}|${regVisualParts.join('|')}`;
+        if (mapSig === svg._lastMapVisualSig) {
+          _mapSkipCountDebug++;
+        } else {
+          svg._lastMapVisualSig = mapSig;
+          regComputed.forEach(({ r, rp, topP, gov, isAtVote, isInCrisis, govMeta, sel, isMyGovReg }, idx) => {
+            const gEl = existingGroups[idx];
+            const govColor = govMeta.fill;
+            const govShort = govMeta.shortBadge;
+            const pathEl = gEl.querySelector?.('path');
+            if (pathEl) {
+              pathEl.setAttribute('fill', govColor);
+              pathEl.setAttribute('class', `reg-shape ${sel ? 'sel-reg' : ''} ${isAtVote ? 'reg-at-vote' : (isInCrisis ? 'reg-in-crisis' : '')}`);
+              const titleEl = pathEl.querySelector?.('title');
+              if (titleEl) titleEl.textContent = `${r.id}: Presidente ${gov?.name || 'N/D'} (${govMeta.fullLabel}) • 1° Sondaggi: ${topP.name} (${(rp[topP.id]||0).toFixed(1)}%)`;
+            }
+            const circEl = gEl.querySelector?.('circle');
+            if (circEl) {
+              circEl.setAttribute('r', isMyGovReg ? '10' : '8.5');
+              circEl.setAttribute('stroke', isAtVote ? '#fde047' : (isInCrisis ? '#ef4444' : (isMyGovReg ? '#fde047' : (govMeta.isIndependent ? govMeta.readableColor : 'rgba(255,255,255,0.45)'))));
+              circEl.setAttribute('stroke-width', isMyGovReg || isAtVote || isInCrisis || govMeta.isIndependent ? '1.8' : '0.7');
+              circEl.setAttribute('class', isAtVote ? 'reg-vote-ring' : '');
+            }
+            const txtEl = gEl.querySelector?.('text');
+            if (txtEl) {
+              txtEl.setAttribute('fill', isMyGovReg || isAtVote ? '#fde047' : '#fff');
+              txtEl.textContent = govShort;
+            }
+          });
+        }
       } else {
         const neighborsHtml = NEIGHBOR_COUNTRIES_SVG.map(c => `
           <path d="${c.d}" class="neighbor-country" />
@@ -4654,10 +4922,17 @@ export function applyDynamicPartyTheme(customHex) {
         else col = customHex || p?.color || '#2563eb';
       }
 
+      const readable = (isInd && !isRegime && !game.isImprisoned) ? '#f8fafc' : readablePartyColor(col);
+      const themeSig = `${col}|${readable}|${isInd ? 1 : 0}|${isRegime ? 1 : 0}|${game.isImprisoned ? 1 : 0}`;
+      if (applyDynamicPartyTheme._lastThemeSig === themeSig) {
+        _themeSkipCountDebug++;
+        return;
+      }
+      applyDynamicPartyTheme._lastThemeSig = themeSig;
+
       document.body.classList.toggle('theme-ind', isInd && !isRegime && !game.isImprisoned);
       document.body.classList.toggle('theme-regime', isRegime);
 
-      const readable = (isInd && !isRegime && !game.isImprisoned) ? '#f8fafc' : readablePartyColor(col);
       if (rootStyle) {
         rootStyle.setProperty('--party-color', col);
         rootStyle.setProperty('--party-readable', readable);
@@ -4905,7 +5180,14 @@ export function updateAllUI() {
         tActions: renderActionsTab
       };
       if (activeOverlayTab && tabRenderers[activeOverlayTab]) {
-        tabRenderers[activeOverlayTab]();
+        const ae = typeof document !== 'undefined' ? document.activeElement : null;
+        const isTypingInOverlay = Boolean(
+          ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') &&
+          ae.closest && ae.closest('#windowBackdrop')
+        );
+        if (!isTypingInOverlay) {
+          tabRenderers[activeOverlayTab]();
+        }
       }
 
       const badgeEl = document.getElementById('ansaCountBadge');
@@ -4914,6 +5196,7 @@ export function updateAllUI() {
         badgeEl.textContent = String(feedBoxEl.children.length);
       }
       updatePendingDecisionUI();
+      renderTimeDockState();
     }
 
     /* PUNTO 6 (v6.2): ISPETTORE GLOBALE DEL PARTITO CLICCABILE DA QUALSIASI MENU DEL GIOCO!
@@ -4922,6 +5205,7 @@ export function updateAllUI() {
 export function closePoliticianModal() {
   const bg = document.getElementById('politicianModalBg');
   if (bg) bg.classList.remove('open');
+  queueMicrotask(syncSchedulerAfterModalChange);
 }
 
 export function openPoliticianCardModal(polId) {
@@ -5163,6 +5447,7 @@ export function openPoliticianCardModal(polId) {
 
   const bg = document.getElementById('politicianModalBg');
   if (bg) bg.classList.add('open');
+  onBlockingModalOpened();
 }
 
 
@@ -5376,11 +5661,13 @@ export function openPartyInspectorModal(partyId) {
 
       const bg = document.getElementById('partyInspectorModalBg');
       if (bg) bg.classList.add('open');
+      onBlockingModalOpened();
     }
 
 export function closePartyInspectorModal() {
       const bg = document.getElementById('partyInspectorModalBg');
       if (bg) bg.classList.remove('open');
+      queueMicrotask(syncSchedulerAfterModalChange);
     }
 
     /* PUNTO 1 (v6.2.1): SELETTORE CUSTOM INTEGRATO NEL MOTORE DI GIOCO CORRETTO E POTENZIATO CON SCHEDE POLITICI E MINISTRI */
@@ -5461,6 +5748,7 @@ export function openGameSelectForElement(selEl) {
 
       renderGameSelectOptions('');
       modalBg.classList.add('open');
+      onBlockingModalOpened();
       if (searchEl && hasMany) {
         setTimeout(() => searchEl.focus(), 30);
       }
@@ -5559,6 +5847,7 @@ export function closeGameSelectModal() {
       const modalBg = document.getElementById('gameSelectModalBg');
       if (modalBg) modalBg.classList.remove('open');
       activeSelectElement = null;
+      queueMicrotask(syncSchedulerAfterModalChange);
     }
 
 let activeModalMeta = { kind: 'info', eventKey: null };
@@ -5791,6 +6080,7 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
       }
 
       if (bg) bg.classList.add('open');
+      onBlockingModalOpened();
       updatePendingDecisionUI();
       return true;
     }
@@ -5808,6 +6098,7 @@ export function closeModal(opts = {}) {
       }
       activeModalMeta = { kind: 'info', eventKey: null };
       updatePendingDecisionUI();
+      queueMicrotask(syncSchedulerAfterModalChange);
     }
 
 export function dismissActiveModal() {
@@ -6017,6 +6308,18 @@ export function initGlobalSearchEngine() {
     }
   });
   document.addEventListener('keydown', (ev) => {
+    if (ev.code === 'Space' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      const t = ev.target;
+      const tag = t && t.tagName ? t.tagName.toUpperCase() : '';
+      const isEditable = Boolean(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || t?.isContentEditable);
+      const setupEl = document.getElementById('setupView');
+      const inSetup = Boolean(setupEl && setupEl.style.display !== 'none' && setupEl.style.display !== '');
+      if (!isEditable && !inSetup && !isAnyBlockingModalOpen() && !hasPendingDecision()) {
+        ev.preventDefault();
+        toggleTimePlayPause();
+        return;
+      }
+    }
     if (ev.key !== 'Escape') return;
     if (document.getElementById('gameSelectModalBg')?.classList.contains('open')) {
       closeGameSelectModal();

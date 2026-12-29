@@ -184,10 +184,15 @@ export function initSetupUI() {
 
 
 export function startGame() {
+      if (typeof UI.stopPseudoLiveSchedulerForLifecycle === 'function') {
+        UI.stopPseudoLiveSchedulerForLifecycle();
+      }
       resetBasePoliticians();
       invalidatePoliticianCache();
       game.turn = 1;
       game.date = new Date(2026, 10, 3);
+      game.timeSpeed = 1;
+      game.timeUserRunning = false;
       game.nextElectionDate = new Date(2027, 9, 24);
       game.campaignActive = false;
       game.campaignDaysRemaining = 0;
@@ -706,6 +711,14 @@ targetScope.monthlyRegionalPartyDynamics = Engine.monthlyRegionalPartyDynamics;
 targetScope.openPlayerPartyExtinctionModal = Engine.openPlayerPartyExtinctionModal;
 targetScope.resolvePlayerPartyExtinctionChoice = Engine.resolvePlayerPartyExtinctionChoice;
 targetScope.cleanupOrphanPartyReferences = State.cleanupOrphanPartyReferences;
+targetScope.TIME_SPEED_INTERVALS_MS = State.TIME_SPEED_INTERVALS_MS;
+targetScope.toggleTimePlayPause = UI.toggleTimePlayPause;
+targetScope.pausePseudoLive = UI.pausePseudoLive;
+targetScope.resumePseudoLive = UI.resumePseudoLive;
+targetScope.setPseudoLiveSpeed = UI.setPseudoLiveSpeed;
+targetScope.getEffectiveSchedulerState = UI.getEffectiveSchedulerState;
+targetScope.isAnyBlockingModalOpen = UI.isAnyBlockingModalOpen;
+targetScope.getPseudoLivePerfStats = UI.getPseudoLivePerfStats;
 targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
 targetScope.syncGovernorsPartyAffiliation = State.syncGovernorsPartyAffiliation;
@@ -740,6 +753,11 @@ export function bootstrapApp() {
     initMapCornersState();
   } catch (err) {
     console.error('Errore initMapCornersState:', err);
+  }
+  try {
+    UI.initPseudoLiveScheduler();
+  } catch (err) {
+    console.error('Errore initPseudoLiveScheduler:', err);
   }
   try {
     initSetupUI();

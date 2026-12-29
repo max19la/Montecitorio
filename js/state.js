@@ -26,10 +26,14 @@ export function setCharModeState(m) { charMode = m; }
 export let selectedStartPartyId = 'fdi';
 export function setSelectedStartPartyIdState(id) { selectedStartPartyId = id; }
 
+export const TIME_SPEED_INTERVALS_MS = { 1: 3000, 2: 1500, 3: 750, 4: 300 };
+
 export const game = {
       turn:1,
       date:new Date(2026,10,3),
       nextElectionDate:new Date(2027,9,24),
+      timeSpeed:1,
+      timeUserRunning:false,
       campaignActive:false,
       campaignDaysRemaining:0,
       // PUNTO 4: CAMPAGNA REFERENDARIA DI 30 GIORNI E COOLDOWN DI 5 ANNI PER TEMA (1.9.4)
@@ -959,8 +963,12 @@ export function getPoliticianAge(polOrIdOrName, refDate = game.date) {
   return 52;
 }
 
-export function syncDerivedAgesInState() {
+let _lastAgeSyncSig = '';
+export function syncDerivedAgesInState(force = false) {
   const d = game.date instanceof Date && !isNaN(game.date.getTime()) ? game.date : new Date(2026, 10, 3);
+  const sig = `${d.getTime()}|${POLITICIANS.length}|${game.isDead ? 1 : 0}|${game.leader?.birthYear || ''}`;
+  if (!force && sig === _lastAgeSyncSig) return;
+  _lastAgeSyncSig = sig;
   if (game.leader) {
     game.leader.age = resolveFrozenOrLiveAge(game.leader, game.leader.age || 45, d, true);
   }
@@ -2384,6 +2392,9 @@ export function saveGame() {
 
 export function loadGame() {
   try {
+    if (typeof globalThis !== 'undefined' && typeof globalThis._stopPseudoLiveSchedulerForLifecycle === 'function') {
+      globalThis._stopPseudoLiveSchedulerForLifecycle();
+    }
     const raw = localStorage.getItem('montecitorio_save_v6');
     if (!raw) return false;
     const parsed = JSON.parse(raw);
@@ -2979,9 +2990,14 @@ export function loadGame() {
       });
     }
 
+    // Migrazione 1.10 (Pseudo-live: velocità memorizzata, caricamento SEMPRE in pausa)
+    const rawSpeed = Number(game.timeSpeed);
+    game.timeSpeed = (rawSpeed === 1 || rawSpeed === 2 || rawSpeed === 3 || rawSpeed === 4) ? rawSpeed : 1;
+    game.timeUserRunning = false;
+
     enforceSingleOfficeRule();
     reconcilePlayerPartyLeadership();
-    syncDerivedAgesInState();
+    syncDerivedAgesInState(true);
 
     return true;
   } catch (err) {
