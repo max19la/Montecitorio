@@ -217,10 +217,11 @@ export function startGame() {
         pmName: 'Giorgia Meloni',
         cabinetNumber: 1,
         kind: 'political',
+        alignment5: 'Centrodestra',
         coalName: 'Centrodestra',
         partyShorts: ['FdI', 'Lega', 'FI', 'NM'],
         startTurn: 1,
-        startDateStr: '22 Ott 2022',
+        startDateStr: '22 ottobre 2022',
         endTurn: null,
         endDateStr: null,
         endReason: null

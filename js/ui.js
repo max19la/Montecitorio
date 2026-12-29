@@ -27,7 +27,8 @@ import {
   LOGO_SYMBOLS,
   renderCustomPartyLogoSVG,
   readablePartyColor,
-  getAlignmentMeta
+  getAlignmentMeta,
+  REPUBLIC_HISTORICAL_GOVERNMENTS
 } from './data.js';
 
 import {
@@ -3691,6 +3692,82 @@ function resolvePersonVisualStyle(polOrIdOrName, partyById) {
         color: indMeta ? indMeta.readableColor : '#cbd5e1',
         affiliation: indMeta ? indMeta.fullLabel : 'Indipendente di centro'
       };
+    }
+
+function formatLongItalianDateStr(dateStr) {
+      if (!dateStr) return '';
+      const s = String(dateStr).trim();
+      const map = {
+        gen: 'gennaio', feb: 'febbraio', mar: 'marzo', apr: 'aprile',
+        mag: 'maggio', giu: 'giugno', lug: 'luglio', ago: 'agosto',
+        set: 'settembre', ott: 'ottobre', nov: 'novembre', dic: 'dicembre'
+      };
+      return s.replace(/\b(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)\b\.?/i, (m, abbr) => map[abbr.toLowerCase()] || m);
+    }
+
+function inferHistoricalAlignment5(gr, fallbackAlign = 'Centro') {
+      const allowed = new Set(['Sinistra', 'Centrosinistra', 'Centro', 'Centrodestra', 'Destra']);
+      if (gr && allowed.has(gr.alignment5)) return gr.alignment5;
+      const c = String(gr?.coalName || '').toLowerCase();
+      if (c.includes('estrema sinistra') || c.includes('sinistra radicale')) return 'Sinistra';
+      if (c.includes('centrosinistra') || c.includes('progressist')) return 'Centrosinistra';
+      if (c.includes('centrodestra') || c.includes('conservator')) return 'Centrodestra';
+      if (c.includes('destra')) return 'Destra';
+      if (c.includes('sinistra')) return 'Sinistra';
+      if (c.includes('tecnico') || c.includes('unità') || c.includes('larghe') || c.includes('centro')) return 'Centro';
+      return allowed.has(fallbackAlign) ? fallbackAlign : 'Centro';
+    }
+
+export function buildRepublicGovernmentAlboEntries() {
+      const curGovParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+      const curAlign5 = classifyGovernmentAlignment5(curGovParties, { isTechnicalGov: game.isTechnicalGov });
+      const inGameRaw = Array.isArray(game.governmentHistory) ? [...game.governmentHistory] : [];
+      const entries = [];
+      let hasInitialMeloniInGame = false;
+
+      for (let i = inGameRaw.length - 1; i >= 0; i--) {
+        const gr = inGameRaw[i];
+        if (!gr) continue;
+        const isCurrent = (gr.endTurn === null || gr.endTurn === undefined);
+        const isInitialMeloni = (Number(gr.govIndex) === 1 && Number(gr.cabinetNumber || 1) === 1 && /meloni/i.test(String(gr.pmName || gr.name || '')));
+        if (isInitialMeloni) hasInitialMeloniInGame = true;
+        const displayName = gr.name || `Governo ${extractItalianSurname(gr.pmName || 'Meloni')}`;
+        const alignment = isCurrent ? curAlign5 : inferHistoricalAlignment5(gr, curAlign5);
+        const start = isInitialMeloni ? '22 ottobre 2022' : formatLongItalianDateStr(gr.startDateStr || '');
+        const end = isCurrent ? null : formatLongItalianDateStr(gr.endDateStr || '');
+        entries.push({ name: displayName, alignment, start, end, isCurrent });
+      }
+
+      // Aggiunge l'albo storico statico dal più recente (Meloni/Draghi) fino a De Gasperi II, evitando duplicazione di Meloni
+      const histRev = [...REPUBLIC_HISTORICAL_GOVERNMENTS].reverse();
+      for (const h of histRev) {
+        const isHistMeloni = (h.surname === 'Meloni' && !h.roman && h.start === '22 ottobre 2022');
+        if (isHistMeloni && hasInitialMeloniInGame) continue;
+        const displayName = h.roman ? `Governo ${h.surname} ${h.roman}` : `Governo ${h.surname}`;
+        entries.push({
+          name: displayName,
+          alignment: h.alignment,
+          start: h.start,
+          end: h.end,
+          isCurrent: isHistMeloni && entries.length === 0
+        });
+      }
+      return entries;
+    }
+
+export function buildRepublicGovernmentAlboHtml() {
+      const entries = buildRepublicGovernmentAlboEntries();
+      return entries.map(e => `
+        <div class="gov-v11-albo-row ${e.isCurrent ? 'is-current' : ''}">
+          <div>
+            <strong style="color:${e.isCurrent ? 'var(--gold-lt)' : '#f8fafc'};">${e.name}</strong>
+            <span style="color:var(--muted);"> (${e.alignment})</span>
+          </div>
+          <div style="font-size:11.5px; color:${e.isCurrent ? '#34d399' : 'var(--muted)'}; white-space:nowrap;">
+            ${e.start} · ${e.isCurrent ? 'In carica' : (e.end || '—')}
+          </div>
+        </div>
+      `).join('');
     }
 
 export function openMinisterReplaceModal(minId) {
