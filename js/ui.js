@@ -28,7 +28,8 @@ import {
   renderCustomPartyLogoSVG,
   readablePartyColor,
   getAlignmentMeta,
-  REPUBLIC_HISTORICAL_GOVERNMENTS
+  REPUBLIC_HISTORICAL_GOVERNMENTS,
+  REPUBLIC_HISTORICAL_PRESIDENTS
 } from './data.js';
 
 import {
@@ -94,7 +95,8 @@ import {
   extractItalianSurname,
   toRomanNumeral,
   toRomanNumeralStrict,
-  classifyGovernmentAlignment5
+  classifyGovernmentAlignment5,
+  classifyPersonAlignment5
 } from './state.js';
 
 import {
@@ -2750,7 +2752,7 @@ export function renderActionsTab() {
             <div class="grid2">
               <button type="button" class="btn btn-m" onclick="prisonAction('memoir')">Scrivi "Memoriale Politico da Rebibbia" (20 Cap. pol. → +5% Grad., -120g)</button>
               <button type="button" class="btn" onclick="prisonAction('appeal')">Ricorso in Cassazione / CEDU (€ 25k · 30 Cap. pol. → -365g)</button>
-              <button type="button" class="btn btn-w" onclick="prisonAction('pardon')">Chiedi Grazia Presidenziale a ${game.president.name} (40 Cap. pol.)</button>
+              <button type="button" class="btn btn-w" onclick="showTab('tQuirinale')">Vai al Quirinale per chiedere la Grazia →</button>
               <button type="button" class="btn btn-r" onclick="prisonAction('escape')">Piano di Evasione &amp; Fuga all'Estero (€ 45k · 45 Cap. pol.)</button>
             </div>
           </div>
@@ -2814,14 +2816,8 @@ export function renderActionsTab() {
           <div class="box" style="margin-bottom:0;">
             <h4 style="color:var(--gold-lt); margin-bottom:8px;">Incontri &amp; Prerogative Istituzionali</h4>
             <div style="display:flex; flex-direction:column; gap:7px;">
-              ${!game.president.isPlayer && !game.isDictatorship ? `
-                <button type="button" class="btn" onclick="quirinaleAudienceAction()">Udienza Riservata al Quirinale (15 Cap. pol. → +8% Fiducia Colle)</button>
-              ` : ''}
-              ${game.president.isPlayer && !game.isDictatorship ? `
-                <button type="button" class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">Monito del Colle &amp; Pressione istituzionale (15 Cap. pol.)</button>
-                <button type="button" class="btn" onclick="quirinalePlayerAction('remand')">Rinvio Legge alle Camere (20 Cap. pol.)</button>
-                <button type="button" class="btn btn-w" onclick="quirinalePlayerAction('consult')">Verifica di Fiducia / Gabinetto (25 Cap. pol.)</button>
-                ${game.stateForm !== 'presidenziale' ? `<button type="button" class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">Scioglimento Camere (35 Cap. pol.)</button>` : ''}
+              ${!game.isDictatorship ? `
+                <button type="button" class="btn" onclick="showTab('tQuirinale')">Vai alla schermata Quirinale →</button>
               ` : ''}
               ${myMin ? `
                 <button type="button" class="btn btn-m" onclick="playerMinistryAction('directive')">Direttiva Ministeriale (${myMin.ministry.name.split(' (')[0]} · 18 Cap. pol.)</button>
@@ -2883,7 +2879,7 @@ function _legacyRenderCareerTabUnused() {
             <div class="grid2">
               <button class="btn btn-m" onclick="prisonAction('memoir')">📖 Scrivi "Memoriale Politico da Rebibbia" (20 ⚡ → +5% Prestigio, -120 giorni pena per buona condotta)</button>
               <button class="btn" onclick="prisonAction('appeal')">⚖️ Ricorso in Cassazione / CEDU (€ 25k • 30 ⚡ → Riduce la condanna di 365 giorni)</button>
-              <button class="btn btn-w" onclick="prisonAction('pardon')">🕊️ Chiedi la Grazia Presidenziale a ${game.president.name} (40 ⚡ → Scarcerazione immediata se pena &le; 730g)</button>
+              <button class="btn btn-w" onclick="showTab('tQuirinale')">🕊️ Vai al Quirinale per l’istanza di Grazia →</button>
               <button class="btn btn-r" onclick="prisonAction('escape')">🚁 Piano di Evasione & Fuga Clandestina all'Estero (€ 45k • 45 ⚡ → 45% Esilio, 55% +365g Carcere Duro)</button>
             </div>
           </div>
@@ -4855,10 +4851,151 @@ export function highlightParlParty(partyId) {
       });
     }
 
+export function buildRepublicPresidentAlboEntries() {
+      const inGameRaw = Array.isArray(game.presidentHistory) ? [...game.presidentHistory] : [];
+      const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
+      const isInitialMattarella = /mattarella/i.test(curName) && inGameRaw.length === 0;
+      const entries = [];
+
+      for (let i = inGameRaw.length - 1; i >= 0; i--) {
+        const pr = inGameRaw[i];
+        if (!pr) continue;
+        const isCurrent = !pr.endDateStr;
+        entries.push({
+          surname: pr.surname || extractItalianSurname(pr.name || 'Presidente'),
+          alignment: pr.alignment || classifyPersonAlignment5(pr.name || ''),
+          term: Number(pr.term) || 1,
+          start: formatLongItalianDateStr(pr.startDateStr || ''),
+          end: isCurrent ? null : formatLongItalianDateStr(pr.endDateStr || ''),
+          isCurrent
+        });
+      }
+
+      if (!isInitialMattarella && inGameRaw.length === 0) {
+        entries.push({
+          surname: extractItalianSurname(curName),
+          alignment: classifyPersonAlignment5(curName, game.president?.area || ''),
+          term: Number(game.president?.termsServed) || 1,
+          start: formatLongItalianDateStr(fmtDate(game.date)),
+          end: null,
+          isCurrent: true
+        });
+      }
+
+      const histRev = [...REPUBLIC_HISTORICAL_PRESIDENTS].reverse();
+      for (const h of histRev) {
+        const isMattarella2 = (h.surname === 'Mattarella' && h.term === 2);
+        if (isMattarella2) {
+          if (isInitialMattarella) {
+            entries.push({ ...h, end: null, isCurrent: true });
+          } else {
+            const firstInGameStart = inGameRaw[0]?.startDateStr ? formatLongItalianDateStr(inGameRaw[0].startDateStr) : formatLongItalianDateStr(fmtDate(game.date));
+            entries.push({ ...h, end: firstInGameStart, isCurrent: false });
+          }
+        } else {
+          entries.push({ ...h, isCurrent: false });
+        }
+      }
+      return entries;
+    }
+
 export function renderQuirinaleTab() {
       const box = document.getElementById('cQuirinale');
       if (!box) return;
-      box.innerHTML = `<div class="box"><p>Quirinale in caricamento…</p></div>`;
+      ensurePlayerInPoliticians();
+      const partyById = new Map((game.parties || []).map(pt => [pt.id, pt]));
+      const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
+      const presStyle = resolvePersonVisualStyle(curName, partyById);
+      const curAlign5 = classifyPersonAlignment5(curName, game.president?.area || '');
+      const entries = buildRepublicPresidentAlboEntries();
+      const curEntry = entries[0] || { term: /mattarella/i.test(curName) ? 2 : 1 };
+      const curTerm = Number(curEntry.term) || 1;
+      const termSuffix = curTerm >= 2 ? ` — ${curTerm}° mandato` : '';
+      const isPresidential = (game.stateForm === 'presidenziale');
+      const canAct = (!game.isImprisoned && !game.isRetired);
+      const govS = (game.parties || []).filter(pt => pt.inGov).reduce((s, pt) => s + (pt.seats || 0), 0);
+      const canQuirinaleCampaign = (canAct && !game.president.isPlayer && !game.isDictatorship && game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120);
+
+      const qSig = [
+        curName, curAlign5, curTerm,
+        Math.round(game.president?.trust || 0),
+        game.president?.endDate ? new Date(game.president.endDate).getTime() : 0,
+        game.president?.isPlayer ? 1 : 0,
+        game.stateForm, game.isDictatorship ? 1 : 0,
+        game.isImprisoned ? 1 : 0, game.isRetired ? 1 : 0,
+        canQuirinaleCampaign ? 1 : 0,
+        game.govStability <= 38 ? 1 : 0,
+        govS >= 201 ? 1 : 0,
+        entries.length
+      ].join('#');
+      if (renderQuirinaleTab._lastSig === qSig && box.childElementCount > 0) return;
+      renderQuirinaleTab._lastSig = qSig;
+
+      let actionsHtml = '';
+      if (game.isDictatorship) {
+        actionsHtml = `
+          <div class="box" style="border-color:rgba(239,68,68,0.45); margin-bottom:12px;">
+            <p style="margin:0 0 8px 0; font-size:12.5px;">Le funzioni del Quirinale sono sospese dal regime (<strong>${game.dictatorshipName || 'Pieni poteri'}</strong>).</p>
+            <button class="btn btn-r" onclick="showTab('tCoal')">Tribunale Speciale →</button>
+          </div>
+        `;
+      } else if (game.isImprisoned) {
+        actionsHtml = `
+          <div class="box" style="margin-bottom:12px;">
+            <button class="btn btn-w" style="width:100%;" onclick="prisonAction('pardon')">Chiedi Grazia Presidenziale a ${curName} (40 ⚡)</button>
+          </div>
+        `;
+      } else if (canAct && game.president.isPlayer) {
+        actionsHtml = `
+          <div class="box" style="border-color:rgba(212,175,55,0.4); margin-bottom:12px;">
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
+              <button class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">${isPresidential ? 'Messaggio alla Nazione (15 ⚡)' : 'Monito del Colle (15 ⚡)'}</button>
+              <button class="btn" onclick="quirinalePlayerAction('remand')">${isPresidential ? 'Veto sospensivo su legge (20 ⚡)' : 'Rinvia legge alle Camere (20 ⚡)'}</button>
+              <button class="btn btn-w" style="${!isPresidential && game.govStability > 38 && govS >= 201 ? 'opacity:0.6;' : ''}" onclick="quirinalePlayerAction('consult')">${isPresidential ? 'Rimodula Gabinetto (25 ⚡)' : 'Verifica di fiducia (25 ⚡ · Stab. ≤ 38%)'}</button>
+              ${!isPresidential ? `<button class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">Sciogli le Camere (35 ⚡)</button>` : ''}
+            </div>
+          </div>
+        `;
+      } else if (canAct) {
+        actionsHtml = `
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <button class="btn" onclick="quirinaleAudienceAction()">Udienza al Colle (15 ⚡ · +8% Fiducia)</button>
+            ${canQuirinaleCampaign ? `<button class="btn btn-m" onclick="quirinaleCampaignAction()">Colloqui verso il Quirinale (18 ⚡)</button>` : ''}
+          </div>
+        `;
+      }
+
+      const alboHtml = entries.map(e => `
+        <div class="gov-v11-albo-row ${e.isCurrent ? 'is-current' : ''}">
+          <div>
+            <strong style="color:${e.isCurrent ? 'var(--gold-lt)' : '#f8fafc'};">${e.surname}</strong>
+            <span style="color:var(--muted);"> (${e.alignment})${e.term >= 2 ? ` — ${e.term}° mandato` : ''}</span>
+          </div>
+          <div style="font-size:11.5px; color:${e.isCurrent ? '#34d399' : 'var(--muted)'}; white-space:nowrap;">
+            ${e.start} – ${e.isCurrent ? 'in carica' : (e.end || '—')}
+          </div>
+        </div>
+      `).join('');
+
+      box.innerHTML = `
+        <div class="gov-v11-hero">
+          <h2 class="gov-v11-title">
+            Presidente della Repubblica: <span class="gov-v11-surname" style="color:${presStyle.color};" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.surname}</span><span class="gov-v11-align">(${curAlign5})${termSuffix}</span>
+          </h2>
+          <div style="margin-top:8px; font-size:12.5px; color:var(--muted);">
+            Scadenza mandato: <strong style="color:#f8fafc;">${fmtDate(game.president.endDate)}</strong> · Fiducia nel Presidente: <strong style="color:#fde68a;">${Math.round(game.president.trust || 0)}%</strong>
+          </div>
+        </div>
+
+        ${actionsHtml}
+
+        <div class="gov-v11-albo-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h4 style="color:#fde68a; margin:0; font-size:13px;">Albo dei Presidenti della Repubblica Italiana</h4>
+          </div>
+          <div class="gov-v11-albo-list">${alboHtml}</div>
+        </div>
+      `;
     }
 
 export function renderParlTab() {
@@ -5021,38 +5158,15 @@ export function renderParlTab() {
         }
       }
 
-      // Accesso compatto al Quirinale (o Regime in dittatura)
-      const quirinaleHtml = game.isDictatorship ? `
-        <div class="parl-act-card" style="border-color:rgba(239,68,68,0.45);">
-          <h4 style="color:#fca5a5;">Regime &amp; Controllo</h4>
-          <div style="font-size:12px; color:#f8fafc; margin-bottom:6px;"><strong>${game.dictatorshipName || 'Regime'}</strong> · Partiti sciolti: ${game.outlawedParties.length} · Rivolta: ${game.revoltRisk}%</div>
-          <button class="btn btn-r" style="width:100%; font-size:11.5px;" onclick="showTab('tCoal')">Tribunale Speciale →</button>
-        </div>
-      ` : `
+      // Quirinale spostato nella schermata dedicata (tQuirinale); qui solo rimando se non ci sono altre azioni
+      const hasAnyParlAction = Boolean(sfiduciaHtml || speakerSelectHtml);
+      const parlFallbackHtml = !hasAnyParlAction ? `
         <div class="parl-act-card">
-          <h4>Quirinale</h4>
-          <div style="font-size:13.5px; font-weight:900; margin-bottom:2px;">
-            <span style="color:${presStyle.color}; cursor:pointer;" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.fullName}</span>
-            ${game.president.isPlayer ? '<span style="background:var(--gold); color:#000; font-size:9.5px; padding:1px 5px; border-radius:4px; margin-left:4px;">TU</span>' : ''}
-          </div>
-          <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">
-            ${curStateForm.name} · Scadenza: <strong style="color:#cbd5e1;">${fmtDate(game.president.endDate)}</strong> · Fiducia ${Math.round(game.president.trust || 0)}%
-          </div>
-          ${canAct ? (game.president.isPlayer ? `
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
-              <button class="btn btn-m" style="font-size:11px;" onclick="quirinalePlayerAction('moral_suasion')">${isPresidential ? 'Messaggio alla Nazione (15 ⚡)' : 'Monito del Colle (15 ⚡)'}</button>
-              <button class="btn" style="font-size:11px;" onclick="quirinalePlayerAction('remand')">${isPresidential ? 'Veto sospensivo su legge (20 ⚡)' : 'Rinvia legge alle Camere (20 ⚡)'}</button>
-              <button class="btn btn-w" style="font-size:11px; ${!isPresidential && game.govStability > 38 && govS >= 201 ? 'opacity:0.6;' : ''}" onclick="quirinalePlayerAction('consult')">${isPresidential ? 'Rimodula Gabinetto (25 ⚡)' : 'Verifica di fiducia (25 ⚡ · Stab. ≤ 38%)'}</button>
-              ${!isPresidential ? `<button class="btn btn-r" style="font-size:11px;" onclick="quirinalePlayerAction('dissolve')">Sciogli le Camere (35 ⚡)</button>` : ''}
-            </div>
-          ` : `
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
-              <button class="btn" style="font-size:11px;" onclick="quirinaleAudienceAction()">Udienza al Colle (15 ⚡ · +8% Fiducia)</button>
-              ${canQuirinaleCampaign ? `<button class="btn btn-m" style="font-size:11px;" onclick="quirinaleCampaignAction()">Colloqui verso il Quirinale (18 ⚡)</button>` : ''}
-            </div>
-          `) : `<div style="font-size:11px; color:var(--muted);">${game.isImprisoned ? 'Detenuto: Grazia richiedibile in Carriera.' : 'Modalità Spettatore attiva.'}</div>`}
+          <h4>Attività parlamentare</h4>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Nessuna azione parlamentare straordinaria disponibile per il tuo ruolo.</div>
+          <button class="btn" style="width:100%; font-size:11.5px;" onclick="showTab('tQuirinale')">Vai al Quirinale →</button>
         </div>
-      `;
+      ` : '';
 
       const partyCardsHtml = bySeatsDesc.map(pt => {
         const secStyle = resolvePersonVisualStyle(pt.leader, partyById);
@@ -5089,7 +5203,7 @@ export function renderParlTab() {
           <aside class="parl-v11-activity" aria-label="Attività parlamentare">
             ${sfiduciaHtml}
             ${speakerSelectHtml}
-            ${quirinaleHtml}
+            ${parlFallbackHtml}
           </aside>
         </div>
       `;

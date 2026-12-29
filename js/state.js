@@ -4141,6 +4141,67 @@ export function classifyGovernmentAlignment5(govParties = null, opts = {}) {
   return 'Destra';
 }
 
+export function classifyPersonAlignment5(polOrName, areaHint = '') {
+  const rawName = typeof polOrName === 'object' ? (polOrName?.name || '') : String(polOrName || '');
+  if (/mattarella/i.test(rawName)) return 'Centrosinistra';
+  const pol = (typeof polOrName === 'object' && polOrName?.id)
+    ? polOrName
+    : (POLITICIANS.find(x => normPolName(x.name) === normPolName(rawName)) || null);
+  if (pol) {
+    const pid = getEffectivePoliticianPartyId(pol);
+    const pt = (game.parties || []).find(x => x.id === pid);
+    if (pt && pt.id !== 'ind' && pt.id !== 'tech') {
+      const sc = getPartyIdeoScore(pt);
+      if (sc < 0.80) return 'Sinistra';
+      if (sc < 1.72) return 'Centrosinistra';
+      if (sc <= 2.28) return 'Centro';
+      if (sc <= 3.42) return 'Centrodestra';
+      return 'Destra';
+    }
+    const comp = getPoliticianCurrentCompass(pol);
+    if (comp && Number.isFinite(comp.econ) && Number.isFinite(comp.soc)) {
+      const axis = (comp.econ + comp.soc) / 2;
+      if (axis <= -0.52) return 'Sinistra';
+      if (axis <= -0.18) return 'Centrosinistra';
+      if (axis < 0.18) return 'Centro';
+      if (axis < 0.52) return 'Centrodestra';
+      return 'Destra';
+    }
+  }
+  const low = String(areaHint || '').toLowerCase();
+  if (low.includes('sinistra radicale') || low.includes('estrema sinistra')) return 'Sinistra';
+  if (low.includes('centrosinistra') || low.includes('progressist')) return 'Centrosinistra';
+  if (low.includes('centrodestra') || low.includes('conservator')) return 'Centrodestra';
+  if (low.includes('destra')) return 'Destra';
+  if (low.includes('sinistra')) return 'Sinistra';
+  return 'Centro';
+}
+
+export function registerNewPresidentTerm({ name, area = '', termNumber = null }) {
+  const cleanName = cleanPolDisplayName(name || game.president?.name || 'Presidente');
+  const surname = extractItalianSurname(cleanName);
+  const dateStr = fmtDate(game.date);
+  if (!Array.isArray(game.presidentHistory)) game.presidentHistory = [];
+  if (game.presidentHistory.length > 0) {
+    const prev = game.presidentHistory[game.presidentHistory.length - 1];
+    if (prev && !prev.endDateStr) prev.endDateStr = dateStr;
+  }
+  const samePastInGame = game.presidentHistory.filter(x => normPolName(x.name) === normPolName(cleanName)).length;
+  const basePrior = /mattarella/i.test(cleanName) ? 2 : 0;
+  const term = Number.isFinite(Number(termNumber)) && Number(termNumber) >= 1
+    ? Number(termNumber)
+    : (basePrior + samePastInGame + 1);
+  const alignment = classifyPersonAlignment5(cleanName, area || game.president?.area || '');
+  game.presidentHistory.push({
+    name: cleanName,
+    surname,
+    alignment,
+    term,
+    startDateStr: dateStr,
+    endDateStr: null
+  });
+}
+
 export function formatCabinetOfficialName(premierLabel, num) {
   const rom = toRomanNumeral(num);
   return rom ? `Governo ${premierLabel} ${rom}` : `Governo ${premierLabel}`;
