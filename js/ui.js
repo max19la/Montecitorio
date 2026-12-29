@@ -1523,6 +1523,10 @@ export function showTab(rawTabId, btnEl) {
 
       activeOverlayTab = tabId;
       if (tabId === 'tPanoramica') _lastPanoramicaSig = '';
+      if (tabId === 'tMap' && btnEl && btnEl.classList && btnEl.classList.contains('inst-nav-btn')) {
+        _regZoomSelected = null;
+        renderRegionsZoomTab._lastSig = '';
+      }
       const bd = document.getElementById('windowBackdrop');
       if (bd) bd.classList.add('has-open-win');
       const sm = document.getElementById('stageMain');
@@ -1572,6 +1576,8 @@ export function initAnsaDrawerState() {
 
 export function onMapRegionClick(regId) {
       game.selectedMapRegion = regId;
+      _regZoomSelected = regId || null;
+      renderRegionsZoomTab._lastSig = '';
       showTab('tMap');
     }
 
@@ -4458,8 +4464,7 @@ function buildIndGovernorSvgDefs(prefix = 'indHatch') {
 
 export function renderMapTab() {
       const svg = document.getElementById('itMapSvg');
-      const side = document.getElementById('mapSide');
-      if (!svg || !side) return;
+      if (!svg) return;
 
       if (!game.governors || Object.keys(game.governors).length === 0) {
         game.governors = JSON.parse(JSON.stringify(INITIAL_GOVERNORS));
@@ -4678,137 +4683,226 @@ export function renderMapTab() {
         });
       }
 
-      const quickBar = document.getElementById('regQuickBar');
-      if (quickBar && activeOverlayTab === 'tMap') {
-        quickBar.innerHTML = regions.map(r => {
-          const gov = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
-          const gm = getGovernorVisualMeta(gov, 'main');
-          const isSel = game.selectedMapRegion === r.id;
-          const safeArg = r.id.replace(/'/g, "\\'");
-          return `<button type="button" class="reg-pill-btn ${isSel ? 'active' : ''}" style="border-left-color:${gm.solidColor}; border-left-style:${gm.isIndependent ? 'dashed' : 'solid'};" onclick="onMapRegionClick('${safeArg}')">${r.id}${gm.isIndependent ? ` · ${gm.areaBadge}` : ''}</button>`;
-        }).join('');
+      if (activeOverlayTab === 'tMap') {
+        renderRegionsZoomTab();
       }
+    }
 
-      const reg = regions.find(r => r.id === game.selectedMapRegion) || regions[8] || regions[0];
+let _regZoomSelected = null;
+
+function computeSvgPathBounds(d) {
+      const nums = String(d || '').match(/-?\d+(?:\.\d+)?/g);
+      if (!nums || nums.length < 2) return { minX: 40, minY: 10, maxX: 520, maxY: 600 };
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        const x = Number(nums[i]);
+        const y = Number(nums[i + 1]);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      if (!Number.isFinite(minX)) return { minX: 40, minY: 10, maxX: 520, maxY: 600 };
+      return { minX, minY, maxX, maxY };
+    }
+
+function computeRegionZoomTransform(reg) {
+      const vbX = 35, vbY = 5, vbW = 495, vbH = 605;
+      if (!reg) return 'translate(0px, 0px) scale(1)';
+      const b = computeSvgPathBounds(reg.path);
+      const rw = Math.max(18, b.maxX - b.minX);
+      const rh = Math.max(18, b.maxY - b.minY);
+      const scale = Math.max(1.75, Math.min(4.2, Math.min((vbW * 0.72) / rw, (vbH * 0.72) / rh)));
+      const rcx = (b.minX + b.maxX) / 2;
+      const rcy = (b.minY + b.maxY) / 2;
+      const targetCx = vbX + vbW / 2;
+      const targetCy = vbY + vbH / 2;
+      const tx = targetCx - rcx * scale;
+      const ty = targetCy - rcy * scale;
+      return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+    }
+
+export function selectRegZoom(regId) {
+      _regZoomSelected = regId || null;
+      if (regId) game.selectedMapRegion = regId;
+      const root = document.getElementById('regZoomRoot');
+      if (!root) return;
+      const stage = root.querySelector('.reg-v111-stage');
+      const vp = document.getElementById('regZoomViewport');
+      const detail = document.getElementById('regDetailPane');
+      if (!stage || !vp || !detail) {
+        renderRegionsZoomTab._lastSig = '';
+        renderRegionsZoomTab();
+        return;
+      }
+      const regions = (game.geoRegions && game.geoRegions.length === 20) ? game.geoRegions : FALLBACK_REGIONS;
+      const selReg = _regZoomSelected ? regions.find(r => r.id === _regZoomSelected) : null;
+      stage.classList.toggle('is-zoomed', Boolean(selReg));
+      vp.style.transform = computeRegionZoomTransform(selReg);
+
+      const dimGroup = document.getElementById('regZoomDimGroup');
+      const selGroup = document.getElementById('regZoomSelGroup');
+      if (dimGroup && selGroup) {
+        dimGroup.setAttribute('filter', selReg ? 'url(#regSoftDim)' : '');
+        const allPaths = root.querySelectorAll('.reg-v111-shape');
+        allPaths.forEach(el => {
+          const isMe = Boolean(selReg && el.dataset.reg === selReg.id);
+          el.classList.toggle('is-selected', isMe);
+          el.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
+          if (isMe && el.parentNode !== selGroup) selGroup.appendChild(el);
+          else if (!isMe && el.parentNode !== dimGroup) dimGroup.appendChild(el);
+        });
+      }
+      if (selReg) {
+        detail.innerHTML = buildRegionDetailPanelHtml(selReg);
+      } else {
+        detail.innerHTML = '';
+      }
+    }
+
+function buildRegionDetailPanelHtml(reg) {
+      const p = getP();
+      const partyById = new Map((game.parties || []).map(pt => [pt.id, pt]));
+      const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
+      const isInd = (game.partyRole === 'independent' || game.playerPartyId === 'ind' || p?.id === 'ind' || game.partyRole === 'president_rep' || isSuperPartesPres);
       const safeReg = reg.id.replace(/'/g, "\\'");
       const rp = game.regionPolls[reg.id] || {};
       const myOrg = (typeof game.regOrg[reg.id] === 'object' ? game.regOrg[reg.id]?.[game.playerPartyId] : game.regOrg[reg.id]) || 50;
-      const sorted = [...game.parties].sort((a,b) => (rp[b.id]||0) - (rp[a.id]||0));
-      const topWin = sorted[0] || game.parties[0];
+      const sorted = [...game.parties].filter(pt => (rp[pt.id] || 0) > 0.05).sort((a, b) => (rp[b.id] || 0) - (rp[a.id] || 0));
       const regCd = Math.max(0, (game.regCooldowns[reg.id] || 0) - game.turn);
-
-      const gov = game.governors[reg.id] || INITIAL_GOVERNORS[reg.id] || { name: 'Presidente Regionale', age: 55, partyId: topWin.id, coalId: topWin.coalId || 'CDX', approval: 55, majorityPct: 52, sinceYear: 2023, nextElectionYear: 2028, nextElectionMonth: 10 };
+      const gov = game.governors[reg.id] || INITIAL_GOVERNORS[reg.id] || { name: 'Presidente Regionale', partyId: 'fdi', coalId: 'cdx', approval: 55, sinceYear: 2023, nextElectionYear: 2028, nextElectionMonth: 10 };
       const govMeta = getGovernorVisualMeta(gov, 'main');
       const govParty = govMeta.partyObj;
-      const govCardColor = govMeta.solidColor;
-      const isPlayerThisGov = (gov.isPlayer || gov.name === game.leader.name);
-      const monthNamesShort = ['', 'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
-      const nextVoteStr = `${monthNamesShort[gov.nextElectionMonth || 10] || 'Ott'} ${gov.nextElectionYear || 2028}`;
+      const isPlayerThisGov = (gov.isPlayer || normPolName(gov.name) === normPolName(game.leader.name));
+      const govStyle = resolvePersonVisualStyle(gov.polId || gov.name, partyById);
+      const monthNames = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+      const nextVoteStr = `${monthNames[gov.nextElectionMonth || 10] || 'ottobre'} ${gov.nextElectionYear || 2028}`;
+      const candBtnLabel = isInd
+        ? 'Autocandidati (15 ⚡)'
+        : (game.partyRole === 'secretary' ? 'Designa candidato (15 ⚡)' : 'Proponi candidatura / primarie (15 ⚡)');
 
-      side.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-          <h4 style="color:var(--gold-lt); font-size:15px; margin:0;">📍 Regione ${reg.id} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${reg.lean})</span></h4>
-          <span style="font-size:11px; padding:2px 8px; border-radius:99px; background:${topWin.color}33; color:#fff; border:1px solid ${topWin.color}; font-weight:800; cursor:pointer;" onclick="openPartyInspectorModal('${topWin.id}')">
-            1° Sondaggi: ${topWin.short} (${(rp[topWin.id]||0).toFixed(1)}%) 🔍
-          </span>
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <button type="button" class="btn" style="font-size:11.5px; padding:5px 10px;" onclick="selectRegZoom(null)">← Italia intera</button>
+          <span style="font-size:11px; color:var(--muted);">Prossimo voto: <strong style="color:var(--gold-lt);">${nextVoteStr}</strong></span>
         </div>
 
-        <!-- PUNTO 10 (1.7.1) + 1.9.9: PALAZZO DELLA REGIONE, GOVERNATORE IN CARICA (PARTITO O INDIPENDENTE) -->
-        <div style="background:linear-gradient(145deg, rgba(15,23,42,0.92), rgba(8,13,26,0.96)); border:1px solid ${isPlayerThisGov ? 'var(--gold)' : govCardColor + '88'}; border-left:4px ${govMeta.isIndependent ? 'dashed' : 'solid'} ${govMeta.isIndependent ? govMeta.readableColor : govCardColor}; border-radius:11px; padding:10px 12px; margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <div>
-              <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; color:var(--gold-lt);">
-                🦁 Presidente della Regione (Dal ${gov.sinceYear || 2023}) ${isPlayerThisGov ? '• <span style="color:#34d399;">[SEI TU IL GOVERNATORE]</span>' : ''}
-              </div>
-              <div style="font-size:14px; font-weight:900; color:#fff; margin-top:1px;">
-                ${polLink(gov.name)} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${getPoliticianAge(gov.polId || gov.name)}a)</span>
-              </div>
-              <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-                ${govMeta.isIndependent
-                  ? `Appartenenza: <strong style="color:${govMeta.readableColor};">${govMeta.fullLabel}</strong> • Giunta: <strong>Civica / Autonoma (${gov.majorityPct || 52}%)</strong>`
-                  : `Partito: <strong style="color:${govParty.color}; cursor:pointer;" onclick="openPartyInspectorModal('${govParty.id}')">${govParty.name} (${govParty.short})</strong> • Giunta: <strong>${getCoalName(gov.coalId)} (${gov.majorityPct || 53}%)</strong>`}
-              </div>
-            </div>
-            <div style="text-align:right; background:rgba(255,255,255,0.04); padding:4px 8px; border-radius:7px; border:1px solid var(--bd);">
-              <div style="font-size:9.5px; color:var(--muted); text-transform:uppercase; font-weight:700;">Elezioni Regionali</div>
-              <strong style="font-size:11.5px; color:var(--gold-lt);">🗳️ ${nextVoteStr}</strong>
-            </div>
-          </div>
+        <h3 style="margin:0 0 10px 0; font-size:22px; font-weight:900; color:#f8fafc;">${reg.id}</h3>
 
-          <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;">
-            <span>Gradimento Cittadini verso il Governatore:</span>
-            <strong style="color:${(gov.approval||55)>=55?'#34d399':((gov.approval||55)>=42?'#fde047':'#f87171')};">${gov.approval || 55}%</strong>
+        <div style="background:var(--bg-0); border:1px solid ${isPlayerThisGov ? 'var(--gold)' : 'var(--bd)'}; border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+          <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-bottom:3px;">
+            Presidente della Regione ${isPlayerThisGov ? '· <span style="color:#34d399;">TU</span>' : ''}
           </div>
-          <div class="p-bar" style="height:6px; margin-bottom:8px;"><div class="p-fill" style="width:${gov.approval || 55}%; background:${govCardColor};"></div></div>
-
-          ${!game.isImprisoned && !game.isRetired ? (
-            isSuperPartesPres ? `
-              <div style="font-size:11px; color:var(--gold-lt); background:rgba(212,175,55,0.10); border:1px solid var(--gold-bd); border-radius:7px; padding:7px 9px;">
-                ⚖️ <strong>Quirinale neutrale:</strong> il Capo dello Stato non candida né sostiene governatori regionali.
-              </div>
-            ` : `
-              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
-                <button class="btn" style="padding:5px 7px; font-size:10.5px;" onclick="regionalGovAction('${safeReg}', 'pact')">
-                  🤝 ${isPlayerThisGov ? 'Piano Opere (16 ⚡)' : 'Vertice Giunta (16 ⚡)'}
-                </button>
-                <button class="btn" style="padding:5px 7px; font-size:10.5px;" onclick="regionalGovAction('${safeReg}', 'challenge_gov')">
-                  ⚔️ ${isPlayerThisGov ? 'Rimpasto Giunta (18 ⚡)' : 'Attacca Giunta (18 ⚡)'}
-                </button>
-                <button class="btn btn-gold" style="padding:5px 7px; font-size:10.5px;" onclick="regionalGovAction('${safeReg}', 'propose_cand')">
-                  ${game.partyRole === 'member' ? '🗳️ Proponi Cand. (15 ⚡)' : '👑 Designa Candidato (15 ⚡)'}
-                </button>
-              </div>
-            `
-          ) : ''}
+          <div style="font-size:15px; font-weight:900; margin-bottom:3px;">
+            <span style="color:${govStyle.color}; cursor:pointer;" onclick="openPoliticianCardModal('${govStyle.polId}')">${govStyle.fullName}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+            ${govMeta.isIndependent
+              ? `<strong style="color:${govMeta.readableColor};">${govMeta.fullLabel}</strong>`
+              : `<strong style="color:${readablePartyColor(govParty.color)}; cursor:pointer;" onclick="openPartyInspectorModal('${govParty.id}')">${govParty.name}</strong> · ${getCoalName(gov.coalId)}`}
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:4px;">
+            <span style="color:var(--muted);">Gradimento</span>
+            <strong style="color:${(gov.approval || 55) >= 55 ? '#34d399' : ((gov.approval || 55) >= 42 ? '#fde047' : '#f87171')};">${Math.round(gov.approval || 55)}%</strong>
+          </div>
+          <div class="p-bar" style="height:5px;"><div class="p-fill" style="width:${gov.approval || 55}%; background:${govMeta.solidColor};"></div></div>
         </div>
 
-        <!-- PUNTO 7 (1.8.2) & PUNTO 5 (1.9): CANDIDATO GOVERNATORE DESIGNATO (PREDEFINITO RADICATO O SCELTO MANUALMENTE) -->
         ${gov.customCandidate ? `
-          <div style="background:rgba(217, 119, 6, 0.16); border:1.5px solid #f59e0b; border-left:4px solid #f59e0b; border-radius:10px; padding:9px 12px; margin-bottom:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
-              <span style="font-size:10px; font-weight:800; text-transform:uppercase; color:#fbbf24; letter-spacing:0.5px;">
-                🎯 Candidato Governatore Designato per le Elezioni
-              </span>
-              <div style="display:flex; gap:4px; align-items:center;">
-                ${gov.customCandidate.isNative ? `<span style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px;">🏡 Radicato</span>` : ''}
-                <span style="background:#f59e0b33; color:#fbbf24; border:1px solid #f59e0b; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:99px;">
-                  ${game.parties.find(x => x.id === gov.customCandidate.partyId)?.short || gov.customCandidate.coalId}
-                </span>
-              </div>
-            </div>
-            <div style="font-size:13.5px; font-weight:900; color:#fff;">
-              ${polLink(gov.customCandidate.name)}
-            </div>
-            <div style="font-size:10.5px; color:#cbd5e1; margin-top:2px;">
-              ${gov.customCandidate.isDefault ? 'Candidato predefinito radicato del partito' : 'Candidato ufficiale schierato'} per le elezioni regionali (${nextVoteStr}) — sempre modificabile con <em>Designa Candidato</em>.
-            </div>
+          <div style="background:rgba(217,119,6,0.12); border:1px solid #f59e0b; border-radius:9px; padding:8px 10px; margin-bottom:10px; font-size:12px;">
+            <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#fbbf24;">Candidato designato (${nextVoteStr})</div>
+            <div style="font-weight:900; color:#fff; margin-top:2px;">${polLink(gov.customCandidate.name)}</div>
           </div>
         ` : ''}
 
-        <p style="margin-bottom:5px; font-size:11.5px;">Radicamento Circoli di <strong>${p.short}</strong>: <strong style="color:#34d399;">${myOrg}/100</strong> ${regCd > 0 ? `<span style="color:#fde047; font-size:10.5px;">(⏳ Cooldown: ${regCd}g)</span>` : ''}</p>
-        <div class="p-bar" style="margin-bottom:8px;"><div class="p-fill" style="width:${myOrg}%; background:#10b981;"></div></div>
+        ${!game.isImprisoned && !game.isRetired ? (
+          isSuperPartesPres ? `
+            <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">Il Presidente della Repubblica resta neutrale nelle elezioni regionali.</div>
+          ` : `
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+              <button class="btn" style="font-size:11px; padding:6px 8px;" onclick="regionalGovAction('${safeReg}', 'pact')">${isPlayerThisGov ? 'Piano opere (16 ⚡)' : 'Vertice giunta (16 ⚡)'}</button>
+              <button class="btn" style="font-size:11px; padding:6px 8px;" onclick="regionalGovAction('${safeReg}', 'challenge_gov')">${isPlayerThisGov ? 'Rimpasto giunta (18 ⚡)' : 'Attacca giunta (18 ⚡)'}</button>
+            </div>
+            <button class="btn btn-gold" style="width:100%; font-size:11.5px; padding:6px 10px; margin-bottom:8px;" onclick="regionalGovAction('${safeReg}', 'propose_cand')">${candBtnLabel}</button>
+            ${!isInd ? `
+              <div style="font-size:11px; color:var(--muted); margin-bottom:5px;">Radicamento ${p.short}: <strong style="color:#34d399;">${myOrg}/100</strong>${regCd > 0 ? ` · Cooldown ${regCd}g` : ''}</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+                <button class="btn btn-m" style="font-size:11px; padding:5px 7px; ${regCd > 0 ? 'opacity:0.55;' : ''}" onclick="investReg('${safeReg}', 'comizio')">Comizio (€ 15k · 22 ⚡)</button>
+                <button class="btn btn-w" style="font-size:11px; padding:5px 7px; ${regCd > 0 ? 'opacity:0.55;' : ''}" onclick="investReg('${safeReg}', 'sede')">Sedi prov. (€ 55k · 25 ⚡)</button>
+              </div>
+            ` : ''}
+          `
+        ) : ''}
 
-        ${!isInd && !game.isImprisoned && !game.isRetired ? `
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:9px;">
-            <button class="btn btn-m" style="padding:6px 8px; font-size:11px; ${regCd>0?'opacity:0.55;':''}" onclick="investReg('${safeReg}', 'comizio')">
-              🎤 Comizio (€ 15k • 22 ⚡ → +${myOrg>=72?2:3} Rad.)
-            </button>
-            <button class="btn btn-w" style="padding:6px 8px; font-size:11px; ${regCd>0?'opacity:0.55;':''}" onclick="investReg('${safeReg}', 'sede')">
-              🏢 Sedi Prov. (€ 55k • 25 ⚡ → +${myOrg>=72?3:5} Rad.)
-            </button>
-          </div>
-        ` : `<div style="font-size:11px; color:var(--muted); margin-bottom:8px;">${game.isImprisoned ? '🔒 Sei detenuto a Rebibbia.' : (isSuperPartesPres ? '👑 Il Quirinale è estraneo all\'organizzazione territoriale dei partiti.' : 'Come Indipendente puoi candidarti direttamente a Governatore della Regione coi pulsanti qui sopra.')}</div>`}
-
-        <div style="max-height:210px; overflow-y:auto; font-size:11px; padding-right:4px;">
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold-lt); margin-bottom:6px;">Sondaggi nella regione</div>
+        <div style="max-height:200px; overflow-y:auto; font-size:12px; padding-right:4px;">
           ${sorted.map((pt, i) => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 2px; border-bottom:1px solid var(--bd); cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')">
-              <span style="color:${pt.color}; font-weight:800; display:flex; align-items:center; gap:5px;">
-                <span style="width:14px; height:14px; display:inline-block;">${getPartySVG(pt.id, pt.short, pt.color)}</span>
-                ${i+1}. ${pt.name} (${pt.short}) ${pt.id === gov.partyId ? '🦁' : ''} 🔍
-              </span>
-              <strong>${(rp[pt.id]||0).toFixed(1)}%</strong>
+              <span style="color:${readablePartyColor(pt.color)}; font-weight:800;">${i + 1}. ${pt.name}</span>
+              <strong style="font-family:'JetBrains Mono',monospace;">${(rp[pt.id] || 0).toFixed(1)}%</strong>
             </div>
           `).join('')}
+        </div>
+      `;
+    }
+
+export function renderRegionsZoomTab() {
+      const root = document.getElementById('regZoomRoot');
+      if (!root) return;
+      const regions = (game.geoRegions && game.geoRegions.length === 20) ? game.geoRegions : FALLBACK_REGIONS;
+      const selReg = _regZoomSelected ? regions.find(r => r.id === _regZoomSelected) : null;
+
+      // Memoizzazione leggera per evitare ridisegni giornalieri inutili in pseudo-live
+      const regSig = [
+        _regZoomSelected || '',
+        game.playerPartyId,
+        game.partyRole,
+        game.president?.isPlayer ? 1 : 0,
+        game.isImprisoned ? 1 : 0,
+        game.isRetired ? 1 : 0,
+        regions.map(r => {
+          const g = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
+          return `${r.id}:${g?.partyId || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}`;
+        }).join('|')
+      ].join('#');
+      if (renderRegionsZoomTab._lastSig === regSig && root.childElementCount > 0) return;
+      renderRegionsZoomTab._lastSig = regSig;
+
+      const buildRegPath = (r) => {
+        const gov = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
+        const gm = getGovernorVisualMeta(gov, 'main');
+        const safeId = r.id.replace(/'/g, "\\'");
+        const tip = `${r.id} — ${gov?.name || 'Presidente'}`.replace(/"/g, '&quot;');
+        const isMe = Boolean(selReg && selReg.id === r.id);
+        const cls = `reg-v111-shape${isMe ? ' is-selected' : (selReg ? ' is-dimmed' : '')}`;
+        return `<path d="${r.path}" fill="${gm.fill}" class="${cls}" data-reg="${r.id}" data-gtip="${tip}" onclick="selectRegZoom('${safeId}')"></path>`;
+      };
+
+      const dimPaths = regions.filter(r => !selReg || r.id !== selReg.id).map(buildRegPath).join('');
+      const selPath = selReg ? buildRegPath(selReg) : '';
+      const vpTransform = computeRegionZoomTransform(selReg);
+
+      root.innerHTML = `
+        <div class="reg-v111-header">
+          <h2 class="reg-v111-title">Regioni</h2>
+        </div>
+        <div class="reg-v111-stage ${selReg ? 'is-zoomed' : ''}">
+          <div id="regDetailPane" class="reg-v111-detail">${selReg ? buildRegionDetailPanelHtml(selReg) : ''}</div>
+          <div class="reg-v111-map-wrap">
+            <svg id="regOnlySvg" class="reg-v111-svg" viewBox="35 5 495 605" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa delle 20 regioni italiane">
+              <defs>
+                ${buildIndGovernorSvgDefs('indHatchRegOnly')}
+                <filter id="regSoftDim" x="-5%" y="-5%" width="110%" height="110%">
+                  <feGaussianBlur stdDeviation="1.4" />
+                </filter>
+              </defs>
+              <g id="regZoomViewport" class="reg-v111-viewport" style="transform:${vpTransform};">
+                <g id="regZoomDimGroup" ${selReg ? 'filter="url(#regSoftDim)"' : ''}>${dimPaths}</g>
+                <g id="regZoomSelGroup">${selPath}</g>
+              </g>
+            </svg>
+          </div>
         </div>
       `;
     }
