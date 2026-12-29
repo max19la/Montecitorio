@@ -313,8 +313,8 @@ export function togglePoliticalRetirement(retire = null) {
     }
 
     const partyExitTxt = oldParty ? `${oldParty.name} (${oldParty.short}), ogni ruolo di corrente e ` : '';
-    addFeed(`🌅 <strong>Ritiro dalla vita politica attiva:</strong> <strong>${outgoingLeaderName}</strong> lascia ${partyExitTxt}tutti gli incarichi pubblici, ritirandosi a vita privata (<strong>Modalità Spettatore</strong>).`, 'ok');
-    setTicker(`ModalitÀ spettatore: ${outgoingLeaderName} lascia la politica attiva.`);
+    addFeed(`🌅 <strong>Ritiro dalla politica:</strong> <strong>${outgoingLeaderName}</strong> lascia ${partyExitTxt}ogni incarico e si ritira (Modalità Spettatore).`, 'ok');
+    setTicker(`Modalità spettatore: ${outgoingLeaderName} lascia la politica attiva.`);
     enforceSingleOfficeRule();
     updateAllUI();
 
@@ -344,7 +344,7 @@ export function togglePoliticalRetirement(retire = null) {
     plPol.isRetiredPol = false;
     plPol.retiredYear = null;
   }
-  addFeed(`🔥 <strong>Rientro NELL'ARENA politica:</strong> <strong>${game.leader.name}</strong> torna in campo come personalità indipendente e riprende la piena attività politica!`, 'ok');
+  addFeed(`🔥 <strong>Rientro NELL'ARENA politica:</strong> <strong>${game.leader.name}</strong> torna in politica da indipendente.`, 'ok');
   setTicker(`Rientro in campo: ${game.leader.name} torna alla vita politica attiva!`);
   enforceSingleOfficeRule();
   updateAllUI();
@@ -374,7 +374,7 @@ export function triggerPlayerNaturalDeathModal() {
   // Fonte unica condivisa con dossier politico e scheda carriera: nessun mandato inventato
   const historyList = getPoliticianBiographyHistory('player_leader_pol');
 
-  addFeed(`🖤 <strong>Esequie di stato per ${game.leader.name.toUpperCase()}:</strong> Bandiere a mezz'asta su tutti gli edifici pubblici, campane a martello a Montecitorio e proclamazione del lutto nazionale di 3 giorni!`, 'cr');
+  addFeed(`🖤 <strong>Esequie di stato per ${game.leader.name.toUpperCase()}:</strong> Lutto nazionale di 3 giorni e bandiere a mezz’asta.`, 'cr');
   setTicker(`Lutto nazionale: Scomparso all'età di ${ageAtDeath} anni ${game.leader.name}. Esequie di Stato solenni.`);
 
   const summaryHtml = `
@@ -698,7 +698,7 @@ export function openDefectionOfferModal(pol, fromParty, toParty) {
           // GARANZIA 20 REGIONI (1.9.5): copre immediatamente la regione scoperta nel vecchio partito
           ensurePartyRegionalCoverage(fromParty.id);
 
-          addFeed(`🔄 <strong>Transfughismo A montecitorio:</strong> <strong>${pol.name}</strong> lascia ${fromParty.short} ed entra in <strong>${toParty.name} (${toParty.short})</strong>!`, 'ok');
+          addFeed(`🔄 <strong>Transfughismo a Montecitorio:</strong> <strong>${pol.name}</strong> lascia ${fromParty.short} ed entra in <strong>${toParty.name} (${toParty.short})</strong>!`, 'ok');
           setTicker(`TRANSFUGHI: ${pol.name} passa a ${toParty.short}!`);
           closeModal();
           recalcPolls(true);
@@ -710,7 +710,7 @@ export function openDefectionOfferModal(pol, fromParty, toParty) {
         fn: () => {
           clearPendingDecision(eventKey);
           toParty.cohesion = Math.min(100, (toParty.cohesion || 80) + 3);
-          addFeed(`✋ <strong>Tesseramento respinto:</strong> Il Segretario ${game.leader.name} respinge la richiesta di adesione di ${pol.name} (+3% Coesione interna di ${toParty.short}).`);
+          addFeed(`✋ <strong>Tesseramento respinto:</strong> Il Segretario ${game.leader.name} respinge l’ingresso di ${pol.name} (+3% Coesione interna di ${toParty.short}).`);
           closeModal();
           updateAllUI();
         }
@@ -1304,7 +1304,7 @@ export function checkIdeologicalCoherenceAndConsequences(p) {
                 p.inGov = false;
                 game.govStability = Math.max(0, game.govStability - 30);
               }
-              addFeed(`🚨 <strong>Espulsione dalla coalizione (${oldCoalName.toUpperCase()}):</strong> <strong>${coalLead.leader} (${coalLead.short})</strong> dichiara incompatibile la svolta programmatica di <strong>${p.name}</strong> (compatibilità scesa al ${progCompat}%) ed espelle ${p.short} dalla coalizione!`, 'cr');
+              addFeed(`🚨 <strong>Espulsione dalla coalizione (${oldCoalName.toUpperCase()}):</strong> <strong>${coalLead.leader} (${coalLead.short})</strong> espelle per rottura programmatica <strong>${p.name}</strong> (compatibilità scesa al ${progCompat}%) ed espelle ${p.short} dalla coalizione!`, 'cr');
               setTicker(`Rottura nel ${oldCoalName.toUpperCase()}: ${coalLead.leader} espelle ${p.short} per deriva ideologica!`);
             } else {
               // Il giocatore era il 1° partito della coalizione ma ha stravolto il programma: tutti gli alleati lasciano la coalizione!
@@ -1315,7 +1315,7 @@ export function checkIdeologicalCoherenceAndConsequences(p) {
                   setBetrayal(p.id, al.id, 1095, `Rottura programmatica in ${oldCoalName}`);
                 }
               });
-              addFeed(`💥 <strong>Ribbellione degli alleati in ${oldCoalName.toUpperCase()}:</strong> Dopo lo stravolgimento del programma di ${p.short}, gli alleati rompono il patto di coalizione!`, 'cr');
+              addFeed(`💥 <strong>Ribellione degli alleati in ${oldCoalName.toUpperCase()}:</strong> Per la svolta programmatica di ${p.short}, gli alleati rompono la coalizione.`, 'cr');
             }
           }
         }
@@ -1336,7 +1336,7 @@ export function openSecretaryImpeachmentModal(p, drift) {
         // Nessuno sfidante interno valido: penalità di coesione e fiducia senza auto-destituzione
         p.cohesion = Math.max(24, (p.cohesion || 75) - 10);
         p.leaderTrust = Math.max(30, (p.leaderTrust || 50) - 8);
-        addFeed(`⚠️ <strong>Tensione nella direzione di ${p.short}:</strong> Forte malumore per lo scostamento programmatico (drift ${drift}), ma in assenza di una mozione alternativa strutturata non scatta la sfiducia (-10% coesione, -8% fiducia).`, 'cr');
+        addFeed(`⚠️ <strong>Tensione nella direzione di ${p.short}:</strong> Tensioni interne per lo scostamento programmatico (drift ${drift}), ma nessuna sfiducia (-10% coesione, -8% fiducia).`, 'cr');
         updateAllUI();
         return;
       }
@@ -1384,7 +1384,7 @@ export function openSecretaryImpeachmentModal(p, drift) {
           recordPoliticianHistory(challenger, `Eletto Segretario Nazionale di ${p.short} dopo sfiducia a ${oldSec}`, `Segretario Nazionale ${p.short}`);
           recalcDynamicVetoes();
           recalcPolls(true);
-          addFeed(`🔨 <strong>Segretario sfiduciato E destituito!</strong> L'Assemblea di <strong>${p.name}</strong> sfiducia <strong>${oldSec}</strong> per tradimento del programma! Eletto nuovo Segretario <strong>${challenger}</strong>, che ripristina la linea storica del partito!`, 'cr');
+          addFeed(`🔨 <strong>Segretario sfiduciato e destituito!</strong> L'Assemblea di <strong>${p.name}</strong> sfiducia <strong>${oldSec}</strong>: nuovo segretario <strong>${challenger}</strong>, torna la linea storica.`, 'cr');
           setTicker(`RIBALTONE IN ${p.short}: ${oldSec} sfiduciato dalla base! ${challenger} nuovo Segretario.`);
           closeModal({ resolveDecision: true });
         }
@@ -1404,7 +1404,7 @@ export function openSecretaryImpeachmentModal(p, drift) {
         game.leader.internalSupport = Math.max(20, game.leader.internalSupport - 12);
         recalcDynamicVetoes();
         recalcPolls(true);
-        addFeed(`🏳️ <strong>Retromarcia in direzione ${p.short}:</strong> Per evitare la destituzione, ${game.leader.name} ritira la svolta programmatica e ripristina il manifesto storico del partito.`, 'cr');
+        addFeed(`🏳️ <strong>Retromarcia in direzione ${p.short}:</strong> ${game.leader.name} ritira la svolta programmatica per evitare la sfiducia.`, 'cr');
         closeModal({ resolveDecision: true }); updateAllUI();
       };
       box.appendChild(b2);
@@ -1537,7 +1537,7 @@ export function resolvePlayerPartyExtinctionChoice(partyId, choice, heirPartyId 
           applyPersistentPollDelta(game, party.id, 0.25);
         }
         recalcPolls(true);
-        addFeed(`💶 <strong>Rifondazione D'EMERGENZA di ${party.short.toUpperCase()}:</strong> ${game.leader.name} lancia un piano straordinario di salvataggio (18 mesi per risalire sopra soglia).`, 'ok');
+        addFeed(`💶 <strong>Rifondazione D'EMERGENZA di ${party.short.toUpperCase()}:</strong> ${game.leader.name} avvia il piano di salvataggio (18 mesi per tornare sopra soglia).`, 'ok');
         closeModal();
         updateAllUI();
         return true;
@@ -1777,7 +1777,7 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {
           syncPlayerFlagshipIssues(heirParty);
           document.body.classList.remove('theme-ind');
           recordPoliticianHistory(game.leader.name, `Guida la confluenza di ${deadParty.short} in ${heirParty.name} (${heirParty.short})`, `${game.partyRole === 'member' ? 'Capocorrente' : 'Esponente'} ${heirParty.short}`);
-          addFeed(`🤝 <strong>CONFLUENZA DI ${deadParty.name.toUpperCase()} IN ${heirParty.short.toUpperCase()}:</strong> ${reason}. Confluisci con i quadri superstiti in <strong>${heirParty.name} (${heirParty.short})</strong>!`, 'ai');
+          addFeed(`🤝 <strong>CONFLUENZA DI ${deadParty.name.toUpperCase()} IN ${heirParty.short.toUpperCase()}:</strong> ${reason}. Confluisci in <strong>${heirParty.name} (${heirParty.short})</strong>!`, 'ai');
         } else {
           game.playerPartyId = 'ind';
           game.partyRole = 'independent';
@@ -1787,7 +1787,7 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {
           addFeed(`⚰️ <strong>Scioglimento del tuo partito (${deadParty.name}):</strong> ${reason}. Il partito chiude i battenti; prosegui la carriera politica come <strong>${indMeta.fullLabel}</strong>!`, 'cr');
         }
       } else {
-        addFeed(`⚰️ <strong>Morte politica E scioglimento di ${deadParty.name.toUpperCase()} (${deadParty.short}):</strong> ${reason}. La struttura si scioglie e gli ultimi iscritti confluiscono in <strong>${heirParty.name}</strong>!`, 'cr');
+        addFeed(`⚰️ <strong>Morte politica e scioglimento di ${deadParty.name.toUpperCase()} (${deadParty.short}):</strong> ${reason}. La struttura si scioglie e gli ultimi iscritti confluiscono in <strong>${heirParty.name}</strong>!`, 'cr');
         setTicker(`ULTIM'ORA: ${deadParty.name} (${deadParty.short}) annuncia lo scioglimento definitivo!`);
       }
 
@@ -1821,8 +1821,8 @@ export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
         reason: `Abbandono di ${oldParty?.short || 'partito'} da Premier (${actionDesc})`
       });
       // Il giocatore era Presidente del Consiglio e ha appena lasciato il partito che guidava il governo!
-      addFeed(`🚨 <strong>Crisi di governo al quirinale!</strong> Il Presidente del Consiglio <strong>${game.leader.name}</strong> ha lasciato <strong>${oldParty.name}</strong> (${actionDesc}). La maggioranza parlamentare ritira la fiducia!`, 'cr');
-      setTicker(`Crisi A palazzo chigi: ${game.leader.name} lascia ${oldParty.short}, cade il Governo!`);
+      addFeed(`🚨 <strong>Crisi di governo al Quirinale!</strong> Il Premier <strong>${game.leader.name}</strong> ha lasciato <strong>${oldParty.name}</strong> (${actionDesc}). La maggioranza parlamentare ritira la fiducia!`, 'cr');
+      setTicker(`Crisi a Palazzo Chigi: ${game.leader.name} lascia ${oldParty.short}, cade il Governo!`);
 
       // Il vecchio partito esce dal sostegno a chi lo ha tradito e il giocatore decade subito da Premier
       const oldCoalParties = game.parties.filter(x => x.coalId === oldParty.coalId && x.seats > 0);
@@ -2053,7 +2053,7 @@ export function nextTurns(days) {
             game.prisonReason = null;
             justFreedFromPrison = true;
             game._queuedPrisonReleaseModal = true;
-            addFeed(`🔓 <strong>Fine pena E scarcerazione da rebibbia:</strong> <strong>${game.leader.name}</strong> ha scontato la condanna e torna un libero cittadino!`, 'ok');
+            addFeed(`🔓 <strong>Fine pena e scarcerazione da Rebibbia:</strong> <strong>${game.leader.name}</strong> ha scontato la condanna e torna un libero cittadino!`, 'ok');
             setTicker(`REBIBBIA: ${game.leader.name} scarcerato per fine pena. Torna nell'arena politica.`);
           }
         }
@@ -2330,12 +2330,12 @@ export function resolveActiveReferendumModal(ref, hasVotedCitizen = false) {
             game.foreignRels.eu_com = Math.max(5, game.foreignRels.eu_com - 45);
             if (p.id !== 'ind' && playerWonSide) shiftBloc(p.id, 'piva', 8);
             addFeed(`🚨 <strong>Vittoria storica al referendum ITALEXIT (SÌ ${finalYes}% - NO ${finalNo}%)!</strong> I cittadini italiani votano l'uscita dall'Unione Europea!`, 'cr');
-            setTicker(`Shock in europa: Vince il SÌ al Referendum Italexit (${finalYes}%)! L'Italia lascia l'UE.`);
+            setTicker(`Shock in Europa: Vince il SÌ al Referendum Italexit (${finalYes}%)! L'Italia lascia l'UE.`);
           } else if (ref.treatyType === 'nato') {
             game.inNATO = false;
             game.foreignRels.usa = Math.max(5, game.foreignRels.usa - 45);
             game.foreignRels.russia = Math.min(100, game.foreignRels.russia + 20);
-            addFeed(`🚨 <strong>Vittoria al referendum sulla neutralitÀ (SÌ ${finalYes}% - NO ${finalNo}%)!</strong> L'Italia esce dalla NATO!`, 'cr');
+            addFeed(`🚨 <strong>Vittoria al referendum sulla neutralità (SÌ ${finalYes}% - NO ${finalNo}%)!</strong> L'Italia esce dalla NATO!`, 'cr');
             setTicker(`Svolta geopolitica: Vince il SÌ (${finalYes}%), l'Italia esce dalla NATO!`);
           }
           if (playerWonSide) game.leader.prestige = Math.min(100, game.leader.prestige + 10);
@@ -2536,13 +2536,13 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
 
       // Notizia ANSA coerente con la sequenza: annuncia l'evento senza spoilerare elezioni già aperte
       if (isDeath) {
-        addFeed(`🖤 <strong>Lutto nazionale al quirinale:</strong> Il ${dateStr} si è spento a ${ageStr} il Presidente della Repubblica <strong>${ev.name}</strong>. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        addFeed(`🖤 <strong>Lutto nazionale al Quirinale:</strong> Il ${dateStr} si è spento a ${ageStr} il Capo dello Stato <strong>${ev.name}</strong>. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
         setTicker(`Lutto nazionale: Scomparso il Presidente della Repubblica ${ev.name} (${ageStr}). Supplenza a ${supplenteName}.`);
       } else if (isPlayerResign) {
-        addFeed(`📜 <strong>Dimissioni dal quirinale:</strong> Il ${dateStr} il Presidente della Repubblica <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        addFeed(`📜 <strong>Dimissioni dal Quirinale:</strong> Il ${dateStr} il Capo dello Stato <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
         setTicker(`Quirinale (art. 86 cost.): Dimissioni del Presidente della Repubblica ${ev.name}. Supplenza a ${supplenteName}.`);
       } else {
-        addFeed(`🏛️ <strong>Dimissioni dal colle del quirinale:</strong> Il ${dateStr} il Presidente della Repubblica <strong>${ev.name}</strong> (${ageStr}) rassegna le dimissioni anticipate per motivi d'età. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        addFeed(`🏛️ <strong>Dimissioni dal colle del Quirinale:</strong> Il ${dateStr} il Capo dello Stato <strong>${ev.name}</strong> (${ageStr}) rassegna le dimissioni anticipate per motivi d'età. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
         setTicker(`Quirinale (art. 86 cost.): Dimissioni anticipate del Presidente della Repubblica ${ev.name}. Supplenza a ${supplenteName}.`);
       }
 
@@ -2688,7 +2688,7 @@ export function openPremierCessationAnnouncementModal(ev) {
     : `📜 CESSAZIONE A PALAZZO CHIGI: Il Presidente del Consiglio <strong>${ev.ceasedName}</strong> (${ev.age} anni) lascia l'incarico per limiti d'età. Il Governo decade; assume la reggenza <strong>${ev.regentName}</strong> (${ev.regentRole}) in attesa delle Consultazioni al Quirinale.`;
 
   addFeed(headline, 'cr');
-  setTicker(`${isDeath? 'LUTTO A PALAZZO CHIGI': 'CRISI A PALAZZO CHIGI'}: ${ev.ceasedName} lascia la guida del governo, reggenza a ${ev.regentName}.`);
+  setTicker(`${isDeath? 'LUTTO A Palazzo Chigi': 'CRISI A Palazzo Chigi'}: ${ev.ceasedName} lascia la guida del governo, reggenza a ${ev.regentName}.`);
 
   const mTag = document.getElementById('mTag');
   if (mTag) mTag.textContent = isDeath ? 'LUTTO ISTITUZIONALE • PALAZZO CHIGI' : 'CRISI DI GOVERNO • PALAZZO CHIGI';
@@ -3664,8 +3664,8 @@ export function triggerRegimeOverthrow() {
         allocateExactSeats(game.parties, 400, pt => Math.max(0, pt.seats || pt.poll || 0.1), true);
       }
 
-      addFeed(`🗽 <strong>Insurrezione popolare E caduta della dittatura!</strong> Il popolo italiano e i reparti dell'Esercito rovesciano il regime di <strong>${game.leader.name}</strong> e restaurano la Repubblica Democratica Costituzionale! Tutti i partiti democratici tornano alla legalità.`, 'cr');
-      setTicker(`Liberazione A roma: Crolla la Dittatura! Restaurata la Costituzione.`);
+      addFeed(`🗽 <strong>Insurrezione popolare e caduta della dittatura!</strong> Il popolo italiano e i reparti dell'Esercito rovesciano il regime di <strong>${game.leader.name}</strong> e restaurano la Repubblica Democratica Costituzionale! Tutti i partiti democratici tornano alla legalità.`, 'cr');
+      setTicker(`Liberazione a Roma: Crolla la Dittatura! Restaurata la Costituzione.`);
       openFailedCoupTrialModal("Rovesciamento della Dittatura da parte dell'insurrezione popolare e delle Forze Armate");
     }
 
@@ -3963,7 +3963,7 @@ export function triggerBalancedAiResignation() {
               if (!game.politicianPartyMap) game.politicianPartyMap = {};
               game.politicianPartyMap[outgoingPol.id] = 'tech';
             }
-            addFeed(`📜 <strong>Passo indietro E cambio al vertice di ${pt.short.toUpperCase()}:</strong> <strong>${outgoingSec}</strong> si dimette dalla Segreteria di ${pt.name} per assumere un profilo istituzionale <em>super partes</em>; l'Assemblea elegge nuovo Segretario <strong>${succ.name}</strong>!`, 'ai');
+            addFeed(`📜 <strong>Passo indietro e cambio al vertice di ${pt.short.toUpperCase()}:</strong> <strong>${outgoingSec}</strong> si dimette dalla Segreteria di ${pt.name} per assumere un profilo istituzionale <em>super partes</em>; l'Assemblea elegge nuovo Segretario <strong>${succ.name}</strong>!`, 'ai');
             setTicker(`DIMISSIONI IN ${pt.short}: ${outgoingSec} lascia la segreteria, subentra ${succ.name}!`);
             return true;
           }
@@ -4553,7 +4553,7 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
             actor.area = getIdeoLabel(getPartyIdeoScore(actor)).replace(/^[^\s]+\s/, '');
           }
 
-          addFeed(`🏛️ <strong>Congresso straordinario ${actor.short.toUpperCase()}:</strong> Cambio alla segreteria! <strong>${challenger.name}</strong> (${actor.leaderAge}a) vince la mozione congressuale contro ${oldSec} e diventa Segretario Nazionale di <strong>${actor.name}</strong>!`, 'ai');
+          addFeed(`🏛️ <strong>Congresso ${actor.short.toUpperCase()}:</strong> Cambio alla segreteria! <strong>${challenger.name}</strong> (${actor.leaderAge}a) vince la mozione congressuale contro ${oldSec} e diventa Segretario Nazionale di <strong>${actor.name}</strong>!`, 'ai');
           setTicker(`CONGRESSO ${actor.short}: ${challenger.name} eletto nuovo Segretario!`);
           registerExSecretaryCabinetPressure(actor, oldSec, challenger.name, { winnerShare: 62, loserShare: 38, source: 'ai_extraordinary_congress' });
           evaluateCongressCoalitionShift(actor, challenger);
@@ -4819,7 +4819,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
             game.allySatisfaction[newParty.id] = 55;
             game.govStability = Math.max(18, game.govStability - 12);
             const minNames = carriedMins.map(x => `${x.ministerPol.name} (${x.ministryId.toUpperCase()})`).join(', ');
-            addFeed(`⚖️ <strong>Delegazione al governo POST-SCISSIONE:</strong> <strong>${newParty.short}</strong> eredita ${carriedMins.length} ministr${carriedMins.length === 1? 'o': 'i'} in carica (${minNames}) e può decidere se restare nella maggioranza o ritirare la delegazione aprendo la crisi!`, 'ai');
+            addFeed(`⚖️ <strong>Delegazione al governo post-scissione:</strong> <strong>${newParty.short}</strong> eredita ${carriedMins.length} ministr${carriedMins.length === 1? 'o': 'i'} in carica (${minNames}) e può decidere se restare nella maggioranza o ritirare la delegazione aprendo la crisi!`, 'ai');
           } else {
             newParty.inGov = false;
             const remSeatsNow = game.parties.filter(pt => pt.inGov && pt.seats > 0).reduce((s, pt) => s + pt.seats, 0);
@@ -4829,7 +4829,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
               const wasTechSplit = !!game.isTechnicalGov;
               game.govStability = 0;
               recordOutgoingPremierForCabinetBan(outPM, `Perdita della maggioranza dopo la scissione di ${newParty.short} da ${parentParty.short}`);
-              addFeed(`💥 <strong>Scissione decisiva in parlamento:</strong> Con l'uscita di <strong>${newParty.short}</strong> (${movedSeats} seggi) la maggioranza scende a ${remSeatsNow}/400 seggi: cade il Governo <strong>${outPM}</strong>!`, 'cr');
+              addFeed(`💥 <strong>Scissione decisiva alle Camere:</strong> Con l'uscita di <strong>${newParty.short}</strong> (${movedSeats} seggi) la maggioranza scende a ${remSeatsNow}/400 seggi: cade il Governo <strong>${outPM}</strong>!`, 'cr');
               openQuirinaleCrisisConsultationsModal(outPM, wasTechSplit, { coalitionBroken: true, brokenByPartyId: newParty.id });
             }
           }
@@ -4856,7 +4856,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
           shiftPoliticianCompass(sp, (s2d.economic - c.economic) * 0.24, (s2d.social - c.social) * 0.24, `Scissione e fondazione ${newParty.short}`, { maxStep: 0.22, anchorPlasticity: 0.40 });
         });
       }
-      addFeed(`🚨 <strong>Scissione traumatica in parlamento!</strong> <strong>${newParty.leader}</strong> rompe con ${parentParty.name} e fonda <strong>${newParty.name} (${newParty.short})</strong> portando via ${movedSeats} deputati!`, 'cr');
+      addFeed(`🚨 <strong>Scissione traumatica alle Camere!</strong> <strong>${newParty.leader}</strong> rompe con ${parentParty.name} e fonda <strong>${newParty.name} (${newParty.short})</strong> portando via ${movedSeats} deputati!`, 'cr');
       setTicker(`SCISSIONE: Nasce "${newParty.name}" (${newParty.short}) di ${newParty.leader} con ${movedSeats} deputati!`);
 
       if (wasPM && !splitCrisisTriggered) {
@@ -5079,7 +5079,7 @@ export function weeklyTechnicalGovAction() {
           game.govStability = Math.min(84, game.govStability + 2);
         }
         addFeed(`🏛️ <strong>Manovra di salvaguardia del governo ${pmClean.toUpperCase()}:</strong> Il MEF tecnico riduce il Deficit strutturale al <strong>${b.deficit}%</strong>; cala lo Spread BTP (-7 pt, ora ${game.spread} pt) col plauso della BCE.`, 'ok');
-        setTicker(`Palazzo chigi: ${pmClean} blinda i conti pubblici (Deficit al ${b.deficit}%, Spread a ${game.spread} pt).`);
+        setTicker(`Palazzo Chigi: ${pmClean} blinda i conti pubblici (Deficit al ${b.deficit}%, Spread a ${game.spread} pt).`);
         return;
       }
 
@@ -5101,7 +5101,7 @@ export function weeklyTechnicalGovAction() {
           }
         });
         recalcPolls(true);
-        addFeed(`⚖️ <strong>Cabina di regia A palazzo chigi:</strong> ${pmClean} media tra i partiti della maggioranza sulle riforme economiche, mentre l'opposizione guadagna visibilità nei sondaggi.`, 'ai');
+        addFeed(`⚖️ <strong>Cabina di regia a Palazzo Chigi:</strong> ${pmClean} media tra i partiti della maggioranza sulle riforme economiche, mentre l'opposizione guadagna visibilità nei sondaggi.`, 'ai');
       }
     }
 
@@ -5247,7 +5247,7 @@ export function weeklyAIGovernmentAction() {
               targetOpt.eff(game, leadGovParty.id);
             }
             const cleanSt = targetOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
-            addFeed(`🏛️ <strong>Riforma del governo ${game.currentPM.toUpperCase()} approvata in aula:</strong> La maggioranza (${govSeats} seggi, guida ${leadGovParty.short}) approva il DDL su <strong>${law.title}</strong> → entra in vigore: <em>${cleanSt}</em>! Puoi raccogliere le firme per un Referendum Abrogativo nella scheda Referendum.`, 'ai');
+            addFeed(`🏛️ <strong>Riforma del governo ${game.currentPM.toUpperCase()} approvata in aula:</strong> La maggioranza (${govSeats} seggi, guida ${leadGovParty.short}) approva il DDL su <strong>${law.title}</strong> → entra in vigore: <em>${cleanSt}</em>! Puoi raccogliere le firme per un Referendum Abrogativo in Referendum.`, 'ai');
             setTicker(`MONTECITORIO: Il Governo ${game.currentPM} approva la riforma su "${law.title}" (${cleanSt})!`);
           } else {
             game.govStability = Math.max(10, game.govStability - 6);
@@ -5282,8 +5282,8 @@ export function weeklyAIGovernmentAction() {
         } else if (dec.id === 'dec_sicurezza' || dec.id === 'dec_fiducia') {
           game.govStability = Math.min(98, game.govStability + 2);
         }
-        addFeed(`🏛️ <strong>Cdm A palazzo chigi (Governo ${game.currentPM}):</strong> Il governo vara <strong>${dec.icon} ${dec.title}</strong>. Le opposizioni chiedono un'informativa urgente in Aula.`, 'ai');
-        setTicker(`Palazzo chigi: Il Governo ${game.currentPM} vara il decreto "${dec.title}".`);
+        addFeed(`🏛️ <strong>Cdm a Palazzo Chigi (Governo ${game.currentPM}):</strong> Il governo vara <strong>${dec.icon} ${dec.title}</strong>. Le opposizioni chiedono un'informativa urgente in Aula.`, 'ai');
+        setTicker(`Palazzo Chigi: Il Governo ${game.currentPM} vara il decreto "${dec.title}".`);
         return;
       }
 
@@ -5546,7 +5546,7 @@ export function openDirectPresidentialElectionModal() {
           if (winner.isPlayer) game.presTermsServed = (game.presTermsServed || 0) + 1;
           recordPoliticianHistory(winner.name, `Eletto direttamente dai cittadini Presidente della Repubblica e Capo dell'Esecutivo (${game.president.termsServed}° Mandato)`, `Presidente della Repubblica`);
           const supportNote = (!c.isPlayer && winner.name !== c.name) ? ` (nonostante il tuo endorsement per ${c.name})` : '';
-          addFeed(`🦅 <strong>Elezioni presidenziali dirette:</strong> Il popolo italiano elegge <strong>${winner.name}</strong> Presidente della Repubblica davanti a ${runnerUp.name}${supportNote}${winner.isPlayer? ' (SEI SALITO AL QUIRINALE E GUIDI L\'ESECUTIVO!)': ''}!`);
+          addFeed(`🦅 <strong>Elezioni presidenziali dirette:</strong> Il popolo italiano elegge <strong>${winner.name}</strong> Capo dello Stato davanti a ${runnerUp.name}${supportNote}${winner.isPlayer? ' (SEI SALITO AL QUIRINALE E GUIDI L\'ESECUTIVO!)': ''}!`);
           setTicker(`Quirinale presidenziale: ${winner.name} eletto direttamente dai cittadini italiani!`);
           clearPendingDecision(`direct_presidential:${game.date.getFullYear()}`);
           closeModal(); updateAllUI();
@@ -5809,7 +5809,7 @@ export function quirinaleCampaignAction() {
       if (game.activeQuirinaleElection?.momentumMap) {
         game.activeQuirinaleElection.momentumMap['player_cand'] = (game.activeQuirinaleElection.momentumMap['player_cand'] || 0) + gain;
       }
-      addFeed(`🏛️ <strong>Colloqui di garanzia verso il quirinale:</strong> <strong>${game.leader.name}</strong> incontra i capigruppo parlamentari e i delegati regionali per illustrare il proprio profilo istituzionale (+${gain} autorevolezza nei prossimi scrutini).`, 'ok');
+      addFeed(`🏛️ <strong>Colloqui di garanzia verso il Quirinale:</strong> <strong>${game.leader.name}</strong> incontra i capigruppo parlamentari e i delegati regionali per illustrare il proprio profilo istituzionale (+${gain} autorevolezza nei prossimi scrutini).`, 'ok');
       updateAllUI();
     }
 
@@ -7908,7 +7908,7 @@ export function prisonAction(mode) {
         game.ap -= 20;
         game.leader.prestige = Math.min(100, game.leader.prestige + 5);
         game.prisonDaysLeft = Math.max(0, game.prisonDaysLeft - 120);
-        addFeed(`📖 <strong>Memoriale da rebibbia:</strong> Il libro scritto in cella da <strong>${game.leader.name}</strong> riaccende il dibattito nel Paese (+5% Prestigio, -120 giorni di pena per buona condotta).`);
+        addFeed(`📖 <strong>Memoriale da Rebibbia:</strong> Il libro scritto in cella da <strong>${game.leader.name}</strong> riaccende il dibattito nel Paese (+5% Prestigio, -120 giorni di pena per buona condotta).`);
       } else if (mode === 'appeal') {
         if (game.ap < 30 || game.funds < 25) { alert("Servono € 25k e 30 ⚡ per il collegio difensivo in Cassazione/CEDU!"); return; }
         if (!useTurnAction('prison_appeal', 'Ricorso in Cassazione/CEDU')) return;
@@ -7927,7 +7927,7 @@ export function prisonAction(mode) {
         game.isImprisoned = false;
         game.prisonDaysLeft = 0;
         game.prisonReason = null;
-        addFeed(`🕊️ <strong>Grazia presidenziale del quirinale:</strong> Il Presidente ${game.president.name} firma il decreto di Grazia per <strong>${game.leader.name}</strong>! Torni in libertà come Indipendente.`, 'ok');
+        addFeed(`🕊️ <strong>Grazia presidenziale del Quirinale:</strong> Il Presidente ${game.president.name} firma il decreto di Grazia per <strong>${game.leader.name}</strong>! Torni in libertà come Indipendente.`, 'ok');
       } else if (mode === 'escape') {
         if (game.ap < 45 || game.funds < 45) { alert("Servono € 45k e 45 ⚡ per organizzare un piano di evasione clandestina!"); return; }
         if (!useTurnAction('prison_escape', 'Piano di Evasione')) return;
@@ -7938,18 +7938,18 @@ export function prisonAction(mode) {
           game.prisonDaysLeft = 0;
           game.inExile = true;
           game.exileHost = (game.foreignRels.russia || 18) >= 50 ? "Mosca (Russia)" : "Sudamerica";
-          addFeed(`🚁 <strong>Clamorosa evasione da rebibbia!</strong> <strong>${game.leader.name}</strong> evade con l'aiuto di un commando esterno e ripara in esilio politico a <strong>${game.exileHost}</strong>!`, 'cr');
+          addFeed(`🚁 <strong>Clamorosa evasione da Rebibbia!</strong> <strong>${game.leader.name}</strong> evade con l'aiuto di un commando esterno e ripara in esilio politico a <strong>${game.exileHost}</strong>!`, 'cr');
         } else {
           game.prisonDaysLeft += 365;
           game.leader.prestige = Math.max(5, game.leader.prestige - 10);
-          addFeed(`🚓 <strong>Evasione sventata A rebibbia!</strong> La Polizia Penitenziaria blocca il tentativo di fuga di <strong>${game.leader.name}</strong>: +1 anno di carcere duro!`, 'cr');
+          addFeed(`🚓 <strong>Evasione sventata a Rebibbia!</strong> La Polizia Penitenziaria blocca il tentativo di fuga di <strong>${game.leader.name}</strong>: +1 anno di carcere duro!`, 'cr');
         }
       }
       if (game.isImprisoned && game.prisonDaysLeft <= 0) {
         game.isImprisoned = false;
         game.prisonDaysLeft = 0;
         game.prisonReason = null;
-        addFeed(`🔓 <strong>Scarcerazione da rebibbia:</strong> <strong>${game.leader.name}</strong> ha scontato l'intera pena e torna in libertà!`, 'ok');
+        addFeed(`🔓 <strong>Scarcerazione da Rebibbia:</strong> <strong>${game.leader.name}</strong> ha scontato l'intera pena e torna in libertà!`, 'ok');
       }
       updateAllUI();
     }
@@ -8569,7 +8569,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
         if (opt.eff) opt.eff(game);
         game.leader.prestige = Math.min(100, game.leader.prestige + 7);
         recalcPolls(true);
-        addFeed(`🏛️ <strong>Riforma approvata dal parlamento (${yesVotes} SÌ - ${noVotes} NO):</strong> Cambia la legge italiana su <em>"${law.title}"</em> → <strong>${opt.status}</strong>! (Moratoria legislativa: 180 giorni)`, 'ok');
+        addFeed(`🏛️ <strong>Riforma approvata dal Parlamento (${yesVotes} SÌ - ${noVotes} NO):</strong> Cambia la legge italiana su <em>"${law.title}"</em> → <strong>${opt.status}</strong>! (Moratoria legislativa: 180 giorni)`, 'ok');
       } else {
         // Se bocciato, il regolamento della Camera impedisce di ripresentare lo stesso DDL per 90 giorni
         game.lawCooldowns[law.id] = game.turn + 90;
@@ -9114,10 +9114,10 @@ export function callSpeakerElectionVote(chamberType) {
         else game.chamberSpeaker = { id: pol.id, name: pol.name, age: pol.age, partyId: pol.partyId };
         if (pol.partyId) game.allySatisfaction[pol.partyId] = Math.min(100, (game.allySatisfaction[pol.partyId] ?? 75) + 12);
         recordPoliticianHistory(pol.name, `Eletto ${chamberTitle} con ${yesVotes} voti a scrutinio segreto`, chamberType === 'senate' ? 'Presidente del Senato' : 'Presidente della Camera');
-        addFeed(`🏛️ <strong>Fumata bianca A scrutinio segreto (${yesVotes} voti su 400):</strong> <strong>${pol.name} (${candParty?.short||'Magg.'})</strong> è eletto nuovo <strong>${chamberTitle}</strong>!`, 'ok');
+        addFeed(`🏛️ <strong>Fumata bianca a scrutinio segreto (${yesVotes} voti su 400):</strong> <strong>${pol.name} (${candParty?.short||'Magg.'})</strong> è eletto nuovo <strong>${chamberTitle}</strong>!`, 'ok');
       } else {
         game.govStability = Math.max(10, game.govStability - 14);
-        addFeed(`❌ <strong>Fumata nera E franchi tiratori (${yesVotes} voti, quorum 201):</strong> La maggioranza va sotto nello scrutinio segreto per eleggere ${pol.name} come ${chamberTitle}! Resta in carica ${curSpeaker?.name}.`, 'cr');
+        addFeed(`❌ <strong>Fumata nera e franchi tiratori (${yesVotes} voti, quorum 201):</strong> La maggioranza va sotto nello scrutinio segreto per eleggere ${pol.name} come ${chamberTitle}! Resta in carica ${curSpeaker?.name}.`, 'cr');
       }
 
       openModal(
@@ -9179,7 +9179,7 @@ export function assignMin(minId, polId) {
       if (!game.isDictatorship && game.stateForm !== 'presidenziale' && (minId === 'mef' || minId === 'esteri' || minId === 'giustizia') && pol.comp < 68 && game.president.trust < 70 && !game.president.isPlayer) {
         game.president.trust = Math.max(15, game.president.trust - 10);
         alert(`⚠️ AltolÀ del quirinale: Il Presidente della Repubblica ${game.president.name} oppone rilievi costituzionali sulla nomina di ${pol.name} a ${mInfo.name}!`);
-        addFeed(`🏛️ <strong>Rilievo del quirinale (Art. 92 Cost.):</strong> Il Presidente della Repubblica blocca la nomina di ${pol.name} a ${mInfo.name}!`, 'cr');
+        addFeed(`🏛️ <strong>Rilievo del Quirinale (Art. 92 Cost.):</strong> Il Capo dello Stato blocca la nomina di ${pol.name} a ${mInfo.name}!`, 'cr');
         updateAllUI();
         return;
       }
@@ -9454,7 +9454,7 @@ export function applyStateFormChange(sfOrId, opts = {}) {
         // PUNTO 21 (1.7) & PUNTO 18 (1.9): Nella Repubblica Presidenziale il Presidente della Repubblica e il Capo dell'Esecutivo si unificano tramite elezione diretta!
         game.govStability = Math.min(100, game.govStability + 18);
         game.isTechnicalGov = false;
-        addFeed(`🦅 <strong>Repubblica presidenziale in vigore:</strong> Introdotta l'elezione popolare diretta del Presidente della Repubblica e Capo del governo! Abolita la fiducia parlamentare (separazione dei poteri e possibile Coabitazione).`);
+        addFeed(`🦅 <strong>Repubblica presidenziale in vigore:</strong> Introdotta l'elezione popolare diretta del Capo dello Stato e Capo del governo! Abolita la fiducia parlamentare (separazione dei poteri e possibile Coabitazione).`);
         if (!opts?.deferDirectElection && !game.isDictatorship) {
           openDirectPresidentialElectionModal();
         }
@@ -9468,10 +9468,10 @@ export function applyStateFormChange(sfOrId, opts = {}) {
       } else if (sf.id === 'federale') {
         game.gdp = Math.min(3.5, +(game.gdp + 0.3).toFixed(2));
         game.lawStates['law_autonomy'] = 2;
-        addFeed(`🏛️ <strong>Repubblica federale delle autonomie in vigore:</strong> Devoluzione fiscale e legislativa alle 20 Regioni e Senato Federale delle Regioni (peso legislativo dei Governatori e dividendo fiscale regionale attivi)!`, 'ok');
+        addFeed(`🏛️ <strong>Repubblica Federale attiva:</strong> autonomia fiscale alle 20 Regioni e Senato federale con voto dei governatori.`, 'ok');
       } else if (sf.id === 'assembleare') {
         game.isTechnicalGov = false;
-        addFeed(`🚩 <strong>Democrazia diretta & assemblearismo in vigore:</strong> Assemblea Unicamerale proporzionale pura (soglia 1.5%), Referendum Popolari rapidi in 15 giorni a costo dimezzato (15 ⚡ • € 20k) e soglia sfiducia ridotta a 25 deputati!`, 'ok');
+        addFeed(`🚩 <strong>Repubblica Assembleare attiva:</strong> Camera unica proporzionale (soglia 1,5%), referendum in 15 giorni (15 ⚡ · € 20k) e sfiducia con 25 deputati.`, 'ok');
       } else {
         addFeed(`🇮🇹 <strong>Repubblica parlamentare classica in vigore:</strong> Ripristinato il modello costituzionale del 1948.`);
       }
@@ -9535,7 +9535,7 @@ export function attemptCoupDetat(chance) {
         game.foreignRels.usa = Math.max(10, (game.foreignRels.usa || 70) - 30);
         game.spread = Math.min(550, game.spread + 75);
 
-        addFeed(`🦅 <strong>Colpo di stato riuscito A roma!</strong> ${game.leader.name} (${p.short}) occupa Palazzo Chigi, il Viminale e la RAI, esautora le Camere e instaura <strong>${game.dictatorshipName}</strong>!`);
+        addFeed(`🦅 <strong>Colpo di stato riuscito a Roma!</strong> ${game.leader.name} (${p.short}) occupa Palazzo Chigi, il Viminale e la RAI, esautora le Camere e instaura <strong>${game.dictatorshipName}</strong>!`);
         openModal("🦅 Colpo di stato riuscito — instaurazione della dittatura",
           `<div style="font-size:13px; color:var(--text);">
             Nella notte i reparti fedeli e i militanti di <strong>${p.name}</strong> hanno preso il controllo di Palazzo Chigi, Montecitorio e delle reti televisive.<br><br>
@@ -9557,7 +9557,7 @@ export function attemptCoupDetat(chance) {
           ? `Essendo <strong>${p.name}</strong> un partito moderato/centrista, i cittadini e le Forze Armate si sono rifiutati di appoggiare un'avventura eversiva nonostante il tuo ${p.poll.toFixed(1)}% nei sondaggi!`
           : `I reparti fedeli alla Costituzione e al Quirinale hanno circondato i palazzi romani e sventato il tentativo eversivo.`;
 
-        addFeed(`🚓 <strong>Golpe fallito A roma!</strong> Il tentativo di colpo di Stato di ${game.leader.name} viene sventato dall'Esercito e dai Carabinieri! La Magistratura dispone lo <strong>scioglimento immediato di ${p.name} per eversione</strong> e l'arresto di ${game.leader.name}!`, 'cr');
+        addFeed(`🚓 <strong>Golpe fallito a Roma!</strong> Il tentativo di colpo di Stato di ${game.leader.name} viene sventato dall'Esercito e dai Carabinieri! La Magistratura dispone lo <strong>scioglimento immediato di ${p.name} per eversione</strong> e l'arresto di ${game.leader.name}!`, 'cr');
         openFailedCoupTrialModal(whyFailed);
       }
       updateAllUI();
@@ -9597,7 +9597,7 @@ export function openFailedCoupTrialModal(whyFailed) {
               game.prisonReason = `Art. 283 c.p. — Tentato Golpe alla guida del disciolto ${oldPartyName}`;
               game.leader.prestige = Math.max(15, game.leader.prestige - 20);
               closeModal();
-              addFeed(`⛓️ <strong>Condanna E detenzione A rebibbia:</strong> <strong>${game.leader.name}</strong> viene tradotto nel carcere di Rebibbia (1.460 giorni di pena) mentre ${oldPartyName} è messo fuori legge!`, 'cr');
+              addFeed(`⛓️ <strong>Condanna e detenzione a Rebibbia:</strong> <strong>${game.leader.name}</strong> viene tradotto nel carcere di Rebibbia (1.460 giorni di pena) mentre ${oldPartyName} è messo fuori legge!`, 'cr');
               showTab('tCareer', document.querySelectorAll('.nav-item')[0]);
               updateAllUI();
             }
@@ -9651,7 +9651,7 @@ export function regimeAction(mode) {
         applyPersistentPollDelta(game, p.id, 1.2);
         recalcPolls(true);
         game.revoltRisk = Math.max(0, game.revoltRisk - 10);
-        addFeed(`📺 <strong>Propaganda A reti unificate:</strong> Le celebrazioni nazionali riducono il rischio insurrezione (-10%).`);
+        addFeed(`📺 <strong>Propaganda a reti unificate:</strong> Le celebrazioni nazionali riducono il rischio insurrezione (-10%).`);
       } else if (mode === 'purge') {
         if (game.ap < 22) { alert("Servono 22 ⚡!"); return; }
         if (!useTurnAction('regime_purge', 'Polizia Segreta & Coprifuoco')) return;
@@ -9972,7 +9972,7 @@ export function tableSfiducia() {
         game.govStability = 0;
         const fallenPM = game.currentPM;
         game.leader.prestige = Math.min(100, game.leader.prestige + 8);
-        addFeed(`⚖️ <strong>Mozione di sfiducia approvata A montecitorio!</strong> Il Governo <strong>${fallenPM}</strong> va sotto in Aula e rassegna le dimissioni nelle mani del Presidente della Repubblica ${game.president.name}!`, 'cr');
+        addFeed(`⚖️ <strong>Mozione di sfiducia approvata a Montecitorio!</strong> Il Governo <strong>${fallenPM}</strong> va sotto in Aula e rassegna le dimissioni nelle mani del Capo dello Stato ${game.president.name}!`, 'cr');
         setTicker(`Cade il governo ${fallenPM.toUpperCase()}: Approvata la mozione di sfiducia di ${game.leader.name}!`);
 
         // PUNTO 21: Nel Premierato Elettivo, se cade il Premier eletto scatta Simul Stabunt Simul Cadent (scioglimento automatico delle Camere)!
@@ -10123,7 +10123,7 @@ export function euAction(mode) {
         shiftPoliticianCompass(ensurePlayerInPoliticians(), 0.03, -0.08, 'Intesa PNRR con Bruxelles', { maxStep: 0.12, anchorPlasticity: 0.32 });
         game.spread = Math.max(60, game.spread - 14);
         game.gdp = Math.min(3.5, +(game.gdp + 0.12).toFixed(2));
-        addFeed(`💶 <strong>Intesa con bruxelles:</strong> Sbloccata la nuova rata del PNRR (+0.12% PIL, -14 pt Spread).`);
+        addFeed(`💶 <strong>Intesa con Bruxelles:</strong> Sbloccata la nuova rata del PNRR (+0.12% PIL, -14 pt Spread).`);
       } else if (mode === 'veto') {
         if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
         if (!useTurnAction('eu_veto', 'Veto Italiano a Bruxelles')) return;
@@ -10286,7 +10286,7 @@ export function launchExitReferendum(type) {
         game.inEU = true;
         changeForeignRel('eu_com', +25);
         game.spread = Math.max(80, game.spread - 45);
-        addFeed(`🇪🇺 <strong>Rientro NELL'UNIONE europea:</strong> L'Italia firma il nuovo trattato di adesione con Bruxelles!`);
+        addFeed(`🇪🇺 <strong>Rientro NELL'Unione Europea:</strong> L'Italia firma il nuovo trattato di adesione con Bruxelles!`);
       } else if (type === 'rejoin_nato') {
         game.inNATO = true;
         changeForeignRel('usa', +25);
@@ -11391,14 +11391,14 @@ export function quirinalePlayerAction(mode) {
         game.leader.prestige = Math.min(100, game.leader.prestige + 5);
         game.govStability = Math.min(100, game.govStability + 8);
         game.spread = Math.max(60, game.spread - 6);
-        addFeed(`👑 <strong>Monito del presidente della repubblica:</strong> Dal Quirinale il Presidente <strong>${game.leader.name}</strong> richiama le forze politiche alla coesione nazionale (+5% Prestigio, +8% Stabilità, -6 pt Spread)!`, 'ok');
+        addFeed(`👑 <strong>Monito del presidente della Repubblica:</strong> Dal Quirinale il Presidente <strong>${game.leader.name}</strong> richiama le forze politiche alla coesione nazionale (+5% Prestigio, +8% Stabilità, -6 pt Spread)!`, 'ok');
       } else if (mode === 'remand') {
         if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
         if (!useTurnAction('q_remand', 'Rinvio Legge ex Art. 74 Cost.')) return;
         game.ap -= 20;
         game.president.trust = Math.min(100, game.president.trust + 8);
         game.leader.prestige = Math.min(100, game.leader.prestige + 6);
-        addFeed(`⚖️ <strong>Rinvio alle camere ex art. 74 cost.:</strong> Il Presidente della Repubblica <strong>${game.leader.name}</strong> rifiuta la firma di una norma priva di copertura finanziaria e la rinvia con messaggio motivato al Parlamento (+8% Fiducia Colle, +6% Prestigio)!`, 'ok');
+        addFeed(`⚖️ <strong>Rinvio alle camere ex art. 74 cost.:</strong> Il Capo dello Stato <strong>${game.leader.name}</strong> rifiuta la firma di una norma priva di copertura finanziaria e la rinvia con messaggio motivato al Parlamento (+8% Fiducia Colle, +6% Prestigio)!`, 'ok');
       } else if (mode === 'consult') {
         // PUNTO 17 (1.9): Nella Repubblica Parlamentare il Presidente della Repubblica NON può ordinare rimpasti arbitrari quando il Governo gode della piena fiducia!
         if (game.stateForm === 'presidenziale') {
@@ -11421,7 +11421,7 @@ export function quirinalePlayerAction(mode) {
         const survived = govSeatsNow >= 201 && Math.random() < (0.35 + game.govStability * 0.01);
         if (survived) {
           game.govStability = Math.min(78, game.govStability + 14);
-          addFeed(`🏛️ <strong>Parlamentarizzazione della crisi:</strong> Su invito del Presidente della Repubblica ${game.leader.name}, il Governo ${game.currentPM} si presenta alle Camere e ottiene la fiducia (+14% Stabilità)!`, 'ok');
+          addFeed(`🏛️ <strong>Parlamentarizzazione della crisi:</strong> Su invito del Capo dello Stato ${game.leader.name}, il Governo ${game.currentPM} si presenta alle Camere e ottiene la fiducia (+14% Stabilità)!`, 'ok');
           openModal(`⚖️ Verifica Parlamentare Superata dal Governo ${game.currentPM}`,
             `<div style="font-size:13px; line-height:1.55; color:var(--text);">
               Hai convocato il Presidente del Consiglio <strong>${game.currentPM}</strong> al Quirinale invitandolo a parlamentarizzare la crisi davanti alle Camere (Art. 94 Cost.).<br><br>
@@ -11494,7 +11494,7 @@ export function exileAction(mode) {
         game.leader.prestige = Math.min(100, game.leader.prestige + 5);
         const host = (game.exileHost || '').includes('Russia') ? 'russia' : ((game.exileHost || '').includes('Pechino') ? 'china' : 'usa');
         if (game.foreignRels[host]) game.foreignRels[host] = Math.min(100, game.foreignRels[host] + 12);
-        addFeed(`🏛️ <strong>Incontro al vertice internazionale:</strong> I vertici governativi di <strong>${game.exileHost || 'Paese Ospitante'}</strong> ti accolgono con gli onori di leader dell'opposizione (+5% Prestigio, +12 Relazione diplomatica)!`);
+        addFeed(`🏛️ <strong>Incontro al vertice internazionale:</strong> I vertici governativi di <strong>${game.exileHost || 'Paese Ospitante'}</strong> ti accolgono con gli onori di leader d’opposizione (+5% Prestigio, +12 Relazione diplomatica)!`);
       } else if (mode === 'amnesty') {
         if (game.ap < 35) { alert("Servono 35 ⚡!"); return; }
         if (game.president.trust < 60 && game.leader.prestige < 65) {
@@ -11506,7 +11506,7 @@ export function exileAction(mode) {
         game.inExile = false;
         game.exileHost = null;
         game.leader.prestige = Math.min(100, game.leader.prestige + 8);
-        addFeed(`🕊️ <strong>Decreto di amnistia E riabilitazione:</strong> Il Presidente ${game.president.name} firma il decreto di amnistia e riabilitazione costituzionale! <strong>${game.leader.name}</strong> torna liberamente in Italia e può riprendere l'attività politica parlamentare!`, 'ok');
+        addFeed(`🕊️ <strong>Decreto di amnistia e riabilitazione:</strong> Il Presidente ${game.president.name} firma il decreto di amnistia e riabilitazione costituzionale! <strong>${game.leader.name}</strong> torna liberamente in Italia e può riprendere l'attività politica parlamentare!`, 'ok');
         setTicker(`Rientro DALL'ESILIO: Amnistia per ${game.leader.name}, rientro trionfale in Italia!`);
       }
       updateAllUI();
@@ -11712,7 +11712,7 @@ export function triggerAiPoliticianDefection() {
   ensurePartyRegionalCoverage(fromParty.id);
 
   recordPoliticianHistory(pol.name, `Lascia ${fromParty.short} ed entra in ${toParty.short} per affinità politica`, `Dirigente ${toParty.short}`);
-  addFeed(`🔄 <strong>Transfughismo A montecitorio:</strong> <strong>${pol.name}</strong> lascia <strong>${fromParty.name}</strong> e passa a <strong>${toParty.name} (${toParty.short})</strong>!`);
+  addFeed(`🔄 <strong>Transfughismo a Montecitorio:</strong> <strong>${pol.name}</strong> lascia <strong>${fromParty.name}</strong> e passa a <strong>${toParty.name} (${toParty.short})</strong>!`);
   setTicker(`TRANSFUGHI: ${pol.name} (${fromParty.short}) passa a ${toParty.short}!`);
 
   recalcPolls(true);
@@ -12190,7 +12190,7 @@ export function applyExSecretaryPressureOutcome(rec, outcome, opts = {}) {
   if (outcome === 'accord_stay') {
     if (party) party.cohesion = Math.min(96, (party.cohesion || 72) + 5);
     game.govStability = Math.min(95, (game.govStability || 75) + 2);
-    addFeed(`🤝 <strong>Patto di unitÀ in ${party?.short || 'MAGGIORANZA'}:</strong> Accordo tra il nuovo segretario <strong>${rec.newSecName}</strong> e l'uscente <strong>${rec.oldSecName}</strong>, che resta ${rec.wasVicePremier? 'Vicepremier e Ministro': 'Ministro'} (${mClean}) per garantire stabilità al Governo.`, 'ok');
+    addFeed(`🤝 <strong>Patto di unità in ${party?.short || 'MAGGIORANZA'}:</strong> Accordo tra il nuovo segretario <strong>${rec.newSecName}</strong> e l'uscente <strong>${rec.oldSecName}</strong>, che resta ${rec.wasVicePremier? 'Vicepremier e Ministro': 'Ministro'} (${mClean}) per garantire stabilità al Governo.`, 'ok');
   } else if (outcome === 'accord_transfer_vp') {
     if (newPolExistingMin) {
       transferVPToNew();
@@ -12215,12 +12215,12 @@ export function applyExSecretaryPressureOutcome(rec, outcome, opts = {}) {
       transferVPToNew();
       if (party) party.cohesion = Math.max(30, (party.cohesion || 72) - 3);
       game.govStability = Math.max(15, (game.govStability || 75) - 2);
-      addFeed(`🏛️ <strong>Rimpasto mirato A palazzo chigi:</strong> Su richiesta di ${party?.short || 'partito'}, il Premier <strong>${game.currentPM}</strong> trasferisce la carica di <strong>Vicepremier</strong> al nuovo segretario <strong>${rec.newSecName}</strong> (<strong>${rec.oldSecName}</strong> resta semplice Ministro ${mClean}).`, 'ok');
+      addFeed(`🏛️ <strong>Rimpasto mirato a Palazzo Chigi:</strong> Su richiesta di ${party?.short || 'partito'}, il Premier <strong>${game.currentPM}</strong> trasferisce la carica di <strong>Vicepremier</strong> al nuovo segretario <strong>${rec.newSecName}</strong> (<strong>${rec.oldSecName}</strong> resta semplice Ministro ${mClean}).`, 'ok');
     } else {
       const sub = replaceMinisterWithNewOrLoyalist();
       if (party) party.cohesion = Math.max(25, (party.cohesion || 72) - 7);
       game.govStability = Math.max(12, (game.govStability || 75) - 5);
-      addFeed(`🏛️ <strong>Rimpasto di delegazione (${party?.short || 'Magg.'}):</strong> Il Premier <strong>${game.currentPM}</strong> accoglie la richiesta del nuovo segretario <strong>${rec.newSecName}</strong>: <strong>${rec.oldSecName}</strong> lascia il Ministero (${mClean})${rec.wasVicePremier? ' e la Vicepresidenza': ''}${sub? `; entra <strong>${sub.name}</strong>` : ''}.`, 'ok');
+      addFeed(`🏛️ <strong>Rimpasto di delegazione (${party?.short || 'Magg.'}):</strong> Il Premier <strong>${game.currentPM}</strong> accetta il rimpasto chiesto da <strong>${rec.newSecName}</strong>: <strong>${rec.oldSecName}</strong> lascia il Ministero (${mClean})${rec.wasVicePremier? ' e la Vicepresidenza': ''}${sub? `; entra <strong>${sub.name}</strong>` : ''}.`, 'ok');
     }
   } else if (outcome === 'coalition_crisis_strain') {
     if (party) {
@@ -12229,7 +12229,7 @@ export function applyExSecretaryPressureOutcome(rec, outcome, opts = {}) {
       party.cohesion = Math.max(25, (party.cohesion || 72) - 6);
     }
     game.govStability = Math.max(10, (game.govStability || 75) - 15);
-    addFeed(`⚡ <strong>Braccio di ferro A palazzo chigi:</strong> <strong>${game.currentPM}</strong> respinge il rimpasto chiesto da <strong>${rec.newSecName}</strong> (${party?.short || 'Magg.'}) e blinda <strong>${rec.oldSecName}</strong> al Ministero (${mClean}) (-15% Stabilità Governo, -20% Soddisfazione ${party?.short || 'alleato'})!`, 'cr');
+    addFeed(`⚡ <strong>Braccio di ferro a Palazzo Chigi:</strong> <strong>${game.currentPM}</strong> rifiuta il rimpasto chiesto da <strong>${rec.newSecName}</strong> (${party?.short || 'Magg.'}) e blinda <strong>${rec.oldSecName}</strong> al Ministero (${mClean}) (-15% Stabilità Governo, -20% Soddisfazione ${party?.short || 'alleato'})!`, 'cr');
 
     const govSeatsWithoutParty = (game.parties || []).filter(pt => pt.inGov && pt.id !== rec.partyId).reduce((s, pt) => s + (pt.seats || 0), 0);
     const triggersCrisis = Boolean(
@@ -12343,7 +12343,7 @@ export function openExSecretaryCabinetPressureModal(rec) {
             applyExSecretaryPressureOutcome(rec, 'accord_stay');
             if (party) game.allySatisfaction[party.id] = Math.max(20, (game.allySatisfaction[party.id] ?? 75) - 10);
             game.govStability = Math.max(15, (game.govStability || 75) - 6);
-            addFeed(`🔒 <strong>Palazzo chigi frena sul rimpasto:</strong> ${game.currentPM} invita ${party?.short || 'il partito'} alla responsabilità e conferma per ora ${rec.oldSecName} (-6% Stabilità).`, 'cr');
+            addFeed(`🔒 <strong>Palazzo Chigi frena sul rimpasto:</strong> ${game.currentPM} invita ${party?.short || 'il partito'} alla responsabilità e conferma per ora ${rec.oldSecName} (-6% Stabilità).`, 'cr');
             updateAllUI();
           }
         }
@@ -13489,7 +13489,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
       r1 = { ok: false, roundNum: 1, force: f1, formateurName: r1Cand.blockedLeaderName || f1.lead.leader, formateurParty: f1.lead, maxReachedSeats: 0, reason: r1Cand.reason || 'Nessun formateur disponibile' };
     } else {
       const relayMsg = r1Cand.isCoalitionRelay ? ` (staffetta di coalizione concordata con ${r1Cand.relayAgreedWithLeader} / ${r1Cand.relayAgreedWithPartyShort})` : (r1Cand.isBisMandate ? ' (reincarico per rimpasto / maggioranza allargata)' : '');
-      addFeed(`🏛️ <strong>Consultazioni al quirinale (1° incarico):</strong> Il Presidente ${game.president.name} conferisce l'incarico con riserva a <strong>${r1Cand.formateurName}</strong> (${f1.label}, ${f1.seats} seggi)${relayMsg}.`, 'ai');
+      addFeed(`🏛️ <strong>Consultazioni al Quirinale (1° incarico):</strong> Il Presidente ${game.president.name} conferisce l'incarico con riserva a <strong>${r1Cand.formateurName}</strong> (${f1.label}, ${f1.seats} seggi)${relayMsg}.`, 'ai');
 
     const isPlayerFormateur1 = Boolean(
       r1Cand.formateurParty &&
@@ -13571,7 +13571,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
     }
 
     chronicle.push(`<strong>1° Incarico fallito (${r1.formateurName}, ${r1.formateurParty?.short || f1.lead.short}):</strong> trattative interrotte a quota <strong>${r1.maxReachedSeats}/201 seggi</strong>.`);
-    addFeed(`📜 <strong>1° Incarico fallito al quirinale:</strong> Trattative interrotte a quota ${r1.maxReachedSeats}/201 seggi: <strong>${r1.formateurName}</strong> rimette il mandato al Presidente ${game.president.name}.`, 'cr');
+    addFeed(`📜 <strong>1° Incarico fallito al Quirinale:</strong> Trattative interrotte a quota ${r1.maxReachedSeats}/201 seggi: <strong>${r1.formateurName}</strong> rimette il mandato al Presidente ${game.president.name}.`, 'cr');
     }
   }
 
@@ -13589,7 +13589,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
         !game.isRetired && !game.isImprisoned && !game.inExile &&
         normPolName(f2Res.formateurName) === normPolName(game.leader.name)
       );
-      addFeed(`🧭 <strong>Consultazioni al quirinale (2° incarico):</strong> Fallito il primo tentativo, il Presidente ${game.president.name} conferisce il mandato esplorativo a <strong>${f2Res.formateurName || f2Cand.lead.leader}</strong> (${f2Cand.label}, ${f2Cand.seats} seggi).`, 'ai');
+      addFeed(`🧭 <strong>Consultazioni al Quirinale (2° incarico):</strong> Fallito il primo tentativo, il Presidente ${game.president.name} conferisce il mandato esplorativo a <strong>${f2Res.formateurName || f2Cand.lead.leader}</strong> (${f2Cand.label}, ${f2Cand.seats} seggi).`, 'ai');
       if (isPlayerFormateur2) {
         openPlayerFormateurNegotiationModal(f2Cand, 2, ctx);
         return;
@@ -13749,7 +13749,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
       reason: techReason
     };
     const techDestiny = (origin === 'crisis' && ctx.fallenPM) ? describeExPremierDestiny(ctx.fallenPM, game.currentPM) : '';
-    addFeed(`🛡️ <strong>Motivazione quirinale:</strong> ${techReason}. Nominato <strong>${game.currentPM}</strong> (${techMode === 'pure_tech'? 'Governo Tecnico Puro': 'Unità Nazionale'}).${techDestiny? ` ${techDestiny}.` : ''}`, 'ai');
+    addFeed(`🛡️ <strong>Motivazione Quirinale:</strong> ${techReason}. Nominato <strong>${game.currentPM}</strong> (${techMode === 'pure_tech'? 'Governo Tecnico Puro': 'Unità Nazionale'}).${techDestiny? ` ${techDestiny}.` : ''}`, 'ai');
     chronicle.push(`<strong>Decisione del Quirinale:</strong> ${techReason}. Nasce il <strong>Governo ${game.currentPM}</strong> (${techMode === 'pure_tech' ? 'Tecnico Puro' : 'Unità Nazionale'}).`);
     if (techDestiny) chronicle.push(`<strong>Destino dell'ex Premier:</strong> ${techDestiny}.`);
     openQuirinaleConsultationsChronicleModal(
@@ -13850,7 +13850,7 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
       }
     }
   );
-  addFeed(`🚨 <strong>Crisi di governo aperta:</strong> Il Governo presieduto da <strong>${pmDisplayName}</strong> è caduto! Il Presidente della Repubblica apre le consultazioni al Quirinale.`, 'cr');
+  addFeed(`🚨 <strong>Crisi di governo aperta:</strong> Il Governo presieduto da <strong>${pmDisplayName}</strong> è caduto! Il Capo dello Stato apre le consultazioni al Quirinale.`, 'cr');
   setTicker(`Crisi istituzionale: Caduto il Governo ${pmDisplayName}. Consultazioni aperte al Quirinale!`);
   updateAllUI();
 }

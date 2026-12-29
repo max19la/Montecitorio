@@ -1112,7 +1112,7 @@ export const HOT_LAWS = [
         options:[
           { idx:0, alignment:'sinistra', status: '🟢 Legge 194 potenziata (Obbligo Medici Non Obiettori)', label:'Diritto garantito in ogni ospedale con concorsi riservati a medici non obiettori e pillola RU486 in consultorio', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
           { idx:1, alignment:'centro', status: '🟢 Legale entro 90 giorni con obiezione di coscienza (L. 194/1978)', label:'aborto legale entro i primi 90 giorni con diritto all’obiezione di coscienza per i medici', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status: '🔴 Forte restrizione L. 194 E quoziente natalitÀ', label:'Restrizione severa dell’accesso all’IVG, ascolto obbligatorio del battito e fondi alle associazioni pro-vita', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
+          { idx:2, alignment:'destra', status: '🔴 Forte restrizione L. 194 E quoziente natalità', label:'Restrizione severa dell’accesso all’IVG, ascolto obbligatorio del battito e fondi alle associazioni pro-vita', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
         ]
       },
       { id:'law_41bis', title:'11. Ergastolo Ostativo e Carcere Duro (Art. 41-bis)', dossier:'justice', currentIdx:1,
@@ -1164,14 +1164,14 @@ export const HOT_LAWS = [
         options:[
           { idx:0, alignment:'sinistra', status: '🟢 Settimana corta 36 ore incentivata dallo stato', label:'Riduzione dell’orario lavorativo a 36 ore a parità salariale con sgravi contributivi INPS (+0.3% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.3).toFixed(1); shiftBloc(pid,'impiegati',8); shiftBloc(pid,'operai',7); shiftBloc(pid,'manager',-7); } },
           { idx:1, alignment:'centro', status: '🟡 Orario ordinario 40 ore (Contrattazione Collettiva CCNL)', label:'Mantenimento delle 40 ore settimanali regolate dai Contratti Collettivi Nazionali di Lavoro', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status: '🔴 FlessibilitÀ aziendale E detassazione straordinari', label:'Deroga aziendale ai CCNL e imposta sostitutiva al 5% sugli straordinari (+0.15% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.15).toFixed(2)); shiftBloc(pid,'piva',7); shiftBloc(pid,'manager',7); shiftBloc(pid,'operai',-6); } }
+          { idx:2, alignment:'destra', status: '🔴 Flessibilità aziendale E detassazione straordinari', label:'Deroga aziendale ai CCNL e imposta sostitutiva al 5% sugli straordinari (+0.15% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.15).toFixed(2)); shiftBloc(pid,'piva',7); shiftBloc(pid,'manager',7); shiftBloc(pid,'operai',-6); } }
         ]
       },
       { id:'law_public_health', title:'19. Sanità Pubblica Universale vs Convenzioni Private', dossier:'welfare', currentIdx:1,
         options:[
           { idx:0, alignment:'sinistra', status: '🟢 Tetto spesa privata convenzionata E piano assunzioni SSN', label:'Vincolo al 7.5% PIL per il SSN pubblico, piano straordinario assunzioni e stop intramoenia allargata', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.min(10.0,(g.budget.healthSpend||6.6)+0.3)).toFixed(1); shiftBloc(pid,'pensionati',7); shiftBloc(pid,'impiegati',7); shiftBloc(pid,'manager',-6); } },
           { idx:1, alignment:'centro', status: '🟡 Sistema misto SSN + privato accreditato regionale', label:'Mantenimento del modello misto tra Servizio Sanitario Nazionale e strutture private accreditate', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status: '🟢 ParitÀ PUBBLICO-PRIVATO E detrazione polizze sanitarie', label:'Libera scelta del cittadino con voucher regionali e detrazione fiscale sulle polizze sanitarie integrative', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.max(5.5,(g.budget.healthSpend||6.6)-0.2)).toFixed(1); shiftBloc(pid,'manager',7); shiftBloc(pid,'piva',6); shiftBloc(pid,'fragili_sud',-6); } }
+          { idx:2, alignment:'destra', status: '🟢 Parità PUBBLICO-PRIVATO E detrazione polizze sanitarie', label:'Libera scelta del cittadino con voucher regionali e detrazione fiscale sulle polizze sanitarie integrative', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.max(5.5,(g.budget.healthSpend||6.6)-0.2)).toFixed(1); shiftBloc(pid,'manager',7); shiftBloc(pid,'piva',6); shiftBloc(pid,'fragili_sud',-6); } }
         ]
       },
       { id:'law_rai_reform', title:'20. Governance RAI, Canone e Servizio Pubblico', dossier:'inst', currentIdx:1,
@@ -2526,7 +2526,7 @@ export const WORLD_EVENTS = [
     ]
   },
   {
-    id: 'ind_referendum_committee', role: 'ind', tag: "SocietÀ civile · Comitato promotore",
+    id: 'ind_referendum_committee', role: 'ind', tag: "Società civile · Comitato promotore",
     title: "Offerta di Presidenza del Comitato Referendario",
     body: "Un vasto cartello di associazioni, costituzionalisti e sindacati ti chiede di guidare come figura di garanzia la campagna per un referendum nazionale.",
     c: [
@@ -2644,7 +2644,7 @@ export const WORLD_EVENTS = [
     ]
   },
   {
-    id: 'pm_bank_stability', role: 'pm', tag: "Palazzo chigi · StabilitÀ finanziaria",
+    id: 'pm_bank_stability', role: 'pm', tag: "Palazzo chigi · Stabilità finanziaria",
     title: "Banca Regionale in Crisi di Liquidità",
     body: "Un istituto di credito di medie dimensioni rischia il default a causa di sofferenze creditizie. Bankitalia chiede un intervento urgente di garanzia pubblica.",
     c: [
@@ -2734,7 +2734,7 @@ export const WORLD_EVENTS = [
     ]
   },
   {
-    id: 'ind_nobel_nomination', role: 'ind', tag: "SocietÀ civile · RICONOSCIMENTO",
+    id: 'ind_nobel_nomination', role: 'ind', tag: "Società civile · RICONOSCIMENTO",
     title: "Candidatura a un Prestigioso Premio Internazionale",
     body: "Una prestigiosa accademia europea annuncia di aver candidato il tuo nome per un alto riconoscimento internazionale alle scienze e alla pace.",
     c: [
@@ -2798,7 +2798,7 @@ export const WORLD_EVENTS = [
     ]
   },
   {
-    id: 'opp_national_security_vote', role: 'opp', tag: "Copasir & difesa · UnitÀ nazionale",
+    id: 'opp_national_security_vote', role: 'opp', tag: "Copasir & difesa · Unità nazionale",
     title: "Voto Parlamentare sulle Missioni Internazionali dell'Italia",
     body: "Approda in Aula il decreto di rifinanziamento delle missioni diplomatiche e di pace delle Forze Armate italiane. Il Presidente della Repubblica auspica coesione istituzionale.",
     c: [

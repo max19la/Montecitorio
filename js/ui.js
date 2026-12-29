@@ -5997,7 +5997,7 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
         if (surface === 'ballot' && btns.length === 2) {
           const b0 = btns[0].textContent || '';
           const b1 = btns[1].textContent || '';
-          if (/(?:^|[^A-Za-zÀ-ÿ])S[ÌI](?:$|[^A-Za-zÀ-ÿ])/i.test(b0) && /(?:^|[^A-Za-zÀ-ÿ])NO(?:$|[^A-Za-zÀ-ÿ])/i.test(b1)) {
+          if (/(?:^|[^A-Za-zà-ÿ])S[ÌI](?:$|[^A-Za-zà-ÿ])/i.test(b0) && /(?:^|[^A-Za-zà-ÿ])NO(?:$|[^A-Za-zà-ÿ])/i.test(b1)) {
             actBox.classList.add('ballot-yn-grid');
             btns[0].setAttribute('data-ballot-box', 'SÌ');
             btns[1].setAttribute('data-ballot-box', 'NO');
