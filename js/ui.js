@@ -87,7 +87,9 @@ import {
   isEventResolved,
   hasPendingDecision,
   getPoliticianBiographyHistory,
-  TIME_SPEED_INTERVALS_MS
+  TIME_SPEED_INTERVALS_MS,
+  buildReferendumShortMeta,
+  formatReferendumRibbon
 } from './state.js';
 
 import {
@@ -3234,49 +3236,50 @@ export function renderLawsTab() {
             </button>
           `).join('')}
         </div>
-        ${ref ? `
+        ${ref ? (() => {
+          const refMeta = buildReferendumShortMeta(ref, game.lawStates);
+          return `
           <div class="box ref-ballot-active" style="margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
               <div>
-                <div style="font-family:'Cinzel',serif; font-size:10px; font-weight:900; letter-spacing:1px; color:#1e3a8a;">SCHEDA PER IL REFERENDUM POPOLARE • REPUBBLICA ITALIANA</div>
-                <h4 style="margin:2px 0 0 0; color:#0f172a;">🗳️ ${ref.title.toUpperCase()}</h4>
-                <div style="font-size:12px; color:#1e293b; margin-top:2px;">Quesito: <strong>${ref.targetLabel}</strong></div>
+                <div style="font-size:10.5px; font-weight:800; letter-spacing:0.6px; color:#1e3a8a;">REFERENDUM ATTIVO</div>
+                <h4 style="margin:2px 0 0 0; color:#0f172a;">🗳️ ${refMeta.question}</h4>
               </div>
               <span style="background:#1e3a8a; color:#ffffff; font-family:'JetBrains Mono',monospace; font-weight:800; font-size:11px; padding:4px 10px; border-radius:4px;">
-                ⏳ ${ref.daysLeft}g • SÌ ${ref.yesPct.toFixed(1)}% • Comizi ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
+                ⏳ Urne tra ${ref.daysLeft}g · SÌ ${Math.round(ref.yesPct)}% · Comizi ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
               </span>
             </div>
             <div class="ref-yn-boxes">
               <div class="ref-ballot-box">
                 <span class="ref-box-letter">SÌ</span>
-                <div style="font-size:10.5px; font-weight:800; color:#065f46;">${ref.yesAlignmentLabel || 'SCHIERAMENTO DEL SÌ'}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#065f46;">${refMeta.yesOutcome}</div>
               </div>
               <div class="ref-ballot-box">
                 <span class="ref-box-letter">NO</span>
-                <div style="font-size:10.5px; font-weight:800; color:#991b1b;">${ref.noAlignmentLabel || 'SCHIERAMENTO DEL NO'}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#991b1b;">${refMeta.noOutcome}</div>
               </div>
             </div>
             <div class="p-bar" style="margin:6px 0 9px 0; background:#cbd5e1;"><div class="p-fill" style="width:${ref.yesPct}%; background:linear-gradient(90deg, #059669, #1e3a8a);"></div></div>
             ${isSuperPartesPres ? `
-              <div style="font-size:11px; color:#1e3a8a; font-weight:700;">⚖️ Il Presidente della Repubblica mantiene rigorosa neutralità super partes durante la campagna referendaria.</div>
+              <div style="font-size:11px; color:#1e3a8a; font-weight:700;">Il Presidente della Repubblica resta neutrale durante la campagna referendaria.</div>
             ` : `
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn btn-m" onclick="campaignReferendumAction('yes')">📣 Comizio Nazionale per il SÌ (18 ⚡ → +${estRefShift.toFixed(1)}% SÌ)</button>
-                <button class="btn btn-r" onclick="campaignReferendumAction('no')">🛑 Mobilitazione per il NO (18 ⚡ → +${estRefShift.toFixed(1)}% NO)</button>
+                <button class="btn btn-m" onclick="campaignReferendumAction('yes')">📣 Comizio per il SÌ (18 ⚡ → +${estRefShift.toFixed(1)}% SÌ)</button>
+                <button class="btn btn-r" onclick="campaignReferendumAction('no')">🛑 Comizio per il NO (18 ⚡ → +${estRefShift.toFixed(1)}% NO)</button>
               </div>
             `}
-          </div>
-        ` : ''}
+          </div>`;
+        })() : ''}
         <div class="box" style="border-color:${game.isDictatorship?'#ef4444':'var(--gold-bd)'}; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <h4 style="color:${game.isDictatorship?'#fca5a5':'var(--gold-lt)'};">
-                ${game.isDictatorship ? '🦅 Codici del Regime & Decreti Dittatoriali sui 22 Temi Sociali e Civili' : '⚖️ Codice dei Diritti & Stato Legale dei 22 Temi Caldi nella Repubblica Italiana'}
+                ${game.isDictatorship ? '🦅 Decreti di regime sui 22 temi civili' : '⚖️ I 22 temi civili ed economici'}
               </h4>
               <p>
                 ${game.isDictatorship
-                  ? 'Con il Parlamento esautorato, non hai bisogno di votazioni d\'Aula o Referendum: puoi <strong>imporre qualsiasi modifica normativa per Decreto Dittatoriale immediato (15 ⚡)</strong>, ma le misure impopolari faranno salire il Rischio Rivolta!'
-                  : 'Consulta lo stato legale attuale in Italia dei 16 grandi temi civili, penali ed economici. Puoi riformarli depositando un <strong>DDL in Parlamento (25 ⚡)</strong> oppure raccogliendo 500.000 firme per un <strong>Referendum Popolare (€ 45k • 30 ⚡ → avvia 30 giorni di Campagna Referendaria con vincolo di 1 anno tra due referendum sullo stesso tema)</strong>.'}
+                  ? 'Puoi imporre qualsiasi riforma per decreto immediato (15 ⚡). Le scelte impopolari aumentano il rischio rivolta.'
+                  : 'Puoi cambiare ogni legge in Parlamento con un <strong>DDL (25 ⚡)</strong> oppure lanciare un <strong>referendum (€ 45k · 30 ⚡ · campagna di 30 giorni)</strong>.'}
               </p>
             </div>
             <div style="background:var(--bg-1); border:1px solid var(--bd); padding:6px 12px; border-radius:8px; font-size:11.5px;">
@@ -5137,12 +5140,8 @@ export function updateAllUI() {
       if (refRib) {
         if (game.activeReferendum && !game.isDictatorship) {
           refRib.style.display = 'block';
-          const rt = document.getElementById('refRibbonTitle');
-          if (rt) rt.innerText = `${game.activeReferendum.title} (${game.activeReferendum.targetLabel})`;
-          const rd = document.getElementById('refRibbonDays');
-          if (rd) rd.innerText = game.activeReferendum.daysLeft;
-          const ry = document.getElementById('refRibbonYes');
-          if (ry) ry.innerText = `${game.activeReferendum.yesPct.toFixed(1)}%`;
+          const rt = document.getElementById('refRibbonText');
+          if (rt) rt.innerText = formatReferendumRibbon(game.activeReferendum, game.lawStates);
         } else {
           refRib.style.display = 'none';
         }

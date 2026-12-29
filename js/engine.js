@@ -118,6 +118,8 @@ import {
   computeStancesCompass2D,
   shiftPoliticianCompass,
   applyTargetVoteCompassShift,
+  buildReferendumShortMeta,
+  formatReferendumRibbon,
   classifyIndependentCompassArea,
   getIndependentIdeologyMeta,
   isIndependentGovernor,
@@ -2289,8 +2291,11 @@ export function resolveActiveReferendumModal(ref, hasVotedCitizen = false) {
             game.leader.prestige = Math.max(10, game.leader.prestige - 5);
           }
           recalcPolls(true);
-          addFeed(`🗳️ <strong>VITTORIA DEL SÌ AL REFERENDUM SU "${law.title.toUpperCase()}"!</strong> Dopo ${campDaysLabel} giorni di campagna vince il <strong>SÌ col ${finalYes}%</strong> (NO: ${finalNo}%)! Entra in vigore: <em>${opt?.status || ref.targetLabel}</em> (Tema bloccato per 5 anni).`, 'ok');
-          setTicker(`REFERENDUM "${law.title.toUpperCase()}": Vince il SÌ col ${finalYes}%! Cambia la legge in Italia.`);
+          {
+            const rm = buildReferendumShortMeta(ref, game.lawStates);
+            addFeed(`🗳️ <strong>Referendum approvato (${finalYes}% SÌ):</strong> ${rm.question} Entra in vigore: ${rm.yesOutcome}.`, 'ok');
+            setTicker(`Referendum: vince il SÌ (${finalYes}%) — ${rm.yesOutcome}.`);
+          }
         } else if (law) {
           if (playerWonSide) {
             game.leader.prestige = Math.min(100, game.leader.prestige + 7);
@@ -2310,10 +2315,16 @@ export function resolveActiveReferendumModal(ref, hasVotedCitizen = false) {
               applyPersistentPollDelta(game, x.id, -0.5);
             });
             recalcPolls(true);
-            addFeed(`💥 <strong>TERREMOTO POLITICO AL REFERENDUM:</strong> Il quesito sostenuto dal Governo è stato bocciato dai cittadini (NO ${finalNo}% - SÌ ${finalYes}%)! Crolla la tenuta dell'Esecutivo (-18% Stabilità, +9 pt Spread)!`, 'cr');
+            {
+              const rm = buildReferendumShortMeta(ref, game.lawStates);
+              addFeed(`💥 <strong>Sconfitta del governo al referendum (${finalNo}% NO):</strong> bocciato "${rm.question}". Stabilità -18%, spread +9.`, 'cr');
+            }
           } else {
             recalcPolls(true);
-            addFeed(`❌ <strong>REFERENDUM RESPINTO DALLE URNE SU "${law.title.toUpperCase()}":</strong> Dopo ${campDaysLabel} giorni di campagna prevale il <strong>NO col ${finalNo}%</strong> (SÌ: ${finalYes}%). Resta in vigore la normativa attuale (Nuovo quesito vietato per 1 anno).`, 'cr');
+            {
+              const rm = buildReferendumShortMeta(ref, game.lawStates);
+              addFeed(`❌ <strong>Referendum respinto (${finalNo}% NO):</strong> ${rm.question} Esito: ${rm.noOutcome}.`, 'cr');
+            }
           }
         }
       } else if (ref.kind === 'treaty') {
@@ -5168,15 +5179,20 @@ export function weeklyAIOppositionReferendumCheck() {
       const cleanLbl = targetOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
       const cleanCur = curOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
       const refDays = game.stateForm === 'assembleare' ? 15 : 30;
+      const shortMeta = buildReferendumShortMeta({ kind: 'law', lawId: law.id, targetIdx: targetOpt.idx, currentIdx: curOpt.idx, title: law.title, targetLabel: cleanLbl }, game.lawStates);
       game.activeReferendum = {
         kind: 'law',
         lawId: law.id,
-        title: `Referendum Popolare su ${law.title}`,
+        title: `Referendum: ${shortMeta.question}`,
+        shortQuestion: shortMeta.question,
+        yesOutcome: shortMeta.yesOutcome,
+        noOutcome: shortMeta.noOutcome,
+        currentIdx: curOpt.idx,
         targetIdx: targetOpt.idx,
         targetLabel: cleanLbl,
         currentLabel: cleanCur,
-        yesExplanation: `Introduce la riforma: "${cleanLbl}" — ${targetOpt.label}`,
-        noExplanation: `Mantiene la normativa attuale: "${cleanCur}" — ${curOpt.label}`,
+        yesExplanation: `SÌ = ${shortMeta.yesOutcome}`,
+        noExplanation: `NO = ${shortMeta.noOutcome}`,
         sponsoredByGov: false,
         sponsorPartyId: leadOppParty.id,
         launchedByPlayer: false,
@@ -5190,8 +5206,8 @@ export function weeklyAIOppositionReferendumCheck() {
       };
       const rr = document.getElementById('refRibbon');
       if (rr) rr.style.display = 'block';
-      addFeed(`🗳️ <strong>I COMITATI PROMOTORI E LE OPPOSIZIONI (${leadOppParty.short}) DEPOSITANO 500.000 FIRME IN CASSAZIONE!</strong> Indetto Referendum Popolare tra ${refDays} giorni su <strong>${law.title}</strong> (<em>${cleanLbl}</em>)! Schierati per il SÌ o per il NO nella scheda Referendum.`, 'cr');
-      setTicker(`INDETTO REFERENDUM D'OPPOSIZIONE SU "${law.title.toUpperCase()}": Urne aperte tra ${refDays} giorni!`);
+      addFeed(`🗳️ <strong>Referendum dell’opposizione (${leadOppParty.short}):</strong> ${shortMeta.question} SÌ = ${shortMeta.yesOutcome}; NO = ${shortMeta.noOutcome}. Urne tra ${refDays} giorni.`, 'cr');
+      setTicker(`Referendum: ${shortMeta.question} Urne tra ${refDays} giorni.`);
       return true;
     }
 
@@ -5302,15 +5318,20 @@ export function weeklyAIGovernmentAction() {
           const cleanLbl = targetOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
           const cleanCur = curOpt.status.replace(/^(?:🟢|🟡|🔴)\s*/u, '');
           const refDays = game.stateForm === 'assembleare' ? 15 : 30;
+          const shortMeta = buildReferendumShortMeta({ kind: 'law', lawId: law.id, targetIdx: targetOpt.idx, currentIdx: curOpt.idx, title: law.title, targetLabel: cleanLbl }, game.lawStates);
           game.activeReferendum = {
             kind: 'law',
             lawId: law.id,
-            title: `Referendum Popolare su ${law.title}`,
+            title: `Referendum: ${shortMeta.question}`,
+            shortQuestion: shortMeta.question,
+            yesOutcome: shortMeta.yesOutcome,
+            noOutcome: shortMeta.noOutcome,
+            currentIdx: curOpt.idx,
             targetIdx: targetOpt.idx,
             targetLabel: cleanLbl,
             currentLabel: cleanCur,
-            yesExplanation: `Introduce la riforma: "${cleanLbl}" — ${targetOpt.label}`,
-            noExplanation: `Mantiene la normativa attuale: "${cleanCur}" — ${curOpt.label}`,
+            yesExplanation: `SÌ = ${shortMeta.yesOutcome}`,
+            noExplanation: `NO = ${shortMeta.noOutcome}`,
             sponsoredByGov: true,
             sponsorPartyId: leadGovParty.id,
             launchedByPlayer: false,
@@ -5324,8 +5345,8 @@ export function weeklyAIGovernmentAction() {
           };
           const rr = document.getElementById('refRibbon');
           if (rr) rr.style.display = 'block';
-          addFeed(`🗳️ <strong>IL GOVERNO E I COMITATI DI MAGGIORANZA LANCIANO UN REFERENDUM POPOLARE!</strong> Indetto il voto referendario tra ${refDays} giorni su <strong>${law.title}</strong> (<em>${cleanLbl}</em>)! Schierati per il SÌ o per il NO nella scheda Referendum.`, 'cr');
-          setTicker(`INDETTO REFERENDUM POPOLARE SU "${law.title.toUpperCase()}": Urne aperte tra ${refDays} giorni!`);
+          addFeed(`🗳️ <strong>Referendum della maggioranza:</strong> ${shortMeta.question} SÌ = ${shortMeta.yesOutcome}; NO = ${shortMeta.noOutcome}. Urne tra ${refDays} giorni.`, 'cr');
+          setTicker(`Referendum: ${shortMeta.question} Urne tra ${refDays} giorni.`);
           return;
         }
       }
@@ -8640,20 +8661,25 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       const noMeta = getAlignmentMeta(curOpt.alignment ?? curOpt.targetStance ?? 2);
       const isGovSponsored = !!(p.inGov || normPolName(game.currentPM) === normPolName(game.leader.name) || getPlayerMinistry());
 
+      const shortMeta = buildReferendumShortMeta({ kind: 'law', lawId: law.id, targetIdx, currentIdx: curOpt.idx, title: law.title, targetLabel: cleanTarget }, game.lawStates);
       game.activeReferendum = {
         kind: 'law',
         lawId: law.id,
+        currentIdx: curOpt.idx,
         targetIdx: targetIdx,
         cooldownKey: law.id,
-        title: law.title,
+        title: `Referendum: ${shortMeta.question}`,
+        shortQuestion: shortMeta.question,
+        yesOutcome: shortMeta.yesOutcome,
+        noOutcome: shortMeta.noOutcome,
         targetLabel: `${cleanTarget} (${opt.label})`,
         currentLabel: `${cleanCur} (${curOpt.label})`,
         yesAlignment: yesMeta.key,
         yesAlignmentLabel: yesMeta.proposalLabel,
         noAlignment: noMeta.key,
         noAlignmentLabel: noMeta.label,
-        yesExplanation: `Introduce la riforma: "${cleanTarget}" — ${opt.label}`,
-        noExplanation: `Mantiene la normativa attuale: "${cleanCur}" — ${curOpt.label}`,
+        yesExplanation: `SÌ = ${shortMeta.yesOutcome}`,
+        noExplanation: `NO = ${shortMeta.noOutcome}`,
         sponsoredByGov: isGovSponsored,
         sponsorPartyId: p.id,
         launchedByPlayer: true,
@@ -10210,14 +10236,17 @@ export function launchExitReferendum(type) {
           kind: 'treaty',
           treatyType: 'eu',
           cooldownKey: 'treaty_eu',
-          title: 'Referendum ITALEXIT (Uscita da UE)',
-          targetLabel: "Denuncia dei Trattati UE e ritorno alla sovranità monetaria nazionale",
-          yesExplanation: "Uscita dell'Italia dall'Unione Europea e ripristino della sovranità monetaria",
-          noExplanation: "Conferma della permanenza dell'Italia nell'Unione Europea e nell'Eurozona",
+          title: 'Referendum: Uscire dall’Unione Europea?',
+          shortQuestion: 'Uscire dall’Unione Europea?',
+          yesOutcome: 'l’Italia lascia UE ed euro',
+          noOutcome: 'l’Italia resta nell’UE',
+          targetLabel: "Uscita da UE ed Eurozona",
+          yesExplanation: "SÌ = l’Italia lascia UE ed euro",
+          noExplanation: "NO = l’Italia resta nell’UE",
           yesAlignment: 'destra',
-          yesAlignmentLabel: '🦅 PROPOSTA SOVRANISTA (DESTRA / RADICALE)',
+          yesAlignmentLabel: 'Fronte sovranista',
           noAlignment: 'centro',
-          noAlignmentLabel: '🇪🇺 FRONTE EUROPEISTA (CENTRO / CENTRO-SINISTRA)',
+          noAlignmentLabel: 'Fronte europeista',
           sponsoredByGov: true,
           sponsorPartyId: p.id,
           launchedByPlayer: true,
@@ -10231,16 +10260,16 @@ export function launchExitReferendum(type) {
         };
         const rr = document.getElementById('refRibbon');
         if (rr) rr.style.display = 'block';
-        addFeed(`🇮🇹 <strong>INDETTO IL REFERENDUM ITALEXIT!</strong> Parte la <strong>Campagna Referendaria di ${campDays} giorni</strong> sull'uscita dell'Italia dall'Unione Europea (SÌ iniziale: ${initYes}%)!`, 'cr');
-        setTicker(`CAMPAGNA REFERENDARIA ITALEXIT: ${campDays} giorni al voto sull'uscita dall'Unione Europea!`);
+        addFeed(`🇮🇹 <strong>Referendum sull’UE:</strong> Uscire dall’Unione Europea? SÌ = l’Italia lascia UE ed euro; NO = resta nell’UE. Urne tra ${campDays} giorni (SÌ stimato ${Math.round(initYes)}%).`, 'cr');
+        setTicker(`Referendum: Uscire dall’Unione Europea? Urne tra ${campDays} giorni · SÌ ${Math.round(initYes)}%.`);
         openModal(
-          "🇮🇹 Indetto Referendum Consultivo d'Indirizzo: ITALEXIT",
+          "🇮🇹 Referendum: uscire dall’Unione Europea?",
           `<div style="font-size:13px; line-height:1.55; color:var(--text);">
-            Il Consiglio dei Ministri ha indetto il Referendum popolare sull'uscita dell'Italia dall'Unione Europea!<br><br>
-            • <strong>Durata Campagna:</strong> <strong>${campDays} giorni</strong> • <strong>SÌ iniziale stimato:</strong> <strong style="color:#34d399;">${initYes}%</strong><br>
-            • Puoi sostenere la campagna con i comizi nazionali nella scheda <em>Temi Caldi & Referendum</em>.
+            <strong>SÌ</strong> = l’Italia lascia UE ed euro · <strong>NO</strong> = l’Italia resta nell’UE.<br><br>
+            Urne tra <strong>${campDays} giorni</strong> · SÌ stimato: <strong style="color:#34d399;">${Math.round(initYes)}%</strong>.<br>
+            Puoi fare campagna dalla scheda <em>Temi Caldi & Referendum</em>.
           </div>`,
-          [{ label: "Avvia Campagna Referendaria", fn: () => { closeModal(); updateAllUI(); } }]
+          [{ label: "Avvia campagna", fn: () => { closeModal(); updateAllUI(); } }]
         );
       } else if (type === 'nato') {
         let leaveSupport = 35 + (100 - (game.foreignRels.usa || 70)) * 0.30 + ((game.foreignRels.russia || 18) * 0.22);
@@ -10250,14 +10279,17 @@ export function launchExitReferendum(type) {
           kind: 'treaty',
           treatyType: 'nato',
           cooldownKey: 'treaty_nato',
-          title: 'Referendum Uscita dalla NATO',
-          targetLabel: "Uscita dal Patto Atlantico e proclamazione della neutralità strategica",
-          yesExplanation: "Denuncia del Trattato Nord-Atlantico e neutralità militare della Repubblica",
-          noExplanation: "Conferma dell'appartenenza dell'Italia all'Alleanza Atlantica NATO",
+          title: 'Referendum: Uscire dalla NATO?',
+          shortQuestion: 'Uscire dalla NATO?',
+          yesOutcome: 'l’Italia lascia la NATO e diventa neutrale',
+          noOutcome: 'l’Italia resta nella NATO',
+          targetLabel: "Uscita dalla NATO e neutralità",
+          yesExplanation: "SÌ = l’Italia lascia la NATO e diventa neutrale",
+          noExplanation: "NO = l’Italia resta nella NATO",
           yesAlignment: 'sinistra',
-          yesAlignmentLabel: '🚩 PROPOSTA NEUTRALISTA / SOVRANISTA',
+          yesAlignmentLabel: 'Fronte neutralista / sovranista',
           noAlignment: 'centro',
-          noAlignmentLabel: '🛡️ FRONTE ATLANTISTA (CENTRO / CENTRO-DESTRA)',
+          noAlignmentLabel: 'Fronte atlantista',
           sponsoredByGov: true,
           sponsorPartyId: p.id,
           launchedByPlayer: true,
@@ -10271,8 +10303,8 @@ export function launchExitReferendum(type) {
         };
         const rr = document.getElementById('refRibbon');
         if (rr) rr.style.display = 'block';
-        addFeed(`🕊️ <strong>INDETTO IL REFERENDUM SULLA NATO!</strong> Parte la <strong>Campagna Referendaria di ${campDays} giorni</strong> sulla neutralità militare dell'Italia (SÌ iniziale: ${initYes}%)!`, 'cr');
-        setTicker(`CAMPAGNA REFERENDARIA NATO: ${campDays} giorni al voto sull'uscita dal Patto Atlantico!`);
+        addFeed(`🕊️ <strong>Referendum sulla NATO:</strong> Uscire dalla NATO? SÌ = neutralità militare; NO = resta nella NATO. Urne tra ${campDays} giorni (SÌ stimato ${Math.round(initYes)}%).`, 'cr');
+        setTicker(`Referendum: Uscire dalla NATO? Urne tra ${campDays} giorni · SÌ ${Math.round(initYes)}%.`);
         openModal(
           "🕊️ Indetto Referendum Popolare sull'Alleanza Atlantica (NATO)",
           `<div style="font-size:13px; line-height:1.55; color:var(--text);">
@@ -11860,55 +11892,51 @@ export function openRegionalCitizenVotingBoothModal(regId, cands, onVoted) {
 /* PUNTO 5 & PUNTO 8 (1.9.1): CABINA ELETTORALE DEL CITTADINO PER I REFERENDUM */
 export function openReferendumCitizenVotingBoothModal(ref, onVoted) {
   const mTagEl = document.getElementById('mTag');
-  if (mTagEl) mTagEl.textContent = 'CABINA ELETTORALE • REFERENDUM POPOLARE';
-  const yesAlign = ref.yesAlignmentLabel || 'PROPOSTA DEL SÌ';
-  const noAlign = ref.noAlignmentLabel || 'FRONTE DEL NO';
-  const yesExp = ref.yesExplanation || `Approva: ${ref.targetLabel || ref.title}`;
-  const noExp = ref.noExplanation || 'Mantiene la normativa attuale vigente';
+  if (mTagEl) mTagEl.textContent = 'VOTO REFERENDARIO';
+  const refMeta = buildReferendumShortMeta(ref, game.lawStates);
   const refKey = `referendum_vote:${ref.id || ref.title}:${game.turn}`;
 
   openModal(
-    `🗳️ Cabina Elettorale — ${ref.title}`,
+    `🗳️ Referendum: ${refMeta.question}`,
     `<div style="font-size:14px; line-height:1.65; color:var(--text);">
-      <div class="ev-meta-line">📅 ${fmtDate(game.date)} • Seggio Elettorale — Scheda Referendaria Personale</div>
-      È il giorno dello spoglio per il <strong>${ref.title}</strong>.<br>
-      Prima che la Corte di Cassazione chiuda lo scrutinio, esprimi il tuo <strong>voto personale e segreto</strong> sulla scheda referendaria:
+      <div class="ev-meta-line">📅 ${fmtDate(game.date)} · Urne aperte</div>
+      Esprimi il tuo voto personale prima dello spoglio:
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
         <div style="background:rgba(16,185,129,0.10); border:1px solid rgba(16,185,129,0.45); border-radius:10px; padding:10px 12px;">
-          <div style="font-size:11px; font-weight:800; color:#34d399; letter-spacing:0.4px;">✅ VOTARE SÌ • ${yesAlign}</div>
-          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${yesExp}</div>
+          <div style="font-size:11px; font-weight:800; color:#34d399; letter-spacing:0.4px;">✅ SÌ</div>
+          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${refMeta.yesOutcome}</div>
         </div>
         <div style="background:rgba(239,68,68,0.10); border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:10px 12px;">
-          <div style="font-size:11px; font-weight:800; color:#f87171; letter-spacing:0.4px;">❌ VOTARE NO • ${noAlign}</div>
-          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${noExp}</div>
+          <div style="font-size:11px; font-weight:800; color:#f87171; letter-spacing:0.4px;">❌ NO</div>
+          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${refMeta.noOutcome}</div>
         </div>
       </div>
     </div>`,
     [
       {
-        label: `✅ Vota SÌ — Approva la proposta (${yesAlign})`,
+        label: `✅ Vota SÌ — ${refMeta.yesOutcome}`,
         fn: () => {
           clearPendingDecision(refKey);
           {
             const plPol = ensurePlayerInPoliticians();
             const tgt = computeReferendumVoteCompassTarget(ref, 'yes', getPoliticianCurrentCompass(plPol));
-            applyTargetVoteCompassShift(plPol, tgt.targetE, tgt.targetS, `Voto referendario (SÌ): ${ref.title}`, tgt);
+            applyTargetVoteCompassShift(plPol, tgt.targetE, tgt.targetS, `Voto referendario (SÌ): ${refMeta.question}`, tgt);
           }
-          addFeed(`🗳️ <strong>SCHEDA REFERENDARIA NELL'URNA:</strong> Hai votato <strong>SÌ</strong> al referendum <em>"${ref.title}"</em>.`, 'ok');
+          addFeed(`🗳️ <strong>Voto al referendum:</strong> hai votato <strong>SÌ</strong> (${refMeta.question}).`, 'ok');
           closeModal();
           if (onVoted) onVoted('yes');
         }
       },
       {
-        label: `❌ Vota NO — Respingi la proposta (${noAlign})`,
+        label: `❌ Vota NO — ${refMeta.noOutcome}`,
         fn: () => {
           clearPendingDecision(refKey);
           {
             const plPol = ensurePlayerInPoliticians();
             const tgt = computeReferendumVoteCompassTarget(ref, 'no', getPoliticianCurrentCompass(plPol));
-            applyTargetVoteCompassShift(plPol, tgt.targetE, tgt.targetS, `Voto referendario (NO): ${ref.title}`, tgt);
+            applyTargetVoteCompassShift(plPol, tgt.targetE, tgt.targetS, `Voto referendario (NO): ${refMeta.question}`, tgt);
           }
-          addFeed(`🗳️ <strong>SCHEDA REFERENDARIA NELL'URNA:</strong> Hai votato <strong>NO</strong> al referendum <em>"${ref.title}"</em>.`, 'ok');
+          addFeed(`🗳️ <strong>Voto al referendum:</strong> hai votato <strong>NO</strong> (${refMeta.question}).`, 'ok');
           closeModal();
           if (onVoted) onVoted('no');
         }
