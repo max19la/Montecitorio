@@ -538,7 +538,7 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
     return;
   }
   if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-    alert("❌ IncompatibilitÀ costituzionale:\nIl Presidente della Repubblica è figura super partes e non può fondare o dirigere partiti politici durante il mandato al Quirinale!");
+    alert("❌ IncompatibilitÀ costituzionale:\nIl Capo dello Stato è figura super partes e non può fondare o dirigere partiti politici durante il mandato al Quirinale!");
     return;
   }
   if (game.funds < 80 || game.ap < 35) {
@@ -2536,13 +2536,13 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
 
       // Notizia ANSA coerente con la sequenza: annuncia l'evento senza spoilerare elezioni già aperte
       if (isDeath) {
-        addFeed(`🖤 <strong>Lutto nazionale al Quirinale:</strong> Il ${dateStr} si è spento a ${ageStr} il Capo dello Stato <strong>${ev.name}</strong>. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        addFeed(`🖤 <strong>Lutto nazionale al Quirinale:</strong> Il ${dateStr} si è spento a ${ageStr} il Capo dello Stato <strong>${ev.name}</strong>. <strong>${supplenteName}</strong> assume la supplenza temporanea`, 'cr');
         setTicker(`Lutto nazionale: Scomparso il Presidente della Repubblica ${ev.name} (${ageStr}). Supplenza a ${supplenteName}.`);
       } else if (isPlayerResign) {
-        addFeed(`📜 <strong>Dimissioni dal Quirinale:</strong> Il ${dateStr} il Capo dello Stato <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        addFeed(`📜 <strong>Dimissioni dal Quirinale:</strong> Il ${dateStr} il Capo dello Stato <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate. <strong>${supplenteName}</strong> assume la supplenza temporanea`, 'cr');
         setTicker(`Quirinale (art. 86 cost.): Dimissioni del Presidente della Repubblica ${ev.name}. Supplenza a ${supplenteName}.`);
       } else {
-        addFeed(`🏛️ <strong>Dimissioni dal colle del Quirinale:</strong> Il ${dateStr} il Capo dello Stato <strong>${ev.name}</strong> (${ageStr}) rassegna le dimissioni anticipate per motivi d'età. <strong>${supplenteName}</strong> assume la supplenza temporanea ex Art. 86 Cost.`, 'cr');
+        addFeed(`🏛️ <strong>Dimissioni dal colle del Quirinale:</strong> Il ${dateStr} il Capo dello Stato <strong>${ev.name}</strong> (${ageStr}) rassegna le dimissioni anticipate per motivi d'età. <strong>${supplenteName}</strong> assume la supplenza temporanea`, 'cr');
         setTicker(`Quirinale (art. 86 cost.): Dimissioni anticipate del Presidente della Repubblica ${ev.name}. Supplenza a ${supplenteName}.`);
       }
 
@@ -2563,7 +2563,7 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
               <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
                 • <strong>Data:</strong> ${dateStr}<br>
                 • <strong>Età:</strong> ${ageStr}<br>
-                • <strong>Supplenza (Art. 86 Cost.):</strong> ${supplenteName}
+                • <strong>Supplenza:</strong> ${supplenteName}
               </div>
             </div>
             Il Paese osserva il lutto nazionale per la scomparsa del Capo dello Stato <strong>${ev.name}</strong>, spentosi il <strong>${dateStr}</strong> all'età di <strong>${ageStr}</strong>.<br><br>
@@ -2576,7 +2576,7 @@ export function openQuirinaleSuccessionAnnouncementModal(ev) {
               <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
                 • <strong>Data:</strong> ${dateStr}<br>
                 • <strong>Età:</strong> ${ageStr}<br>
-                • <strong>Supplenza (Art. 86 Cost.):</strong> ${supplenteName}
+                • <strong>Supplenza:</strong> ${supplenteName}
               </div>
             </div>
             Il Presidente della Repubblica <strong>${ev.name}</strong> (${ageStr}) ha rassegnato le dimissioni anticipate in data <strong>${dateStr}</strong>.<br><br>
@@ -2746,7 +2746,7 @@ export function annualAgingAndSuccession() {
       let premierCessationEvent = null;
       syncDerivedAgesInState();
 
-      // PUNTO 6 (1.9): Le elezioni del Presidente della Repubblica avvengono SOLO a scadenza naturale del settennato, dimissioni per motivi di salute o decesso (Art. 86 Cost.)
+      // PUNTO 6 (1.9): Le elezioni del Presidente della Repubblica avvengono SOLO a scadenza naturale del settennato, dimissioni per motivi di salute o decesso
       if (!game.isDictatorship && !game.president.isPlayer && game.president.age >= 87 && game.date < game.president.endDate) {
         const presImpedimentProb = (game.president.age - 85) * 0.045;
         if (Math.random() < presImpedimentProb) {
@@ -2771,7 +2771,7 @@ export function annualAgingAndSuccession() {
           }
           recordPoliticianHistory(outgoingPres, isDeath ? `Scomparso durante il mandato al Quirinale all'età di ${outgoingAge} anni` : `Rassegna le dimissioni dal Quirinale per motivi d'età (${outgoingAge} anni)`, 'Presidente Emerito della Repubblica');
           const supplenteName = game.senateSpeaker?.name || 'Il Presidente del Senato';
-          game.president.area = `Supplenza ex Art. 86 Cost. (${supplenteName})`;
+          game.president.area = `Supplenza (${supplenteName})`;
           game.president.endDate = new Date(game.date.getFullYear(), game.date.getMonth(), game.date.getDate());
           quirinaleSuccessionEvent = {
             kind: isDeath ? 'death' : 'resignation',
@@ -3922,7 +3922,7 @@ export function triggerBalancedAiResignation() {
       if (game.isDictatorship || game.campaignActive) return false;
       const roll = Math.random();
 
-      // Caso 1 (45%): Un Segretario IA anziano (>= 68a) o logorato lascia la guida del partito e diventa Statista Super Partes (eleggibile anche al Quirinale!)
+      // Caso 1 (45%): Un Segretario IA anziano (>= 68a) o logorato lascia la guida del partito e diventa Statista neutrale (eleggibile anche al Quirinale!)
       if (roll < 0.45) {
         const candParties = game.parties.filter(pt =>
           pt.id !== game.playerPartyId &&
@@ -3954,7 +3954,7 @@ export function triggerBalancedAiResignation() {
               pt.wingAge = getPoliticianAge(nw);
             }
             syncPartyNameWithLeader(pt, succ.name);
-            recordPoliticianHistory(outgoingSec, `Rassegna le dimissioni dalla Segreteria di ${pt.short} assumendo un profilo istituzionale super partes`, 'Statista Super Partes');
+            recordPoliticianHistory(outgoingSec, `Rassegna le dimissioni dalla Segreteria di ${pt.short} assumendo un profilo istituzionale super partes`, 'Statista neutrale');
             recordPoliticianHistory(succ.name, `Eletto Segretario Nazionale di ${pt.short} dopo il passo indietro di ${outgoingSec}`, `Segretario Nazionale ${pt.short}`);
             if (outgoingPol && !getPersonCurrentOffice(outgoingPol.name)) {
               outgoingPol.partyId = 'tech';
@@ -5864,8 +5864,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           name: pc.name,
           partyId: linkedPol ? getEffectivePoliticianPartyId(linkedPol) : 'tech',
           region: linkedPol?.region || null,
-          partyBadge: pc.area || 'Personalità Super Partes',
-          area: pc.area || 'Personalità Super Partes',
+          partyBadge: pc.area || 'Personalità neutrale',
+          area: pc.area || 'Personalità neutrale',
           idealIdeo: pc.idealIdeo ?? linkedPol?.compass?.ideoScore ?? 2.0,
           trust: Math.max(78, Math.min(92, Math.round(pc.trust || 84))),
           isPresetStatesperson: true,
@@ -5952,7 +5952,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
             partyId: 'tech',
             region: outgoingPresPol?.region || null,
             partyBadge: `Presidente della Repubblica uscente (${game.president.termsServed || 1}° mandato)`,
-            area: 'Presidente della Repubblica uscente — Super Partes',
+            area: 'Presidente della Repubblica uscente — neutrale',
             idealIdeo: outgoingPresPol?.compass?.ideoScore ?? 2.0,
             trust: Math.max(50, Math.min(98, Math.round(game.president.trust || 82))),
             isOutgoingPresident: true,
@@ -6159,7 +6159,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const newTermsServed = isReelected ? (prevTerms + 1) : 1;
         game.president.name = winnerCand.name;
         game.president.age = winnerCand.age;
-        game.president.area = 'Presidente della Repubblica — Super Partes';
+        game.president.area = 'Presidente della Repubblica — neutrale';
         game.president.endDate = new Date(game.date.getFullYear() + 7, game.date.getMonth(), game.date.getDate());
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
@@ -6189,8 +6189,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         openModal(`👑 ${isReelected? `Rielezione al Quirinale (${newTermsServed}° Mandato)` : 'Fumata Bianca a Montecitorio'}: ${winnerCand.name}!`,
           `<div style="font-size:13px; line-height:1.6; color:var(--text);">
             La campana di Montecitorio suona a distesa: al <strong>${ballotNum}° scrutinio</strong> il Parlamento in seduta comune e i delegati regionali hanno ${isReelected ? `<strong>rieletto per un ${newTermsServed}° mandato settennale</strong>` : 'eletto'} <strong>${winnerCand.name} (${winnerCand.age} anni)</strong> <strong>Presidente della Repubblica Italiana</strong> con <strong>${votes} voti</strong> su ${totalElectors} Grandi Elettori (quorum richiesto: ${quorum}).<br><br>
-            • <strong>Profilo Costituzionale:</strong> ${winnerCand.partyBadge || 'Personalità Super Partes'} · Indice Statista: <strong>${winnerCand.statesmanship}/99</strong><br>
-            • <strong>Mandato Settennale (Art. 85 Cost.):</strong> fino al <strong>${fmtDate(game.president.endDate)}</strong><br>
+            • <strong>Profilo Costituzionale:</strong> ${winnerCand.partyBadge || 'Personalità neutrale'} · Indice Statista: <strong>${winnerCand.statesmanship}/99</strong><br>
+            • <strong>Mandato Settennale:</strong> fino al <strong>${fmtDate(game.president.endDate)}</strong><br>
             ${winnerCand.isPlayer ? `<div style="margin-top:8px; padding:8px 10px; background:rgba(234,179,8,0.14); border:1px solid var(--gold); border-radius:8px; color:var(--gold-lt); font-weight:700;">👑 Hai giurato fedeltà alla Costituzione davanti alle Camere riunite: esercita le prerogative super partes del Colle nella scheda <em>Emiciclo & Quirinale</em>!</div>` : ''}
           </div>`,
           [{ label: "🇮🇹 Assisti al Giuramento e al Saluto dei Corazzieri", fn: () => {
@@ -6463,7 +6463,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
             : (college.playerControlledElectors > 0
               ? `Controlli direttamente <strong>${college.playerControlledElectors} Grandi Elettori</strong> (${college.playerElectorRole === 'regional_delegate' ? `Delegazione Regione ${college.playerGovRegId}` : player.name}). Scegli chi votare nell'urna di Montecitorio:`
               : `<div style="background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.40); border-radius:8px; padding:8px 11px; margin-bottom:8px; font-size:12px; color:var(--text);">
-                  🏛️ <strong>POSIZIONE ISTITUZIONALE:</strong> Non controlli seggi diretti in Aula (0 Grandi Elettori), ma ${canPlayerCandidate ? '<strong>sei pienamente eleggibile ex Art. 84 Cost.</strong> e i gruppi parlamentari e i delegati regionali voteranno liberamente anche sul tuo profilo!' : 'puoi seguire lo spoglio o rilasciare un endorsement pubblico.'}
+                  🏛️ <strong>POSIZIONE ISTITUZIONALE:</strong> Non controlli seggi diretti in Aula (0 Grandi Elettori), ma ${canPlayerCandidate ? '<strong>sei pienamente eleggibile</strong> e i gruppi parlamentari e i delegati regionali voteranno liberamente anche sul tuo profilo!' : 'puoi seguire lo spoglio o rilasciare un endorsement pubblico.'}
                 </div>`)}
         `;
       }
@@ -6480,7 +6480,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const actionLabel = cand.isPlayer
           ? (isPlayerOutgoingPres ? `👑 DISPONIBILITÀ A UN NUOVO MANDATO: ${cand.name}` : `👑 CANDIDATI AL QUIRINALE: ${cand.name}`)
           : (college.playerControlledElectors > 0 ? `🗳️ Vota ${cand.name}` : `📣 Sostieni / Osserva ${cand.name}`);
-        const partisanNote = cand.partisanshipLoad >= 20 ? ' · ⚠️ Ruolo partitico attivo (forte veto avversario)' : (cand.partisanshipLoad === 0 ? ' · ✅ Garanzia Super Partes' : '');
+        const partisanNote = cand.partisanshipLoad >= 20 ? ' · ⚠️ Ruolo partitico attivo (forte veto avversario)' : (cand.partisanshipLoad === 0 ? ' · ✅ Garanzia neutrale' : '');
 
         btn.innerHTML = `
           <strong>${actionLabel} (${cand.age}a) — [${cand.partyBadge}] — Statista ${cand.statesmanship}/99 · Stima ~${estV} voti</strong>
@@ -7154,14 +7154,14 @@ export function selectChamberSpeakersForLegislature(govParties = [], opts = {}) 
       let chamberRunnerUp = null;
       let playerOffer = null;
 
-      // Rimpasto puro: i Presidenti di Camera e Senato restano sempre in carica (Art. 63 Cost.)
+      // Rimpasto puro: i Presidenti di Camera e Senato restano sempre in carica
       if (isReshuffle) {
         senateCand = resolveActiveIncumbent(game.senateSpeaker, 'senate');
         if (senateCand) { used.add(senateCand.id); keptSenate = true; }
         chamberCand = resolveActiveIncumbent(game.chamberSpeaker, 'chamber');
         if (chamberCand) { used.add(chamberCand.id); keptChamber = true; }
       } else if (!isNewLeg && !opts.forceNewSpeakers) {
-        // Cambio di governo a legislatura in corso: continuità istituzionale ex Art. 63 Cost.
+        // Cambio di governo a legislatura in corso: continuità istituzionale
         const incSen = resolveActiveIncumbent(game.senateSpeaker, 'senate');
         if (incSen) {
           const inNewGov = govPartyIds.has(getEffectivePoliticianPartyId(incSen));
@@ -7301,7 +7301,7 @@ export function openPlayerSpeakerOfferModal(offer) {
           I gruppi parlamentari${offer.isGuaranteeSlot ? ' — nell’ambito di un accordo istituzionale di garanzia d’Aula —' : ' della maggioranza'} hanno indicato il tuo nome (<strong>${game.leader.name}</strong>, ${myParty?.short || 'Parlamento'}) per l'elezione a <strong>${chamberTitle}</strong>.<br><br>
           <div class="box" style="margin-bottom:10px; border-color:var(--gold-bd);">
             • <strong>Profilo valutato dall'Aula:</strong> Forza corrente <strong>${game.leader.internalSupport}%</strong> · Prestigio <strong>${game.leader.prestige}%</strong> · Età <strong>${game.leader.age} anni</strong><br>
-            • <strong>Prerogative:</strong> ${isSen ? 'Supplenza del Capo dello Stato (Art. 86 Cost.), guida di Palazzo Madama, +3 peso Cencelli al partito.' : 'Presidenza del Parlamento in seduta comune (Quirinale), calendario DDL di Montecitorio, +3 peso Cencelli al partito.'}<br>
+            • <strong>Prerogative:</strong> ${isSen ? 'Supplenza del Capo dello Stato, guida di Palazzo Madama, +3 peso Cencelli al partito.' : 'Presidenza del Parlamento in seduta comune (Quirinale), calendario DDL di Montecitorio, +3 peso Cencelli al partito.'}<br>
             • <strong>Incompatibilità:</strong> La carica è incompatibile con un Ministero${myMinNow ? ` (accettando lascerai il dicastero <strong>${myMinNow.ministry.name.split(' (')[0]}</strong> a un collega di ${myParty?.short || 'partito'})` : ''}.
           </div>
           Accetti la designazione e lo scrutinio d'Aula?
@@ -7445,7 +7445,7 @@ export function setDraftOfficeSlot(slotKey, polId) {
       const pol = POLITICIANS.find(x => x.id === polId);
       if (!pol) return;
       if (slotKey !== 'senate' && slotKey !== 'chamber' && isExcludedAsRecentExPremierFromCabinet(pol, pol.name, draftPMName)) {
-        alert(`⛔ Incompatibilità politica (1.9.7.1): ${pol.name} è il Presidente del Consiglio uscente e non può assumere un Ministero nel governo immediatamente successivo.`);
+        alert(`⛔ Incompatibilità politica (1.9.7.1): ${pol.name} è il Premier uscente e non può assumere un Ministero nel governo immediatamente successivo.`);
         renderManualGovModalContent();
         return;
       }
@@ -7671,13 +7671,13 @@ export function renderManualGovModalContent() {
       const mefParty = game.parties.find(x => x.id === mefPol?.partyId);
       const estParty = game.parties.find(x => x.id === estPol?.partyId);
       const quirinaleWarning = ((mefParty && mefParty.stances.eu === 4) || (estParty && estParty.stances.foreign === 0 && game.inNATO))
-        ? `⚠️ <strong>RILIEVO DEL QUIRINALE (Art. 92 Cost.):</strong> Il Presidente ${game.president.name} esprime preoccupazione per un profilo anti-trattati al MEF o alla Farnesina (-10% Fiducia Colle se confermato).`
-        : `✅ <strong>GRADIMENTO DEL QUIRINALE (Art. 92 Cost.):</strong> Il Presidente della Repubblica ${game.president.name} è pronto a firmare i decreti di nomina dei ${MINISTRIES.length} Ministri.`;
+        ? `⚠️ <strong>RILIEVO DEL QUIRINALE:</strong> Il Presidente ${game.president.name} esprime preoccupazione per un profilo anti-trattati al MEF o alla Farnesina (-10% Fiducia Colle se confermato).`
+        : `✅ <strong>GRADIMENTO DEL QUIRINALE:</strong> Il Presidente della Repubblica ${game.president.name} è pronto a firmare i decreti di nomina dei ${MINISTRIES.length} Ministri.`;
 
       document.getElementById('mTag').textContent = `FORMAZIONE DEL GOVERNO ${draftPMName.toUpperCase()} • SCIOGLIMENTO DELLA RISERVA`;
       document.getElementById('mTitle').textContent = `🏛️ Componi il Consiglio dei ${MINISTRIES.length} Ministri ed Eleggi i Presidenti delle Camere`;
       document.getElementById('mBody').innerHTML = `
-        Nella realtà costituzionale italiana (Art. 92 Cost.), il Presidente del Consiglio incaricato (<strong>${draftPMName}</strong>) propone al Presidente della Repubblica la <strong>lista dei ${MINISTRIES.length} Ministri</strong>, mentre la maggioranza elegge i <strong>Presidenti di Senato e Camera</strong>. <em>Ogni personalità può ricoprire una sola carica istituzionale!</em><br>
+        Nella realtà costituzionale italiana, il Presidente del Consiglio incaricato (<strong>${draftPMName}</strong>) propone al Presidente della Repubblica la <strong>lista dei ${MINISTRIES.length} Ministri</strong>, mentre la maggioranza elegge i <strong>Presidenti di Senato e Camera</strong>. <em>Ogni personalità può ricoprire una sola carica istituzionale!</em><br>
         <div style="margin:8px 0; padding:8px; border-radius:8px; background:var(--bg-2); border:1px solid var(--gold-bd);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
             <strong style="color:var(--gold-lt);">⚖️ Equilibrio Manuale Cencelli (${MINISTRIES.length} Ministeri + Presidenze Camere):</strong>
@@ -7958,7 +7958,7 @@ export function indAction(type) {
       if (game.isImprisoned) { alert("Sei detenuto a Rebibbia! Devi prima uscire dal carcere."); return; }
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (type === 'found_party' && game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ IncompatibilitÀ costituzionale:\nIl Presidente della Repubblica è figura super partes e non può fondare partiti politici durante il mandato al Quirinale! Rassegna prima le dimissioni dal Colle.");
+        alert("❌ IncompatibilitÀ costituzionale:\nIl Capo dello Stato è figura super partes e non può fondare partiti politici durante il mandato al Quirinale! Rassegna prima le dimissioni dal Colle.");
         return;
       }
       if (type === 'saggio') {
@@ -7986,7 +7986,7 @@ export function indAction(type) {
 export function internalPartyAction(mode) {
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Presidente della Repubblica è super partes e non partecipa alla vita interna di correnti o partiti!");
+        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato è super partes e non partecipa alla vita interna di correnti o partiti!");
         return;
       }
       const p = getP();
@@ -8008,7 +8008,7 @@ export function internalPartyAction(mode) {
         const turnsSinceLastCong = game.turn - (game.lastCongressTurn || -365);
         const isCrisis = ((p.leaderTrust || 75) <= 42 || game.leader.internalSupport >= 68);
         if (curY < nextCongY && !isCrisis) {
-          alert(`⏳ Congresso ordinario non ancora convocabile (Art. 12 Statuto):\nIl prossimo Congresso Ordinario di ${p.short} è previsto nel ${nextCongY}.\nPer convocare un Congresso Straordinario anticipato serve una grave crisi interna (Fiducia della Segreteria <= 42% o tua Forza Corrente >= 68%)!`);
+          alert(`⏳ Congresso ordinario non ancora convocabile (Art. 12 Statuto):`);
           return;
         }
         if (turnsSinceLastCong < 180) {
@@ -8065,7 +8065,7 @@ export function joinPartyAsMember(targetId) {
         return;
       }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ IncompatibilitÀ costituzionale (Artt. 84 e 87 Cost.):\nIl Presidente della Repubblica è figura super partes e non può iscriversi a partiti politici durante il settennato al Quirinale! Devi prima dimetterti dalla Presidenza della Repubblica.");
+        alert("❌ IncompatibilitÀ costituzionale (Artt. 84 e 87 Cost.):");
         return;
       }
       if (game.inExile) {
@@ -8203,7 +8203,7 @@ export function openPersonalPartyFateModal(oldParty, destParty) {
 export function campAct(t) {
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Presidente della Repubblica è garante super partes e non partecipa a comizi o duelli TV di parte!");
+        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato è garante super partes e non partecipa a comizi o duelli TV di parte!");
         return;
       }
       const p = getP();
@@ -8222,7 +8222,7 @@ export function campAct(t) {
 export function orgAct(t) {
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (t === 'funds' && game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Presidente della Repubblica non effettua raccolte fondi di partito!");
+        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato non effettua raccolte fondi di partito!");
         return;
       }
       const p = getP();
@@ -8330,7 +8330,7 @@ export function setStance(key, idx) {
 export function toggleFlag(key) {
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Presidente della Repubblica non gestisce programmi elettorali di partito!");
+        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato non gestisce programmi elettorali di partito!");
         return;
       }
       if (game.partyRole === 'member') {
@@ -8358,7 +8358,7 @@ export function campaignReferendumAction(side) {
       if (!game.activeReferendum) return;
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Presidente della Repubblica indice i referendum con decreto ma rimane rigorosamente neutrale nella campagna referendaria!");
+        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato indice i referendum con decreto ma rimane rigorosamente neutrale nella campagna referendaria!");
         return;
       }
       const used = game.activeReferendum.ralliesUsed || 0;
@@ -8407,7 +8407,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
       if (game.isImprisoned) { alert("Sei detenuto a Rebibbia!"); return; }
       // PUNTO 9 (1.8): Il Presidente della Repubblica è garante neutrale e non propone DDL di parte
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIn qualità di Presidente della Repubblica rappresenti la Nazione e sei super partes!\nNon puoi presentare DDL di parte in Parlamento; puoi esercitare la Moral Suasion o rinviare le leggi prive di copertura alle Camere.");
+        alert("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato rappresenti la Nazione e sei super partes!\nNon puoi presentare DDL di parte in Parlamento; puoi esercitare la Pressione istituzionale o rinviare le leggi prive di copertura alle Camere.");
         return;
       }
       const law = HOT_LAWS.find(l => l.id === lawId);
@@ -8415,7 +8415,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
 
       const lawCdLeft = Math.max(0, (game.lawCooldowns[lawId] || 0) - game.turn);
       if (lawCdLeft > 0) {
-        alert(`⏳ Moratoria Legislativa in vigore su "${law.title}"!\nQuesta legge è già stata votata o modificata di recente: per regolamento parlamentare devono trascorrere ancora ${lawCdLeft} giorni prima di poter calendarizzare un nuovo DDL sullo stesso tema.`);
+        alert(`⏳ Moratoria Legislativa in vigore su "${law.title}"!`);
         return;
       }
 
@@ -8426,9 +8426,9 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
       const p = getP();
       const isInd = (game.partyRole === 'independent' || p.id === 'ind');
 
-      // Punti 14 & 15: Prerogativa parlamentare (Art. 71 Cost.) - servono seggi o carica esecutiva!
+      // Punti 14 & 15: Prerogativa parlamentare - servono seggi o carica esecutiva!
       if (p.seats === 0 && game.currentPM !== game.leader.name && !getPlayerMinistry()) {
-        alert("❌ PREROGATIVA COSTITUZIONALE (Art. 71 Cost.):\n" +
+        alert("❌ PREROGATIVA COSTITUZIONALE:\n" +
               "Non hai parlamentari a Montecitorio o al Senato (0 seggi) e non fai parte dell'Esecutivo!\n" +
               "Non puoi presentare direttamente Disegni di Legge (DDL) in Aula.\n\n" +
               "Strumenti civici a tua disposizione:\n" +
@@ -8599,7 +8599,7 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       if (game.isImprisoned) { alert("Sei detenuto a Rebibbia!"); return; }
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Presidente della Repubblica non raccoglie firme per referendum di parte, ma li indice con decreto una volta convalidati dalla Cassazione!");
+        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non raccoglie firme per referendum di parte, ma li indice con decreto una volta convalidati dalla Cassazione!");
         return;
       }
       const p = getP();
@@ -8918,7 +8918,7 @@ export function leaveCurrentCoalition() {
 export function diploAct(targetId, mode) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ costituzionale del quirinale:\nIl Presidente della Repubblica è super partes e non stringe alleanze né attacca i partiti politici!");
+        alert("❌ NeutralitÀ costituzionale del quirinale:\nIl Capo dello Stato è super partes e non stringe alleanze né attacca i partiti politici!");
         return;
       }
       if ((mode === 'invite' || mode === 'liftVeto') && game.partyRole === 'member') {
@@ -9139,7 +9139,7 @@ export function callSpeakerElectionVote(chamberType) {
 
 export function assignMin(minId, polId) {
       if (!polId || game.isImprisoned) return;
-      // PUNTO 2 (1.8.1): Prerogativa esclusiva del Presidente del Consiglio (Art. 92 Cost.)
+      // PUNTO 2 (1.8.1): Prerogativa esclusiva del Presidente del Consiglio
       const isPlayerPM = (game.currentPM === game.leader.name || game.currentPM === `${game.leader.name} (Tecnico)`);
       if (!isPlayerPM) {
         alert("❌ Prerogativa costituzionale esclusiva:\nSolo il Presidente del governo può proporre la nomina e il rimpasto dei Ministri del governo!");
@@ -9178,8 +9178,8 @@ export function assignMin(minId, polId) {
 
       if (!game.isDictatorship && game.stateForm !== 'presidenziale' && (minId === 'mef' || minId === 'esteri' || minId === 'giustizia') && pol.comp < 68 && game.president.trust < 70 && !game.president.isPlayer) {
         game.president.trust = Math.max(15, game.president.trust - 10);
-        alert(`⚠️ AltolÀ del quirinale: Il Presidente della Repubblica ${game.president.name} oppone rilievi costituzionali sulla nomina di ${pol.name} a ${mInfo.name}!`);
-        addFeed(`🏛️ <strong>Rilievo del Quirinale (Art. 92 Cost.):</strong> Il Capo dello Stato blocca la nomina di ${pol.name} a ${mInfo.name}!`, 'cr');
+        alert(`⚠️ AltolÀ del quirinale: Il Capo dello Stato ${game.president.name} oppone rilievi costituzionali sulla nomina di ${pol.name} a ${mInfo.name}!`);
+        addFeed(`🏛️ <strong>Rilievo del Quirinale:</strong> Il Capo dello Stato blocca la nomina di ${pol.name} a ${mInfo.name}!`, 'cr');
         updateAllUI();
         return;
       }
@@ -9234,7 +9234,7 @@ export function executeGovDecree(decreeId) {
       const curDef = computeStructuralDeficit(game.budget, game.defenseSpendGDP, game.fiscalAdjustment);
       const decImpact = Number(dec.deficitImpact) || 0;
       if (!game.isDictatorship && decImpact > 0 && (curDef + decImpact) > 6.5) {
-        alert(`⚖️ Rilievo della ragioneria generale E del quirinale:\nIl Deficit pubblico è già al ${curDef}% del PIL! Non è possibile firmare un ulteriore decreto in scostamento (+${decImpact}% Deficit) senza prima approvare coperture finanziarie nella Legge di Bilancio.`);
+        alert(`⚖️ Rilievo della ragioneria generale E del quirinale:`);
         return;
       }
       if (!useTurnAction('exec_dec_' + decreeId, dec.title)) return;
@@ -9258,7 +9258,7 @@ export function executeGovDecree(decreeId) {
         `<div style="font-size:13px; color:var(--text); line-height:1.55;">
           Il Consiglio dei Ministri ha approvato il <strong>${dec.icon} ${dec.title}</strong> su proposta di <strong>${game.leader.name}</strong>.<br><br>
           ${dec.desc}<br><br>
-          • <strong>Copertura Finanziaria (Art. 81 Cost.):</strong> A carico del Bilancio dello Stato (nessun addebito alla tesoreria privata di partito; Deficit pubblico aggiornato al <strong>${game.budget.deficit}%</strong>).<br>
+          • <strong>Copertura Finanziaria:</strong> A carico del Bilancio dello Stato (nessun addebito alla tesoreria privata di partito; Deficit pubblico aggiornato al <strong>${game.budget.deficit}%</strong>).<br>
           • Il provvedimento è controfirmato dal Quirinale e pubblicato in Gazzetta Ufficiale.
         </div>`,
         [{ label: "Prendi Atto del Decreto", fn: () => { closeModal(); updateAllUI(); } }]
@@ -9270,7 +9270,7 @@ export function executeGovDecree(decreeId) {
 export function proposeConstitutionalReform(targetFormId) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale (Artt. 87 e 138 Cost.):\nIl Presidente della Repubblica è garante della Costituzione vigente e non ha iniziativa di revisione costituzionale in Parlamento!");
+        alert("❌ Prerogativa costituzionale (Artt. 87 e 138 Cost.):\nIl Capo dello Stato è garante della Costituzione vigente e non ha iniziativa di revisione costituzionale in Parlamento!");
         return;
       }
       const pCheck = getP();
@@ -9425,13 +9425,13 @@ export function applyStateFormChange(sfOrId, opts = {}) {
       const prevForm = game.stateForm;
       game.stateForm = sf.id;
 
-      // Se si esce dal Presidenzialismo tornando a una forma con Capo dello Stato Super Partes, separa di nuovo Quirinale e Palazzo Chigi
+      // Se si esce dal Presidenzialismo tornando a una forma con Capo dello Stato neutrale, separa di nuovo Quirinale e Palazzo Chigi
       if (prevForm === 'presidenziale' && sf.id !== 'presidenziale') {
         if (game.president.isPlayer && game.playerPartyId !== 'ind') {
           const guarantor = PRES_CANDIDATES.find(c => normPolName(c.name) !== normPolName(game.leader.name) && !game.parties.some(pt => normPolName(pt.leader) === normPolName(c.name))) || { name: 'Sergio Mattarella', age: 85 };
           game.president.name = guarantor.name;
           game.president.age = guarantor.age || 75;
-          game.president.area = 'Presidente della Repubblica — Super Partes';
+          game.president.area = 'Presidente della Repubblica — neutrale';
           game.president.isPlayer = false;
         } else if (normPolName(game.president.name) === normPolName(game.currentPM)) {
           const leadGovP = [...game.parties].filter(x => x.inGov && x.seats > 0).sort((a, b) => b.seats - a.seats)[0]
@@ -9439,13 +9439,13 @@ export function applyStateFormChange(sfOrId, opts = {}) {
           if (game.president.isPlayer) {
             game.partyRole = 'president_rep';
             game.playerPartyId = 'ind';
-            game.president.area = 'Presidente della Repubblica — Super Partes';
+            game.president.area = 'Presidente della Repubblica — neutrale';
             if (leadGovP) game.currentPM = leadGovP.leader;
           } else {
             const guarantor = PRES_CANDIDATES.find(c => normPolName(c.name) !== normPolName(game.currentPM) && !game.parties.some(pt => normPolName(pt.leader) === normPolName(c.name))) || { name: 'Sergio Mattarella', age: 85 };
             game.president.name = guarantor.name;
             game.president.age = guarantor.age || 75;
-            game.president.area = 'Presidente della Repubblica — Super Partes';
+            game.president.area = 'Presidente della Repubblica — neutrale';
           }
         }
       }
@@ -9481,7 +9481,7 @@ export function applyStateFormChange(sfOrId, opts = {}) {
 export function prepareCoupAction(type) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Alto tradimento escluso:\nIl Presidente della Repubblica è Comandante delle Forze Armate e custode della Costituzione: non può preparare operazioni eversive!");
+        alert("❌ Alto tradimento escluso:\nIl Capo dello Stato è Comandante delle Forze Armate e custode della Costituzione: non può preparare operazioni eversive!");
         return;
       }
       if (type === 'security') {
@@ -9505,7 +9505,7 @@ export function attemptCoupDetat(chance) {
       if (game.isImprisoned) { alert("Sei detenuto nel Carcere di Rebibbia! Non puoi tentare un colpo di Stato dalla cella."); return; }
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Garante supremo della costituzione:\nIl Presidente della Repubblica non tenta colpi di Stato!");
+        alert("❌ Garante supremo della costituzione:\nIl Capo dello Stato non tenta colpi di Stato!");
         return;
       }
       if (game.ap < 45) { alert("Servono 45 ⚡ per lanciare un Colpo di Stato!"); return; }
@@ -9726,14 +9726,14 @@ export function govVerifica() {
 export function openCrisis() {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Presidente della Repubblica non apre crisi politiche di parte! Usa le prerogative del Quirinale nella scheda Emiciclo & Quirinale.");
+        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non apre crisi politiche di parte! Usa le prerogative del Quirinale nella scheda Emiciclo & Quirinale.");
         return;
       }
       const p = getP();
       const isPlayerPM = normPolName(game.currentPM) === normPolName(game.leader.name);
 
       if (!isPlayerPM && game.partyRole === 'member') {
-        alert(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi ritirare unilateralmente la delegazione di ${p.short} dal Governo! Questa decisione appartiene al Segretario Nazionale (${p.leader}) o al Presidente del Consiglio.`);
+        alert(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi ritirare unilateralmente la delegazione di ${p.short} dal Governo! Questa decisione appartiene al Segretario Nazionale (${p.leader}) o al Premier.`);
         return;
       }
 
@@ -9742,7 +9742,7 @@ export function openCrisis() {
         if (game.president.isPlayer || isPlayerPM) {
           openManualGovernmentFormationModal(game.parties.filter(x => x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId, { isReshuffle: true });
         } else {
-          alert("🦅 Separazione dei poteri (Repubblica Presidenziale):\nNel Presidenzialismo solo il Presidente della Repubblica eletto dal popolo può nominare o rimpastare i Ministri del governo!");
+          alert("🦅 Separazione dei poteri (Repubblica Presidenziale):\nNel Presidenzialismo solo il Capo dello Stato eletto dal popolo può nominare o rimpastare i Ministri del governo!");
         }
         return;
       }
@@ -9868,7 +9868,7 @@ export function openCrisis() {
 export function oppHearing() {
       if (game.isImprisoned) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Presidente della Repubblica non partecipa al Question Time d'opposizione contro il Governo!");
+        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non partecipa al Question Time d'opposizione contro il Governo!");
         return;
       }
       const p = getP();
@@ -9897,7 +9897,7 @@ export function oppHearing() {
 export function oppFilibuster() {
       if (game.isImprisoned) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Presidente della Repubblica non può condurre ostruzionismo parlamentare contro i decreti del Governo!");
+        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non può condurre ostruzionismo parlamentare contro i decreti del Governo!");
         return;
       }
       const p = getP();
@@ -9925,20 +9925,20 @@ export function tableSfiducia() {
       if (game.isImprisoned) return;
       const p = getP();
 
-      // PUNTO 9 (1.8): Il Presidente della Repubblica è garante neutrale super partes (Art. 87 Cost.) e non può sfiduciare il Governo!
+      // PUNTO 9 (1.8): Il Presidente della Repubblica è garante neutrale super partes e non può sfiduciare il Governo!
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIn qualità di Presidente della Repubblica rappresenti l'unità nazionale e sei super partes!\nNon puoi presentare mozioni di sfiducia parlamentari contro il Governo.");
+        alert("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato rappresenti l'unità nazionale e sei super partes!\nNon puoi presentare mozioni di sfiducia parlamentari contro il Governo.");
         return;
       }
 
       // PUNTO 21 (1.7): Nella Repubblica Presidenziale vige la separazione dei poteri: il Parlamento NON può sfiduciare il Presidente eletto dal popolo!
       if (game.stateForm === 'presidenziale') {
-        alert("🦅 Separazione costituzionale dei poteri (Repubblica Presidenziale):\nNella Repubblica Presidenziale il Presidente della Repubblica e Capo del governo è eletto direttamente dal popolo e non è soggetto al voto di fiducia o di sfiducia del Parlamento!");
+        alert("🦅 Separazione costituzionale dei poteri (Repubblica Presidenziale):");
         return;
       }
 
       if (p.seats === 0) {
-        alert("❌ Prerogativa costituzionale:\nNon hai deputati a Montecitorio (0 seggi)!\nAi sensi della Costituzione, la mozione di sfiducia deve essere sottoscritta da almeno un decimo dei componenti della Camera (almeno 40 deputati). Non può essere presentata da forze extra-parlamentari.");
+        alert("❌ Prerogativa costituzionale:\nNon hai deputati a Montecitorio (0 seggi)!\n, la mozione di sfiducia deve essere sottoscritta da almeno un decimo dei componenti della Camera (almeno 40 deputati). Non può essere presentata da forze extra-parlamentari.");
         return;
       }
 
@@ -9958,7 +9958,7 @@ export function tableSfiducia() {
 
       // PUNTO 21 (1.7): Nel Cancellierato vige la SFIDUCIA COSTRUTTIVA (Art. 67 Grundgesetz): ammissibile solo se l'opposizione ha >= 201 seggi per eleggere contestualmente il nuovo Cancelliere!
       if (game.stateForm === 'cancellierato' && altSeats < 201) {
-        alert(`⚖️ Sfiducia costruttiva inammissibile (Ordinamento del Cancellierato):\nNel Cancellierato una mozione di sfiducia può essere messa ai voti solo indicando contestualmente un nuovo Cancelliere sostenuto da almeno 201 deputati!\nLa tua coalizione alternativa dispone attualmente di ${altSeats}/400 seggi (servono almeno 201 seggi). Allarga prima la tua coalizione nella scheda Partiti & Coalizioni!`);
+        alert(`⚖️ Sfiducia costruttiva inammissibile (Ordinamento del Cancellierato):`);
         return;
       }
 
@@ -10173,7 +10173,7 @@ export function launchExitReferendum(type) {
       const p = getP();
       if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Presidente della Repubblica non può promuovere unilateralmente la denuncia dei Trattati Internazionali!");
+        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non può promuovere unilateralmente la denuncia dei Trattati Internazionali!");
         return;
       }
       if ((!p.inGov && !game.isDictatorship) || game.isImprisoned) {
@@ -10188,7 +10188,7 @@ export function launchExitReferendum(type) {
         const cdKey = 'treaty_' + type;
         const cdLeft = Math.max(0, (game.referendumCooldowns[cdKey] || 0) - game.turn);
         if (cdLeft > 0) {
-          alert(`⛔ Su questo Trattato Internazionale si è già tenuto un referendum di recente! Bisogna attendere ancora ${cdLeft} giorni.`);
+          alert(`⛔ Su questo Trattato Internazionale si è già tenuto un referendum di recente! Attendi ${cdLeft} giorni.`);
           return;
         }
       }
@@ -10303,7 +10303,7 @@ export function launchExitReferendum(type) {
 export function investReg(regId, type) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ costituzionale del quirinale:\nIl Presidente della Repubblica non tiene comizi elettorali né inaugura sedi di partito nelle Regioni!");
+        alert("❌ NeutralitÀ costituzionale del quirinale:\nIl Capo dello Stato non tiene comizi elettorali né inaugura sedi di partito nelle Regioni!");
         return;
       }
       const cdLeft = Math.max(0, (game.regCooldowns[regId] || 0) - game.turn);
@@ -11020,7 +11020,7 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
 export function regionalGovAction(regId, mode) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Presidente della Repubblica rappresenta l'unità nazionale e non interferisce nelle giunte regionali né designa candidati alle elezioni regionali!");
+        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato rappresenta l'unità nazionale e non interferisce nelle giunte regionali né designa candidati alle elezioni regionali!");
         return;
       }
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
@@ -11058,7 +11058,7 @@ export function proposeRegionalCandidateModal(regId) {
         return;
       }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIn qualità di Presidente della Repubblica sei super partes e non puoi designare o proporre candidati alla Presidenza di Regione!");
+        alert("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato sei super partes e non puoi designare o proporre candidati alla Presidenza di Regione!");
         return;
       }
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
@@ -11394,7 +11394,7 @@ export function quirinalePlayerAction(mode) {
         addFeed(`👑 <strong>Monito del presidente della Repubblica:</strong> Dal Quirinale il Presidente <strong>${game.leader.name}</strong> richiama le forze politiche alla coesione nazionale (+5% Prestigio, +8% Stabilità, -6 pt Spread)!`, 'ok');
       } else if (mode === 'remand') {
         if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
-        if (!useTurnAction('q_remand', 'Rinvio Legge ex Art. 74 Cost.')) return;
+        if (!useTurnAction('q_remand', 'Rinvio Legge')) return;
         game.ap -= 20;
         game.president.trust = Math.min(100, game.president.trust + 8);
         game.leader.prestige = Math.min(100, game.leader.prestige + 6);
@@ -11424,7 +11424,7 @@ export function quirinalePlayerAction(mode) {
           addFeed(`🏛️ <strong>Parlamentarizzazione della crisi:</strong> Su invito del Capo dello Stato ${game.leader.name}, il Governo ${game.currentPM} si presenta alle Camere e ottiene la fiducia (+14% Stabilità)!`, 'ok');
           openModal(`⚖️ Verifica Parlamentare Superata dal Governo ${game.currentPM}`,
             `<div style="font-size:13px; line-height:1.55; color:var(--text);">
-              Hai convocato il Presidente del Consiglio <strong>${game.currentPM}</strong> al Quirinale invitandolo a parlamentarizzare la crisi davanti alle Camere (Art. 94 Cost.).<br><br>
+              Hai convocato il Presidente del Consiglio <strong>${game.currentPM}</strong> al Quirinale invitandolo a parlamentarizzare la crisi davanti alle Camere.<br><br>
               La maggioranza (${govSeatsNow} deputati) ha ricompattato i ranghi votando la fiducia: la <strong>Stabilità risale al ${game.govStability}%</strong>.
             </div>`,
             [{ label: "Prendi atto dal Colle", fn: () => { closeModal(); updateAllUI(); } }]
@@ -11457,7 +11457,7 @@ export function quirinalePlayerAction(mode) {
         }
         const govSeats = game.parties.filter(p => p.inGov).reduce((s,p) => s + p.seats, 0);
         if (govSeats >= 201 && game.govStability > 40) {
-          alert(`❌ PREROGATIVA COSTITUZIONALE (Art. 88 Cost.):\n` +
+          alert(`❌ PREROGATIVA COSTITUZIONALE:\n` +
                 `Il Governo in carica gode del sostegno di una maggioranza parlamentare solida (${govSeats} seggi su 400, Stabilità: ${game.govStability}%).\n` +
                 `Il Presidente della Repubblica non può sciogliere arbitrariamente un Parlamento che esprime un Esecutivo con la piena fiducia delle Camere!\n` +
                 `Lo scioglimento anticipato è un potere di garanzia che presuppone una paralisi parlamentare o una crisi insanabile.`);
@@ -11465,7 +11465,7 @@ export function quirinalePlayerAction(mode) {
         }
         if (!useTurnAction('q_dissolve', 'Scioglimento delle Camere')) return;
         game.ap -= 35;
-        startElectoralCampaign(`Decreto di scioglimento anticipato delle Camere firmato dal Presidente della Repubblica ${game.leader.name} (Art. 88 Cost.)!`);
+        startElectoralCampaign(`Decreto di scioglimento anticipato delle Camere firmato dal Presidente della Repubblica ${game.leader.name}!`);
         return;
       }
       updateAllUI();
@@ -11752,7 +11752,7 @@ export function computeReferendumVoteCompassTarget(ref, choice, currentCompass =
     }
   }
 
-  // Referendum costituzionale (Art. 138 Cost.)
+  // Referendum costituzionale
   if (ref.kind === 'constitutional' || ref.dossier === 'inst') {
     const wInst = DOSSIER_COMPASS_WEIGHTS.inst || { econ: 0.25, soc: 0.80 };
     const sfStance = Number.isFinite(Number(ref.sfTargetStance)) ? Number(ref.sfTargetStance) : 2;
@@ -12008,7 +12008,7 @@ export function openResignationModal() {
   if (canLeaveParty) {
     const curP = getP();
     actions.push({
-      label: `📄 Dimettiti da ${game.partyRole === 'secretary' ? `Segretario Nazionale di ${curP.short}` : `Capocorrente di ${curP.short}`} e diventa Statista Indipendente Super Partes`,
+      label: `📄 Dimettiti da ${game.partyRole === 'secretary' ? `Segretario Nazionale di ${curP.short}` : `Capocorrente di ${curP.short}`} e diventa Statista Indipendente neutrale`,
       fn: () => {
         closeModal();
         internalPartyAction('go_ind');
@@ -12031,7 +12031,7 @@ export function openResignationModal() {
 export function toggleVicePremierAction(polId) {
   const isPlayerPM = (game.currentPM === game.leader.name) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
   if (!isPlayerPM) {
-    alert("❌ Prerogativa del Presidente del Consiglio:\nSolo chi guida il governo può conferire o revocare la funzione di Vicepresidente del governo.");
+    alert("❌ Prerogativa del Premier:\nSolo chi guida il governo può conferire o revocare la funzione di Vicepresidente del governo.");
     return;
   }
   const isMinister = Object.values(game.cabinet).some(p => p && p.id === polId);
@@ -12439,7 +12439,7 @@ export function requestAlliedDelegationAdjustment() {
     return;
   }
   if (normPolName(game.currentPM) === normPolName(game.leader?.name)) {
-    alert('ℹ️ Come Presidente del Consiglio puoi già modificare Ministri e Vicepremier direttamente in questa schermata.');
+    alert('ℹ️ Come Premier puoi già modificare Ministri e Vicepremier direttamente in questa schermata.');
     return;
   }
   const cdLeft = 180 - (game.turn - (game.lastDelegationCheckTurn || -365));
@@ -13460,7 +13460,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
         {
           kind: 'decision',
           eventKey: art92Key,
-          pendingDecision: { key: art92Key, title: 'Incarico alla Maggioranza (Art. 92 Cost.)', reopenType: 'consultations', payload: { ctx } },
+          pendingDecision: { key: art92Key, title: 'Incarico alla Maggioranza', reopenType: 'consultations', payload: { ctx } },
           reopenHandler: () => runQuirinaleConsultationsFlow(ctx)
         }
       );
@@ -13664,7 +13664,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
       playerSummoned: false,
       reason: 'Scioglimento anticipato dopo fallimento di due incarichi politici'
     };
-    chronicle.push(`<strong>Decisione del Quirinale:</strong> Scioglimento anticipato delle Camere (Art. 88 Cost.) e ritorno alle urne in 45 giorni.`);
+    chronicle.push(`<strong>Decisione del Quirinale:</strong> Scioglimento anticipato delle Camere e ritorno alle urne in 45 giorni.`);
     startElectoralCampaign(`Scioglimento delle Camere disposto da ${game.president.name} dopo il fallimento di due tentativi politici.`);
     openQuirinaleConsultationsChronicleModal(
       `🗳️ Stallo Politico — ${game.president.name} Scioglie le Camere`,
