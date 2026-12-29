@@ -4628,13 +4628,22 @@
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
 
-              <button type="button" class="inst-nav-btn" data-tab="tForeign" onclick="showTab('tForeign',this)">
+              <button type="button" id="btnNavForeign" class="inst-nav-btn" data-tab="tForeign" onclick="showTab('tForeign',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M3.6 9h16.8M3.6 15h16.8" />
                   <ellipse cx="12" cy="12" rx="4" ry="9" />
                 </svg>
                 <span class="inst-nav-label">Esteri</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" id="btnNavStateForm" class="inst-nav-btn" data-tab="tStateForm" onclick="showTab('tStateForm',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 4h12v16H6z" />
+                  <path d="M9 8h6M9 12h6M9 16h4" />
+                </svg>
+                <span class="inst-nav-label">Ordinamento dello Stato</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
             </div>
@@ -4933,6 +4942,15 @@
                 <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cForeign"></div></div>
+            </section>
+
+            <section id="tStateForm" class="map-window" data-win-surface="palace">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Ordinamento dello Stato</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cStateForm"></div></div>
             </section>
 
             <section id="tMyParty" class="map-window" data-win-surface="dossier">

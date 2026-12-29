@@ -136,14 +136,14 @@ let activeOverlayTab = null;
 let activeTimeStep = 1;
 const ANSA_UI_STORAGE_KEY = 'montecitorio_ui_ansa_open';
 const ALL_WINDOW_IDS = [
-  'tPanoramica','tMin','tParl','tQuirinale','tMap','tLaws','tGov','tForeign',
+  'tPanoramica','tMin','tParl','tQuirinale','tMap','tLaws','tGov','tForeign','tStateForm',
   'tMyParty','tProg','tComm','tCongress','tTreasury','tCoal',
   'tFoundParty','tJoinParty',
   'tPersonalCard','tCareerHistory','tRelations','tActions'
 ];
 const PARTY_ONLY_TABS = new Set(['tMyParty','tProg','tComm','tCongress','tCoal']);
 const IND_ONLY_TABS = new Set(['tFoundParty','tJoinParty']);
-const GOV_ONLY_TABS = new Set(['tGov','tForeign']);
+const GOV_ONLY_TABS = new Set(['tGov','tForeign','tStateForm']);
 
 export function isPlayerInGovernmentScope(pObj = null, myMinObj = undefined) {
   if (game.isImprisoned || game.inExile || game.isRetired) return false;
@@ -4068,46 +4068,6 @@ export function renderGovTab() {
       box.innerHTML = `
         ${dictatorshipPanel}
 
-        <!-- PUNTO 5: RIFORMA DELL'ORDINAMENTO COSTITUZIONALE DELLO STATO -->
-        <div class="box" style="border-color:var(--gold-bd); margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <div>
-              <h4 style="color:var(--gold-lt);">📜 Ordinamento Costituzionale dello Stato</h4>
-              <p>
-                Assetto attuale: <strong style="color:#fff;">${curStateForm.icon} ${curStateForm.name}</strong> — <em>${curStateForm.desc}</em>
-              </p>
-            </div>
-            <span style="font-size:11px; background:var(--bg-0); border:1px solid var(--bd); padding:4px 9px; border-radius:7px; color:var(--gold-lt);">
-              267 Seggi (2/3) = Via libera diretto • 201 Seggi = Referendum Costituzionale
-            </span>
-          </div>
-          <div class="grid3">
-            ${STATE_FORMS.map(sf => {
-              const isCur = sf.id === game.stateForm;
-              return `
-                <div class="box" style="border-color:${isCur?'var(--gold)':'var(--bd)'}; margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:6px;">
-                  <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <strong style="font-size:12.5px; color:${isCur?'var(--gold-lt)':'#fff'};">${sf.icon} ${sf.name}</strong>
-                      ${isCur ? '<span style="font-size:10px; background:var(--gold); color:#000; font-weight:800; padding:1px 6px; border-radius:4px;">VIGENTE</span>' : ''}
-                    </div>
-                    <p style="font-size:11px; margin-top:4px;">${sf.desc}</p>
-                  </div>
-                  ${!isCur && !game.isImprisoned && !game.isRetired ? (
-                    isSuperPartesPres
-                      ? `<div style="font-size:10.5px; color:var(--gold-lt);">⚖️ Iniziativa riservata alle Camere e al Governo</div>`
-                      : ((!game.isDictatorship && p.seats === 0 && !p.inGov)
-                        ? `<div style="font-size:10.5px; color:var(--muted);">🔒 Richiede rappresentanza parlamentare</div>`
-                        : `<button class="btn btn-w" style="width:100%; font-size:11px;" onclick="proposeConstitutionalReform('${sf.id}')">
-                            🏛️ ${game.isDictatorship ? 'Imponi Nuovo Ordinamento (25 ⚡)' : 'Vota Riforma Costituzionale (35 ⚡)'}
-                          </button>`)
-                  ) : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
         <div class="grid2" style="margin-bottom:14px;">
           <!-- LEGGE DI BILANCIO CON SLIDER CONTINUI AD ALTA PRECISIONE (STEP 0.1) -->
           <div class="box" style="margin-bottom:0;">
@@ -4285,6 +4245,52 @@ export function renderGovTab() {
       `;
     }
 
+
+export function renderStateFormTab() {
+      const box = document.getElementById('cStateForm');
+      if (!box) return;
+      const p = getP();
+      const curStateForm = STATE_FORMS.find(s => s.id === game.stateForm) || STATE_FORMS[0];
+      const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
+
+      box.innerHTML = `
+        <div class="gov-v11-hero" style="margin-bottom:14px;">
+          <h2 class="gov-v11-title">Ordinamento dello Stato</h2>
+          <div style="margin-top:7px; font-size:13px; color:#cbd5e1;">
+            Assetto attuale: <strong style="color:#fde68a;">${curStateForm.icon} ${curStateForm.name}</strong> — ${curStateForm.desc}
+          </div>
+          <div style="margin-top:6px; font-size:11.5px; color:var(--muted);">
+            267 seggi (2/3) = via libera diretto · 201 seggi = referendum costituzionale
+          </div>
+        </div>
+
+        <div class="grid3">
+          ${STATE_FORMS.map(sf => {
+            const isCur = sf.id === game.stateForm;
+            return `
+              <div class="box" style="border-color:${isCur ? 'var(--gold)' : 'var(--bd)'}; margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <strong style="font-size:13px; color:${isCur ? 'var(--gold-lt)' : '#fff'};">${sf.icon} ${sf.name}</strong>
+                    ${isCur ? '<span style="font-size:10px; background:var(--gold); color:#000; font-weight:800; padding:1px 6px; border-radius:4px;">VIGENTE</span>' : ''}
+                  </div>
+                  <p style="font-size:11.5px; margin-top:5px;">${sf.desc}</p>
+                </div>
+                ${!isCur && !game.isImprisoned && !game.isRetired ? (
+                  isSuperPartesPres
+                    ? `<div style="font-size:11px; color:var(--gold-lt);">Iniziativa riservata alle Camere e al Governo</div>`
+                    : ((!game.isDictatorship && p.seats === 0 && !p.inGov)
+                      ? `<div style="font-size:11px; color:var(--muted);">Richiede rappresentanza parlamentare</div>`
+                      : `<button class="btn btn-w" style="width:100%; font-size:11.5px;" onclick="proposeConstitutionalReform('${sf.id}')">
+                          🏛️ ${game.isDictatorship ? 'Imponi Nuovo Ordinamento (25 ⚡)' : 'Vota Riforma Costituzionale (35 ⚡)'}
+                        </button>`)
+                ) : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
 
 export function renderForeignTab() {
       const box = document.getElementById('cForeign');
@@ -5703,6 +5709,7 @@ export function updateAllUI() {
         tLaws: renderLawsTab,
         tGov: renderGovTab,
         tForeign: renderForeignTab,
+        tStateForm: renderStateFormTab,
         tMyParty: renderMyPartyTab,
         tProg: renderProgTab,
         tComm: renderCommTab,
