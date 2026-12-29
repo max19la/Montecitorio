@@ -3182,7 +3182,7 @@ export function renderProgTab() {
                     <div class="st-opt ${cur===i?'active':''}" style="${lockedOpt && cur!==i ? 'opacity:0.65; cursor:not-allowed;' : ''}" onclick="setStance('${d.key}',${i})">
                       <div class="st-badge ${lbl.cls}">
                         <span>${lbl.short}</span>
-                        ${isBase ? '<span data-gtip="Posizione Storica dello Statuto del Partito">🏛️ Statuto</span>' : ''}
+                        ${isBase ? '<span data-gtip="Linea storica del partito">🏛️ Statuto</span>' : ''}
                       </div>
                       <div style="margin-top:3px;">${l}</div>
                     </div>
