@@ -248,8 +248,12 @@ export function startGame() {
       game.exileHost = null;
       game.isRetired = false;
       game.isDead = false;
-      game.premierTermsServed = 1;
-      game.presTermsServed = 1;
+      game.premierTermsServed = 0;
+      game.presTermsServed = 0;
+      game.speakerAmbition = null;
+      game.quirinalePlayerCampaignBoost = 0;
+      game.pendingCabinetPressures = [];
+      game.lastDelegationCheckTurn = -365;
       game.pastTechPremiers = [];
       game.pastPresidents = [];
       game.inEU = true;
@@ -301,6 +305,7 @@ export function startGame() {
         trust: 78,
         endDate: new Date(2029, 1, 2),
         isPlayer: false,
+        termsServed: 2,
         dissolutionDoneForCurrentCrisis: false
       };
       game.parties = JSON.parse(JSON.stringify(INITIAL_PARTIES));
@@ -679,6 +684,18 @@ targetScope.classifyIndependentCompassArea = State.classifyIndependentCompassAre
 targetScope.getIndependentIdeologyMeta = State.getIndependentIdeologyMeta;
 targetScope.computeRegionalIdeologicalProfile = Engine.computeRegionalIdeologicalProfile;
 targetScope.computeReferendumVoteCompassTarget = Engine.computeReferendumVoteCompassTarget;
+targetScope.isEligibleForChamberSpeaker = Engine.isEligibleForChamberSpeaker;
+targetScope.computeSpeakerCandidateScore = Engine.computeSpeakerCandidateScore;
+targetScope.selectChamberSpeakersForLegislature = Engine.selectChamberSpeakersForLegislature;
+targetScope.openPlayerSpeakerOfferModal = Engine.openPlayerSpeakerOfferModal;
+targetScope.proposeSelfForChamberSpeaker = Engine.proposeSelfForChamberSpeaker;
+targetScope.buildQuirinaleElectoralCollege = Engine.buildQuirinaleElectoralCollege;
+targetScope.computeInstitutionalStatesmanship = Engine.computeInstitutionalStatesmanship;
+targetScope.quirinaleCampaignAction = Engine.quirinaleCampaignAction;
+targetScope.registerExSecretaryCabinetPressure = Engine.registerExSecretaryCabinetPressure;
+targetScope.processPendingCabinetPressures = Engine.processPendingCabinetPressures;
+targetScope.openExSecretaryCabinetPressureModal = Engine.openExSecretaryCabinetPressureModal;
+targetScope.requestAlliedDelegationAdjustment = Engine.requestAlliedDelegationAdjustment;
 targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
 targetScope.syncGovernorsPartyAffiliation = State.syncGovernorsPartyAffiliation;

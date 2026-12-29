@@ -1092,7 +1092,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.2";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.3";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -3467,6 +3467,7 @@ export function renderMinTab() {
             </div>
           ` : ''}
           ${isPlayerPM && !game.isImprisoned ? `<div style="margin-top:8px; text-align:right;"><button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">🏛️ ${isPresidential ? 'Rimpasto Diretto del Gabinetto Presidenziale' : 'Rimpasto Generale al Quirinale'}</button></div>` : ''}
+          ${(!isPlayerPM && p.inGov && game.partyRole === 'secretary' && !game.isImprisoned && !game.isRetired && !isSuperPartesPres) ? `<div style="margin-top:8px; text-align:right;"><button class="btn btn-w" onclick="requestAlliedDelegationAdjustment()">⚖️ Chiedi Verifica Delegazione &amp; Vicepremier a Palazzo Chigi (20 ⚡)</button></div>` : ''}
         </div>
         </div>
 
@@ -3498,7 +3499,7 @@ export function renderMinTab() {
                     🗳️ ${game.isDictatorship ? 'Nomina (15 ⚡)' : 'Voto Aula (25 ⚡)'}
                   </button>
                 </div>
-              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">🔒 ${isSuperPartesPres ? 'Autonomia regolamentare del Senato (Art. 63 Cost.)' : (p.inGov ? 'Proposta riservata ai Segretari di Maggioranza o al Premier' : 'Sei all\'Opposizione: non puoi proporre il Presidente del Senato')}</div>`}
+              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">${isSuperPartesPres ? '🔒 Autonomia regolamentare del Senato (Art. 63 Cost.)' : (p.id !== 'ind' && (p.seats || 0) > 0 && !game.isImprisoned && !game.isRetired ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"><button class="btn" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('senate','ambition')">🏛️ Candidatura di Garanzia (18 ⚡)</button>${p.inGov ? `<button class="btn btn-w" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('senate','bid')">🗳️ Chiedi Voto Aula (25 ⚡)</button>` : ''}</div>` : '🔒 Richiede gruppo parlamentare con seggi')}</div>`}
             </div>
 
             <div class="box palace-mini-card" style="margin-bottom:0;">
@@ -3521,7 +3522,7 @@ export function renderMinTab() {
                     🗳️ ${game.isDictatorship ? 'Nomina (15 ⚡)' : 'Voto Aula (25 ⚡)'}
                   </button>
                 </div>
-              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">🔒 ${isSuperPartesPres ? 'Autonomia regolamentare della Camera (Art. 63 Cost.)' : (p.inGov ? 'Proposta riservata ai Segretari di Maggioranza o al Premier' : 'Sei all\'Opposizione: non puoi proporre il Presidente della Camera')}</div>`}
+              ` : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">${isSuperPartesPres ? '🔒 Autonomia regolamentare della Camera (Art. 63 Cost.)' : (p.id !== 'ind' && (p.seats || 0) > 0 && !game.isImprisoned && !game.isRetired ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"><button class="btn" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('chamber','ambition')">🏛️ Candidatura di Garanzia (18 ⚡)</button>${p.inGov ? `<button class="btn btn-w" style="font-size:10.5px; padding:4px 8px;" onclick="proposeSelfForChamberSpeaker('chamber','bid')">🗳️ Chiedi Voto Aula (25 ⚡)</button>` : ''}</div>` : '🔒 Richiede gruppo parlamentare con seggi')}</div>`}
             </div>
           </div>
         </div>
@@ -4587,8 +4588,9 @@ export function renderParlTab() {
                 ` : `
                   <div style="display:flex; flex-direction:column; gap:8px;">
                     <button class="btn" onclick="quirinaleAudienceAction()">🤝 Udienza Riservata al Colle (15 ⚡ → +8% Fiducia Quirinale)</button>
+                    ${(game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120) ? `<button class="btn btn-m" onclick="quirinaleCampaignAction()">🏛️ Colloqui di Garanzia verso il Quirinale (18 ⚡ → +Autorevolezza Grandi Elettori)</button>` : ''}
                     <div style="font-size:11px; color:var(--muted); background:rgba(255,255,255,0.03); border:1px solid var(--bd); border-radius:7px; padding:8px 10px; line-height:1.45;">
-                      ⚖️ <strong>Art. 85 &amp; 86 Cost. — Mandato Settennale:</strong> l'elezione del Presidente della Repubblica si tiene automaticamente <strong>solo alla scadenza naturale del mandato (${fmtDate(game.president.endDate)})</strong> oppure in caso di dimissioni o impedimento permanente/decesso del Capo dello Stato.
+                      ⚖️ <strong>Art. 83–85 Cost. — Mandato Settennale &amp; Rieleggibilità:</strong> l'elezione del Presidente della Repubblica coinvolge <strong>458 Grandi Elettori</strong> (400 Parlamentari + 58 Delegati Regionali; quorum <strong>306</strong> nei primi 3 scrutini, <strong>230</strong> dal 4°) alla scadenza naturale del mandato (<strong>${fmtDate(game.president.endDate)}</strong>) o in caso di dimissioni/impedimento. Il Presidente uscente è costituzionalmente rieleggibile.
                     </div>
                   </div>
                 `}

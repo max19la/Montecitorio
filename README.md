@@ -1,15 +1,15 @@
-# 🇮🇹 MONTECITORIO 1.9.9.2 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.9.9.3 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.9.9.2
-La patch `1.9.9.2 — Compass e indipendenti` rifonda il modello dinamico del Political Compass e la rappresentazione di tutti i politici non affiliati sopra la `1.9.9.1`, mantenendo piena compatibilità con i salvataggi `montecitorio_save_v6`:
+## ✨ Novità principali della Versione 1.9.9.3
+La patch `1.9.9.3 — Istituzioni e Quirinale` interviene su Presidenze di Camera e Senato, elezione e rieleggibilità del Presidente della Repubblica e gestione politica dell'ex segretario Ministro/Vicepremier, mantenendo piena compatibilità con i salvataggi `montecitorio_save_v6`:
 
-- **Modello Political Compass Ancorato (Zero Deriva all'Origine)**: eliminato l'azzeramento all'origine dei personaggi custom in `ensurePlayerInPoliticians`/`ensurePoliticianCompassState`, aggiunto `pensions` a `DOSSIER_COMPASS_WEIGHTS`, introdotto `anchorCompass` plastico con raggio di diversità interna `R_WING = 0.28` e nessuna trazione passiva per indipendenti fuori dal Governo.
-- **Voti e Azioni Connessi al Compass**: cabine di voto nazionali, referendarie (leggi, Costituzione e trattati UE/NATO allineati alla convenzione assi) e regionali, dossier, DDL, decreti, politica estera, adesioni e scissioni spostano il compass in misura percepibile con regola asimmetrica coerente/contrario e log leggibile delle cause.
-- **Etichette Indipendenti Dinamiche Ovunque**: selettore unico `getIndependentIdeologyMeta()` con isteresi (`1.75`/`2.25` ± `0.08`) che classifica ogni politico non affiliato — ministri, Premier tecnici, governatori, giocatore, ricerca, albo, organigrammi e modali — come *Indipendente di Sinistra (`IND-SX`)*, *Indipendente di Centro (`IND-C`)* o *Indipendente di Destra (`IND-DX`)* con colori coerenti.
-- **Indipendenti Regionali Coerenti con la Polarizzazione**: profilo `computeRegionalIdeologicalProfile(regId)` con indice `polIdx ∈ [0, 1]`, pool non-partitico diversificato (`35%`/`30%`/`35%`), selezione IA guidata dalla polarizzazione regionale e formula `baseShare` pesata sullo spazio elettorale reale del blocco.
-- **Migrazione Salvataggi `1.9.9.1`**: riparazione chirurgica dei personaggi custom azzerati all'origine tramite `game.personalStances` senza toccare la storia del personaggio né i veri centristi.
+- **Presidenti di Camera e Senato Raggiungibili dai Capicorrente**: pool unificato IA/giocatore con punteggio `computeSpeakerCandidateScore` (peso di partito e corrente, anzianità costituzionale ex Artt. 56/58, prestigio, profilo di garanzia e prassi di garanzia all'opposizione), durata di legislatura ex Art. 63 Cost. (i rimpasti non sostituiscono i Presidenti d'Aula) e modale decisionale di accettazione/rifiuto per il giocatore senza soft-lock.
+- **Quirinale a 458 Grandi Elettori e Reputazione Istituzionale**: collegio modellato con `400` parlamentari + `58` delegati regionali ex Art. 83 Cost. (quorum `306` nei primi 3 scrutini, `230` dal 4°), indice `computeInstitutionalStatesmanship` (governi guidati, presidenze d'Aula, ministeri, regioni, prestigio, età), eleggibilità ex Art. 84 Cost. e voto frazionato softmax dei blocchi che elimina lo zero-vote sul Caso 13.
+- **Rieleggibilità Costituzionale del Presidente Uscente**: rimossi limite di mandati e tetto anagrafico dei 90 anni; il Presidente uscente è sempre eleggibile (con indisponibilità nei primi 3 scrutini e sblocco in stallo dal 4° in poi se apprezzato), con `game.president.termsServed` e biografia deduplicata senza doppie righe.
+- **Pressione Politica sull'Ex Segretario Ministro / Vicepremier**: nessuna decadenza automatica (Art. 92 Cost.), ma macchina a stati `pendingCabinetPressures` che modella patto d'unità, staffetta Vicepremier, passo indietro, rimpasto mirato o tensione di coalizione per IA e giocatore, senza loop di finestre, più azione di verifica delegazione a Palazzo Chigi.
+- **Migrazione Salvataggi `1.9.9.2`**: compatibilità completa inclusi salvataggi con Presidente vicino a fine mandato o a metà scrutini del Quirinale.
 
 ## 📁 Architettura & Moduli ES (`js/`)
 

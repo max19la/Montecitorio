@@ -96,9 +96,13 @@ export const game = {
       exileHost:null,
       outlawedParties:[],
       // ALTE CARICHE DELLO STATO: QUIRINALE + PRESIDENTI DI SENATO E CAMERA (PUNTO 20)
-      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Presidente della Repubblica", endDate:new Date(2029,1,2), trust:78, isPlayer:false },
+      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Presidente della Repubblica", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2 },
       senateSpeaker:{ id:'larussa', name:"Ignazio La Russa", age:79, partyId:"fdi" },
       chamberSpeaker:{ id:'fontana_l', name:"Lorenzo Fontana", age:46, partyId:"lega" },
+      speakerAmbition:null,
+      quirinalePlayerCampaignBoost:0,
+      pendingCabinetPressures:[],
+      lastDelegationCheckTurn:-365,
       // POLITICA ESTERA, UE & NATO (PUNTI 6 & 7)
       inEU:true,
       inNATO:true,
@@ -118,8 +122,8 @@ export const game = {
       // NOVITÀ 1.8: RITIRO VOLONTARIO, DECESSO NATURALE, LIMITE MANDATI, VARIETÀ PREMIER TECNICI, LOGO BUILDER E FILTRI
       isRetired:false,
       isDead:false,
-      premierTermsServed:1,
-      presTermsServed:1,
+      premierTermsServed:0,
+      presTermsServed:0,
       pastTechPremiers:[],
       pastPresidents:[],
       lastCongressTurn:-365,
@@ -1683,12 +1687,11 @@ export function enforceSingleOfficeRule() {
         seenNames.add(pmName);
       }
 
-      // 3. Presidente del Senato (PUNTO 11 1.8.2: Richiede età minima 40 anni ex Art. 58 Cost. ed esclusione opposizione in governi tecnici)
+      // 3. Presidente del Senato (Art. 58 Cost.: età minima 40 anni; Art. 63 Cost.: resta in carica per la legislatura anche se cambia la maggioranza)
       const senName = norm(game.senateSpeaker?.name);
       const senAge = game.senateSpeaker ? getPoliticianAge(game.senateSpeaker.id || game.senateSpeaker.name) : 50;
-      const isPlayerOpposition = (game.senateSpeaker?.id === 'player_leader_pol' || senName === norm(game.leader?.name)) && !game.parties.find(x => x.id === game.playerPartyId)?.inGov && !game.isTechnicalGov;
       if (senName) {
-        if (seenNames.has(senName) || senAge < 40 || isPlayerOpposition || isHolderDeadOrRetired(game.senateSpeaker)) {
+        if (seenNames.has(senName) || senAge < 40 || isHolderDeadOrRetired(game.senateSpeaker)) {
           const govPartyIds = (game.parties || []).filter(pt => pt.inGov).map(pt => pt.id);
           const altSen = POLITICIANS.find(p => (govPartyIds.includes(getEffectivePoliticianPartyId(p)) || getEffectivePoliticianPartyId(p) === 'fdi') && isPoliticianActive(p, { excludePlayer: true }) && getPoliticianAge(p) >= 40 && !seenNames.has(norm(p.name)))
                       || findLiveTech(40, seenNames);
@@ -2592,6 +2595,28 @@ export function loadGame() {
     }
     syncGovernorsPartyAffiliation();
     game.compassModelVersion = 2;
+
+    // Migrazione 1.9.9.3 (Istituzioni, Quirinale, rieleggibilità e pressione ex segretario)
+    if (!Array.isArray(game.pendingCabinetPressures)) game.pendingCabinetPressures = [];
+    if (game.speakerAmbition === undefined) game.speakerAmbition = null;
+    if (!Number.isFinite(Number(game.quirinalePlayerCampaignBoost))) game.quirinalePlayerCampaignBoost = 0;
+    if (!Number.isFinite(Number(game.lastDelegationCheckTurn))) game.lastDelegationCheckTurn = -365;
+    if (game.president && typeof game.president.termsServed !== 'number') {
+      if (normPolName(game.president.name) === 'sergio mattarella') {
+        game.president.termsServed = 2;
+      } else if (game.president.isPlayer) {
+        game.president.termsServed = Math.max(1, Number(game.presTermsServed) || 1);
+      } else {
+        game.president.termsServed = 1;
+      }
+    }
+    const playerBio1993 = getPoliticianBiographyHistory('player_leader_pol') || [];
+    const playerWasEverPres = Boolean(game.president?.isPlayer) || playerBio1993.some(h => /Presidente della Repubblica/i.test(h));
+    if (!playerWasEverPres) game.presTermsServed = 0;
+    const playerNorm1993 = normPolName(game.leader?.name);
+    const playerGovCount1993 = (game.governmentHistory || []).filter(g => g && normPolName(g.pmName) === playerNorm1993).length;
+    const playerWasEverPM = playerGovCount1993 > 0 || normPolName(game.currentPM) === playerNorm1993 || playerBio1993.some(h => /Presidente del Consiglio/i.test(h));
+    if (!playerWasEverPM) game.premierTermsServed = 0;
 
     enforceSingleOfficeRule();
     reconcilePlayerPartyLeadership();
