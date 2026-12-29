@@ -1356,7 +1356,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.10.1";
+      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.11";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -4133,10 +4133,9 @@ export function renderGovTab() {
                 <div style="display:flex; flex-direction:column; gap:7px;">
                   <button class="btn" onclick="oppHearing()">🔍 Question Time & Interrogazione a Montecitorio (15 ⚡)</button>
                   <button class="btn" onclick="oppFilibuster()">🧱 Ostruzionismo in Commissione Bilancio (20 ⚡)</button>
-                  ${game.stateForm === 'presidenziale'
-                    ? `<button class="btn" style="opacity:0.65;" onclick="tableSfiducia()">🦅 Separazione dei Poteri: Nessuna Fiducia Parlamentare nel Presidenzialismo</button>`
-                    : `<button class="btn btn-r" onclick="tableSfiducia()">⚖️ ${game.stateForm === 'cancellierato' ? `Deposita Sfiducia Costruttiva al Cancelliere (30 ⚡ • ${oppSignatories}/201 seggi)` : `Deposita Mozione di Sfiducia${game.stateForm === 'assembleare' ? ' Assembleare' : ''} (30 ⚡ • Firme: ${oppSignatories}/${game.stateForm === 'assembleare' ? 25 : 40})`}</button>`
-                  }
+                  <div style="font-size:11px; color:var(--muted); padding:2px 2px 0;">
+                    La mozione di sfiducia si deposita dalla schermata <strong style="color:#cbd5e1; cursor:pointer; text-decoration:underline;" onclick="showTab('tParl')">Parlamento → Attività parlamentare</strong>.
+                  </div>
                 </div>
               ` : ''}
             `)}
@@ -4815,130 +4814,258 @@ const _HEMICYCLE_COORDS = (() => {
   return coords;
 })();
 
+let _cachedHemiSig = '';
+let _cachedHemiSvg = '';
+
+export function highlightParlParty(partyId) {
+      const box = document.getElementById('cParl');
+      if (!box) return;
+      const hemiBox = box.querySelector('.parl-v11-hemi-box');
+      if (!hemiBox) return;
+      if (!partyId) {
+        hemiBox.classList.remove('has-hl');
+        box.querySelectorAll('.is-hl').forEach(el => el.classList.remove('is-hl'));
+        return;
+      }
+      hemiBox.classList.add('has-hl');
+      box.querySelectorAll('.parl-seat').forEach(el => {
+        el.classList.toggle('is-hl', el.dataset.pid === partyId);
+      });
+      box.querySelectorAll('.parl-party-card').forEach(el => {
+        el.classList.toggle('is-hl', el.dataset.pid === partyId);
+      });
+    }
+
 export function renderParlTab() {
       const box = document.getElementById('cParl');
       if (!box) return;
-
-      // Ordina i partiti rigorosamente da ESTREMA SINISTRA (ideoScore 0.0 -> lato sinistro dell'Aula) a ESTREMA DESTRA (ideoScore 4.0 -> lato destro dell'Aula)!
-      const ord = [...game.parties].filter(pt => pt.seats > 0).sort((a,b) => getPartyIdeoScore(a) - getPartyIdeoScore(b));
-
-      const assign = [];
-      ord.forEach(pt => {
-        for (let i = 0; i < pt.seats; i++) assign.push(pt);
-      });
-      while (assign.length < 400) assign.push({ short: "Misto", color: "#64748b", name: "Gruppo Misto" });
-
-      const dots = _HEMICYCLE_COORDS.map((pt, i) => {
-        const partyObj = assign[i] || { color: "#64748b", name: "Gruppo Misto" };
-        return `<circle cx="${pt.x}" cy="${pt.y}" r="4.3" fill="${partyObj.color}" stroke="#050811" stroke-width="0.6" data-gtip="${String(partyObj.name || '').replace(/"/g, '&quot;')} (${partyObj.seats||0} seggi)"></circle>`;
-      }).join('');
-
-      const govS = game.parties.filter(pt => pt.inGov).reduce((s, pt) => s + pt.seats, 0);
-      const govParties = game.parties.filter(pt => pt.inGov && pt.seats > 0);
-      const oppParties = game.parties.filter(pt => !pt.inGov && pt.seats > 0);
+      ensurePlayerInPoliticians();
+      const p = getP();
+      const activeParties = game.parties.filter(pt => (pt.seats || 0) > 0);
+      const ord = [...activeParties].sort((a, b) => getPartyIdeoScore(a) - getPartyIdeoScore(b));
+      const bySeatsDesc = [...activeParties].sort((a, b) => (b.seats || 0) - (a.seats || 0));
+      const govParties = activeParties.filter(pt => pt.inGov);
+      const govPartyIds = new Set(govParties.map(pt => pt.id));
+      const govS = govParties.reduce((s, pt) => s + (pt.seats || 0), 0);
       const curStateForm = STATE_FORMS.find(s => s.id === game.stateForm) || STATE_FORMS[0];
       const isPresidential = (game.stateForm === 'presidenziale');
+      const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
+      const isPlayerPM = (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) || (isPresidential && game.president.isPlayer) || game.isDictatorship;
+      const canAct = (!game.isImprisoned && !game.isRetired);
+      const isOpposition = Boolean(!p.inGov && !isPlayerPM && !game.isDictatorship && !isSuperPartesPres);
+      const oppPartiesAll = activeParties.filter(pt => !pt.inGov);
+      const oppSignatories = oppPartiesAll.reduce((s, pt) => s + (pt.seats || 0), 0);
+      const needSpeakerSelect = (p.inGov && canAct && !isSuperPartesPres && (game.partyRole === 'secretary' || isPlayerPM || game.senateSpeaker?.name === game.leader.name || game.chamberSpeaker?.name === game.leader.name));
+      const canSelfProposeSpeaker = (!needSpeakerSelect && canAct && !isSuperPartesPres && p.id !== 'ind' && (p.seats || 0) > 0);
+      const canQuirinaleCampaign = (canAct && !game.president.isPlayer && !game.isDictatorship && game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120);
+
+      // Memoizzazione leggera: evita ridisegni DOM a ogni giorno pseudo-live
+      const hemiSig = `${game.isDictatorship ? 1 : 0}|${govS}|` + ord.map(pt => `${pt.id}:${pt.seats}:${pt.color}`).join(',');
+      const parlSig = [
+        hemiSig,
+        game.legislature || 19,
+        game.stateForm,
+        game.playerPartyId,
+        game.partyRole,
+        game.currentPM,
+        game.govStability <= 38 ? 1 : 0,
+        game.president?.name || '',
+        game.president?.isPlayer ? 1 : 0,
+        Math.round(game.president?.trust || 0),
+        game.president?.endDate ? new Date(game.president.endDate).getFullYear() : 0,
+        game.senateSpeaker?.id || '',
+        game.chamberSpeaker?.id || '',
+        canAct ? 1 : 0,
+        needSpeakerSelect ? 1 : 0,
+        canSelfProposeSpeaker ? 1 : 0,
+        canQuirinaleCampaign ? 1 : 0,
+        game.outlawedParties?.length || 0,
+        Math.round(game.revoltRisk || 0),
+        bySeatsDesc.map(pt => `${pt.id}:${pt.inGov ? 1 : 0}:${pt.leader}:${pt.coalId || ''}`).join('|')
+      ].join('#');
+      if (renderParlTab._lastSig === parlSig && box.childElementCount > 0) return;
+      renderParlTab._lastSig = parlSig;
+
+      // Emiciclo 400 poltrone SVG con <symbol> riutilizzato 400 volte (memoizzato)
+      if (_cachedHemiSig !== hemiSig || !_cachedHemiSvg) {
+        const assign = [];
+        ord.forEach(pt => {
+          for (let i = 0; i < pt.seats; i++) assign.push(pt);
+        });
+        while (assign.length < 400) assign.push({ id: 'misto', short: 'Misto', color: '#64748b', name: 'Gruppo Misto', seats: 0 });
+
+        const seatsMarkup = _HEMICYCLE_COORDS.map((pt, i) => {
+          const partyObj = assign[i] || { id: 'misto', color: '#64748b', name: 'Gruppo Misto', seats: 0 };
+          const deg = (90 - (pt.ang * 180 / Math.PI)).toFixed(1);
+          const safeName = String(partyObj.name || '').replace(/"/g, '&quot;');
+          const clickAttr = partyObj.id && partyObj.id !== 'misto' ? `onclick="openPartyInspectorModal('${partyObj.id}')"` : '';
+          return `<use href="#parlChairSym" x="${pt.x}" y="${pt.y}" width="11.5" height="11.5" transform="translate(-5.75,-5.75) rotate(${deg} ${pt.x} ${pt.y})" class="parl-seat" data-pid="${partyObj.id || ''}" style="color:${partyObj.color};" data-gtip="${safeName} (${partyObj.seats || 0} seggi)" onmouseenter="highlightParlParty('${partyObj.id || ''}')" onmouseleave="highlightParlParty('')" ${clickAttr}></use>`;
+        }).join('');
+
+        _cachedHemiSvg = `
+          <svg class="parl-v11-hemi-svg" viewBox="0 0 520 264" role="img" aria-label="Emiciclo da 400 poltrone">
+            <defs>
+              <symbol id="parlChairSym" viewBox="-7 -7 14 14">
+                <ellipse cx="0" cy="4.3" rx="4.3" ry="1.3" fill="rgba(0,0,0,0.42)"/>
+                <rect x="-4.4" y="-5.2" width="8.8" height="4.8" rx="2.0" fill="currentColor" stroke="#050811" stroke-width="0.65"/>
+                <rect x="-3.7" y="-0.2" width="7.4" height="3.9" rx="1.3" fill="currentColor" fill-opacity="0.88" stroke="#050811" stroke-width="0.55"/>
+                <rect x="-5.0" y="-1.3" width="1.2" height="4.2" rx="0.5" fill="currentColor" stroke="#050811" stroke-width="0.4"/>
+                <rect x="3.8" y="-1.3" width="1.2" height="4.2" rx="0.5" fill="currentColor" stroke="#050811" stroke-width="0.4"/>
+              </symbol>
+            </defs>
+            ${seatsMarkup}
+            <text x="36" y="256" fill="#fca5a5" font-size="9.5" font-weight="800">SINISTRA</text>
+            <text x="484" y="256" text-anchor="end" fill="#93c5fd" font-size="9.5" font-weight="800">DESTRA</text>
+            <rect x="165" y="216" width="190" height="24" rx="6" fill="#0f172a" stroke="${game.isDictatorship ? '#ef4444' : '#d4af37'}" stroke-width="1.3"/>
+            <text x="260" y="231.5" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="800">${game.isDictatorship ? `REGIME ${govS} / 400` : `MAGGIORANZA ${govS} / 400 · SOGLIA 201`}</text>
+          </svg>
+        `;
+        _cachedHemiSig = hemiSig;
+      }
+
+      const partyById = new Map(game.parties.map(pt => [pt.id, pt]));
+      const legRoman = toRomanNumeralStrict(game.legislature || 19);
+      const presStyle = resolvePersonVisualStyle(game.president?.name || 'Sergio Mattarella', partyById);
+
+      // Pool candidati Presidenze d'aula (solo se needSpeakerSelect)
+      let speakerSelectHtml = '';
+      if (needSpeakerSelect) {
+        const lookupOffice = buildOfficeLookupMap(false);
+        const majorityPols = POLITICIANS.filter(x => isPoliticianActive(x) && govPartyIds.has(getEffectivePoliticianPartyId(x)));
+        const senateMajorityPols = majorityPols.filter(x => getPoliticianAge(x) >= 40);
+        speakerSelectHtml = `
+          <div class="parl-act-card">
+            <h4>Presidenze d’aula</h4>
+            <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">Senato: <strong style="color:#f8fafc;">${game.senateSpeaker?.name || 'Ignazio La Russa'}</strong></div>
+            <div style="display:flex; gap:6px; margin-bottom:9px;">
+              <select id="selCandSenate" style="font-size:11.5px; padding:5px; flex:1;">
+                ${senateMajorityPols.map(pol => {
+                  const busy = lookupOffice(pol, 'senate');
+                  return `<option value="${pol.id}" ${game.senateSpeaker?.id === pol.id ? 'selected' : ''} ${busy ? 'disabled' : ''}>${pol.name} (${(partyById.get(getEffectivePoliticianPartyId(pol))?.short) || 'Magg.'})${busy ? ` [Già: ${busy}]` : ''}</option>`;
+                }).join('')}
+              </select>
+              <button class="btn btn-w" style="font-size:11px; white-space:nowrap;" onclick="renderParlTab._lastSig=''; callSpeakerElectionVote('senate')">${game.isDictatorship ? 'Nomina (15 ⚡)' : 'Voto Aula (25 ⚡)'}</button>
+            </div>
+            <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">Camera: <strong style="color:#f8fafc;">${game.chamberSpeaker?.name || 'Lorenzo Fontana'}</strong></div>
+            <div style="display:flex; gap:6px;">
+              <select id="selCandChamber" style="font-size:11.5px; padding:5px; flex:1;">
+                ${majorityPols.map(pol => {
+                  const busy = lookupOffice(pol, 'chamber');
+                  return `<option value="${pol.id}" ${game.chamberSpeaker?.id === pol.id ? 'selected' : ''} ${busy ? 'disabled' : ''}>${pol.name} (${(partyById.get(getEffectivePoliticianPartyId(pol))?.short) || 'Magg.'})${busy ? ` [Già: ${busy}]` : ''}</option>`;
+                }).join('')}
+              </select>
+              <button class="btn btn-w" style="font-size:11px; white-space:nowrap;" onclick="renderParlTab._lastSig=''; callSpeakerElectionVote('chamber')">${game.isDictatorship ? 'Nomina (15 ⚡)' : 'Voto Aula (25 ⚡)'}</button>
+            </div>
+          </div>
+        `;
+      } else if (canSelfProposeSpeaker) {
+        speakerSelectHtml = `
+          <div class="parl-act-card">
+            <h4>Presidenze d’aula</h4>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button class="btn" style="font-size:11px;" onclick="proposeSelfForChamberSpeaker('senate','ambition')">Candidatura di garanzia al Senato (18 ⚡)</button>
+              ${p.inGov ? `<button class="btn btn-w" style="font-size:11px;" onclick="proposeSelfForChamberSpeaker('senate','bid')">Chiedi voto Aula al Senato (25 ⚡)</button>` : ''}
+              <button class="btn" style="font-size:11px;" onclick="proposeSelfForChamberSpeaker('chamber','ambition')">Candidatura di garanzia alla Camera (18 ⚡)</button>
+              ${p.inGov ? `<button class="btn btn-w" style="font-size:11px;" onclick="proposeSelfForChamberSpeaker('chamber','bid')">Chiedi voto Aula alla Camera (25 ⚡)</button>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // Mozione di sfiducia (SOLO qui, rimossa da Economia/renderGovTab)
+      let sfiduciaHtml = '';
+      if (isOpposition && canAct) {
+        if (isPresidential) {
+          sfiduciaHtml = `
+            <div class="parl-act-card">
+              <h4>Mozione di sfiducia</h4>
+              <div style="font-size:11.5px; color:var(--muted);">Nel sistema presidenziale il governo non dipende dalla fiducia parlamentare.</div>
+            </div>
+          `;
+        } else {
+          const reqSigs = game.stateForm === 'cancellierato' ? 201 : (game.stateForm === 'assembleare' ? 25 : 40);
+          const lbl = game.stateForm === 'cancellierato'
+            ? `Sfiducia costruttiva (30 ⚡ · ${oppSignatories}/${reqSigs} seggi)`
+            : `Deposita mozione di sfiducia (30 ⚡ · ${oppSignatories}/${reqSigs} firme)`;
+          sfiduciaHtml = `
+            <div class="parl-act-card" style="border-color:rgba(239,68,68,0.45);">
+              <h4 style="color:#fca5a5;">Mozione di sfiducia</h4>
+              <button class="btn btn-r" style="width:100%; font-size:11.5px;" onclick="tableSfiducia()">${lbl}</button>
+            </div>
+          `;
+        }
+      }
+
+      // Accesso compatto al Quirinale (o Regime in dittatura)
+      const quirinaleHtml = game.isDictatorship ? `
+        <div class="parl-act-card" style="border-color:rgba(239,68,68,0.45);">
+          <h4 style="color:#fca5a5;">Regime &amp; Controllo</h4>
+          <div style="font-size:12px; color:#f8fafc; margin-bottom:6px;"><strong>${game.dictatorshipName || 'Regime'}</strong> · Partiti sciolti: ${game.outlawedParties.length} · Rivolta: ${game.revoltRisk}%</div>
+          <button class="btn btn-r" style="width:100%; font-size:11.5px;" onclick="showTab('tCoal')">Tribunale Speciale →</button>
+        </div>
+      ` : `
+        <div class="parl-act-card">
+          <h4>Quirinale</h4>
+          <div style="font-size:13.5px; font-weight:900; margin-bottom:2px;">
+            <span style="color:${presStyle.color}; cursor:pointer;" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.fullName}</span>
+            ${game.president.isPlayer ? '<span style="background:var(--gold); color:#000; font-size:9.5px; padding:1px 5px; border-radius:4px; margin-left:4px;">TU</span>' : ''}
+          </div>
+          <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">
+            ${curStateForm.name} · Scadenza: <strong style="color:#cbd5e1;">${fmtDate(game.president.endDate)}</strong> · Fiducia ${Math.round(game.president.trust || 0)}%
+          </div>
+          ${canAct ? (game.president.isPlayer ? `
+            <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+              <button class="btn btn-m" style="font-size:11px;" onclick="quirinalePlayerAction('moral_suasion')">${isPresidential ? 'Messaggio alla Nazione (15 ⚡)' : 'Monito del Colle (15 ⚡)'}</button>
+              <button class="btn" style="font-size:11px;" onclick="quirinalePlayerAction('remand')">${isPresidential ? 'Veto sospensivo su legge (20 ⚡)' : 'Rinvia legge alle Camere (20 ⚡)'}</button>
+              <button class="btn btn-w" style="font-size:11px; ${!isPresidential && game.govStability > 38 && govS >= 201 ? 'opacity:0.6;' : ''}" onclick="quirinalePlayerAction('consult')">${isPresidential ? 'Rimodula Gabinetto (25 ⚡)' : 'Verifica di fiducia (25 ⚡ · Stab. ≤ 38%)'}</button>
+              ${!isPresidential ? `<button class="btn btn-r" style="font-size:11px;" onclick="quirinalePlayerAction('dissolve')">Sciogli le Camere (35 ⚡)</button>` : ''}
+            </div>
+          ` : `
+            <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+              <button class="btn" style="font-size:11px;" onclick="quirinaleAudienceAction()">Udienza al Colle (15 ⚡ · +8% Fiducia)</button>
+              ${canQuirinaleCampaign ? `<button class="btn btn-m" style="font-size:11px;" onclick="quirinaleCampaignAction()">Colloqui verso il Quirinale (18 ⚡)</button>` : ''}
+            </div>
+          `) : `<div style="font-size:11px; color:var(--muted);">${game.isImprisoned ? 'Detenuto: Grazia richiedibile in Carriera.' : 'Modalità Spettatore attiva.'}</div>`}
+        </div>
+      `;
+
+      const partyCardsHtml = bySeatsDesc.map(pt => {
+        const secStyle = resolvePersonVisualStyle(pt.leader, partyById);
+        const coalLabel = pt.coalId ? getCoalName(pt.coalId) : 'Nessuna coalizione';
+        return `
+          <div class="parl-party-card ${pt.inGov ? 'is-gov' : 'is-opp'}" data-pid="${pt.id}" onmouseenter="highlightParlParty('${pt.id}')" onmouseleave="highlightParlParty('')" onclick="openPartyInspectorModal('${pt.id}')">
+            <div style="min-width:0;">
+              <div class="parl-party-name" style="color:${readablePartyColor(pt.color)};">${pt.name}</div>
+              <div class="parl-party-sub">
+                Segretario: <strong style="color:${secStyle.color}; cursor:pointer;" onclick="event.stopPropagation(); openPoliticianCardModal('${secStyle.polId}')">${secStyle.surname}</strong> · ${coalLabel}
+              </div>
+            </div>
+            <div class="parl-party-seats-badge">
+              ${pt.seats}
+              <span>seggi</span>
+            </div>
+          </div>
+        `;
+      }).join('');
 
       box.innerHTML = `
-        <div class="palace-header-crest">
-          ${getRepublicSealSVG('#d4af37', 40)}
-          <h3>${game.isDictatorship ? 'ASSEMBLEA NAZIONALE DEL REGIME' : 'PARLAMENTO DELLA REPUBBLICA &amp; COLLE DEL QUIRINALE'}</h3>
-          <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Camera dei Deputati (400 Seggi) • Palazzo Madama • Presidenza della Repubblica</div>
-        </div>
-        <!-- PUNTO 3 (1.7): BANNER ESPLICITO DEI PARTITI AL GOVERNO ANCHE NELLA SCHEDA EMICICLO -->
-        <div class="box" style="border-color:#10b981; background:linear-gradient(135deg, rgba(16,185,129,0.10), rgba(11,18,32,0.95)); margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-            <div>
-              <strong style="color:#34d399; font-size:13px;">🟢 Partiti di Maggioranza al Governo (${govS}/400 seggi — ${game.isTechnicalGov ? 'Governo Tecnico' : `Coalizione ${getCoalName(game.currentGovCoalId)}`}):</strong>
-            </div>
-            <span style="font-size:11px; color:var(--gold-lt); font-weight:800;">
-              ${isPresidential ? `Presidente Esecutivo: ${polLink(game.president.name)}` : `Premier: ${polLink(game.currentPM)}`}
-            </span>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            ${govParties.map(pt => `
-              <span style="display:inline-flex; align-items:center; gap:5px; background:var(--bg-0); border:1px solid ${pt.color}; padding:3px 8px; border-radius:6px; font-size:11px; cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')">
-                <span style="color:${pt.color}; font-weight:800;">${pt.name} (${pt.short})</span>
-                <strong style="color:#fff;">${pt.seats} seggi</strong>
-                <span style="color:var(--muted);">• ${polLink(pt.leader)}</span>
-              </span>
-            `).join('')}
-          </div>
-          ${oppParties.length > 0 ? `
-            <div style="font-size:10.5px; color:var(--muted); margin-top:6px;">
-              🔴 <strong>Opposizione (${400 - govS} seggi):</strong> ${oppParties.map(pt => `<span style="cursor:pointer; color:${pt.color}; font-weight:700;" onclick="openPartyInspectorModal('${pt.id}')">${pt.short} (${pt.seats})</span>`).join(' • ')}
-            </div>
-          ` : ''}
+        <div class="parl-v11-header">
+          <h2 class="parl-v11-title">${game.isDictatorship ? `Assemblea Nazionale del Regime (${legRoman} Legislatura)` : `${legRoman} Legislatura`}</h2>
         </div>
 
-        <div class="grid2">
-          <div class="box" style="text-align:center; margin-bottom:0;">
-            <h4 style="color:${game.isDictatorship?'#fca5a5':'var(--gold-lt)'}; margin-bottom:4px;">
-              ${game.isDictatorship ? `🦅 Assemblea Nazionale del Regime (${govS}/400 Seggi al Regime)` : '🏛️ Emiciclo Camera dei Deputati (Sinistra ⬅️ Centro ➡️ Destra)'}
-            </h4>
-            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
-              🔔 Pres. Camera: <strong style="color:#fff;">${polLink(game.chamberSpeaker?.id || 'fontana_l', game.chamberSpeaker?.name || 'Lorenzo Fontana')}</strong> (${(game.parties.find(x=>x.id===game.chamberSpeaker?.partyId)?.short)||'Lega'}) •
-              🏛️ Pres. Senato: <strong style="color:#fff;">${polLink(game.senateSpeaker?.id || 'larussa', game.senateSpeaker?.name || 'Ignazio La Russa')}</strong> (${(game.parties.find(x=>x.id===game.senateSpeaker?.partyId)?.short)||'FdI'})
-            </div>
-            <svg viewBox="0 0 520 260" style="width:100%; max-width:520px; height:auto;">
-              <text x="45" y="252" fill="#fca5a5" font-size="9" font-weight="800">⬅️ SINISTRA</text>
-              <text x="260" y="252" text-anchor="middle" fill="#67e8f9" font-size="9" font-weight="800">CENTRO</text>
-              <text x="475" y="252" text-anchor="end" fill="#93c5fd" font-size="9" font-weight="800">DESTRA ➡️</text>
-              ${dots}
-              <rect x="200" y="214" width="120" height="20" rx="5" fill="#121b2e" stroke="${game.isDictatorship?'#ef4444':'#e2b93b'}" stroke-width="1.4"/>
-              <text x="260" y="227" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="800">${game.isDictatorship ? `REGIME (${govS})` : `GOVERNO (${govS})`}</text>
-            </svg>
-            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px;">
-              ${ord.map(pt => `<div style="background:var(--bg-2); border:1px solid ${pt.color}; padding:3px 7px; border-radius:5px; font-size:10.5px; cursor:pointer;" onclick="openPartyInspectorModal('${pt.id}')"><span style="color:${pt.color};">■</span> <strong>${pt.short}:</strong> ${pt.seats} ${pt.inGov?'🟢':''}</div>`).join('')}
-            </div>
-          </div>
+        <div class="parl-v11-hemi-box">
+          ${_cachedHemiSvg}
+        </div>
 
-          <div class="box" style="margin-bottom:0;">
-            ${game.isDictatorship ? `
-              <h4 style="color:#fca5a5; margin-bottom:8px;">🦅 Guida Suprema dello Stato & Controllo Istituzionale</h4>
-              <div style="font-size:15px; font-weight:900; color:#fff; margin-bottom:4px;">Capo del Regime: ${polLink('player_leader_pol', game.leader.name)}</div>
-              <div style="font-size:11.5px; color:var(--gold-lt); margin-bottom:8px;">Assetto: <strong>${game.dictatorshipName}</strong> (Quirinale esautorato)</div>
-              <p style="margin-bottom:10px;">
-                Le prerogative del Presidente della Repubblica (${polLink(game.president.name)}) sono state sospese dal Consiglio Supremo.<br>
-                • Partiti messi fuori legge dal Regime: <strong style="color:#fca5a5;">${game.outlawedParties.length}</strong><br>
-                • Rischio Rivolta Popolare: <strong style="color:${game.revoltRisk>=60?'#ef4444':'#fde047'};">${game.revoltRisk}%</strong>
-              </p>
-              <button class="btn btn-r" style="width:100%;" onclick="showTab('tCoal')">
-                🚫 Vai al Tribunale Speciale per Mettere Fuori Legge i Partiti →
-              </button>
-            ` : `
-              <h4 style="color:var(--gold-lt); margin-bottom:8px;">👑 Colle del Quirinale & Presidenza della Repubblica</h4>
-              <div style="font-size:15px; font-weight:900; color:#fff; margin-bottom:3px;">
-                Presidente della Repubblica: ${polLink(game.president.name)} (${game.president.age}a) ${game.president.isPlayer ? '<span style="background:var(--gold); color:#000; font-size:10px; padding:2px 6px; border-radius:4px; margin-left:4px;">👑 SEI TU IL PRESIDENTE DELLA REPUBBLICA</span>' : ''}
-              </div>
-              <div style="font-size:11.5px; color:var(--gold-lt); margin-bottom:6px;">Ordinamento: <strong>${curStateForm.icon} ${curStateForm.name}</strong> • Scadenza: <strong>${fmtDate(game.president.endDate)}</strong></div>
-              <p style="margin-bottom:8px;">Ruolo Istituzionale: <strong>${game.president.area}</strong> • Fiducia Istituzionale: <strong>${game.president.trust}%</strong></p>
-              <div class="p-bar" style="margin-bottom:12px;"><div class="p-fill" style="width:${game.president.trust}%; background:var(--gold);"></div></div>
-              ${!game.isImprisoned && !game.isRetired ? `
-                ${game.president.isPlayer ? `
-                  <div style="background:rgba(212,175,55,0.12); border:1px solid var(--gold); border-radius:8px; padding:10px; margin-bottom:8px;">
-                    <div style="font-size:12px; font-weight:800; color:var(--gold-lt); margin-bottom:6px;">
-                      🦅 ${isPresidential ? `Poteri esecutivi del Capo dello Stato (${game.leader.name}):` : `Azioni del Capo dello Stato (${game.leader.name}):`}
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:6px;">
-                      <button class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">🎙️ ${isPresidential ? 'Messaggio Presidenziale alla Nazione (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)' : 'Monito del Colle & Pressione istituzionale (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)'}</button>
-                      <button class="btn" onclick="quirinalePlayerAction('remand')">📜 ${isPresidential ? 'Poni Veto Sospensivo Presidenziale su Legge del Parlamento (20 ⚡)' : 'Rinvia Legge alle Camere (20 ⚡ → +8% Fiducia Colle, +6% Prestigio)'}</button>
-                      <button class="btn btn-w" style="${!isPresidential && game.govStability > 38 && govS >= 201 ? 'opacity:0.6;' : ''}" onclick="quirinalePlayerAction('consult')">🏛️ ${isPresidential ? 'Nomina / Revoca Direttamente i Ministri del Gabinetto Presidenziale (25 ⚡)' : `Rinvia il Governo ${game.currentPM} alle Camere per Verifica di Fiducia (25 ⚡ • Solo in crisi: Stab. ≤ 38%)`}</button>
-                      ${!isPresidential ? `<button class="btn btn-r" onclick="quirinalePlayerAction('dissolve')">🗳️ Sciogli le Camere e Indici Elezioni (35 ⚡)</button>` : ''}
-                    </div>
-                  </div>
-                ` : `
-                  <div style="display:flex; flex-direction:column; gap:8px;">
-                    <button class="btn" onclick="quirinaleAudienceAction()">🤝 Udienza Riservata al Colle (15 ⚡ → +8% Fiducia Quirinale)</button>
-                    ${(game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120) ? `<button class="btn btn-m" onclick="quirinaleCampaignAction()">🏛️ Colloqui di Garanzia verso il Quirinale (18 ⚡ → +Autorevolezza Grandi Elettori)</button>` : ''}
-                    <div style="font-size:11px; color:var(--muted); background:rgba(255,255,255,0.03); border:1px solid var(--bd); border-radius:7px; padding:8px 10px; line-height:1.45;">
-                      ⚖️ <strong>Elezione del Quirinale:</strong> votano <strong>458 Grandi Elettori</strong> (quorum <strong>306</strong> nei primi 3 scrutini, <strong>230</strong> dal 4°). Scadenza mandato: <strong>${fmtDate(game.president.endDate)}</strong>; il Presidente uscente è rieleggibile.
-                    </div>
-                  </div>
-                `}
-              ` : `<div style="font-size:11px; color:#f87171;">🔒 ${game.isImprisoned ? 'Sei detenuto a Rebibbia: puoi chiedere la Grazia Presidenziale nella scheda Carriera.' : 'Modalità Spettatore attiva.'}</div>`}
-            `}
+        <div class="parl-v11-split">
+          <div class="parl-v11-parties">
+            ${partyCardsHtml}
           </div>
+          <aside class="parl-v11-activity" aria-label="Attività parlamentare">
+            ${sfiduciaHtml}
+            ${speakerSelectHtml}
+            ${quirinaleHtml}
+          </aside>
         </div>
       `;
     }

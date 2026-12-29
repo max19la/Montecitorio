@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.10.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.11 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -3755,6 +3755,131 @@
     @media (max-width: 640px) {
       .gov-v11-speakers, .gov-v11-ministries { grid-template-columns: 1fr; }
     }
+
+    /* 1.11 — SCHERMATA PARLAMENTO: EMICICLO 400 POLTRONE + 2 COLONNE */
+    .parl-v11-header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .parl-v11-title {
+      margin: 0;
+      font-size: clamp(22px, 2.5vw, 30px);
+      font-weight: 900;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+    }
+    .parl-v11-hemi-box {
+      background: var(--bg-1);
+      border: 1px solid rgba(212,175,55,0.28);
+      border-radius: 12px;
+      padding: 12px 14px 10px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .parl-v11-hemi-svg {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .parl-seat {
+      cursor: pointer;
+    }
+    .parl-v11-hemi-box.has-hl .parl-seat {
+      opacity: 0.22;
+    }
+    .parl-v11-hemi-box.has-hl .parl-seat.is-hl {
+      opacity: 1;
+    }
+    .parl-v11-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .parl-v11-parties {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .parl-party-card {
+      background: var(--bg-1);
+      border: 1.5px solid var(--bd);
+      border-left-width: 5px;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .parl-party-card.is-gov {
+      border-color: rgba(16,185,129,0.48);
+      border-left-color: #10b981;
+    }
+    .parl-party-card.is-opp {
+      border-color: rgba(239,68,68,0.45);
+      border-left-color: #ef4444;
+    }
+    .parl-party-card.is-hl {
+      background: rgba(255,255,255,0.06);
+      border-color: #fde68a;
+    }
+    .parl-party-name {
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+    .parl-party-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .parl-party-seats-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 900;
+      color: #f8fafc;
+      text-align: right;
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+    .parl-party-seats-badge span {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .parl-v11-activity {
+      position: sticky;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .parl-act-card {
+      background: var(--bg-1);
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      padding: 12px 13px;
+    }
+    .parl-act-card h4 {
+      margin: 0 0 8px 0;
+      font-size: 12.5px;
+      color: var(--gold-lt);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    @media (max-width: 860px) {
+      .parl-v11-split { grid-template-columns: 1fr; }
+      .parl-v11-activity { position: static; }
+    }
     .palace-min-card {
       position: relative;
       background: linear-gradient(180deg, #141626 0%, #0c0e18 100%) !important;
@@ -4056,19 +4181,22 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.10.1</div>
-      <h1>MONTECITORIO 1.10.1</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11</div>
+      <h1>MONTECITORIO 1.11</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.10.1 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.11 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.10.1 — Testi chiari</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Referendum leggibili, ANSA giornalistica &amp; zero burocratese</span>
+          <span>🔥 Novità della Versione 1.11 — Governo e Parlamento</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Nuova schermata Governo, Albo 68 Governi &amp; Emiciclo 400 Poltrone</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
+          • <strong>Schermata Governo ordinata</strong>: titolo centrato con collocazione, partiti sostenitori con seggi, Presidenti di Senato e Camera, 15 ministri in 3 colonne compatte con stellina vicepremier e controlli visibili solo a chi ricopre il ruolo.<br>
+          • <strong>Albo storico completo della Repubblica</strong>: tutti i 68 governi reali da De Gasperi II (1946) a Meloni, integrati senza duplicazioni con i governi della partita.<br>
+          • <strong>Schermata Parlamento rinnovata</strong>: titolo dinamico di legislatura, emiciclo leggero da 400 poltrone SVG con soglia 201 e hover sincronizzato, lista partiti per seggi e colonna Attività parlamentare (sfiducia, Presidenze d’aula, Quirinale).<br>
           • <strong>Referendum chiari ovunque</strong>: barra superiore, scheda, urna e risultato mostrano subito domanda, cosa cambia con il SÌ, cosa resta con il NO, giorni alle urne e stima del SÌ.<br>
           • <strong>ANSA, ticker, eventi e alert più diretti</strong>: rimossi i titoli gridati in tutto maiuscolo e i richiami giuridici decorativi; gli effetti numerici restano chiari e invariati.<br>
           • <strong>Flusso Pseudo-Live con Pausa/Riprendi e 4 Velocità</strong>: il tempo scorre da solo un giorno alla volta alla velocità scelta (<code>1×</code> 3s/g, <code>2×</code> 1,5s/g, <code>3×</code> 0,75s/g, <code>4×</code> 0,3s/g), con barra spaziatrice per Pausa/Riprendi e i passi manuali (<code>+1g</code>, <code>+7g</code>, <code>+30g</code>) sempre disponibili in pausa.<br>

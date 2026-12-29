@@ -1,8 +1,15 @@
-# 🇮🇹 MONTECITORIO 1.10.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.11 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.10.1 (Testi chiari)
+## ✨ Novità principali della Versione 1.11 (Governo e Parlamento)
+La versione `1.11 — Governo e Parlamento` rinnova le schermate **Governo** e **Parlamento** e introduce l’albo storico completo della Repubblica, senza modificare meccaniche, probabilità, costi, effetti o bilanciamento:
+
+- **Schermata Governo ordinata**: titolo centrato `Governo <Cognome> [II/III...] (<Collocazione>)` con 5 collocazioni canoniche (`Sinistra`, `Centrosinistra`, `Centro`, `Centrodestra`, `Destra`), partiti sostenitori con seggi e pulsante `Rimpasto` solo per il Premier, due blocchi Presidenti Senato/Camera (solo cognome colorato/cliccabile), 15 ministri in 3 colonne compatte con stellina vicepremier e `Sostituisci` riservati al Premier, barra dicastero riservata al Ministro.
+- **Albo storico dei 68 governi della Repubblica**: database statico separato dai salvataggi da `De Gasperi II` (13 luglio 1946) a `Meloni` (22 ottobre 2022), unito senza duplicazioni ai governi nati in partita.
+- **Schermata Parlamento rinnovata**: titolo dinamico di legislatura (`XIX`, `XX`, `XXI`...), emiciclo SVG leggero da 400 poltrone (`<symbol>` riutilizzato, zero blur/animazioni, memoizzato per Apple Silicon) con soglia `201` e hover sincronizzato, lista partiti ordinata per seggi con contorni verde/rosso (`inGov`) e zero sondaggi, colonna sticky `Attività parlamentare` (mozione di sfiducia spostata qui senza duplicati, Presidenze d’aula, accesso compatto al Quirinale).
+
+## ✨ Novità della Versione 1.10.1 (Testi chiari)
 La versione `1.10.1 — Testi chiari` riscrive in italiano giornalistico e diretto i testi di referendum, ANSA, ticker, eventi, scelte, alert e ribbon, senza modificare meccaniche, probabilità, costi, effetti o layout:
 
 - **Referendum leggibili in 2 secondi**: formato unico `Referendum: <domanda>? · SÌ = <esito> · NO = <esito> · Urne tra X giorni · SÌ Y%` su barra superiore, scheda, urna e risultato per tutti i canali (leggi calde, opposizione, governo, trattati UE/NATO), con piena retrocompatibilità per i salvataggi `1.10`.
