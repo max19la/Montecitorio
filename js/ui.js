@@ -136,14 +136,14 @@ let activeOverlayTab = null;
 let activeTimeStep = 1;
 const ANSA_UI_STORAGE_KEY = 'montecitorio_ui_ansa_open';
 const ALL_WINDOW_IDS = [
-  'tPanoramica','tMin','tParl','tQuirinale','tMap','tLaws','tGov','tForeign',
+  'tPanoramica','tMin','tParl','tQuirinale','tMap','tLaws','tGov','tForeign','tStateForm','tCoup',
   'tMyParty','tProg','tComm','tCongress','tTreasury','tCoal',
   'tFoundParty','tJoinParty',
   'tPersonalCard','tCareerHistory','tRelations','tActions'
 ];
 const PARTY_ONLY_TABS = new Set(['tMyParty','tProg','tComm','tCongress','tCoal']);
 const IND_ONLY_TABS = new Set(['tFoundParty','tJoinParty']);
-const GOV_ONLY_TABS = new Set(['tGov','tForeign']);
+const GOV_ONLY_TABS = new Set(['tGov','tForeign','tStateForm']);
 
 export function isPlayerInGovernmentScope(pObj = null, myMinObj = undefined) {
   if (game.isImprisoned || game.inExile || game.isRetired) return false;
@@ -1374,7 +1374,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.11.1";
+      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.11.2";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -4068,47 +4068,7 @@ export function renderGovTab() {
       box.innerHTML = `
         ${dictatorshipPanel}
 
-        <!-- PUNTO 5: RIFORMA DELL'ORDINAMENTO COSTITUZIONALE DELLO STATO -->
-        <div class="box" style="border-color:var(--gold-bd); margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <div>
-              <h4 style="color:var(--gold-lt);">📜 Ordinamento Costituzionale dello Stato</h4>
-              <p>
-                Assetto attuale: <strong style="color:#fff;">${curStateForm.icon} ${curStateForm.name}</strong> — <em>${curStateForm.desc}</em>
-              </p>
-            </div>
-            <span style="font-size:11px; background:var(--bg-0); border:1px solid var(--bd); padding:4px 9px; border-radius:7px; color:var(--gold-lt);">
-              267 Seggi (2/3) = Via libera diretto • 201 Seggi = Referendum Costituzionale
-            </span>
-          </div>
-          <div class="grid3">
-            ${STATE_FORMS.map(sf => {
-              const isCur = sf.id === game.stateForm;
-              return `
-                <div class="box" style="border-color:${isCur?'var(--gold)':'var(--bd)'}; margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:6px;">
-                  <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <strong style="font-size:12.5px; color:${isCur?'var(--gold-lt)':'#fff'};">${sf.icon} ${sf.name}</strong>
-                      ${isCur ? '<span style="font-size:10px; background:var(--gold); color:#000; font-weight:800; padding:1px 6px; border-radius:4px;">VIGENTE</span>' : ''}
-                    </div>
-                    <p style="font-size:11px; margin-top:4px;">${sf.desc}</p>
-                  </div>
-                  ${!isCur && !game.isImprisoned && !game.isRetired ? (
-                    isSuperPartesPres
-                      ? `<div style="font-size:10.5px; color:var(--gold-lt);">⚖️ Iniziativa riservata alle Camere e al Governo</div>`
-                      : ((!game.isDictatorship && p.seats === 0 && !p.inGov)
-                        ? `<div style="font-size:10.5px; color:var(--muted);">🔒 Richiede rappresentanza parlamentare</div>`
-                        : `<button class="btn btn-w" style="width:100%; font-size:11px;" onclick="proposeConstitutionalReform('${sf.id}')">
-                            🏛️ ${game.isDictatorship ? 'Imponi Nuovo Ordinamento (25 ⚡)' : 'Vota Riforma Costituzionale (35 ⚡)'}
-                          </button>`)
-                  ) : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <div class="grid2" style="margin-bottom:14px;">
+        <div style="margin-bottom:14px;">
           <!-- LEGGE DI BILANCIO CON SLIDER CONTINUI AD ALTA PRECISIONE (STEP 0.1) -->
           <div class="box" style="margin-bottom:0;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -4162,52 +4122,6 @@ export function renderGovTab() {
             `)}
           </div>
 
-          <!-- PUNTI 4, 8, 17 & PUNTO 16 (1.9): GARANZIA COSTITUZIONALE PER IL QUIRINALE O OPERAZIONE GOLPE -->
-          ${isSuperPartesPres ? `
-            <div class="box" style="border-color:var(--gold); background:linear-gradient(145deg, rgba(212,175,55,0.14), rgba(8,13,24,0.94)); margin-bottom:0;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <h4 style="color:var(--gold-lt);">🛡️ Comando delle Forze Armate &amp; Consiglio Supremo di Difesa</h4>
-                <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981;">
-                  Lealtà Costituzionale FF.AA.: ${100 - Math.max(0, game.militaryLoyalty - 30)}%
-                </span>
-              </div>
-              <p style="margin-bottom:0; line-height:1.5;">
-                In qualità di <strong>Presidente della Repubblica</strong> hai il comando delle Forze Armate, presiedi il Consiglio Supremo di Difesa e sei il <strong>Garante Supremo dell'Ordine Costituzionale Repubblicano</strong> contro qualsiasi tentativo eversivo.
-              </p>
-            </div>
-          ` : `
-          <div class="box" style="border-color:#ef4444; background:linear-gradient(145deg, rgba(127,29,29,0.22), rgba(8,13,24,0.92)); margin-bottom:0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <h4 style="color:#fca5a5;">⚔️ Operazione Extra-Costituzionale (Colpo di Stato / Golpe)</h4>
-              <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid #ef4444;">
-                Probabilità Successo: ${coupChance}%
-              </span>
-            </div>
-            <p style="margin-bottom:8px;">
-              Tenta di prendere illegalmente il controllo dello Stato instaurando una Dittatura. Il successo dipende dal <strong>Consenso (${p.poll.toFixed(1)}%)</strong>, dall'<strong>Ideologia del Partito</strong> (${isExtremist ? '<strong style="color:#34d399;">Estremista: +30% appoggio radicale</strong>' : (isModerate ? '<strong style="color:#f87171;">Moderato/Centrista: -38% nessun seguito eversivo!</strong>' : 'Radicale moderato: -10%')}) e dalla <strong>Fedeltà Militare (${game.militaryLoyalty}%)</strong>.<br>
-              <strong style="color:#fca5a5;">Conseguenze Realistiche in caso di Fallimento:</strong> il tuo partito verrà <strong>immediatamente messo fuori legge e sciolto per eversione</strong>, e <strong>TU (${game.leader.name}) verrai arrestato e rinchiuso in carcere a Rebibbia</strong>!
-            </p>
-            ${game.isImprisoned ? `
-              <div style="font-size:11.5px; color:#fca5a5; background:rgba(0,0,0,0.4); padding:8px; border-radius:6px; border:1px solid #ef4444;">
-                ⛓️ Sei attualmente rinchiuso nel Carcere di Rebibbia (${game.prisonDaysLeft} giorni residui). Non puoi organizzare un golpe dalla cella!
-              </div>
-            ` : (game.isDictatorship ? `
-              <div style="font-size:11.5px; color:#34d399; background:rgba(16,185,129,0.12); padding:8px; border-radius:6px; border:1px solid #10b981;">
-                🦅 Hai già preso il potere con successo e instaurato <strong>${game.dictatorshipName}</strong>! Usa il pannello del Regime in alto o metti fuori legge i partiti nella scheda <em>Partiti & Coalizioni</em>.
-              </div>
-            ` : `
-              <div style="display:flex; flex-direction:column; gap:6px;">
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button class="btn" style="flex:1; font-size:11px;" onclick="prepareCoupAction('security')">🪖 Infiltra Apparati Sicurezza (€ 45k • 22 ⚡)</button>
-                  <button class="btn" style="flex:1; font-size:11px;" onclick="prepareCoupAction('militia')">🔥 Mobilitazione Piazze & Milizie (18 ⚡)</button>
-                </div>
-                <button class="btn btn-r" style="width:100%; font-weight:900; padding:9px;" onclick="attemptCoupDetat(${coupChance})">
-                  ⚡ TENTA IL COLPO DI STATO (45 ⚡ — Successo stimato: ${coupChance}%)
-                </button>
-              </div>
-            `)}
-          </div>
-          `}
         </div>
 
         <!-- HUB DINAMICO DEL CONSIGLIO DEI MINISTRI (PUNTO 21) -->
@@ -4285,6 +4199,133 @@ export function renderGovTab() {
       `;
     }
 
+
+export function renderStateFormTab() {
+      const box = document.getElementById('cStateForm');
+      if (!box) return;
+      const p = getP();
+      const curStateForm = STATE_FORMS.find(s => s.id === game.stateForm) || STATE_FORMS[0];
+      const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
+
+      box.innerHTML = `
+        <div class="gov-v11-hero" style="margin-bottom:14px;">
+          <h2 class="gov-v11-title">Ordinamento dello Stato</h2>
+          <div style="margin-top:7px; font-size:13px; color:#cbd5e1;">
+            Assetto attuale: <strong style="color:#fde68a;">${curStateForm.icon} ${curStateForm.name}</strong> — ${curStateForm.desc}
+          </div>
+          <div style="margin-top:6px; font-size:11.5px; color:var(--muted);">
+            267 seggi (2/3) = via libera diretto · 201 seggi = referendum costituzionale
+          </div>
+        </div>
+
+        <div class="grid3">
+          ${STATE_FORMS.map(sf => {
+            const isCur = sf.id === game.stateForm;
+            return `
+              <div class="box" style="border-color:${isCur ? 'var(--gold)' : 'var(--bd)'}; margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <strong style="font-size:13px; color:${isCur ? 'var(--gold-lt)' : '#fff'};">${sf.icon} ${sf.name}</strong>
+                    ${isCur ? '<span style="font-size:10px; background:var(--gold); color:#000; font-weight:800; padding:1px 6px; border-radius:4px;">VIGENTE</span>' : ''}
+                  </div>
+                  <p style="font-size:11.5px; margin-top:5px;">${sf.desc}</p>
+                </div>
+                ${!isCur && !game.isImprisoned && !game.isRetired ? (
+                  isSuperPartesPres
+                    ? `<div style="font-size:11px; color:var(--gold-lt);">Iniziativa riservata alle Camere e al Governo</div>`
+                    : ((!game.isDictatorship && p.seats === 0 && !p.inGov)
+                      ? `<div style="font-size:11px; color:var(--muted);">Richiede rappresentanza parlamentare</div>`
+                      : `<button class="btn btn-w" style="width:100%; font-size:11.5px;" onclick="proposeConstitutionalReform('${sf.id}')">
+                          🏛️ ${game.isDictatorship ? 'Imponi Nuovo Ordinamento (25 ⚡)' : 'Vota Riforma Costituzionale (35 ⚡)'}
+                        </button>`)
+                ) : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+export function renderCoupTab() {
+      const box = document.getElementById('cCoup');
+      if (!box) return;
+      const p = getP();
+      const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
+      const ideo = getPartyIdeoScore(p);
+      const isExtremist = (ideo <= 0.7 || ideo >= 3.3);
+      const isModerate = (ideo > 1.3 && ideo < 2.7);
+      let coupChance = Math.round(
+        (p.poll * 1.15) +
+        (game.militaryLoyalty * 0.55) +
+        (isExtremist ? 30 : (isModerate ? -38 : -10)) +
+        (game.revoltRisk * 0.25) - 24
+      );
+      if (game.spread > 260) coupChance += 12;
+      coupChance = Math.max(2, Math.min(92, coupChance));
+
+      box.innerHTML = `
+        <div class="gov-v11-hero" style="margin-bottom:14px;">
+          <h2 class="gov-v11-title">Golpe</h2>
+          <div style="margin-top:6px; font-size:12.5px; color:var(--muted);">
+            ${isSuperPartesPres ? 'Comando delle Forze Armate e garanzia costituzionale' : `Operazione extra-costituzionale · Probabilità stimata: <strong style="color:#fca5a5;">${coupChance}%</strong>`}
+          </div>
+        </div>
+
+        ${isSuperPartesPres ? `
+          <div class="box" style="border-color:var(--gold); background:linear-gradient(145deg, rgba(212,175,55,0.14), rgba(8,13,24,0.94)); margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <h4 style="color:var(--gold-lt);">🛡️ Comando delle Forze Armate &amp; Consiglio Supremo di Difesa</h4>
+              <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981;">
+                Lealtà Costituzionale FF.AA.: ${100 - Math.max(0, game.militaryLoyalty - 30)}%
+              </span>
+            </div>
+            <p style="margin-bottom:0; line-height:1.5;">
+              In qualità di <strong>Presidente della Repubblica</strong> hai il comando delle Forze Armate, presiedi il Consiglio Supremo di Difesa e sei il <strong>Garante Supremo dell'Ordine Costituzionale Repubblicano</strong> contro qualsiasi tentativo eversivo.
+            </p>
+          </div>
+        ` : `
+          <div class="box" style="border-color:#ef4444; background:linear-gradient(145deg, rgba(127,29,29,0.22), rgba(8,13,24,0.92)); margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <h4 style="color:#fca5a5;">⚔️ Operazione Extra-Costituzionale (Colpo di Stato / Golpe)</h4>
+              <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid #ef4444;">
+                Probabilità Successo: ${coupChance}%
+              </span>
+            </div>
+            <p style="margin-bottom:10px;">
+              Tenta di prendere illegalmente il controllo dello Stato instaurando una Dittatura. Il successo dipende dal <strong>Consenso (${p.poll.toFixed(1)}%)</strong>, dall'<strong>Ideologia del Partito</strong> (${isExtremist ? '<strong style="color:#34d399;">Estremista: +30% appoggio radicale</strong>' : (isModerate ? '<strong style="color:#f87171;">Moderato/Centrista: -38% nessun seguito eversivo!</strong>' : 'Radicale moderato: -10%')}) e dalla <strong>Fedeltà Militare (${game.militaryLoyalty}%)</strong>.<br>
+              <strong style="color:#fca5a5;">Conseguenze in caso di fallimento:</strong> il tuo partito verrà messo fuori legge e sciolto per eversione, e <strong>${game.leader.name}</strong> verrà arrestato e rinchiuso a Rebibbia.
+            </p>
+            ${game.isImprisoned ? `
+              <div style="font-size:12px; color:#fca5a5; background:rgba(0,0,0,0.4); padding:9px; border-radius:7px; border:1px solid #ef4444;">
+                ⛓️ Sei attualmente detenuto a Rebibbia (${game.prisonDaysLeft} giorni residui). Non puoi organizzare un golpe dalla cella.
+              </div>
+            ` : (game.inExile ? `
+              <div style="font-size:12px; color:#fde68a; background:rgba(0,0,0,0.4); padding:9px; border-radius:7px; border:1px solid #f59e0b;">
+                ✈️ Sei in esilio politico: non puoi guidare un colpo di Stato dall’estero.
+              </div>
+            ` : (game.isRetired ? `
+              <div style="font-size:12px; color:var(--muted); background:rgba(0,0,0,0.3); padding:9px; border-radius:7px; border:1px solid var(--bd);">
+                Modalità Spettatore attiva: rientra in politica per compiere azioni operative.
+              </div>
+            ` : (game.isDictatorship ? `
+              <div style="font-size:12px; color:#34d399; background:rgba(16,185,129,0.12); padding:9px; border-radius:7px; border:1px solid #10b981;">
+                🦅 Hai già preso il potere con successo e instaurato <strong>${game.dictatorshipName}</strong>! Usa il pannello del Regime in <em>Economia</em> o il Tribunale Speciale in <em>Alleanze</em>.
+              </div>
+            ` : `
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                  <button class="btn" style="flex:1; font-size:11.5px;" onclick="prepareCoupAction('security')">🪖 Infiltra Apparati Sicurezza (€ 45k • 22 ⚡)</button>
+                  <button class="btn" style="flex:1; font-size:11.5px;" onclick="prepareCoupAction('militia')">🔥 Mobilitazione Piazze & Milizie (18 ⚡)</button>
+                </div>
+                <button class="btn btn-r" style="width:100%; font-weight:900; padding:9px;" onclick="attemptCoupDetat(${coupChance})">
+                  ⚡ TENTA IL COLPO DI STATO (45 ⚡ — Successo stimato: ${coupChance}%)
+                </button>
+              </div>
+            `)))}
+          </div>
+        `}
+      `;
+    }
 
 export function renderForeignTab() {
       const box = document.getElementById('cForeign');
@@ -5497,12 +5538,18 @@ export function updateAllUI() {
       const isSenSpeaker = (!game.isDictatorship && game.senateSpeaker?.name === game.leader.name);
       const isChamSpeaker = (!game.isDictatorship && game.chamberSpeaker?.name === game.leader.name);
 
-      // Commuta Blocco Azione di governo (visibile solo se al governo)
+      // Commuta voci di Azione di governo: Economia/Esteri/Ordinamento solo al governo; Golpe sempre visibile anche all'opposizione
       const hasGovScope = isPlayerInGovernmentScope(p, myMin);
       const blockGovAct = document.getElementById('navBlockGovAction');
       const divGovAct = document.getElementById('navDivGovAction');
-      if (blockGovAct) blockGovAct.style.display = hasGovScope ? 'flex' : 'none';
-      if (divGovAct) divGovAct.style.display = hasGovScope ? 'block' : 'none';
+      if (blockGovAct) blockGovAct.style.display = 'flex';
+      if (divGovAct) divGovAct.style.display = 'block';
+      ['btnNavGov', 'btnNavForeign', 'btnNavStateForm'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = hasGovScope ? 'flex' : 'none';
+      });
+      const btnCoup = document.getElementById('btnNavCoup');
+      if (btnCoup) btnCoup.style.display = 'flex';
 
       // Commuta Blocco 2 della barra sinistra tra Partito e Indipendente
       const blockMember = document.getElementById('navBlockPartyMember');
@@ -5703,6 +5750,8 @@ export function updateAllUI() {
         tLaws: renderLawsTab,
         tGov: renderGovTab,
         tForeign: renderForeignTab,
+        tStateForm: renderStateFormTab,
+        tCoup: renderCoupTab,
         tMyParty: renderMyPartyTab,
         tProg: renderProgTab,
         tComm: renderCommTab,

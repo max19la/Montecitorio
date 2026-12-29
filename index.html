@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.11.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.11.2 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -4315,19 +4315,21 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11.1</div>
-      <h1>MONTECITORIO 1.11.1</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11.2</div>
+      <h1>MONTECITORIO 1.11.2</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.11.1 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.11.2 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.11.1 — Menu, Quirinale, Regioni e mappa</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Menu riordinato, Quirinale con albo, Regioni con zoom &amp; mappa completa</span>
+          <span>🔥 Novità della Versione 1.11.2 — Ordinamento dello Stato e Golpe</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Due schermate dedicate in Azione di governo</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
+          • <strong>Ordinamento dello Stato</strong>: spostato da Economia in una schermata dedicata dentro <em>Azione di governo</em> (visibile solo se al governo, con chiusura sicura al cambio ruolo).<br>
+          • <strong>Golpe</strong>: spostato da Economia in una schermata dedicata dentro <em>Azione di governo</em>, raggiungibile anche dall’opposizione con tutte le regole, costi e blocchi esistenti invariati.<br>
           • <strong>Menu riordinato</strong>: Panoramica autonoma in cima, categorie Istituzioni (Governo, Parlamento, Quirinale), Azione di governo (Economia, Esteri, visibile solo se al governo), Territorio e voto (Regioni, Referendum), Partito e Personale.<br>
           • <strong>Schermata Quirinale dedicata</strong>: titolo con collocazione e numero mandato, azioni per ruolo e albo storico dei 14 mandati presidenziali da De Nicola a Mattarella.<br>
           • <strong>Schermata Regioni con zoom</strong>: mappa solo Italia che zooma sulla regione selezionata con pannello dati/sondaggi/azioni a sinistra e ritorno immediato all’Italia intera.<br>
@@ -4617,7 +4619,7 @@
             <div id="navBlockGovAction" class="inst-nav-block">
               <div class="inst-nav-section">Azione di governo</div>
 
-              <button type="button" class="inst-nav-btn" data-tab="tGov" onclick="showTab('tGov',this)">
+              <button type="button" id="btnNavGov" class="inst-nav-btn" data-tab="tGov" onclick="showTab('tGov',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 20h18" />
                   <path d="M6 17v-5M11 17V9M16 17v-7" />
@@ -4628,13 +4630,31 @@
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
 
-              <button type="button" class="inst-nav-btn" data-tab="tForeign" onclick="showTab('tForeign',this)">
+              <button type="button" id="btnNavForeign" class="inst-nav-btn" data-tab="tForeign" onclick="showTab('tForeign',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M3.6 9h16.8M3.6 15h16.8" />
                   <ellipse cx="12" cy="12" rx="4" ry="9" />
                 </svg>
                 <span class="inst-nav-label">Esteri</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" id="btnNavStateForm" class="inst-nav-btn" data-tab="tStateForm" onclick="showTab('tStateForm',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 4h12v16H6z" />
+                  <path d="M9 8h6M9 12h6M9 16h4" />
+                </svg>
+                <span class="inst-nav-label">Ordinamento dello Stato</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" id="btnNavCoup" class="inst-nav-btn" data-tab="tCoup" onclick="showTab('tCoup',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l8 4v5c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V7l8-4z" />
+                  <path d="M9.5 14.5l5-5M9.5 9.5l5 5" />
+                </svg>
+                <span class="inst-nav-label">Golpe</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
             </div>
@@ -4933,6 +4953,24 @@
                 <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cForeign"></div></div>
+            </section>
+
+            <section id="tStateForm" class="map-window" data-win-surface="palace">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Ordinamento dello Stato</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cStateForm"></div></div>
+            </section>
+
+            <section id="tCoup" class="map-window" data-win-surface="standard">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Golpe</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cCoup"></div></div>
             </section>
 
             <section id="tMyParty" class="map-window" data-win-surface="dossier">
