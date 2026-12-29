@@ -3480,3 +3480,24 @@ export const REPUBLIC_HISTORICAL_GOVERNMENTS = [
   { surname: 'Draghi', roman: '', alignment: 'Centro', start: '13 febbraio 2021', end: '22 ottobre 2022' },
   { surname: 'Meloni', roman: '', alignment: 'Centrodestra', start: '22 ottobre 2022', end: null }
 ];
+
+/* =====================================================================
+   1.11.1 — ALBO STORICO UFFICIALE DEI PRESIDENTI DELLA REPUBBLICA ITALIANA
+   12 persone, 14 mandati reali dal 1 gennaio 1948 (De Nicola) a Mattarella 2° mandato
+   ===================================================================== */
+export const REPUBLIC_HISTORICAL_PRESIDENTS = [
+  { surname: 'De Nicola', alignment: 'Centro', term: 1, start: '1 gennaio 1948', end: '12 maggio 1948' },
+  { surname: 'Einaudi', alignment: 'Centro', term: 1, start: '12 maggio 1948', end: '11 maggio 1955' },
+  { surname: 'Gronchi', alignment: 'Centro', term: 1, start: '11 maggio 1955', end: '11 maggio 1962' },
+  { surname: 'Segni', alignment: 'Centrodestra', term: 1, start: '11 maggio 1962', end: '6 dicembre 1964' },
+  { surname: 'Saragat', alignment: 'Centrosinistra', term: 1, start: '29 dicembre 1964', end: '29 dicembre 1971' },
+  { surname: 'Leone', alignment: 'Centro', term: 1, start: '29 dicembre 1971', end: '15 giugno 1978' },
+  { surname: 'Pertini', alignment: 'Sinistra', term: 1, start: '9 luglio 1978', end: '29 giugno 1985' },
+  { surname: 'Cossiga', alignment: 'Centro', term: 1, start: '3 luglio 1985', end: '28 aprile 1992' },
+  { surname: 'Scalfaro', alignment: 'Centro', term: 1, start: '28 maggio 1992', end: '15 maggio 1999' },
+  { surname: 'Ciampi', alignment: 'Centro', term: 1, start: '18 maggio 1999', end: '15 maggio 2006' },
+  { surname: 'Napolitano', alignment: 'Centrosinistra', term: 1, start: '15 maggio 2006', end: '22 aprile 2013' },
+  { surname: 'Napolitano', alignment: 'Centrosinistra', term: 2, start: '22 aprile 2013', end: '14 gennaio 2015' },
+  { surname: 'Mattarella', alignment: 'Centrosinistra', term: 1, start: '3 febbraio 2015', end: '3 febbraio 2022' },
+  { surname: 'Mattarella', alignment: 'Centrosinistra', term: 2, start: '3 febbraio 2022', end: null }
+];

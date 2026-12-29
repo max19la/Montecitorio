@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.11 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.11.1 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -3880,6 +3880,140 @@
       .parl-v11-split { grid-template-columns: 1fr; }
       .parl-v11-activity { position: static; }
     }
+
+    /* 1.11.1 — PANORAMICA AUTONOMA IN CIMA AL MENU */
+    .inst-nav-btn-hero {
+      padding: 10px 11px !important;
+      margin-bottom: 4px;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      border: 1px solid rgba(212,175,55,0.28);
+      background: rgba(212,175,55,0.06);
+    }
+    .inst-nav-btn-hero .inst-nav-icon {
+      width: 21px !important;
+      height: 21px !important;
+    }
+    .inst-nav-btn-hero .inst-nav-label {
+      font-size: 13.5px !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.01em;
+    }
+
+    /* 1.11.1 — SCHERMATA REGIONI CON ZOOM (SOLO TRANSFORM/OPACITY, ZERO LOOP) */
+    .reg-v111-header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .reg-v111-title {
+      margin: 0;
+      font-size: clamp(22px, 2.4vw, 28px);
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .reg-v111-stage {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .reg-v111-stage.is-zoomed {
+      grid-template-columns: minmax(300px, 1.05fr) minmax(0, 1.25fr);
+    }
+    .reg-v111-detail {
+      display: none;
+      background: var(--bg-1);
+      border: 1px solid rgba(212,175,55,0.28);
+      border-radius: 12px;
+      padding: 14px 15px;
+    }
+    .reg-v111-stage.is-zoomed .reg-v111-detail {
+      display: block;
+    }
+    .reg-v111-map-wrap {
+      background: var(--bg-1);
+      border: 1px solid rgba(212,175,55,0.24);
+      border-radius: 12px;
+      padding: 10px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .reg-v111-svg {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      max-height: 68vh;
+      display: block;
+    }
+    .reg-v111-stage.is-zoomed .reg-v111-svg {
+      max-width: 100%;
+    }
+    .reg-v111-viewport {
+      transform-origin: 0 0;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reg-v111-shape {
+      cursor: pointer;
+      stroke: rgba(15, 23, 42, 0.92);
+      stroke-width: 1.15;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+      transition: opacity 200ms ease;
+    }
+    .reg-v111-shape:hover {
+      opacity: 0.95;
+      stroke: #fde68a;
+      stroke-width: 1.75;
+    }
+    .reg-v111-shape.is-dimmed {
+      opacity: 0.24;
+    }
+    .reg-v111-shape.is-selected {
+      opacity: 1;
+      stroke: #fde68a;
+      stroke-width: 2.1;
+    }
+    .reg-v111-vote-outline {
+      fill: none;
+      stroke: #facc15;
+      stroke-width: 2.2;
+      stroke-dasharray: 6 4;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+    .reg-v111-vote-outline.is-selected {
+      stroke: #38bdf8;
+      stroke-width: 2.4;
+      stroke-dasharray: 6 4;
+    }
+    .reg-v111-label {
+      fill: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: var(--reg-lbl-size, 8.6px);
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke;
+      stroke: rgba(5, 8, 17, 0.94);
+      stroke-width: 2.6px;
+      stroke-linejoin: round;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .reg-v111-label.is-dimmed {
+      opacity: 0.18;
+    }
+    .reg-v111-label.is-at-vote {
+      fill: #fde047;
+    }
+    @media (max-width: 860px) {
+      .reg-v111-stage.is-zoomed { grid-template-columns: 1fr; }
+    }
     .palace-min-card {
       position: relative;
       background: linear-gradient(180deg, #141626 0%, #0c0e18 100%) !important;
@@ -4181,19 +4315,23 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11</div>
-      <h1>MONTECITORIO 1.11</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11.1</div>
+      <h1>MONTECITORIO 1.11.1</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.11 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.11.1 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.11 — Governo e Parlamento</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Nuova schermata Governo, Albo 68 Governi &amp; Emiciclo 400 Poltrone</span>
+          <span>🔥 Novità della Versione 1.11.1 — Menu, Quirinale, Regioni e mappa</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Menu riordinato, Quirinale con albo, Regioni con zoom &amp; mappa completa</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
+          • <strong>Menu riordinato</strong>: Panoramica autonoma in cima, categorie Istituzioni (Governo, Parlamento, Quirinale), Azione di governo (Economia, Esteri, visibile solo se al governo), Territorio e voto (Regioni, Referendum), Partito e Personale.<br>
+          • <strong>Schermata Quirinale dedicata</strong>: titolo con collocazione e numero mandato, azioni per ruolo e albo storico dei 14 mandati presidenziali da De Nicola a Mattarella.<br>
+          • <strong>Schermata Regioni con zoom</strong>: mappa solo Italia che zooma sulla regione selezionata con pannello dati/sondaggi/azioni a sinistra e ritorno immediato all’Italia intera.<br>
+          • <strong>Mappa principale completa</strong>: aggiunti i paesi confinanti mancanti (Algeria, Libia, Serbia, Slovacchia, Cechia, Kosovo, Macedonia del Nord, Romania, Bulgaria, Polonia, Belgio, Lussemburgo, Ucraina, Andorra, Liechtenstein) da dati geografici reali Natural Earth 1:50m.<br>
           • <strong>Schermata Governo ordinata</strong>: titolo centrato con collocazione, partiti sostenitori con seggi, Presidenti di Senato e Camera, 15 ministri in 3 colonne compatte con stellina vicepremier e controlli visibili solo a chi ricopre il ruolo.<br>
           • <strong>Albo storico completo della Repubblica</strong>: tutti i 68 governi reali da De Gasperi II (1946) a Meloni, integrati senza duplicazioni con i governi della partita.<br>
           • <strong>Schermata Parlamento rinnovata</strong>: titolo dinamico di legislatura, emiciclo leggero da 400 poltrone SVG con soglia 201 e hover sincronizzato, lista partiti per seggi e colonna Attività parlamentare (sfiducia, Presidenze d’aula, Quirinale).<br>
@@ -4422,20 +4560,23 @@
         <!-- BARRA SINISTRA: NUOVO MENU A 3 BLOCCHI -->
         <aside id="instSidebar" class="inst-sidebar" aria-label="Menu di navigazione Montecitorio">
           <nav id="instNavScroll" class="inst-nav-scroll" aria-label="Sezioni della partita">
-            <!-- BLOCCO 1: ISTITUZIONI -->
+            <!-- VOCE AUTONOMA IN CIMA: PANORAMICA -->
+            <button type="button" class="inst-nav-btn inst-nav-btn-hero" data-tab="tPanoramica" onclick="showTab('tPanoramica',this)">
+              <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                <rect x="13" y="3" width="8" height="5" rx="1.5" />
+                <rect x="13" y="10" width="8" height="11" rx="1.5" />
+                <rect x="3" y="13" width="8" height="8" rx="1.5" />
+              </svg>
+              <span class="inst-nav-label">Panoramica</span>
+              <span class="inst-nav-dot" aria-hidden="true"></span>
+            </button>
+
+            <div class="inst-nav-divider" role="separator"></div>
+
+            <!-- CATEGORIA 1: ISTITUZIONI -->
             <div id="navBlockInst" class="inst-nav-block">
               <div class="inst-nav-section">Istituzioni</div>
-
-              <button type="button" class="inst-nav-btn" data-tab="tPanoramica" onclick="showTab('tPanoramica',this)">
-                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="3" width="8" height="8" rx="1.5" />
-                  <rect x="13" y="3" width="8" height="5" rx="1.5" />
-                  <rect x="13" y="10" width="8" height="11" rx="1.5" />
-                  <rect x="3" y="13" width="8" height="8" rx="1.5" />
-                </svg>
-                <span class="inst-nav-label">Panoramica</span>
-                <span class="inst-nav-dot" aria-hidden="true"></span>
-              </button>
 
               <button type="button" class="inst-nav-btn" data-tab="tMin" onclick="showTab('tMin',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4460,25 +4601,21 @@
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
 
-              <button type="button" class="inst-nav-btn" data-tab="tMap" onclick="showTab('tMap',this)">
+              <button type="button" class="inst-nav-btn" data-tab="tQuirinale" onclick="showTab('tQuirinale',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5z" />
-                  <path d="M9 4v13.5M15 6.5V20" />
+                  <path d="M12 3l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.2l5-.7L12 3z" />
+                  <path d="M4 21h16" />
                 </svg>
-                <span class="inst-nav-label">Regioni</span>
+                <span class="inst-nav-label">Quirinale</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
+            </div>
 
-              <button type="button" class="inst-nav-btn" data-tab="tLaws" onclick="showTab('tLaws',this)">
-                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z" />
-                  <path d="M8 11V4h8v7" />
-                  <path d="M10.5 7.5l1.2 1.2 2.3-2.4" />
-                  <path d="M2 11h20" />
-                </svg>
-                <span class="inst-nav-label">Referendum</span>
-                <span class="inst-nav-dot" aria-hidden="true"></span>
-              </button>
+            <div id="navDivGovAction" class="inst-nav-divider" role="separator"></div>
+
+            <!-- CATEGORIA 2: AZIONE DI GOVERNO (VISIBILE SOLO SE AL GOVERNO) -->
+            <div id="navBlockGovAction" class="inst-nav-block">
+              <div class="inst-nav-section">Azione di governo</div>
 
               <button type="button" class="inst-nav-btn" data-tab="tGov" onclick="showTab('tGov',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4498,6 +4635,33 @@
                   <ellipse cx="12" cy="12" rx="4" ry="9" />
                 </svg>
                 <span class="inst-nav-label">Esteri</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="inst-nav-divider" role="separator"></div>
+
+            <!-- CATEGORIA 3: TERRITORIO E VOTO -->
+            <div id="navBlockTerritory" class="inst-nav-block">
+              <div class="inst-nav-section">Territorio e voto</div>
+
+              <button type="button" class="inst-nav-btn" data-tab="tMap" onclick="showTab('tMap',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5z" />
+                  <path d="M9 4v13.5M15 6.5V20" />
+                </svg>
+                <span class="inst-nav-label">Regioni</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tLaws" onclick="showTab('tLaws',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z" />
+                  <path d="M8 11V4h8v7" />
+                  <path d="M10.5 7.5l1.2 1.2 2.3-2.4" />
+                  <path d="M2 11h20" />
+                </svg>
+                <span class="inst-nav-label">Referendum</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
             </div>
@@ -4724,6 +4888,15 @@
               <div class="win-body"><div id="cParl"></div></div>
             </section>
 
+            <section id="tQuirinale" class="map-window" data-win-surface="palace">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Quirinale</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cQuirinale"></div></div>
+            </section>
+
             <section id="tMap" class="map-window" data-win-surface="region">
               <div class="win-hdr">
                 <div class="win-hdr-spacer"></div>
@@ -4731,8 +4904,7 @@
                 <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body">
-                <div id="regQuickBar" class="reg-quick-bar"></div>
-                <div id="mapSide"></div>
+                <div id="regZoomRoot"></div>
               </div>
             </section>
 

@@ -61,6 +61,7 @@ import {
   draftCoalKey, setDraftCoalKey,
   draftIsReshuffle, setDraftIsReshuffle,
   registerNewSwornCabinet,
+  registerNewPresidentTerm,
   markCurrentCabinetCollapsed,
   getCurrentGovernmentDisplayLabel,
   getP,
@@ -6164,6 +6165,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
         game.president.termsServed = newTermsServed;
+        registerNewPresidentTerm({ name: winnerCand.name, area: game.president.area, termNumber: newTermsServed });
         if (winnerCand.isPlayer) {
           game.presTermsServed = (game.presTermsServed || 0) + 1;
         }
