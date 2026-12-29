@@ -3364,7 +3364,7 @@ export function renderLawsTab() {
                         ${game.isImprisoned ? `
                           <span style="font-size:10.5px; color:#f87171;">🔒 Detenuto a Rebibbia</span>
                         ` : (isSuperPartesPres ? `
-                          <span style="font-size:10.5px; color:var(--gold-lt);">⚖️ Quirinale neutrale (Rinvio ex Art. 74 al Colle)</span>
+                          <span style="font-size:10.5px; color:var(--gold-lt);">⚖️ Quirinale neutrale (puoi rinviare la legge dal Colle)</span>
                         ` : (game.isDictatorship ? `
                           <button class="btn btn-r" style="padding:5px 9px; font-size:10.5px;" onclick="imposeHotLawByDecree('${law.id}', ${opt.idx})">
                             🦅 Imponi per Decreto (15 ⚡)
@@ -4028,7 +4028,7 @@ export function renderGovTab() {
             </div>
             ${isSuperPartesPres ? `
               <div style="font-size:12px; color:var(--txt); line-height:1.5; background:rgba(212,175,55,0.08); border:1px solid var(--gold-bd); padding:10px; border-radius:8px;">
-                👑 <strong>Ruolo Costituzionale del Quirinale sul Bilancio (Art. 81 &amp; 87 Cost.):</strong> come Presidente della Repubblica autorizzi la presentazione alle Camere della Legge di Bilancio e ne verifichi la copertura finanziaria prima della promulgazione, senza partecipare all'indirizzo politico di maggioranza o opposizione.<br>
+                👑 <strong>Ruolo del Quirinale sul bilancio:</strong> autorizzi la manovra e ne verifichi le coperture, restando fuori dall’indirizzo politico.<br>
                 Usa la scheda <em>🪑 Emiciclo &amp; Quirinale</em> per esercitare <strong>Pressione istituzionale</strong> (-6 pt Spread), <strong>Rinvio</strong> o <strong>Verifica di Fiducia</strong> se la stabilità scende in crisi (&le; 38%).
               </div>
             ` : ((effectivePartyInGov || isPlayerActualPM) && !game.isImprisoned ? `
@@ -4660,7 +4660,7 @@ export function renderMapTab() {
           ${!game.isImprisoned && !game.isRetired ? (
             isSuperPartesPres ? `
               <div style="font-size:11px; color:var(--gold-lt); background:rgba(212,175,55,0.10); border:1px solid var(--gold-bd); border-radius:7px; padding:7px 9px;">
-                ⚖️ <strong>Garante dell'Unità Nazionale (Art. 87 &amp; 126 Cost.):</strong> il Presidente della Repubblica non designa candidati alla Presidenza delle Regioni né interviene nella competizione elettorale regionale.
+                ⚖️ <strong>Quirinale neutrale:</strong> il Capo dello Stato non candida né sostiene governatori regionali.
               </div>
             ` : `
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
@@ -4848,7 +4848,7 @@ export function renderParlTab() {
                 ${game.president.isPlayer ? `
                   <div style="background:rgba(212,175,55,0.12); border:1px solid var(--gold); border-radius:8px; padding:10px; margin-bottom:8px;">
                     <div style="font-size:12px; font-weight:800; color:var(--gold-lt); margin-bottom:6px;">
-                      🦅 ${isPresidential ? `Poteri Esecutivi del Presidente della Repubblica (${game.leader.name}):` : `Prerogative Costituzionali del Presidente della Repubblica (${game.leader.name}):`}
+                      🦅 ${isPresidential ? `Poteri esecutivi del Capo dello Stato (${game.leader.name}):` : `Azioni del Capo dello Stato (${game.leader.name}):`}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px;">
                       <button class="btn btn-m" onclick="quirinalePlayerAction('moral_suasion')">🎙️ ${isPresidential ? 'Messaggio Presidenziale alla Nazione (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)' : 'Monito del Colle & Pressione istituzionale (15 ⚡ → +5% Prestigio, +8% Stab., -6 pt Spread)'}</button>
@@ -4862,7 +4862,7 @@ export function renderParlTab() {
                     <button class="btn" onclick="quirinaleAudienceAction()">🤝 Udienza Riservata al Colle (15 ⚡ → +8% Fiducia Quirinale)</button>
                     ${(game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120) ? `<button class="btn btn-m" onclick="quirinaleCampaignAction()">🏛️ Colloqui di Garanzia verso il Quirinale (18 ⚡ → +Autorevolezza Grandi Elettori)</button>` : ''}
                     <div style="font-size:11px; color:var(--muted); background:rgba(255,255,255,0.03); border:1px solid var(--bd); border-radius:7px; padding:8px 10px; line-height:1.45;">
-                      ⚖️ <strong>Art. 83–85 Cost. — Mandato Settennale &amp; Rieleggibilità:</strong> l'elezione del Presidente della Repubblica coinvolge <strong>458 Grandi Elettori</strong> (400 Parlamentari + 58 Delegati Regionali; quorum <strong>306</strong> nei primi 3 scrutini, <strong>230</strong> dal 4°) alla scadenza naturale del mandato (<strong>${fmtDate(game.president.endDate)}</strong>) o in caso di dimissioni/impedimento. Il Presidente uscente è costituzionalmente rieleggibile.
+                      ⚖️ <strong>Elezione del Quirinale:</strong> votano <strong>458 Grandi Elettori</strong> (quorum <strong>306</strong> nei primi 3 scrutini, <strong>230</strong> dal 4°). Scadenza mandato: <strong>${fmtDate(game.president.endDate)}</strong>; il Presidente uscente è rieleggibile.
                     </div>
                   </div>
                 `}
@@ -5564,7 +5564,7 @@ export function openPartyInspectorModal(partyId) {
           ` : (isSuperPartesPres ? `
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
               <button class="btn" onclick="diploAct('${target.id}','summit');openPartyInspectorModal('${target.id}')">🤝 Consultazione Istituzionale con ${target.leader} (12 ⚡ → +12 Rel.)</button>
-              <span style="font-size:11px; color:var(--gold-lt);">⚖️ Neutralità neutrale del Quirinale (Art. 84 &amp; 87 Cost.)</span>
+              <span style="font-size:11px; color:var(--gold-lt);">⚖️ Quirinale neutrale: non puoi partecipare a scelte di parte</span>
             </div>
           ` : `
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
