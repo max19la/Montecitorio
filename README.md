@@ -1,8 +1,14 @@
-# 🇮🇹 MONTECITORIO 1.11 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.11.1 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.11 (Governo e Parlamento)
+## ✨ Novità principali della Versione 1.11.1 (Menu, Quirinale, Regioni e mappa)
+- **Menu riordinato per categorie**: `Panoramica` autonoma in cima; `Istituzioni` (Governo, Parlamento, Quirinale); `Azione di governo` (Economia, Esteri — visibile solo se al governo, con chiusura sicura al cambio ruolo); `Territorio e voto` (Regioni, Referendum); `Partito` e `Personale`.
+- **Schermata Quirinale dedicata**: titolo centrato con collocazione e numero mandato, azioni per ruolo (senza duplicati in Parlamento/Azioni) e albo storico dei **14 mandati** presidenziali (12 Presidenti, da De Nicola a Mattarella 2° mandato).
+- **Schermata Regioni con zoom fluido**: vista iniziale solo Italia (senza paesi limitrofi), zoom sulla regione selezionata con transizione breve `transform`/`opacity`, pannello laterale con presidente, gradimento, scadenza, sondaggi ordinati e azioni per ruolo.
+- **Mappa principale completa**: aggiunti 15 paesi reali mancanti intorno all’Italia da **Natural Earth 1:50m** (Algeria, Libia, Serbia, Slovacchia, Cechia, Kosovo, Macedonia del Nord, Romania, Bulgaria, Polonia, Belgio, Lussemburgo, Ucraina, Andorra, Liechtenstein).
+
+## ✨ Novità della Versione 1.11 (Governo e Parlamento)
 La versione `1.11 — Governo e Parlamento` rinnova le schermate **Governo** e **Parlamento** e introduce l’albo storico completo della Repubblica, senza modificare meccaniche, probabilità, costi, effetti o bilanciamento:
 
 - **Schermata Governo ordinata**: titolo centrato `Governo <Cognome> [II/III...] (<Collocazione>)` con 5 collocazioni canoniche (`Sinistra`, `Centrosinistra`, `Centro`, `Centrodestra`, `Destra`), partiti sostenitori con seggi e pulsante `Rimpasto` solo per il Premier, due blocchi Presidenti Senato/Camera (solo cognome colorato/cliccabile), 15 ministri in 3 colonne compatte con stellina vicepremier e `Sostituisci` riservati al Premier, barra dicastero riservata al Ministro.
