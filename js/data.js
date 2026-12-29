@@ -2359,7 +2359,7 @@ export const WORLD_EVENTS = [
     title: "Assalto dei Capigruppo alla Manovra di Bilancio",
     body: "I partiti della coalizione hanno depositato oltre 900 emendamenti alla Finanziaria. I leader chiedono mance elettorali e bonus, minacciando il voto di fiducia.",
     c: [
-      { l: "Poni la Questione di Fiducia sul testo blindato del Governo", d: "Stabilità +10% · Prestigio +6% · Alleati -8%", f: (g) => { g.govStability=Math.min(100,g.govStability+10); g.leader.prestige=Math.min(100,g.leader.prestige+6); (window.adjAllySat||adjAllySat)(-8); } },
+      { l: "Poni la fiducia sul testo blindato del Governo", d: "Stabilità +10% · Prestigio +6% · Alleati -8%", f: (g) => { g.govStability=Math.min(100,g.govStability+10); g.leader.prestige=Math.min(100,g.leader.prestige+6); (window.adjAllySat||adjAllySat)(-8); } },
       { l: "Concedi un tesoretto da 1.2 miliardi per gli emendamenti degli alleati", d: "Alleati +12% · Stabilità +4% · Deficit +0.2%", f: (g) => { (window.adjAllySat||adjAllySat)(12); g.govStability=Math.min(100,g.govStability+4); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); } }
     ]
   },
@@ -2405,7 +2405,7 @@ export const WORLD_EVENTS = [
     body: "Un'eccezionale ondata di maltempo distrugge ponti e argini fluviali. Centinaia di sfollati e miliardi di euro di danni infrastrutturali.",
     c: [
       { l: "Dichiara lo Stato d'Emergenza Nazionale e stanzia 1.5 miliardi dal Fondo Riserva", d: "Prestigio +8% · Consenso Territoriale +12% · Deficit +0.2%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.2).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); applyPersistentPollDelta(g,g.playerPartyId,0.5); } },
-      { l: "Visita immediatamente le zone colpite in stivali da fango con la Protezione Civile", d: "Prestigio Popolare +10% · Popolarità nei Sondaggi +1.5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
+      { l: "Visita le zone colpite in stivali da fango con la Protezione Civile", d: "Prestigio Popolare +10% · Popolarità nei Sondaggi +1.5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
     ]
   },
   {
@@ -2431,7 +2431,7 @@ export const WORLD_EVENTS = [
     title: "La Ragioneria Generale Blocca la Tua Riforma",
     body: "La Ragioneria Generale dello Stato ha espresso parere negativo di copertura finanziaria sul tuo decreto ministeriale di punta.",
     c: [
-      { l: "Vai allo scontro frontale col Ministro dell'Economia in Consiglio dei Ministri", d: "Autorità Ministeriale +10% · Prestigio +5% · attrito col MEF", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } },
+      { l: "Vai allo scontro frontale col Ministro dell'Economia in governo", d: "Autorità Ministeriale +10% · Prestigio +5% · attrito col MEF", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } },
       { l: "Rimodula la spesa trovando coperture interne al tuo dicastero", d: "Efficienza Ministeriale +8% · Decreto Approvato senza deficit", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
@@ -2483,7 +2483,7 @@ export const WORLD_EVENTS = [
   {
     id: 'pres_csm_clash', role: 'president_rep', tag: "Palazzo dei marescialli · CSM",
     title: "Scontro Magistratura-Governo al Plenum del CSM",
-    body: "In qualità di Presidente del Consiglio Superiore della Magistratura, devi presiedere un plenum infuocato dopo duri attacchi del Guardasigilli ai giudici.",
+    body: "In qualità di Premier Superiore della Magistratura, devi presiedere un plenum infuocato dopo duri attacchi del Guardasigilli ai giudici.",
     c: [
       { l: "Pronuncia un discorso solenne in difesa dell'indipendenza della Magistratura", d: "Plauso delle Toghe · Prestigio Istituzionale +10% · Raffreddamento Tensioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
       { l: "Esorta entrambe le parti alla leale collaborazione tra poteri dello Stato", d: "Equidistanza Super Partes Riconosciuta · Fiducia Cittadini +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.president.trust=Math.min(100,g.president.trust+6); } }
@@ -2666,7 +2666,7 @@ export const WORLD_EVENTS = [
     title: "Sospetto di Turbativa d'Asta in una Direzione Generale",
     body: "L'ANAC invia una segnalazione su un bando milionario gestito da un alto dirigente del tuo ministero. La stampa prepara l'inchiesta.",
     c: [
-      { l: "Revoca immediatamente il bando in autotutela e solleva il dirigente", d: "Trasparenza Riconosciuta · Prestigio Etico +10% · Stop Infiltrazioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Revoca il bando in autotutela e solleva il dirigente", d: "Trasparenza Riconosciuta · Prestigio Etico +10% · Stop Infiltrazioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
       { l: "Attendi gli esiti formali delle indagini giudiziarie prima di agire", d: "Continuità Amministrativa Garantita · Attacco dei Media", f: (g) => { g.leader.prestige=Math.max(10,g.leader.prestige-4); } }
     ]
   },
@@ -2800,7 +2800,7 @@ export const WORLD_EVENTS = [
   {
     id: 'opp_national_security_vote', role: 'opp', tag: "Copasir & difesa · Unità nazionale",
     title: "Voto Parlamentare sulle Missioni Internazionali dell'Italia",
-    body: "Approda in Aula il decreto di rifinanziamento delle missioni diplomatiche e di pace delle Forze Armate italiane. Il Presidente della Repubblica auspica coesione istituzionale.",
+    body: "Approda in Aula il decreto di rifinanziamento delle missioni diplomatiche e di pace delle Forze Armate italiane. Il Capo dello Stato auspica coesione istituzionale.",
     c: [
       { l: "Annuncia il voto favorevole per senso dello Stato e tutela dell'interesse nazionale", d: "Profilo da Statista: Prestigio +12% · Stima del Quirinale e delle Cancellerie +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,(g.president.trust||78)+5); } },
       { l: "Astensione tecnica costruttiva chiedendo un'informativa urgente del Ministro", d: "Equilibrio Parlamentare: Prestigio +6% · Nessuna Frattura Interna", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
@@ -2838,7 +2838,7 @@ export const WORLD_EVENTS = [
   {
     id: 'ms_quirinale_summit', role: 'milestone_quirinale', tag: "Verso il quirinale · Conclave dei grandi elettori",
     title: "Notte dei Lunghi Coltelli prima della Chiama per il Quirinale",
-    body: "Alla vigilia delle votazioni del Parlamento in seduta comune per il Presidente della Repubblica, i capigruppo trattano nel Transatlantico per evitare i franchi tiratori.",
+    body: "Alla vigilia delle votazioni del Parlamento in seduta comune per il Capo dello Stato, i capigruppo trattano nel Transatlantico per evitare i franchi tiratori.",
     c: [
       { l: "Promuovi un candidato di alto profilo super partes condiviso da un largo arco costituzionale", d: "Autorevolezza Istituzionale +12% · Fiducia tra i Gruppi Parlamentari", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
       { l: "Blinda la disciplina di voto dei tuoi Grandi Elettori su un candidato politico d'area", d: "Forza Negoziale di Partito +10% · Controllo della Delegazione", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+8); } }
