@@ -1,8 +1,12 @@
-# 🇮🇹 MONTECITORIO 1.11.1 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.11.2 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.11.1 (Menu, Quirinale, Regioni e mappa)
+## ✨ Novità principali della Versione 1.11.2 (Ordinamento dello Stato e Golpe)
+- **Ordinamento dello Stato**: spostato dalla schermata Economia in una voce dedicata dentro `Azione di governo` (visibile solo se al governo, con chiusura sicura al cambio ruolo), preservando forme di Stato, costi e requisiti invariati.
+- **Golpe**: spostato dalla schermata Economia in una voce dedicata dentro `Azione di governo`, raggiungibile anche dall’opposizione (quando non si è al governo, `Azione di governo` mostra solo `Golpe`), preservando preparazione, probabilità, tentativo e blocchi esistenti.
+
+## ✨ Novità della Versione 1.11.1 (Menu, Quirinale, Regioni e mappa)
 - **Menu riordinato per categorie**: `Panoramica` autonoma in cima; `Istituzioni` (Governo, Parlamento, Quirinale); `Azione di governo` (Economia, Esteri — visibile solo se al governo, con chiusura sicura al cambio ruolo); `Territorio e voto` (Regioni, Referendum); `Partito` e `Personale`.
 - **Schermata Quirinale dedicata**: titolo centrato con collocazione e numero mandato, azioni per ruolo (senza duplicati in Parlamento/Azioni) e albo storico dei **14 mandati** presidenziali (12 Presidenti, da De Nicola a Mattarella 2° mandato).
 - **Schermata Regioni con zoom fluido**: vista iniziale solo Italia (senza paesi limitrofi), zoom sulla regione selezionata con transizione breve `transform`/`opacity`, pannello laterale con presidente, gradimento, scadenza, sondaggi ordinati e azioni per ruolo.
