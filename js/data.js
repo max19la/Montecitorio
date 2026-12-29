@@ -874,6 +874,7 @@ export const INITIAL_PARTIES = [
         vetoes:['m5s','avs','dsp','fn','pap','prc','cpi','fnv'], stances:{tax:2,work:3,pensions:2,welfare:2,rights:1,imm:2,justice:2,inst:2,eu:2,foreign:2,energy:2,infra:2,edu:2,industry:2} },
 
       { id:'scn', name:"Sud chiama Nord", short:"ScN", leader:"Cateno De Luca", leaderAge:54, leaderTrust:86, nextCongYear:2029, area:"Movimento", coalId:"none", color:"#ca8a04", poll:0.5, seats:1, inGov:false, credibility:71, cohesion:86, orgStrength:46,
+        regionalBase:{ regId:"Sicilia", seatThresholdPct:20.0, linguisticRoot:false }, regionalStrength:16.0, regionalPeakCap:36.0,
         personalParty:true, founderLeader:"Cateno De Luca",
         wingLeader:"Laura Castelli", wingAge:40, wingName:"Ala Meridionalista", wingArea:"Centro",
         factions:[
@@ -884,6 +885,7 @@ export const INITIAL_PARTIES = [
         vetoes:['lega'], stances:{tax:2,work:2,pensions:2,welfare:1,rights:2,imm:2,justice:2,inst:1,eu:2,foreign:2,energy:2,infra:1,edu:1,industry:2} },
 
       { id:'svp', name:"Südtiroler Volkspartei", short:"SVP", leader:"Philipp Achammer", leaderAge:41, leaderTrust:85, nextCongYear:2028, area:"Centro", coalId:"none", color:"#94a3b8", poll:0.4, seats:2, inGov:false, credibility:82, cohesion:90, orgStrength:62,
+        regionalBase:{ regId:"Trentino-Alto Adige", seatThresholdPct:20.0, linguisticRoot:true }, regionalStrength:38.0, regionalPeakCap:44.0,
         wingLeader:"Arno Kompatscher", wingAge:55, wingName:"Autonomie", wingArea:"Centro",
         factions:[
           { name:"Stella Alpina Autonomista", leader:"Philipp Achammer", share:60, desc:"Tutela integrale dello Statuto d'Autonomia del Sudtirolo." },
@@ -1606,7 +1608,7 @@ export const POLITICIANS = [
   {"id": "sgarbi_p", "name": "Vittorio Sgarbi", "age": 74, "gender": "M", "region": "Emilia-Romagna", "partyId": "tech", "role": "Critico d'Arte / Ex Sottosegretario Cultura", "pref": "cultura", "competence": 88, "comp": 88, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 75, "compass": {"economic": 1.1, "social": 0.8, "ideoScore": 2.9}, "ideo": [1.1, 0.8, 2.9], "bio": "Celebre storico e critico d'arte, sindaco di Sutri e Arpino, più volte parlamentare e Sottosegretario alla Cultura.", "history": ["Deputato della Repubblica per 6 legislature (Dal 2022)", "Sottosegretario Beni Culturali e Cultura (Dal 2022)"]},
   {"id": "zagrebelsky", "name": "Gustavo Zagrebelsky", "age": 83, "gender": "M", "region": "Piemonte", "partyId": "tech", "role": "Presidente Emerito Corte Costituzionale", "pref": "giustizia", "competence": 96, "comp": 96, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 97, "compass": {"economic": -0.8, "social": -1.2, "ideoScore": 1.3}, "ideo": [-0.8, -1.2, 1.3], "bio": "Insigne costituzionalista e Presidente emerito della Corte Costituzionale, riferimento dei comitati per la difesa della Costituzione.", "history": ["Giudice e Presidente Corte Costituzionale (1995–2004)"]},
   {"id": "fontana_a", "name": "Attilio Fontana", "age": 74, "gender": "M", "region": "Lombardia", "partyId": "lega", "role": "Presidente della Regione Lombardia", "pref": "salute", "competence": 88, "comp": 88, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 91, "compass": {"economic": 1.2, "social": 0.8, "ideoScore": 3.1}, "ideo": [1.2, 0.8, 3.1], "bio": "Presidente della Regione Lombardia, avvocato ed ex Sindaco di Varese e Presidente del Consiglio Regionale.", "history": ["Presidente della Regione Lombardia (Dal 2018)", "Sindaco di Varese (2006–2016)", "Presidente del Consiglio Regionale Lombardia (2000–2006)"]},
-  {"id": "testolin", "name": "Renzo Testolin", "age": 58, "gender": "M", "region": "Valle d'Aosta", "partyId": "svp", "role": "Presidente della Regione Valle d'Aosta", "pref": "agricoltura", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 92, "compass": {"economic": 0.4, "social": -0.2, "ideoScore": 2.1}, "ideo": [0.4, -0.2, 2.1], "bio": "Presidente della Regione Autonoma Valle d'Aosta ed esponente autonomista dell'Union Valdôtaine.", "history": ["Presidente della Regione Valle d'Aosta (Dal 2023)", "Consigliere Regionale Valle d'Aosta (Dal 2013)", "Assessore Bilancio e Agricoltura (2015–2018)"]},
+  {"id": "testolin", "name": "Renzo Testolin", "age": 58, "gender": "M", "region": "Valle d'Aosta", "partyId": "ind", "role": "Presidente della Regione Valle d'Aosta", "pref": "agricoltura", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 92, "compass": {"economic": 0.4, "social": -0.2, "ideoScore": 2.1}, "ideo": [0.4, -0.2, 2.1], "bio": "Presidente della Regione Autonoma Valle d'Aosta ed esponente autonomista dell'Union Valdôtaine.", "history": ["Presidente della Regione Valle d'Aosta (Dal 2023)", "Consigliere Regionale Valle d'Aosta (Dal 2013)", "Assessore Bilancio e Agricoltura (2015–2018)"]},
   {"id": "bucci_m", "name": "Marco Bucci", "age": 66, "gender": "M", "region": "Liguria", "partyId": "fi", "role": "Presidente della Regione Liguria", "pref": "mit", "competence": 90, "comp": 90, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 88, "compass": {"economic": 1.2, "social": 0.3, "ideoScore": 2.4}, "ideo": [1.2, 0.3, 2.4], "bio": "Presidente della Regione Liguria, manager internazionale, ex Sindaco di Genova e Commissario per la ricostruzione del Ponte San Giorgio.", "history": ["Presidente della Regione Liguria (Dal 2024)", "Sindaco di Genova (2017–2024)", "Commissario Ricostruzione Ponte Genova (2018–2020)"]},
   {"id": "depascale", "name": "Michele de Pascale", "age": 41, "gender": "M", "region": "Emilia-Romagna", "partyId": "pd", "role": "Presidente della Regione Emilia-Romagna", "pref": "mase", "competence": 89, "comp": 89, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 93, "compass": {"economic": -0.8, "social": -1.1, "ideoScore": 1.3}, "ideo": [-0.8, -1.1, 1.3], "bio": "Presidente della Regione Emilia-Romagna, già Sindaco di Ravenna e Presidente nazionale dell'Unione Province d'Italia.", "history": ["Presidente della Regione Emilia-Romagna (Dal 2024)", "Sindaco di Ravenna (2016–2024)", "Presidente Nazionale UPI (2018–2024)"]},
   {"id": "giani_e", "name": "Eugenio Giani", "age": 67, "gender": "M", "region": "Toscana", "partyId": "pd", "role": "Presidente della Regione Toscana", "pref": "cultura", "competence": 88, "comp": 88, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 91, "compass": {"economic": -0.5, "social": -0.9, "ideoScore": 1.5}, "ideo": [-0.5, -0.9, 1.5], "bio": "Presidente della Regione Toscana, storico delle istituzioni ed ex Presidente del Consiglio Regionale toscano.", "history": ["Presidente della Regione Toscana (Dal 2020)", "Presidente del Consiglio Regionale Toscana (2015–2020)", "Assessore Comune di Firenze (1990–2009)"]},
@@ -2096,19 +2098,19 @@ export const POLITICIANS = [
   {"id": "scn_reg_umbria_193", "name": "Andrea Fontana", "age": 61, "gender": "M", "region": "Umbria", "partyId": "scn", "role": "Coordinatore Regionale Umbria (ScN)", "pref": "interni", "competence": 85, "comp": 85, "clout": 71, "skill": 85, "prestige": 71, "loyalty": 85, "compass": {"economic": 0.2, "social": 0.3, "ideoScore": 2.5}, "ideo": [0.2, 0.3, 2.5], "bio": "Dirigente e coordinatore territoriale di Sud Chiama Nord nella Regione Umbria.", "history": ["Coordinatore Regionale Umbria (Dal 2024)", "Consigliere Regionale Umbria (2020–2024)"]},
   {"id": "scn_reg_valle_daosta_194", "name": "Matteo Marino", "age": 62, "gender": "M", "region": "Valle d'Aosta", "partyId": "scn", "role": "Coordinatore Regionale Valle d'Aosta (ScN)", "pref": "interni", "competence": 86, "comp": 86, "clout": 72, "skill": 86, "prestige": 72, "loyalty": 85, "compass": {"economic": 0.2, "social": 0.3, "ideoScore": 2.5}, "ideo": [0.2, 0.3, 2.5], "bio": "Dirigente e coordinatore territoriale di Sud Chiama Nord nella Regione Valle d'Aosta.", "history": ["Coordinatore Regionale Valle d'Aosta (Dal 2024)", "Consigliere Regionale Valle d'Aosta (2020–2024)"]},
   {"id": "scn_reg_veneto_195", "name": "Alice Mancini", "age": 63, "gender": "F", "region": "Veneto", "partyId": "scn", "role": "Coordinatore Regionale Veneto (ScN)", "pref": "mef", "competence": 87, "comp": 87, "clout": 73, "skill": 87, "prestige": 73, "loyalty": 85, "compass": {"economic": 0.2, "social": 0.3, "ideoScore": 2.5}, "ideo": [0.2, 0.3, 2.5], "bio": "Dirigente e coordinatore territoriale di Sud Chiama Nord nella Regione Veneto.", "history": ["Coordinatore Regionale Veneto (Dal 2024)", "Consigliere Regionale Veneto (2020–2024)"]},
-  {"id": "svp_reg_abruzzo_196", "name": "Mattia Gatti", "age": 36, "gender": "M", "region": "Abruzzo", "partyId": "svp", "role": "Coordinatore Regionale Abruzzo (SVP)", "pref": "interni", "competence": 88, "comp": 88, "clout": 74, "skill": 88, "prestige": 74, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Abruzzo.", "history": ["Coordinatore Regionale Abruzzo (Dal 2024)", "Consigliere Regionale Abruzzo (2020–2024)"]},
-  {"id": "svp_reg_basilicata_197", "name": "Leonardo Piras", "age": 37, "gender": "M", "region": "Basilicata", "partyId": "svp", "role": "Coordinatore Regionale Basilicata (SVP)", "pref": "giustizia", "competence": 89, "comp": 89, "clout": 75, "skill": 89, "prestige": 75, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Basilicata.", "history": ["Coordinatore Regionale Basilicata (Dal 2024)", "Consigliere Regionale Basilicata (2020–2024)"]},
-  {"id": "svp_reg_calabria_198", "name": "Giorgia Palumbo Galli", "age": 38, "gender": "F", "region": "Calabria", "partyId": "svp", "role": "Coordinatore Regionale Calabria (SVP)", "pref": "difesa", "competence": 72, "comp": 72, "clout": 76, "skill": 72, "prestige": 76, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Calabria.", "history": ["Coordinatore Regionale Calabria (Dal 2024)", "Consigliere Regionale Calabria (2020–2024)"]},
-  {"id": "svp_reg_emilia-romagna_199", "name": "Riccardo Ferrari", "age": 39, "gender": "M", "region": "Emilia-Romagna", "partyId": "svp", "role": "Coordinatore Regionale Emilia-Romagna (SVP)", "pref": "esteri", "competence": 73, "comp": 73, "clout": 77, "skill": 73, "prestige": 77, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Emilia-Romagna.", "history": ["Coordinatore Regionale Emilia-Romagna (Dal 2024)", "Consigliere Regionale Emilia-Romagna (2020–2024)"]},
-  {"id": "svp_reg_lazio_200", "name": "Federico Conti", "age": 40, "gender": "M", "region": "Lazio", "partyId": "svp", "role": "Coordinatore Regionale Lazio (SVP)", "pref": "mimit", "competence": 74, "comp": 74, "clout": 78, "skill": 74, "prestige": 78, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Lazio.", "history": ["Coordinatore Regionale Lazio (Dal 2024)", "Consigliere Regionale Lazio (2020–2024)"]},
-  {"id": "svp_reg_liguria_201", "name": "Sara Greco Neri", "age": 41, "gender": "F", "region": "Liguria", "partyId": "svp", "role": "Coordinatore Regionale Liguria (SVP)", "pref": "lavoro", "competence": 75, "comp": 75, "clout": 79, "skill": 75, "prestige": 79, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Liguria.", "history": ["Coordinatore Regionale Liguria (Dal 2024)", "Consigliere Regionale Liguria (2020–2024)"]},
-  {"id": "svp_reg_lombardia_202", "name": "Giuseppe Longo", "age": 42, "gender": "M", "region": "Lombardia", "partyId": "svp", "role": "Coordinatore Regionale Lombardia (SVP)", "pref": "salute", "competence": 76, "comp": 76, "clout": 80, "skill": 76, "prestige": 80, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Lombardia.", "history": ["Coordinatore Regionale Lombardia (Dal 2024)", "Consigliere Regionale Lombardia (2020–2024)"]},
-  {"id": "svp_reg_marche_203", "name": "Antonio Mariani", "age": 43, "gender": "M", "region": "Marche", "partyId": "svp", "role": "Coordinatore Regionale Marche (SVP)", "pref": "mim", "competence": 77, "comp": 77, "clout": 81, "skill": 77, "prestige": 81, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Marche.", "history": ["Coordinatore Regionale Marche (Dal 2024)", "Consigliere Regionale Marche (2020–2024)"]},
-  {"id": "svp_reg_puglia_204", "name": "Vittoria Sanna Berti", "age": 44, "gender": "F", "region": "Puglia", "partyId": "svp", "role": "Coordinatore Regionale Puglia (SVP)", "pref": "mase", "competence": 78, "comp": 78, "clout": 82, "skill": 78, "prestige": 82, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Puglia.", "history": ["Coordinatore Regionale Puglia (Dal 2024)", "Consigliere Regionale Puglia (2020–2024)"]},
-  {"id": "svp_reg_sicilia_205", "name": "Samuele Montanari", "age": 45, "gender": "M", "region": "Sicilia", "partyId": "svp", "role": "Coordinatore Regionale Sicilia (SVP)", "pref": "mit", "competence": 79, "comp": 79, "clout": 83, "skill": 79, "prestige": 83, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Sicilia.", "history": ["Coordinatore Regionale Sicilia (Dal 2024)", "Consigliere Regionale Sicilia (2020–2024)"]},
-  {"id": "svp_reg_toscana_206", "name": "Giovanni Russo", "age": 46, "gender": "M", "region": "Toscana", "partyId": "svp", "role": "Coordinatore Regionale Toscana (SVP)", "pref": "agricoltura", "competence": 80, "comp": 80, "clout": 84, "skill": 80, "prestige": 84, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Toscana.", "history": ["Coordinatore Regionale Toscana (Dal 2024)", "Consigliere Regionale Toscana (2020–2024)"]},
-  {"id": "svp_reg_umbria_207", "name": "Francesca Esposito Riva", "age": 47, "gender": "F", "region": "Umbria", "partyId": "svp", "role": "Coordinatore Regionale Umbria (SVP)", "pref": "cultura", "competence": 81, "comp": 81, "clout": 85, "skill": 81, "prestige": 85, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Umbria.", "history": ["Coordinatore Regionale Umbria (Dal 2024)", "Consigliere Regionale Umbria (2020–2024)"]},
-  {"id": "svp_reg_veneto_208", "name": "Simone Barbieri", "age": 48, "gender": "M", "region": "Veneto", "partyId": "svp", "role": "Coordinatore Regionale Veneto (SVP)", "pref": "interni", "competence": 82, "comp": 82, "clout": 86, "skill": 82, "prestige": 86, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente e coordinatore territoriale di Südtiroler Volkspartei nella Regione Veneto.", "history": ["Coordinatore Regionale Veneto (Dal 2024)", "Consigliere Regionale Veneto (2020–2024)"]},
+  {"id": "svp_reg_abruzzo_196", "name": "Mattia Gatti", "age": 36, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Consigliere Provinciale Bolzano (SVP)", "pref": "interni", "competence": 88, "comp": 88, "clout": 74, "skill": 88, "prestige": 74, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Provinciale Bolzano (Dal 2024)"]},
+  {"id": "svp_reg_basilicata_197", "name": "Leonardo Piras", "age": 37, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Territoriale Val Pusteria (SVP)", "pref": "giustizia", "competence": 89, "comp": 89, "clout": 75, "skill": 89, "prestige": 75, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Provinciale Bolzano (Dal 2024)"]},
+  {"id": "svp_reg_calabria_198", "name": "Giorgia Palumbo Galli", "age": 38, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Assessora Autonomie Locali (SVP)", "pref": "difesa", "competence": 72, "comp": 72, "clout": 76, "skill": 72, "prestige": 76, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_emilia-romagna_199", "name": "Riccardo Ferrari", "age": 39, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Economico Merano (SVP)", "pref": "esteri", "competence": 73, "comp": 73, "clout": 77, "skill": 73, "prestige": 77, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_lazio_200", "name": "Federico Conti", "age": 40, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Coordinatore Val d'Isarco (SVP)", "pref": "mimit", "competence": 74, "comp": 74, "clout": 78, "skill": 74, "prestige": 78, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_liguria_201", "name": "Sara Greco Neri", "age": 41, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Lavoro Bressanone (SVP)", "pref": "lavoro", "competence": 75, "comp": 75, "clout": 79, "skill": 75, "prestige": 79, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_lombardia_202", "name": "Giuseppe Longo", "age": 42, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Sanità Provinciale (SVP)", "pref": "salute", "competence": 76, "comp": 76, "clout": 80, "skill": 76, "prestige": 80, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_marche_203", "name": "Antonio Mariani", "age": 43, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Istruzione Bilingue (SVP)", "pref": "mim", "competence": 77, "comp": 77, "clout": 81, "skill": 77, "prestige": 81, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_puglia_204", "name": "Vittoria Sanna Berti", "age": 44, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Ambiente Alpino (SVP)", "pref": "mase", "competence": 78, "comp": 78, "clout": 82, "skill": 78, "prestige": 82, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_sicilia_205", "name": "Samuele Montanari", "age": 45, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Mobilità Brennero (SVP)", "pref": "mit", "competence": 79, "comp": 79, "clout": 83, "skill": 79, "prestige": 83, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_toscana_206", "name": "Giovanni Russo", "age": 46, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Agricoltura Montana (SVP)", "pref": "agricoltura", "competence": 80, "comp": 80, "clout": 84, "skill": 80, "prestige": 84, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_umbria_207", "name": "Francesca Esposito Riva", "age": 47, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Cultura Ladina (SVP)", "pref": "cultura", "competence": 81, "comp": 81, "clout": 85, "skill": 81, "prestige": 85, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
+  {"id": "svp_reg_veneto_208", "name": "Simone Barbieri", "age": 48, "gender": "M", "region": "Trentino-Alto Adige", "partyId": "svp", "role": "Dirigente Comuni Autonomi (SVP)", "pref": "interni", "competence": 82, "comp": 82, "clout": 86, "skill": 82, "prestige": 86, "loyalty": 85, "compass": {"economic": 0.4, "social": 0.2, "ideoScore": 2.4}, "ideo": [0.4, 0.2, 2.4], "bio": "Dirigente autonomista di Südtiroler Volkspartei in Trentino-Alto Adige.", "history": ["Consigliere Regionale Trentino-Alto Adige (Dal 2024)"]},
   {"id": "dsp_reg_basilicata_209", "name": "Pietro Leone", "age": 49, "gender": "M", "region": "Basilicata", "partyId": "dsp", "role": "Coordinatore Regionale Basilicata (DSP)", "pref": "interni", "competence": 83, "comp": 83, "clout": 68, "skill": 83, "prestige": 68, "loyalty": 85, "compass": {"economic": -0.5, "social": 1.4, "ideoScore": 3.6}, "ideo": [-0.5, 1.4, 3.6], "bio": "Dirigente e coordinatore territoriale di Democrazia Sovrana Popolare nella Regione Basilicata.", "history": ["Coordinatore Regionale Basilicata (Dal 2024)", "Consigliere Regionale Basilicata (2020–2024)"]},
   {"id": "dsp_reg_liguria_210", "name": "Greta Ferrara Galli", "age": 50, "gender": "F", "region": "Liguria", "partyId": "dsp", "role": "Coordinatore Regionale Liguria (DSP)", "pref": "mef", "competence": 84, "comp": 84, "clout": 69, "skill": 84, "prestige": 69, "loyalty": 85, "compass": {"economic": -0.5, "social": 1.4, "ideoScore": 3.6}, "ideo": [-0.5, 1.4, 3.6], "bio": "Dirigente e coordinatore territoriale di Democrazia Sovrana Popolare nella Regione Liguria.", "history": ["Coordinatore Regionale Liguria (Dal 2024)", "Consigliere Regionale Liguria (2020–2024)"]},
   {"id": "dsp_reg_lombardia_211", "name": "Filippo De Angelis", "age": 51, "gender": "M", "region": "Lombardia", "partyId": "dsp", "role": "Coordinatore Regionale Lombardia (DSP)", "pref": "interni", "competence": 85, "comp": 85, "clout": 70, "skill": 85, "prestige": 70, "loyalty": 85, "compass": {"economic": -0.5, "social": 1.4, "ideoScore": 3.6}, "ideo": [-0.5, 1.4, 3.6], "bio": "Dirigente e coordinatore territoriale di Democrazia Sovrana Popolare nella Regione Lombardia.", "history": ["Coordinatore Regionale Lombardia (Dal 2024)", "Consigliere Regionale Lombardia (2020–2024)"]},
@@ -2280,7 +2282,7 @@ export function resetBasePoliticians() {
 
 export const INITIAL_GOVERNORS = {
   "Piemonte": { regId: "Piemonte", polId: "cirio", name: "Alberto Cirio", partyId: "fi", coalId: "cdx", approval: 58, majorityPct: 56.1, termStartYear: 2024, nextElectionYear: 2029, nextElectionMonth: 5, termsServed: 2 },
-  "Valle d'Aosta": { regId: "Valle d'Aosta", polId: "testolin", name: "Renzo Testolin", partyId: "svp", coalId: "csx", approval: 55, majorityPct: 53.5, termStartYear: 2023, nextElectionYear: 2028, nextElectionMonth: 9, termsServed: 1 },
+  "Valle d'Aosta": { regId: "Valle d'Aosta", polId: "testolin", name: "Renzo Testolin", partyId: "ind", coalId: "csx", approval: 55, majorityPct: 53.5, termStartYear: 2023, nextElectionYear: 2028, nextElectionMonth: 9, termsServed: 1 },
   "Lombardia": { regId: "Lombardia", polId: "fontana_a", name: "Attilio Fontana", partyId: "lega", coalId: "cdx", approval: 54, majorityPct: 54.7, termStartYear: 2023, nextElectionYear: 2028, nextElectionMonth: 2, termsServed: 2 },
   "Trentino-Alto Adige": { regId: "Trentino-Alto Adige", polId: "kompatscher", name: "Arno Kompatscher", partyId: "svp", coalId: "cdx", approval: 60, majorityPct: 55.2, termStartYear: 2023, nextElectionYear: 2028, nextElectionMonth: 10, termsServed: 2 },
   "Veneto": { regId: "Veneto", polId: "zaia", name: "Luca Zaia", partyId: "lega", coalId: "cdx", approval: 72, majorityPct: 64.5, termStartYear: 2025, nextElectionYear: 2030, nextElectionMonth: 10, termsServed: 2 },
@@ -2316,14 +2318,21 @@ export const BILLS = [
 // COSTANTE CONDIVISA ESPONENTE SIMPATIA SONDAGGI (1.9.7)
 export const POLL_SYMP_EXPONENT = 0.78;
 
+export function getPartyMaxNationalPoll(party) {
+  if (!party || !party.regionalBase?.regId) return 85.0;
+  const prof = REGIONAL_PROFILES[party.regionalBase.regId];
+  const popW = Number(prof?.popWeight) || 1.8;
+  return +Math.max(0.65, popW * 0.62).toFixed(2);
+}
+
     /* PUNTO 3: MOTORE DI EVENTI CONTESTUALI IMMERSIVI (DIFFERENZIATI PER PREMIER, MINISTRO, ALLEATO MAGGIORANZA, OPPOSIZIONE, INDIPENDENTE, QUIRINALE E PARTITO) */
 export function applyPersistentPollDelta(g, pid, deltaPts) {
   if (!g || !pid || pid === 'ind' || !Number.isFinite(deltaPts) || deltaPts === 0) return;
   const party = Array.isArray(g.parties) ? g.parties.find(x => x.id === pid) : null;
   if (!party) return;
-  const curPoll = Math.max(0.20, Number(party.poll) || 1.0);
-  const maxAllowed = pid === 'svp' ? 0.55 : 85.0;
-  const minAllowed = pid === 'svp' ? 0.25 : 0.15;
+  const curPoll = Math.max(0.04, Number(party.poll) || 0.2);
+  const maxAllowed = getPartyMaxNationalPoll(party);
+  const minAllowed = 0.04;
   const targetPoll = Math.max(minAllowed, Math.min(maxAllowed, curPoll + deltaPts));
   if (Math.abs(targetPoll - curPoll) < 0.005) return;
   if (!g.blocSympathy) g.blocSympathy = {};
@@ -3188,10 +3197,63 @@ export const COALITION_NAME_POOLS = {
     "Unione Nazionale Identitaria",
     "Fronte per la Sovranità",
     "Alleanza Nazionalpopolare"
+  ],
+  trasversale: [
+    "Coalizione di Unità Riformista",
+    "Grande Intesa Repubblicana",
+    "Patto per la Stabilità Nazionale",
+    "Alleanza Costituzionale",
+    "Intesa Repubblicana di Governo",
+    "Patto di Responsabilità Nazionale"
   ]
 };
 
-export function generateRealisticCoalitionName(memberParties = [], existingNames = [], weightedIdeoScore = null) {
+export const COALITION_BAND_ORDER = [
+  'estrema_sinistra',
+  'sinistra',
+  'centrosinistra',
+  'centro',
+  'centrodestra',
+  'destra',
+  'estrema_destra'
+];
+
+export const REGIONAL_SPLIT_NAMES = {
+  "Trentino-Alto Adige": [
+    { name: "Casa Autonomia", short: "CA", color: "#0ea5e9" },
+    { name: "Dolomiti Libere — Freiheit", short: "DLF", color: "#2563eb" },
+    { name: "Alleanza Autonomista Popolare", short: "AAP", color: "#14b8a6" },
+    { name: "Patto del Brennero", short: "PB", color: "#6366f1" }
+  ],
+  "Sicilia": [
+    { name: "Movimento Siciliano Autonomista", short: "MSA", color: "#eab308" },
+    { name: "Fronte del Sud", short: "FdS", color: "#f59e0b" },
+    { name: "Casa Sicilia", short: "CSi", color: "#d97706" }
+  ]
+};
+
+export function getCoalitionNameBand(coalName) {
+  const norm = String(coalName || '').trim().toLowerCase();
+  if (!norm) return null;
+  for (const [band, pool] of Object.entries(COALITION_NAME_POOLS)) {
+    if (pool.some(n => norm === n.toLowerCase() || norm.startsWith(n.toLowerCase() + ' ('))) {
+      return band;
+    }
+  }
+  return null;
+}
+
+export function getCoalitionIdeoBand(ideo) {
+  if (ideo < 0.65) return 'estrema_sinistra';
+  if (ideo < 1.30) return 'sinistra';
+  if (ideo < 1.82) return 'centrosinistra';
+  if (ideo <= 2.18) return 'centro';
+  if (ideo <= 2.70) return 'centrodestra';
+  if (ideo < 3.45) return 'destra';
+  return 'estrema_destra';
+}
+
+export function generateSpecificCoalitionName(memberParties = [], existingNames = [], weightedIdeoScore = null, opts = {}) {
   let ideo = (weightedIdeoScore !== null && weightedIdeoScore !== undefined) ? Number(weightedIdeoScore) : NaN;
   if (!Number.isFinite(ideo)) {
     const list = Array.isArray(memberParties) ? memberParties.filter(Boolean) : [];
@@ -3207,30 +3269,33 @@ export function generateRealisticCoalitionName(memberParties = [], existingNames
     ideo = sumW > 0 ? (sumI / sumW) : 2.0;
   }
 
-  let band = 'centro';
-  if (ideo < 0.65) band = 'estrema_sinistra';
-  else if (ideo < 1.30) band = 'sinistra';
-  else if (ideo < 1.82) band = 'centrosinistra';
-  else if (ideo <= 2.18) band = 'centro';
-  else if (ideo <= 2.70) band = 'centrodestra';
-  else if (ideo < 3.45) band = 'destra';
-  else band = 'estrema_destra';
-
+  const band = opts.forceBand || (opts.isTransversal ? 'trasversale' : getCoalitionIdeoBand(ideo));
   const usedSet = new Set((existingNames || []).map(n => String(n || '').trim().toLowerCase()).filter(Boolean));
+  usedSet.add('centrodestra');
+  usedSet.add('centrosinistra');
+
   const pool = COALITION_NAME_POOLS[band] || COALITION_NAME_POOLS.centro;
   const available = pool.filter(name => !usedSet.has(name.toLowerCase()));
   if (available.length > 0) {
-    return available[Math.floor(Math.random() * available.length)];
+    return opts.deterministic ? available[0] : available[Math.floor(Math.random() * available.length)];
   }
 
   const sorted = [...(memberParties || [])].filter(Boolean).sort((a, b) => (Number(b.poll) || 0) - (Number(a.poll) || 0));
   const s1 = sorted[0]?.short || 'A';
   const s2 = sorted[1]?.short || 'B';
   for (const base of pool) {
+    const candidate = `${base} — Area ${s1}`;
+    if (!usedSet.has(candidate.toLowerCase())) return candidate;
+  }
+  for (const base of pool) {
     const candidate = `${base} (${s1}-${s2})`;
     if (!usedSet.has(candidate.toLowerCase())) return candidate;
   }
   return `${pool[0]} (${s1}-${s2})`;
+}
+
+export function generateRealisticCoalitionName(memberParties = [], existingNames = [], weightedIdeoScore = null, opts = {}) {
+  return generateSpecificCoalitionName(memberParties, existingNames, weightedIdeoScore, opts);
 }
 
 // =========================================================================

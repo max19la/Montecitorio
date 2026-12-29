@@ -263,7 +263,7 @@ export function startGame() {
       game.budget = { taxPressure: 42.2, healthSpend: 6.6, eduSpend: 4.1, pensionSpend: 16.2, investSpend: 3.4, deficit: 2.9, debtToGDP: 137.8 };
       game.coalitions = {
         cdx: { id: 'cdx', name: 'Centrodestra' },
-        csx: { id: 'csx', name: 'Campo Largo' },
+        csx: { id: 'csx', name: 'Centrosinistra' },
         pld_c: { id: 'pld_c', name: 'Polo Liberaldemocratico' },
         none: { id: 'none', name: 'Non Coalizzati' }
       };
@@ -287,7 +287,7 @@ export function startGame() {
       game.lastAiCoalitionFoundTurn = -365;
       game.coalitions = {
         cdx: { id: 'cdx', name: 'Centrodestra', leaderPartyId: 'fdi', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
-        csx: { id: 'csx', name: 'Campo Largo', leaderPartyId: 'pd', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
+        csx: { id: 'csx', name: 'Centrosinistra', leaderPartyId: 'pd', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
         pld_c: { id: 'pld_c', name: 'Polo Liberaldemocratico', leaderPartyId: 'azione', consecutiveDefeats: 0, formedTurn: 0, lastRenamedTurn: -365, isCustomNamed: false },
         none: { id: 'none', name: 'Non Coalizzati' }
       };
@@ -696,6 +696,16 @@ targetScope.registerExSecretaryCabinetPressure = Engine.registerExSecretaryCabin
 targetScope.processPendingCabinetPressures = Engine.processPendingCabinetPressures;
 targetScope.openExSecretaryCabinetPressureModal = Engine.openExSecretaryCabinetPressureModal;
 targetScope.requestAlliedDelegationAdjustment = Engine.requestAlliedDelegationAdjustment;
+targetScope.classifyPartyMacroBloc = State.classifyPartyMacroBloc;
+targetScope.evaluateBroadBlocCoalitionName = State.evaluateBroadBlocCoalitionName;
+targetScope.refreshAllCoalitionNames = Engine.refreshAllCoalitionNames;
+targetScope.isRegionalParty = State.isRegionalParty;
+targetScope.qualifiesByRegionalConcentration = State.qualifiesByRegionalConcentration;
+targetScope.tryRegionalPartySplit = Engine.tryRegionalPartySplit;
+targetScope.monthlyRegionalPartyDynamics = Engine.monthlyRegionalPartyDynamics;
+targetScope.openPlayerPartyExtinctionModal = Engine.openPlayerPartyExtinctionModal;
+targetScope.resolvePlayerPartyExtinctionChoice = Engine.resolvePlayerPartyExtinctionChoice;
+targetScope.cleanupOrphanPartyReferences = State.cleanupOrphanPartyReferences;
 targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
 targetScope.syncGovernorsPartyAffiliation = State.syncGovernorsPartyAffiliation;

@@ -1092,7 +1092,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.3";
+      document.getElementById('mTag').textContent = "GUIDA UFFICIALE A MONTECITORIO 1.9.9.4";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -1726,9 +1726,9 @@ export function renderPanoramicaTab() {
                 const top2 = topCoals.slice(0, 2);
                 const otherRegs = autRegs + topCoals.slice(2).reduce((s, [, cnt]) => s + cnt, 0);
                 const shortLbl = (cid) => {
-                  if (cid === 'cdx' && (game.coalitions?.cdx?.name || '').toLowerCase() === 'centrodestra') return 'CDX';
-                  if (cid === 'csx' && (game.coalitions?.csx?.name || '').toLowerCase() === 'campo largo') return 'CSX';
                   const nm = getCoalName(cid);
+                  if (nm === 'Centrodestra') return 'CDX';
+                  if (nm === 'Centrosinistra') return 'CSX';
                   return nm.length <= 14 ? nm : nm.split(/\s+/).slice(0, 2).join(' ');
                 };
                 const colFor = (cid) => {
@@ -4147,9 +4147,10 @@ export function renderMapTab() {
         const parts = top2.map(([cid, cnt]) => {
           const lead = getCoalLeaderParty(cid);
           const col = lead?.color ? readablePartyColor(lead.color) : (cid === 'cdx' ? '#60a5fa' : '#f87171');
-          const lbl = (cid === 'cdx' && (game.coalitions?.cdx?.name || '').toLowerCase() === 'centrodestra')
+          const rawCoalName = getCoalName(cid);
+          const lbl = rawCoalName === 'Centrodestra'
             ? 'CDX'
-            : ((cid === 'csx' && (game.coalitions?.csx?.name || '').toLowerCase() === 'campo largo') ? 'CSX' : getCoalName(cid));
+            : (rawCoalName === 'Centrosinistra' ? 'CSX' : rawCoalName);
           return `<strong style="color:${col};">${lbl} ${cnt}</strong>`;
         });
         parts.push(`<strong style="color:#fde047;">Aut./Altri ${otherRegs}</strong>`);

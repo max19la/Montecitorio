@@ -3,7 +3,7 @@
 // Stato della Partita, Variabili Reattive, Accessor e Persistenza
 // =========================================================================
 
-import { FALLBACK_REGIONS, POLITICIANS, BASE_POLITICIAN_IDS, MINISTRIES, DOSSIERS, DOSSIER_COMPASS_WEIGHTS, HISTORICAL_PREMIER_PREGAME_COUNTS, HISTORICAL_PREMIER_ID_ALIASES, INITIAL_PARTIES, INITIAL_GOVERNORS, PRES_CANDIDATES, getDefaultFlagshipIssuesForParty } from './data.js';
+import { FALLBACK_REGIONS, POLITICIANS, BASE_POLITICIAN_IDS, MINISTRIES, DOSSIERS, DOSSIER_COMPASS_WEIGHTS, HISTORICAL_PREMIER_PREGAME_COUNTS, HISTORICAL_PREMIER_ID_ALIASES, INITIAL_PARTIES, INITIAL_GOVERNORS, PRES_CANDIDATES, getDefaultFlagshipIssuesForParty, COALITION_NAME_POOLS, COALITION_BAND_ORDER, getCoalitionNameBand, getCoalitionIdeoBand, generateSpecificCoalitionName } from './data.js';
 
 const POL_SUFFIX_RE = /\s*\((?:Tecnico|Governo Tecnico|Indip\.|Bis|Commissario Straordinario|Reggente Supplenza[^)]*)\)/gi;
 export function cleanPolDisplayName(s) {
@@ -113,7 +113,7 @@ export const game = {
       lawCooldowns:{},
       coalitions:{
         cdx:{ id:'cdx', name:'Centrodestra', leaderPartyId:'fdi', consecutiveDefeats:0, formedTurn:0, lastRenamedTurn:-365, isCustomNamed:false },
-        csx:{ id:'csx', name:'Campo Largo', leaderPartyId:'pd', consecutiveDefeats:0, formedTurn:0, lastRenamedTurn:-365, isCustomNamed:false },
+        csx:{ id:'csx', name:'Centrosinistra', leaderPartyId:'pd', consecutiveDefeats:0, formedTurn:0, lastRenamedTurn:-365, isCustomNamed:false },
         pld_c:{ id:'pld_c', name:'Polo Liberaldemocratico', leaderPartyId:'azione', consecutiveDefeats:0, formedTurn:0, lastRenamedTurn:-365, isCustomNamed:false },
         none:{ id:'none', name:'Non Coalizzati' }
       },
@@ -1863,10 +1863,22 @@ export function isExtremeParty(party) {
   return sc < 0.65 || sc >= 3.45;
 }
 
+export function isRegionalParty(party) {
+  return Boolean(party && party.regionalBase && party.regionalBase.regId);
+}
+
+export function qualifiesByRegionalConcentration(party) {
+  if (!isRegionalParty(party)) return false;
+  const regId = party.regionalBase.regId;
+  const threshold = Number(party.regionalBase.seatThresholdPct) || 20.0;
+  const regShare = Number(game.regionPolls?.[regId]?.[party.id]) || 0;
+  return regShare >= threshold;
+}
+
 export function getPartyFamilyKey(party) {
   if (!party) return 'centro';
   if (party.id === 'm5s') return 'm5s';
-  if (['svp', 'scn'].includes(party.id)) return 'autonomisti';
+  if (isRegionalParty(party) || ['svp', 'scn'].includes(party.id)) return 'autonomisti';
   const sc = getPartyIdeoScore(party);
   if (sc < 0.65) return 'estrema_sinistra';
   if (sc < 1.25) return 'sinistra';
@@ -1875,6 +1887,298 @@ export function getPartyFamilyKey(party) {
   if (sc <= 2.85) return 'centrodestra';
   if (sc < 3.45) return 'destra';
   return 'estrema_destra';
+}
+
+// =========================================================================
+// CLASSIFICAZIONE MACRO-BLOCCHI & NOMI COALIZIONE DINAMICI (1.9.9.4)
+// =========================================================================
+export function classifyPartyMacroBloc(party) {
+  if (!party || party.id === 'ind' || party.id === 'tech') return 'center';
+  if (isRegionalParty(party)) return 'regional';
+  const ideo = getPartyIdeoScore(party);
+  const c2d = computeStancesCompass2D(party.stances);
+  if (ideo < 1.45 && c2d.social >= 0.65) return 'antisystem_cross';
+  if (ideo < 1.80) return 'left';
+  if (ideo > 2.20) return 'right';
+  return 'center';
+}
+
+export function isRelevantBlocParty(party) {
+  if (!party) return false;
+  return (Number(party.poll) || 0) >= 1.2 || (Number(party.seats) || 0) >= 2;
+}
+
+export function getPartyBlocWeight(party, totalAssignedSeats = null) {
+  if (!party) return 0;
+  const seatsTot = (totalAssignedSeats !== null && totalAssignedSeats !== undefined)
+    ? totalAssignedSeats
+    : (game.parties || []).reduce((s, p) => s + (Number(p?.seats) || 0), 0);
+  const poll = Math.max(0, Number(party.poll) || 0);
+  const seats = Math.max(0, Number(party.seats) || 0);
+  if (seatsTot > 0) {
+    return 0.55 * poll + 0.45 * (100 * (seats / seatsTot));
+  }
+  return poll;
+}
+
+export function evaluateBroadBlocCoalitionName(coalId, opts = {}) {
+  const result = {
+    broadName: null,
+    targetBloc: null,
+    isTransversal: false,
+    coverage: 0,
+    weightedIdeo: 2.0,
+    band: 'centro',
+    reason: 'specific'
+  };
+  if (!coalId || coalId === 'none' || !game.coalitions?.[coalId]) return result;
+  const coal = game.coalitions[coalId];
+  const allParties = (game.parties || []).filter(Boolean);
+  const members = allParties.filter(p => p.coalId === coalId);
+  if (members.length < 2) return result;
+
+  const totalAssignedSeats = allParties.reduce((s, p) => s + (Number(p.seats) || 0), 0);
+  const wMap = new Map();
+  const blocMap = new Map();
+  for (const p of allParties) {
+    wMap.set(p.id, getPartyBlocWeight(p, totalAssignedSeats));
+    blocMap.set(p.id, classifyPartyMacroBloc(p));
+  }
+
+  let totPoll = 0;
+  let sumIdeo = 0;
+  let totalMemberWeight = 0;
+  let leftWIn = 0;
+  let rightWIn = 0;
+  let hasMajorLeft = false;
+  let hasMajorRight = false;
+  let hasOppLeft = false;
+  let hasOppRight = false;
+
+  for (const m of members) {
+    const pw = Math.max(0.2, Number(m.poll) || 0.2);
+    const mw = wMap.get(m.id) || 0;
+    const mb = blocMap.get(m.id);
+    totPoll += pw;
+    sumIdeo += getPartyIdeoScore(m) * pw;
+    totalMemberWeight += mw;
+    if (mb === 'left') {
+      if (isRelevantBlocParty(m)) leftWIn += mw;
+      if ((Number(m.poll) || 0) >= 2.2 || (Number(m.seats) || 0) >= 6) hasOppLeft = true;
+      if ((Number(m.poll) || 0) >= 2.5 || (Number(m.seats) || 0) >= 8) hasMajorLeft = true;
+    } else if (mb === 'right') {
+      if (isRelevantBlocParty(m)) rightWIn += mw;
+      if ((Number(m.poll) || 0) >= 2.2 || (Number(m.seats) || 0) >= 6) hasOppRight = true;
+      if ((Number(m.poll) || 0) >= 2.5 || (Number(m.seats) || 0) >= 8) hasMajorRight = true;
+    }
+  }
+
+  result.weightedIdeo = totPoll > 0 ? (sumIdeo / totPoll) : 2.0;
+  result.band = getCoalitionIdeoBand(result.weightedIdeo);
+
+  // Larga intesa / coalizione trasversale: mai Centrodestra o Centrosinistra
+  if (hasMajorLeft && hasMajorRight) {
+    result.isTransversal = true;
+    result.band = 'trasversale';
+    result.reason = 'transversal';
+    return result;
+  }
+
+  const targetBloc = leftWIn > rightWIn ? 'left' : (rightWIn > leftWIn ? 'right' : null);
+  if (!targetBloc) return result;
+  result.targetBloc = targetBloc;
+
+  const oppHasRelevant = targetBloc === 'left' ? hasOppRight : hasOppLeft;
+  const oppWeightShare = totalMemberWeight > 0
+    ? ((targetBloc === 'left' ? rightWIn : leftWIn) / totalMemberWeight)
+    : 0;
+  if (oppHasRelevant || oppWeightShare >= 0.12) {
+    result.isTransversal = oppHasRelevant;
+    if (oppHasRelevant) result.band = 'trasversale';
+    result.reason = 'opposite_bloc_present';
+    return result;
+  }
+
+  const blocParties = allParties.filter(p => blocMap.get(p.id) === targetBloc && isRelevantBlocParty(p));
+  if (blocParties.length === 0) return result;
+  const totalBlocWeight = blocParties.reduce((s, p) => s + (wMap.get(p.id) || 0), 0);
+  if (totalBlocWeight <= 0.01) return result;
+
+  const wIn = targetBloc === 'left' ? leftWIn : rightWIn;
+  const cov = wIn / totalBlocWeight;
+  result.coverage = cov;
+
+  const sortedBloc = [...blocParties].sort((a, b) => (wMap.get(b.id) || 0) - (wMap.get(a.id) || 0));
+  const topBlocParty = sortedBloc[0];
+  const topBlocWeight = topBlocParty ? (wMap.get(topBlocParty.id) || 0) : 0;
+  const memberIdSet = new Set(members.map(m => m.id));
+  const hasTopBlocParty = Boolean(topBlocParty && memberIdSet.has(topBlocParty.id));
+  const maxInBlocWeight = members
+    .filter(m => blocMap.get(m.id) === targetBloc)
+    .reduce((mx, m) => Math.max(mx, wMap.get(m.id) || 0), 0);
+
+  const desiredName = targetBloc === 'right' ? 'Centrodestra' : 'Centrosinistra';
+  const currentlyBroad = (opts.assumeCurrentlyBroad !== undefined)
+    ? Boolean(opts.assumeCurrentlyBroad)
+    : (coal.name === desiredName);
+
+  const outsideBloc = blocParties.filter(p => !memberIdSet.has(p.id));
+  const maxOutsideW = outsideBloc.reduce((mx, p) => Math.max(mx, wMap.get(p.id) || 0), 0);
+  const maxOutsidePoll = outsideBloc.reduce((mx, p) => Math.max(mx, Number(p.poll) || 0), 0);
+  const maxOutsideSeats = outsideBloc.reduce((mx, p) => Math.max(mx, Number(p.seats) || 0), 0);
+
+  // Verifica coalizioni rivali attive nello stesso blocco
+  let maxRivalCov = 0;
+  let maxRivalW = 0;
+  for (const otherCid of Object.keys(game.coalitions || {})) {
+    if (otherCid === 'none' || otherCid === coalId) continue;
+    const otherMems = allParties.filter(p => p.coalId === otherCid);
+    if (otherMems.length < 2) continue;
+    const otherW = otherMems
+      .filter(p => blocMap.get(p.id) === targetBloc && isRelevantBlocParty(p))
+      .reduce((s, p) => s + (wMap.get(p.id) || 0), 0);
+    if (otherW > maxRivalW) maxRivalW = otherW;
+    const otherCov = otherW / totalBlocWeight;
+    if (otherCov > maxRivalCov) maxRivalCov = otherCov;
+  }
+
+  if (currentlyBroad) {
+    const keepTopOk = hasTopBlocParty || (topBlocWeight - maxInBlocWeight <= 1.5);
+    const keepOutsideOk = maxOutsideW < 9.0 && maxOutsidePoll < 9.0 && maxOutsideSeats < 36;
+    const keepRivalOk = maxRivalCov < 0.25 && maxRivalW < 8.0;
+    if (cov >= 0.70 && keepTopOk && keepOutsideOk && keepRivalOk) {
+      result.broadName = desiredName;
+      result.reason = 'broad_maintained';
+    } else {
+      result.reason = !keepRivalOk ? 'split_rival' : (!keepOutsideOk ? 'major_party_outside' : 'low_coverage');
+    }
+  } else {
+    const acqOutsideOk = maxOutsideW < 7.5 && maxOutsidePoll < 7.5 && maxOutsideSeats < 30;
+    const acqRivalOk = maxRivalCov < 0.20 && maxRivalW < 6.5;
+    if (cov >= 0.78 && hasTopBlocParty && acqOutsideOk && acqRivalOk) {
+      result.broadName = desiredName;
+      result.reason = 'broad_acquired';
+    } else {
+      result.reason = !acqRivalOk ? 'split_rival' : (!acqOutsideOk ? 'major_party_outside' : 'low_coverage');
+    }
+  }
+  return result;
+}
+
+export function cleanupOrphanPartyReferences() {
+  const validPartyIds = new Set((game.parties || []).map(p => p && p.id).filter(Boolean));
+  const fallbackParty = (game.parties || [])[0] || null;
+
+  const resolveOrphanPid = (pid, polNameOrId = null) => {
+    if (!pid || pid === 'ind' || pid === 'tech' || validPartyIds.has(pid)) return pid;
+    if (polNameOrId) {
+      const polObj = POLITICIANS.find(x => x.id === polNameOrId || normPolName(x.name) === normPolName(polNameOrId));
+      if (polObj) {
+        const eff = getEffectivePoliticianPartyId(polObj);
+        if (eff && (eff === 'ind' || eff === 'tech' || validPartyIds.has(eff))) return eff;
+      }
+    }
+    return 'ind';
+  };
+
+  if (game.blocSympathy && typeof game.blocSympathy === 'object') {
+    Object.keys(game.blocSympathy).forEach(pid => {
+      if (!validPartyIds.has(pid)) delete game.blocSympathy[pid];
+    });
+  }
+  if (game.regOrg && typeof game.regOrg === 'object') {
+    Object.values(game.regOrg).forEach(regMap => {
+      if (!regMap || typeof regMap !== 'object') return;
+      Object.keys(regMap).forEach(pid => {
+        if (!validPartyIds.has(pid)) delete regMap[pid];
+      });
+    });
+  }
+  if (game.regionPolls && typeof game.regionPolls === 'object') {
+    Object.values(game.regionPolls).forEach(regMap => {
+      if (!regMap || typeof regMap !== 'object') return;
+      Object.keys(regMap).forEach(pid => {
+        if (!validPartyIds.has(pid)) delete regMap[pid];
+      });
+    });
+  }
+  if (game.allySatisfaction && typeof game.allySatisfaction === 'object') {
+    Object.keys(game.allySatisfaction).forEach(pid => {
+      if (!validPartyIds.has(pid)) delete game.allySatisfaction[pid];
+    });
+  }
+  if (game.coalitionCooldowns && typeof game.coalitionCooldowns === 'object') {
+    Object.keys(game.coalitionCooldowns).forEach(pid => {
+      if (!validPartyIds.has(pid)) delete game.coalitionCooldowns[pid];
+    });
+  }
+  if (game.pairRelations && typeof game.pairRelations === 'object') {
+    Object.keys(game.pairRelations).forEach(pid => {
+      if (!validPartyIds.has(pid)) {
+        delete game.pairRelations[pid];
+        return;
+      }
+      const row = game.pairRelations[pid];
+      if (row && typeof row === 'object') {
+        Object.keys(row).forEach(otherId => {
+          if (!validPartyIds.has(otherId)) delete row[otherId];
+        });
+      }
+    });
+  }
+  (game.parties || []).forEach(pt => {
+    if (Array.isArray(pt.vetoes)) {
+      pt.vetoes = pt.vetoes.filter(v => validPartyIds.has(v));
+    }
+  });
+  if (game.cabinet && typeof game.cabinet === 'object') {
+    Object.values(game.cabinet).forEach(min => {
+      if (!min) return;
+      const newPid = resolveOrphanPid(min.partyId, min.id || min.name);
+      if (newPid !== min.partyId) {
+        min.partyId = newPid;
+        const ptObj = (game.parties || []).find(x => x.id === newPid);
+        min.partyShort = ptObj ? ptObj.short : getIndependentIdeologyMeta(min.id || min.name, { prevArea: min.indArea || null }).shortBadge;
+        if (newPid === 'ind' || newPid === 'tech') {
+          min.indArea = getIndependentIdeologyMeta(min.id || min.name, { prevArea: min.indArea || null }).areaKey;
+        }
+      }
+    });
+  }
+  ['chamberSpeaker', 'senateSpeaker'].forEach(key => {
+    const sp = game[key];
+    if (!sp) return;
+    const newPid = resolveOrphanPid(sp.partyId, sp.polId || sp.name);
+    if (newPid !== sp.partyId) {
+      sp.partyId = newPid;
+      const ptObj = (game.parties || []).find(x => x.id === newPid);
+      sp.partyShort = ptObj ? ptObj.short : getIndependentIdeologyMeta(sp.polId || sp.name).shortBadge;
+    }
+  });
+  if (game.governors && typeof game.governors === 'object') {
+    Object.values(game.governors).forEach(gObj => {
+      if (!gObj) return;
+      if (gObj.partyId && gObj.partyId !== 'ind' && !validPartyIds.has(gObj.partyId)) {
+        gObj.partyId = resolveOrphanPid(gObj.partyId, gObj.polId || gObj.name);
+        if (gObj.partyId === 'ind') gObj.coalId = 'none';
+      }
+      if (gObj.customCandidate && gObj.customCandidate.partyId && gObj.customCandidate.partyId !== 'ind' && !validPartyIds.has(gObj.customCandidate.partyId)) {
+        gObj.customCandidate.partyId = resolveOrphanPid(gObj.customCandidate.partyId, gObj.customCandidate.polId || gObj.customCandidate.name);
+      }
+    });
+  }
+  if (game.coalitions && typeof game.coalitions === 'object') {
+    Object.values(game.coalitions).forEach(c => {
+      if (!c || c.id === 'none') return;
+      if (c.leaderPartyId && !validPartyIds.has(c.leaderPartyId)) {
+        const lead = getCoalLeaderParty(c.id);
+        c.leaderPartyId = lead ? lead.id : null;
+      }
+    });
+  }
+  if (game.selectedDossierPartyId && !validPartyIds.has(game.selectedDossierPartyId) && fallbackParty) {
+    game.selectedDossierPartyId = fallbackParty.id;
+  }
 }
 
 export function computeLeadershipSuitabilityScore(pol, party = null, role = 'secretary') {
@@ -2617,6 +2921,63 @@ export function loadGame() {
     const playerGovCount1993 = (game.governmentHistory || []).filter(g => g && normPolName(g.pmName) === playerNorm1993).length;
     const playerWasEverPM = playerGovCount1993 > 0 || normPolName(game.currentPM) === playerNorm1993 || playerBio1993.some(h => /Presidente del Consiglio/i.test(h));
     if (!playerWasEverPM) game.premierTermsServed = 0;
+
+    // Migrazione 1.9.9.4 (Coalizioni dinamiche, regionalBase su SVP/ScN, bonifica riferimenti fantasma senza riscrivere governmentHistory)
+    (game.parties || []).forEach(p => {
+      if (!p) return;
+      if (p.id === 'svp' && !p.regionalBase) {
+        p.regionalBase = { regId: 'Trentino-Alto Adige', seatThresholdPct: 20.0, linguisticRoot: true };
+        const regVal = Number(game.regionPolls?.['Trentino-Alto Adige']?.svp);
+        p.regionalStrength = Number.isFinite(regVal) && regVal > 0 ? Math.max(6, Math.min(45, regVal)) : 36.0;
+        p.regionalPeakCap = p.regionalPeakCap || 44.0;
+      } else if (p.id === 'scn' && !p.regionalBase) {
+        p.regionalBase = { regId: 'Sicilia', seatThresholdPct: 20.0, linguisticRoot: false };
+        const regVal = Number(game.regionPolls?.['Sicilia']?.scn);
+        p.regionalStrength = Number.isFinite(regVal) && regVal > 0 ? Math.max(4, Math.min(38, regVal)) : 14.0;
+        p.regionalPeakCap = p.regionalPeakCap || 36.0;
+      }
+      if (isRegionalParty(p) && !Number.isFinite(Number(p.regionalStrength))) {
+        const regVal = Number(game.regionPolls?.[p.regionalBase.regId]?.[p.id]);
+        p.regionalStrength = Number.isFinite(regVal) && regVal > 0 ? Math.max(5, Math.min(45, regVal)) : 22.0;
+        p.regionalPeakCap = p.regionalPeakCap || 40.0;
+      }
+    });
+    // Corregge Renzo Testolin in Valle d'Aosta se il salvataggio 1.9.9.3 lo aveva ancora sotto SVP
+    const testolinPol = POLITICIANS.find(x => x.id === 'testolin');
+    if (testolinPol && testolinPol.partyId === 'svp') {
+      testolinPol.partyId = 'ind';
+      if (game.politicianPartyMap?.testolin === 'svp') game.politicianPartyMap.testolin = 'ind';
+    }
+    if (game.governors?.["Valle d'Aosta"] && game.governors["Valle d'Aosta"].polId === 'testolin' && game.governors["Valle d'Aosta"].partyId === 'svp') {
+      game.governors["Valle d'Aosta"].partyId = 'ind';
+    }
+    cleanupOrphanPartyReferences();
+    // Ricalcola nomi coalizione live in modo coerente con la composizione attuale senza toccare game.governmentHistory
+    if (typeof globalThis !== 'undefined' && typeof globalThis.refreshAllCoalitionNames === 'function') {
+      globalThis.refreshAllCoalitionNames({ structural: true, silent: true });
+    } else if (game.coalitions) {
+      const activeCids = Object.keys(game.coalitions).filter(cid => cid !== 'none');
+      const used = new Set();
+      activeCids.forEach(cid => {
+        const coal = game.coalitions[cid];
+        const mems = (game.parties || []).filter(p => p && p.coalId === cid);
+        if (!coal || mems.length < 2) return;
+        if (coal.isCustomNamed && mems.some(m => m.id === game.playerPartyId)) {
+          used.add(String(coal.name || '').toLowerCase());
+          return;
+        }
+        const ev = evaluateBroadBlocCoalitionName(cid);
+        if (ev.broadName && !used.has(ev.broadName.toLowerCase())) {
+          coal.name = ev.broadName;
+          used.add(ev.broadName.toLowerCase());
+        } else if (coal.name === 'Centrodestra' || coal.name === 'Centrosinistra' || used.has(String(coal.name || '').toLowerCase())) {
+          coal.name = generateSpecificCoalitionName(mems, [...used], ev.weightedIdeo, { isTransversal: ev.isTransversal, deterministic: true });
+          used.add(coal.name.toLowerCase());
+        } else {
+          used.add(String(coal.name || '').toLowerCase());
+        }
+      });
+    }
 
     enforceSingleOfficeRule();
     reconcilePlayerPartyLeadership();
