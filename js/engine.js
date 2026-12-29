@@ -4954,7 +4954,7 @@ export function computeInstitutionalStatesmanship(candOrPol) {
       const preGamePmCount = (polObj?.id && HISTORICAL_PREMIER_PREGAME_COUNTS[polObj.id]) ? Number(HISTORICAL_PREMIER_PREGAME_COUNTS[polObj.id]) : 0;
       const playerTermsHint = isPlayer ? Math.max(0, Number(game.premierTermsServed) || 0) : 0;
       const pmCount = Math.max(histGovCount, bioPmCount, preGamePmCount, playerTermsHint);
-      const pmPts = pmCount === 0 ? 0 : Math.min(25.0, 8.2 * Math.log2(1 + pmCount));
+      const pmPts = pmCount === 0 ? 0 : Math.min(24.0, 7.2 * Math.log2(1 + pmCount));
 
       // 2. Altre Alte Cariche ricoperte (cap 16.0)
       let highOfficePts = 0;
@@ -4994,7 +4994,7 @@ export function computeInstitutionalStatesmanship(candOrPol) {
         if (g && normPolName(g.name) === cNorm) governedRegions.add(regId);
       });
       highOfficePts += Math.min(6.4, Math.max(govCount, governedRegions.size) * 3.2);
-      highOfficePts = Math.min(12.5, highOfficePts);
+      highOfficePts = Math.min(11.0, highOfficePts);
 
       // 3. Qualità, prestigio, competenza e durata carriera (cap 18.5)
       const prest = isPlayer
@@ -5036,7 +5036,11 @@ export function computeInstitutionalStatesmanship(candOrPol) {
         partisanshipLoad = 8;
       }
 
-      const statesmanship = Math.max(38, Math.min(99, +(36 + pmPts + highOfficePts + qualityPts + ageMod).toFixed(1)));
+      const rawStatesmanship = Math.max(38, Math.min(99, +(36 + pmPts + highOfficePts + qualityPts + ageMod).toFixed(1)));
+      const presetFloor = (!isPlayer && candOrPol.isPresetStatesperson && age <= 85)
+        ? Math.min(89, Math.round((candOrPol.trust || 82) + 2))
+        : 0;
+      const statesmanship = Math.max(rawStatesmanship, presetFloor);
       return {
         statesmanship,
         pmCount,
@@ -5126,6 +5130,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           area: pc.area || 'Personalità Super Partes',
           idealIdeo: pc.idealIdeo ?? linkedPol?.compass?.ideoScore ?? 2.0,
           trust: Math.max(78, Math.min(92, Math.round(pc.trust || 84))),
+          isPresetStatesperson: true,
           isOutgoingPresident: Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n),
           termsAlreadyServed: (outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n) ? (game.president.termsServed || 1) : 0,
           desc: pc.desc || linkedPol?.bio || `${pc.name}, personalità di garanzia della Repubblica.`
@@ -5265,7 +5270,10 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         chosen.forEach(c => {
           momentumMap[c.id] = +(Math.random() * 13 - 6.5).toFixed(2);
         });
-        momentumMap['player_cand'] = +((Math.random() * 13 - 6.5) + (Number(game.quirinalePlayerCampaignBoost) || 0)).toFixed(2);
+        const plStPreview = computeInstitutionalStatesmanship({ isPlayer: true, name: game.leader.name });
+        const plClimateMin = plStPreview.statesmanship >= 89 ? -3.0 : -7.5;
+        const plClimateSpan = plStPreview.statesmanship >= 89 ? 8.0 : 13.0;
+        momentumMap['player_cand'] = +((Math.random() * plClimateSpan + plClimateMin) + (Number(game.quirinalePlayerCampaignBoost) || 0)).toFixed(2);
         game.activeQuirinaleElection = {
           candidates: chosen,
           momentumMap,
@@ -5319,7 +5327,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const wIdeo = t <= 2 ? 1.45 : (t === 3 ? 1.20 : (t <= 5 ? 0.95 : 0.72));
         const wStat = t <= 2 ? 0.42 : (t === 3 ? 0.62 : (t <= 5 ? 0.85 : 1.05));
 
-        const statTerm = wStat * ((cand.statesmanship - 68) / 16);
+        const statTerm = wStat * ((cand.statesmanship - 72) / 14) + ((cand.statesmanship >= 89 && (cand.partisanshipLoad || 0) <= 4 && t <= 2) ? 0.55 : 0);
         const ideoTerm = -wIdeo * Math.abs((cand.idealIdeo ?? 2.0) - bIdeo);
 
         let relBonus = 0;
@@ -5331,7 +5339,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
 
         const hasSharedGov = Boolean(bloc.partyShort && Array.isArray(cand.sharedGovPartyShorts) && cand.sharedGovPartyShorts.includes(bloc.partyShort));
         if (hasSharedGov) {
-          relBonus += 0.16 + Math.min(0.24, (cand.pmCount || 1) * 0.03);
+          relBonus += 0.06 + Math.min(0.24, (cand.pmCount || 1) * 0.02);
         } else if ((cand.pmCount || 0) >= 4 && Math.abs((cand.idealIdeo ?? 2.0) - bIdeo) >= 0.55) {
           // Logoramento storico verso blocchi che hanno fatto a lungo opposizione all'ex Premier
           relBonus -= 0.45;
@@ -5470,10 +5478,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           : allCandidates;
 
         const cand = playerVotedCandOrNull;
-        if (isExtraParliamentary && cand && ballotNum === 1) {
-          const momBoost = cand.isPlayer
-            ? (game.leader.prestige >= 85 ? 1.4 : 0.7)
-            : (game.leader.prestige >= 80 ? 1.2 : 0.5);
+        if (isExtraParliamentary && cand && !cand.isPlayer && ballotNum === 1) {
+          const momBoost = (game.leader.prestige >= 80 ? 1.2 : 0.5);
           if (!qState.momentumMap) qState.momentumMap = {};
           qState.momentumMap[cand.id] = Math.min(12, (qState.momentumMap[cand.id] || 0) + momBoost);
         }
@@ -5541,8 +5547,16 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           if (!best) { blankVotes += votes; return; }
 
           // Schede bianche tattiche solo nei primi 2 scrutini se manca una candidatura forte di blocco
+          // (se è in lizza uno statista di altissimo profilo super partes >= 90 affine al blocco, una quota di stima vota comunque il suo nome)
           if (ballotNum <= 2 && best.u < 0.85 && Math.random() < 0.16) {
-            blankVotes += votes;
+            const legendCand = scored.find(s => (s.cand.statesmanship || 0) >= 90 && (s.cand.partisanshipLoad || 0) === 0 && Math.abs((s.cand.idealIdeo ?? 2.0) - bloc.ideo) <= 0.85)?.cand;
+            if (legendCand && votes >= 8) {
+              const tribute = Math.max(1, Math.round(votes * 0.16));
+              candidateVotes[legendCand.id] = (candidateVotes[legendCand.id] || 0) + tribute;
+              blankVotes += (votes - tribute);
+            } else {
+              blankVotes += votes;
+            }
             return;
           }
 
@@ -6319,23 +6333,23 @@ export function computeSpeakerCandidateScore(pol, chamberType = 'chamber', ctx =
       const govIdSet = ctx.govPartyIds instanceof Set ? ctx.govPartyIds : new Set((game.parties || []).filter(x => x.inGov).map(x => x.id));
 
       let partyFit = -35;
-      if (targetIds[0] && effPid === targetIds[0]) partyFit = 30;
-      else if (targetIds.includes(effPid)) partyFit = 18;
-      else if (effPid === 'tech' && ctx.allowTech) partyFit = (ctx.techGovMode === 'pure_tech' ? 32 : 12);
-      else if (ctx.isGuaranteeSlot && pt && !pt.inGov && !isExtremeParty(pt)) partyFit = 14;
-      else if (govIdSet.has(effPid)) partyFit = 6;
+      if (targetIds[0] && effPid === targetIds[0]) partyFit = 26;
+      else if (targetIds.includes(effPid)) partyFit = 22;
+      else if (effPid === 'tech' && ctx.allowTech) partyFit = (ctx.techGovMode === 'pure_tech' ? 32 : 14);
+      else if (ctx.isGuaranteeSlot && pt && !pt.inGov && !isExtremeParty(pt)) partyFit = 16;
+      else if (govIdSet.has(effPid)) partyFit = 10;
 
       const isPartySec = Boolean((pt && normPolName(pt.leader) === pNorm) || (isPl && game.partyRole === 'secretary'));
       const isWingLeader = Boolean(
         (pt && pt.wingLeader && normPolName(pt.wingLeader) === pNorm) ||
         (isPl && game.partyRole === 'member' && (game.leader?.internalSupport || 0) >= 25)
       );
-      let roleFit = 7;
+      let roleFit = 9.5;
       if (isPartySec) {
         roleFit = -28;
       } else if (isWingLeader) {
         const wingStr = isPl ? (game.leader?.internalSupport || 40) : 42;
-        roleFit = 18 + Math.min(10, Math.max(0, (wingStr - 25) * 0.35));
+        roleFit = 16 + Math.min(6.5, Math.max(0, (wingStr - 25) * 0.24));
       }
 
       const seniorityFit = chamberType === 'senate'
@@ -6354,7 +6368,7 @@ export function computeSpeakerCandidateScore(pol, chamberType = 'chamber', ctx =
         ? 14
         : 0;
 
-      const noise = ctx.deterministic ? 0 : (Math.random() * 10 - 5);
+      const noise = ctx.deterministic ? 0 : (Math.random() * 16 - 8);
       return +(partyFit + roleFit + seniorityFit + competenceAndPrestige + guaranteeProfile + playerAmbitionBonus + noise).toFixed(2);
     }
 
@@ -6425,7 +6439,18 @@ export function selectChamberSpeakersForLegislature(govParties = [], opts = {}) 
             isGuaranteeSlot
           })
         })).sort((a, b) => b.score - a.score);
-        const top = scored[0];
+        // Selezione softmax sui primi 5 profili autorevoli per preservare il merito evitando monopolio di 1–2 nomi
+        const shortlist = scored.slice(0, Math.min(5, scored.length));
+        const maxSc = shortlist[0].score;
+        const weights = shortlist.map(item => Math.exp((item.score - maxSc) / 5.5));
+        const wSum = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * wSum;
+        let pickIdx = 0;
+        for (let i = 0; i < shortlist.length; i++) {
+          r -= weights[i];
+          if (r <= 0) { pickIdx = i; break; }
+        }
+        const top = shortlist[pickIdx];
         const second = scored.find(s => !isPlayerPolitician(s.pol) && s.pol.id !== top.pol.id) || scored[1] || null;
         return { winner: top.pol, runnerUp: second?.pol || null, topScore: top.score };
       };
