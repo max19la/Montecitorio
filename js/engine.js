@@ -1627,10 +1627,10 @@ export function checkPartyExtinction() {
             reason = "Scioglimento dopo due elezioni consecutive senza rappresentanza parlamentare";
           }
         } else {
-          if ((p.poll || 0) < 0.85 && (p.subThresholdWeeks || 0) >= 130) {
-            reason = "Esaurimento elettorale dopo oltre due anni e mezzo sotto l'1% fuori dal Parlamento";
-          } else if (zeroElec >= 3 && (p.poll || 0) < 1.25) {
-            reason = "Confluenza dopo tre legislature consecutive fuori dal Parlamento";
+          if ((p.poll || 0) < 1.15 && (p.subThresholdWeeks || 0) >= 104) {
+            reason = "Esaurimento elettorale dopo oltre due anni sotto soglia fuori dal Parlamento";
+          } else if (zeroElec >= 2 && (p.poll || 0) < 1.85) {
+            reason = "Confluenza dopo due legislature consecutive fuori dal Parlamento";
           } else if ((p.lowPollWeeks || 0) >= 12) {
             reason = "Crollo storico dei consensi dopo una lunga crisi interna";
           }
@@ -3398,10 +3398,10 @@ export function monthlyRegionalPartyDynamics() {
         }
         if (holdsGov && govApproval >= 52) {
           const rCoh = Math.random();
-          if (rCoh < 0.24) p.cohesion = Math.min(90, (p.cohesion || 70) + 0.9);
-          else if (rCoh < 0.48) p.cohesion = Math.max(24, (p.cohesion || 70) - 1.0);
+          if (rCoh < 0.28) p.cohesion = Math.min(90, (p.cohesion || 70) + 0.9);
+          else if (rCoh < 0.48) p.cohesion = Math.max(24, (p.cohesion || 70) - 0.8);
         } else {
-          if (Math.random() < 0.38) p.cohesion = Math.max(24, (p.cohesion || 70) - 1.5);
+          if (Math.random() < 0.36) p.cohesion = Math.max(24, (p.cohesion || 70) - 1.4);
         }
 
         if (deltaStr !== 0) {
@@ -3437,23 +3437,47 @@ export function applyBiweeklyBandwagonAndMomentum() {
           const gain = Math.min(0.16, delta30 * 0.08) * extDamp;
           applyPersistentPollDelta(game, p.id, gain);
           changed = true;
-        } else if (delta30 <= -0.65 && p.poll > 2.5) {
-          const loss = -Math.min(0.12, Math.abs(delta30) * 0.06);
+        } else if (delta30 <= -0.40 && p.poll > 1.8) {
+          const loss = -Math.min(0.18, Math.abs(delta30) * 0.10);
           applyPersistentPollDelta(game, p.id, loss);
           changed = true;
         }
-        if (!p.inGov && (p.orgStrength || 50) >= 68 && (p.cohesion || 60) >= 54 && p.poll >= 1.8 && p.poll < 8.0) {
-          applyPersistentPollDelta(game, p.id, 0.03);
+        if (!p.inGov && (p.orgStrength || 50) >= 72 && (p.cohesion || 60) >= 60 && p.poll >= 2.0 && p.poll < 7.0) {
+          applyPersistentPollDelta(game, p.id, 0.022);
+          changed = true;
+        }
+        if (p.poll < 3.6 && ((p.cohesion || 60) < 52 || (p.orgStrength || 50) < 56) && !(p.newlyFoundedGraceWeeks > 0)) {
+          p.orgStrength = Math.max(20, +((p.orgStrength || 50) - 0.45).toFixed(2));
+          applyPersistentPollDelta(game, p.id, -0.038);
+          changed = true;
+        }
+        if (p.poll >= 1.5 && p.poll < 2.8 && (p.seats || 0) === 0 && !(p.newlyFoundedGraceWeeks > 0)) {
+          applyPersistentPollDelta(game, p.id, -0.032);
           changed = true;
         }
         if (p.poll < 2.0 && (p.seats || 0) === 0 && !(p.newlyFoundedGraceWeeks > 0)) {
-          p.orgStrength = Math.max(20, +((p.orgStrength || 50) - 0.4).toFixed(2));
+          p.orgStrength = Math.max(20, +((p.orgStrength || 50) - 0.50).toFixed(2));
         }
         if (p.poll < 1.5 && (p.seats || 0) === 0 && !(p.newlyFoundedGraceWeeks > 0)) {
-          applyPersistentPollDelta(game, p.id, -0.025);
+          applyPersistentPollDelta(game, p.id, -0.04);
           changed = true;
         }
       });
+      // Usura generazionale secolare (oltre i 22 anni di gioco) su partiti nazionali longevi con coesione logorata o usura di ciclo
+      if ((game.turn || 0) > 8030) {
+        const wornCandidates = game.parties.filter(p =>
+          p && !isRegionalParty(p) && p.id !== game.playerPartyId && !(p.newlyFoundedGraceWeeks > 0) &&
+          ((p.cohesion || 70) < 66 || (p.orgStrength || 60) < 68 || p.inGov)
+        );
+        if (wornCandidates.length > 0) {
+          const picked = wornCandidates[Math.floor(Math.random() * wornCandidates.length)];
+          const fatigueHit = -(0.08 + Math.random() * 0.10);
+          applyPersistentPollDelta(game, picked.id, fatigueHit);
+          picked.orgStrength = Math.max(20, +((picked.orgStrength || 60) - 0.5).toFixed(2));
+          picked.cohesion = Math.max(24, (picked.cohesion || 65) - 1.2);
+          changed = true;
+        }
+      }
       if (changed) recalcPolls(true);
     }
 
@@ -4492,12 +4516,13 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
       }
 
       const r = Math.random();
-      const canSplitNow = actor.poll >= 6.5
+      const canSplitNow = actor.poll >= 6.0
+        && !isRegionalParty(actor)
         && actor.wingLeader
-        && (actor.cohesion || 75) <= 45
-        && (game.turn - (actor.lastSplitTurn || -1200)) >= 900
-        && (game.turn - (game.lastGlobalSplitTurn || -500)) >= 420
-        && game.parties.length < 22;
+        && (actor.cohesion || 75) <= 46
+        && (game.turn - (actor.lastSplitTurn || -1200)) >= 840
+        && (game.turn - (game.lastGlobalSplitTurn || -500)) >= 360
+        && game.parties.length < 23;
 
       if (canSplitNow && r < 0.35) {
         // PUNTO 19 (1.9): Scissioni realistiche delle correnti minoritarie quando la coesione interna si deteriora
