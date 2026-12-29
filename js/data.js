@@ -1049,150 +1049,150 @@ INITIAL_PARTIES.forEach(p => {
 export const HOT_LAWS = [
       { id:'law_cannabis', title:'1. Cannabis e Droghe Leggere', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 LEGALE E VENDITA DI STATO', label:'Legalizzazione completa, vendita controllata (getito +€ 2.5mld) e autocoltivazione libera', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'giovani',9); shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-7); } },
-          { idx:1, alignment:'centro', status:'🟡 ILLEGALE (Uso personale depenalizzato — DPR 309/90)', label:'vendita vietata, sanzioni amministrative per uso personale e stretta su Cannabis Light', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',5); } },
-          { idx:2, alignment:'destra', status:'🔴 TOLLERANZA ZERO E CARCERE', label:'Pugno di ferro: arresto anche per piccole dosi, ritiro patente a vita e chiusura negozi canapa', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',8); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Legale E vendita di stato', label:'Legalizzazione completa, vendita controllata (getito +€ 2.5mld) e autocoltivazione libera', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'giovani',9); shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-7); } },
+          { idx:1, alignment:'centro', status: '🟡 ILLEGALE (Uso personale depenalizzato — DPR 309/90)', label:'vendita vietata, sanzioni amministrative per uso personale e stretta su Cannabis Light', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',5); } },
+          { idx:2, alignment:'destra', status: '🔴 Tolleranza zero E carcere', label:'Pugno di ferro: arresto anche per piccole dosi, ritiro patente a vita e chiusura negozi canapa', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',8); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
         ]
       },
       { id:'law_marriage', title:'2. Matrimonio Egualitario e Adozioni', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 MATRIMONIO EGUALITARIO E ADOZIONI LEGALI', label:'Piena equiparazione del matrimonio per tutte le coppie e diritto all’adozione piena', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',10); shiftBloc(pid,'cattolici',-8); } },
-          { idx:1, alignment:'centro', status:'🟡 SOLO UNIONI CIVILI (Legge Cirinnà 76/2016 — No Adozioni)', label:'Unioni Civili riconosciute tra persone dello stesso sesso, ma senza adozioni né matrimonio', targetStance:2, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',4); } },
-          { idx:2, alignment:'destra', status:'🔴 ABOLIZIONE UNIONI CIVILI (Solo Famiglia Tradizionale)', label:'Abrogazione della Legge Cirinnà e riconoscimento esclusivo della famiglia naturale fondata sul matrimonio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-10); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Matrimonio egualitario E adozioni legali', label:'Piena equiparazione del matrimonio per tutte le coppie e diritto all’adozione piena', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',10); shiftBloc(pid,'cattolici',-8); } },
+          { idx:1, alignment:'centro', status: '🟡 Solo unioni civili (Legge Cirinnà 76/2016 — No Adozioni)', label:'Unioni Civili riconosciute tra persone dello stesso sesso, ma senza adozioni né matrimonio', targetStance:2, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',4); } },
+          { idx:2, alignment:'destra', status: '🔴 Abolizione unioni civili (Solo Famiglia Tradizionale)', label:'Abrogazione della Legge Cirinnà e riconoscimento esclusivo della famiglia naturale fondata sul matrimonio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-10); } }
         ]
       },
       { id:'law_eutanasia', title:'3. Eutanasia Legale e Fine Vita', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 EUTANASIA LEGALE NEL SSN', label:'Legge sul Fine Vita: eutanasia legale e suicidio medicalmente assistito garantito dal SSN', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
-          { idx:1, alignment:'centro', status:'🟡 SOLO SENTENZA CORTE COST. (Nessuna legge organica)', label:'vuoto legislativo colmato solo dai criteri ristretti della Consulta (Caso Cappato/Dj Fabo)', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 DIVIETO PENALE ASSOLUTO DI FINE VITA', label:'Divieto totale di ogni forma di suicidio assistito e obbligo di mantenimento vitale', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',8); shiftBloc(pid,'identitari',6); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Eutanasia legale nel SSN', label:'Legge sul Fine Vita: eutanasia legale e suicidio medicalmente assistito garantito dal SSN', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
+          { idx:1, alignment:'centro', status: '🟡 Solo sentenza corte cost. (Nessuna legge organica)', label:'vuoto legislativo colmato solo dai criteri ristretti della Consulta (Caso Cappato/Dj Fabo)', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Divieto penale assoluto di fine vita', label:'Divieto totale di ogni forma di suicidio assistito e obbligo di mantenimento vitale', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',8); shiftBloc(pid,'identitari',6); } }
         ]
       },
       { id:'law_weapons', title:'4. Diritto alle Armi e Legittima Difesa', dossier:'justice', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🔴 RESTRIZIONE SEVERA ARMI PRIVATE', label:'Divieto porto d’armi per difesa/caccia privata e inasprimento controlli psicofisici', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-8); } },
-          { idx:1, alignment:'centro', status:'🟡 PORTO D’ARMI REGOLAMENTATO E LEGITTIMA DIFESA (L. 36/2019)', label:'licenza di Prefettura/Questura rigorosa e presunzione di legittima difesa domiciliare', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🟢 LIBERO PORTO D’ARMI E DIFESA INVIOLABILE ("Stand Your Ground")', label:'Liberalizzazione dell’acquisto di armi per i cittadini incensurati e non punibilità totale in casa/negozio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-9); } }
+          { idx:0, alignment:'sinistra', status: '🔴 Restrizione severa armi private', label:'Divieto porto d’armi per difesa/caccia privata e inasprimento controlli psicofisici', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'identitari',-8); } },
+          { idx:1, alignment:'centro', status: '🟡 Porto D’armi regolamentato E legittima difesa (L. 36/2019)', label:'licenza di Prefettura/Questura rigorosa e presunzione di legittima difesa domiciliare', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🟢 Libero porto D’armi E difesa inviolabile ("Stand Your Ground")', label:'Liberalizzazione dell’acquisto di armi per i cittadini incensurati e non punibilità totale in casa/negozio', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); shiftBloc(pid,'progressisti',-9); } }
         ]
       },
       { id:'law_citizenship', title:'5. Cittadinanza (Ius Sanguinis vs Ius Soli / Scholae)', dossier:'imm', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 IUS SOLI / IUS SCHOLAE (5 Anni) IN VIGORE', label:'Cittadinanza italiana per chi nasce in Italia o completa 5 anni di scuola (dimezzato a 5 anni anche per gli adulti)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'identitari',-9); } },
-          { idx:1, alignment:'centro', status:'🟡 IUS SANGUINIS E 10 ANNI DI RESIDENZA (Legge 91/1992)', label:'cittadinanza per discendenza di sangue, a 18 anni per i nati in Italia o dopo 10 anni di residenza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 STRETTA NAZIONALISTA (15 Anni + Revoca Cittadinanza)', label:'Innalzamento a 15 anni con esame severo di lingua/cultura e revoca immediata per qualsiasi reato', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Ius soli / ius scholae (5 Anni) in vigore', label:'Cittadinanza italiana per chi nasce in Italia o completa 5 anni di scuola (dimezzato a 5 anni anche per gli adulti)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'identitari',-9); } },
+          { idx:1, alignment:'centro', status: '🟡 Ius sanguinis E 10 anni di residenza (Legge 91/1992)', label:'cittadinanza per discendenza di sangue, a 18 anni per i nati in Italia o dopo 10 anni di residenza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Stretta nazionalista (15 Anni + Revoca Cittadinanza)', label:'Innalzamento a 15 anni con esame severo di lingua/cultura e revoca immediata per qualsiasi reato', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',9); shiftBloc(pid,'nazionalisti',9); } }
         ]
       },
       { id:'law_minwage', title:'6. Salario Minimo Legale Orario', dossier:'work', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 SALARIO MINIMO LEGALE IN VIGORE (10 €/ora)', label:'Soglia minima inderogabile per legge a 10 €/ora indicizzata all’inflazione per tutti i lavoratori', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',9); shiftBloc(pid,'fragili_sud',9); shiftBloc(pid,'giovani',8); shiftBloc(pid,'piva',-6); } },
-          { idx:1, alignment:'destra', status:'🔴 ASSENTE (Solo Contrattazione Nazionale CCNL)', label:'nessun salario minimo orario per legge; retribuzioni fissate dai contratti collettivi', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',5); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Salario minimo legale in vigore (10 €/ora)', label:'Soglia minima inderogabile per legge a 10 €/ora indicizzata all’inflazione per tutti i lavoratori', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',9); shiftBloc(pid,'fragili_sud',9); shiftBloc(pid,'giovani',8); shiftBloc(pid,'piva',-6); } },
+          { idx:1, alignment:'destra', status: '🔴 ASSENTE (Solo Contrattazione Nazionale CCNL)', label:'nessun salario minimo orario per legge; retribuzioni fissate dai contratti collettivi', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',5); } }
         ]
       },
       { id:'law_nuclear', title:'7. Centrali Nucleari in Italia', dossier:'energy', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🔴 VIETATO IN ITALIA (Referendum 1987 e 2011)', label:'divieto di produzione elettronucleare sul suolo nazionale; puntare solo su rinnovabili', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',7); } },
-          { idx:1, alignment:'destra', status:'🟢 LEGALE — PIANO REATTORI NUCLEARI SMR AVVIATO', label:'Ritorno al Nucleare di nuova generazione (SMR/4ª Gen): tagli strutturali al costo energia (+0.3% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.3).toFixed(2)); shiftBloc(pid,'manager',9); shiftBloc(pid,'piva',7); shiftBloc(pid,'progressisti',-7); } }
+          { idx:0, alignment:'sinistra', status: '🔴 Vietato in italia (Referendum 1987 e 2011)', label:'divieto di produzione elettronucleare sul suolo nazionale; puntare solo su rinnovabili', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',7); } },
+          { idx:1, alignment:'destra', status: '🟢 Legale — piano reattori nucleari SMR avviato', label:'Ritorno al Nucleare di nuova generazione (SMR/4ª Gen): tagli strutturali al costo energia (+0.3% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.3).toFixed(2)); shiftBloc(pid,'manager',9); shiftBloc(pid,'piva',7); shiftBloc(pid,'progressisti',-7); } }
         ]
       },
       { id:'law_gpa', title:'8. Gestazione per Altri (Maternità Surrogata)', dossier:'rights', currentIdx:2,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 GPA SOLIDALE REGOLAMENTATA', label:'Regolamentazione della Gestazione per Altri in forma rigorosamente solidale e gratuita', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'cattolici',-9); } },
-          { idx:1, alignment:'centro', status:'🟡 VIETATA IN ITALIA (Legge 40/2004)', label:'Vietata solo sul territorio italiano senza perseguibilità per chi vi ricorre legalmente all’estero', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 REATO UNIVERSALE (Legge Varchi 2024 — Punibile anche all’estero)', label:'la maternità surrogata è reato universale perseguibile penalmente anche se praticata all’estero', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'identitari',8); } }
+          { idx:0, alignment:'sinistra', status: '🟢 GPA solidale regolamentata', label:'Regolamentazione della Gestazione per Altri in forma rigorosamente solidale e gratuita', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'cattolici',-9); } },
+          { idx:1, alignment:'centro', status: '🟡 Vietata in italia (Legge 40/2004)', label:'Vietata solo sul territorio italiano senza perseguibilità per chi vi ricorre legalmente all’estero', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Reato universale (Legge Varchi 2024 — Punibile anche all’estero)', label:'la maternità surrogata è reato universale perseguibile penalmente anche se praticata all’estero', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'identitari',8); } }
         ]
       },
       { id:'law_prostitution', title:'9. Prostituzione e Case Chiuse (Legge Merlin)', dossier:'rights', currentIdx:0,
         options:[
-          { idx:0, alignment:'centro', status:'🟡 CASE CHIUSE VIETATE, NON REATO (Legge Merlin 1958)', label:'esercizio individuale non reato ma non tassato/regolamentato; vietate le case di tolleranza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:1, alignment:'destra', status:'🟢 REGOLAMENTAZIONE E TASSAZIONE (Abrogazione Legge Merlin)', label:'Riapertura regolamentata, controlli sanitari, tutela previdenziale e tassazione (+€ 3 mld all’Erario)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'piva',6); shiftBloc(pid,'cattolici',-7); } },
-          { idx:2, alignment:'sinistra', status:'🔴 MODELLO NORDICO / PROIBIZIONISTA (Multa e Reato per i Clienti)', label:'Criminalizzazione penale del cliente e divieto assoluto su strada e al chiuso', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',6); } }
+          { idx:0, alignment:'centro', status: '🟡 Case chiuse vietate, non reato (Legge Merlin 1958)', label:'esercizio individuale non reato ma non tassato/regolamentato; vietate le case di tolleranza', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:1, alignment:'destra', status: '🟢 Regolamentazione E tassazione (Abrogazione Legge Merlin)', label:'Riapertura regolamentata, controlli sanitari, tutela previdenziale e tassazione (+€ 3 mld all’Erario)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.2).toFixed(1); shiftBloc(pid,'piva',6); shiftBloc(pid,'cattolici',-7); } },
+          { idx:2, alignment:'sinistra', status: '🔴 Modello nordico / proibizionista (Multa e Reato per i Clienti)', label:'Criminalizzazione penale del cliente e divieto assoluto su strada e al chiuso', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',6); } }
         ]
       },
       { id:'law_abortion', title:'10. Interruzione Volontaria di Gravidanza (Legge 194)', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 LEGGE 194 POTENZIATA (Obbligo Medici Non Obiettori)', label:'Diritto garantito in ogni ospedale con concorsi riservati a medici non obiettori e pillola RU486 in consultorio', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
-          { idx:1, alignment:'centro', status:'🟢 LEGALE ENTRO 90 GIORNI CON OBIEZIONE DI COSCIENZA (L. 194/1978)', label:'aborto legale entro i primi 90 giorni con diritto all’obiezione di coscienza per i medici', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 FORTE RESTRIZIONE L. 194 E QUOZIENTE NATALITÀ', label:'Restrizione severa dell’accesso all’IVG, ascolto obbligatorio del battito e fondi alle associazioni pro-vita', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Legge 194 potenziata (Obbligo Medici Non Obiettori)', label:'Diritto garantito in ogni ospedale con concorsi riservati a medici non obiettori e pillola RU486 in consultorio', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',9); shiftBloc(pid,'cattolici',-8); } },
+          { idx:1, alignment:'centro', status: '🟢 Legale entro 90 giorni con obiezione di coscienza (L. 194/1978)', label:'aborto legale entro i primi 90 giorni con diritto all’obiezione di coscienza per i medici', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Forte restrizione L. 194 E quoziente natalitÀ', label:'Restrizione severa dell’accesso all’IVG, ascolto obbligatorio del battito e fondi alle associazioni pro-vita', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'cattolici',7); shiftBloc(pid,'nazionalisti',8); shiftBloc(pid,'giovani',-9); } }
         ]
       },
       { id:'law_41bis', title:'11. Ergastolo Ostativo e Carcere Duro (Art. 41-bis)', dossier:'justice', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟡 SUPERAMENTO ERGASTOLO OSTATIVO (Riforma Garantista)', label:'Possibilità di permessi premio su valutazione del giudice anche senza collaborazione (linea CEDU)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',6); shiftBloc(pid,'identitari',-8); } },
-          { idx:1, alignment:'destra', status:'🟢 41-BIS ED ERGASTOLO OSTATIVO BLINDATI', label:'carcere duro 41-bis intangibile per mafia e terrorismo e stretta sui benefici penitenziari', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); } }
+          { idx:0, alignment:'sinistra', status: '🟡 Superamento ergastolo ostativo (Riforma Garantista)', label:'Possibilità di permessi premio su valutazione del giudice anche senza collaborazione (linea CEDU)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',6); shiftBloc(pid,'identitari',-8); } },
+          { idx:1, alignment:'destra', status: '🟢 41-BIS ed ergastolo ostativo blindati', label:'carcere duro 41-bis intangibile per mafia e terrorismo e stretta sui benefici penitenziari', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); } }
         ]
       },
       { id:'law_autonomy', title:'12. Autonomia Differenziata delle Regioni', dossier:'inst', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🔴 ABROGATA (Stato Unitario e Fondo Perequativo Sud)', label:'Abrogazione della Legge Calderoli: scuola, sanità, energia e trasporti restano uniformi a livello nazionale', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'fragili_sud',10); shiftBloc(pid,'impiegati',7); } },
-          { idx:1, alignment:'centro', status:'🟡 LEGGE CALDEROLI CON VINCOLI CONSULTA SUI LEP', label:'legge approvata ma subordinata al finanziamento integrale dei Livelli Essenziali delle Prestazioni (LEP)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🟢 FEDERALISMO FISCALE PIENO (23 Materie e Gettito alle Regioni)', label:'Devoluzione immediata di 23 materie e trattenimento del gettito fiscale nelle Regioni del Nord', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'manager',7); shiftBloc(pid,'fragili_sud',-11); } }
+          { idx:0, alignment:'sinistra', status: '🔴 ABROGATA (Stato Unitario e Fondo Perequativo Sud)', label:'Abrogazione della Legge Calderoli: scuola, sanità, energia e trasporti restano uniformi a livello nazionale', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'fragili_sud',10); shiftBloc(pid,'impiegati',7); } },
+          { idx:1, alignment:'centro', status: '🟡 Legge calderoli con vincoli consulta sui LEP', label:'legge approvata ma subordinata al finanziamento integrale dei Livelli Essenziali delle Prestazioni (LEP)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🟢 Federalismo fiscale pieno (23 Materie e Gettito alle Regioni)', label:'Devoluzione immediata di 23 materie e trattenimento del gettito fiscale nelle Regioni del Nord', targetStance:4, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',8); shiftBloc(pid,'manager',7); shiftBloc(pid,'fragili_sud',-11); } }
         ]
       },
       { id:'law_magistrates', title:'13. Separazione delle Carriere dei Magistrati (PM e Giudici)', dossier:'justice', currentIdx:0,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟡 CARRIERA UNICA E CSM UNICO (Assetto Costituzionale Storico)', label:'PM e Giudici appartengono a un unico ordine giudiziario con un solo CSM', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',6); } },
-          { idx:1, alignment:'destra', status:'🟢 SEPARAZIONE CARRIERE, DOPPIO CSM A SORTEGGIO E ALTA CORTE', label:'Riforma Nordio in vigore: carriere separate tra PM e Giudici, due CSM estratti a sorte e Alta Corte disciplinare', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'manager',8); shiftBloc(pid,'piva',7); } }
+          { idx:0, alignment:'sinistra', status: '🟡 Carriera unica E CSM unico (Assetto Costituzionale Storico)', label:'PM e Giudici appartengono a un unico ordine giudiziario con un solo CSM', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'impiegati',6); } },
+          { idx:1, alignment:'destra', status: '🟢 Separazione carriere, doppio CSM A sorteggio E alta corte', label:'Riforma Nordio in vigore: carriere separate tra PM e Giudici, due CSM estratti a sorte e Alta Corte disciplinare', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'manager',8); shiftBloc(pid,'piva',7); } }
         ]
       },
       { id:'law_rdc', title:'14. Reddito di Cittadinanza vs Assegno di Inclusione', dossier:'welfare', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 REDDITO DI CITTADINANZA UNIVERSALE RIPRISTINATO', label:'Ripristino del sussidio universale contro la povertà anche per gli occupabili (+0.5% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.5).toFixed(1); shiftBloc(pid,'fragili_sud',12); shiftBloc(pid,'giovani',6); shiftBloc(pid,'piva',-7); } },
-          { idx:1, alignment:'destra', status:'🟡 ASSEGNO DI INCLUSIONE (Solo Fragili/Non Occupabili)', label:'abolito il RdC per gli occupabili; attivo l’Assegno di Inclusione per famiglie con minori, disabili o over-60', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',6); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Reddito di cittadinanza universale ripristinato', label:'Ripristino del sussidio universale contro la povertà anche per gli occupabili (+0.5% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.5).toFixed(1); shiftBloc(pid,'fragili_sud',12); shiftBloc(pid,'giovani',6); shiftBloc(pid,'piva',-7); } },
+          { idx:1, alignment:'destra', status: '🟡 Assegno di inclusione (Solo Fragili/Non Occupabili)', label:'abolito il RdC per gli occupabili; attivo l’Assegno di Inclusione per famiglie con minori, disabili o over-60', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'piva',6); } }
         ]
       },
       { id:'law_wealth_tax', title:'15. Patrimoniale sulle Grandi Ricchezze vs Flat Tax', dossier:'tax', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 TASSA PATRIMONIALE 2% OLTRE 1 MILIONE DI EURO', label:'Imposta progressiva sui grandi patrimoni mobiliari e immobiliari per finanziare sanità e salari (-0.5% deficit)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit-0.5).toFixed(1); shiftBloc(pid,'operai',8); shiftBloc(pid,'antagonisti',10); shiftBloc(pid,'manager',-10); shiftBloc(pid,'piva',-7); } },
-          { idx:1, alignment:'centro', status:'🟡 IRPEF A 3 ALIQUOTE + FLAT TAX PARTITE IVA FINO A 85.000€', label:'IRPEF su 3 scaglioni per dipendenti/pensionati e regime forfettario al 15% per autonomi', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🟢 FLAT TAX UNIVERSALE AL 15% PER TUTTI', label:'Tassa piatta al 15% per famiglie, dipendenti e imprese (+0.7% deficit, +0.2% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.7).toFixed(1); g.gdp=Math.min(3.5,+(g.gdp+0.2).toFixed(2)); shiftBloc(pid,'piva',10); shiftBloc(pid,'manager',8); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Tassa patrimoniale 2% oltre 1 milione di euro', label:'Imposta progressiva sui grandi patrimoni mobiliari e immobiliari per finanziare sanità e salari (-0.5% deficit)', targetStance:0, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit-0.5).toFixed(1); shiftBloc(pid,'operai',8); shiftBloc(pid,'antagonisti',10); shiftBloc(pid,'manager',-10); shiftBloc(pid,'piva',-7); } },
+          { idx:1, alignment:'centro', status: '🟡 IRPEF A 3 aliquote + flat tax partite IVA fino A 85.000€', label:'IRPEF su 3 scaglioni per dipendenti/pensionati e regime forfettario al 15% per autonomi', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🟢 Flat tax universale al 15% per tutti', label:'Tassa piatta al 15% per famiglie, dipendenti e imprese (+0.7% deficit, +0.2% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.7).toFixed(1); g.gdp=Math.min(3.5,+(g.gdp+0.2).toFixed(2)); shiftBloc(pid,'piva',10); shiftBloc(pid,'manager',8); } }
         ]
       },
       { id:'law_greendeal', title:'16. Bando Auto Benzina/Diesel 2035 e Case Green', dossier:'energy', currentIdx:0,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 DIRETTIVA UE GREEN DEAL ATTIVA (Stop Motori Termici 2035)', label:'recepimento degli obiettivi europei di decarbonizzazione auto ed edilizia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'giovani',6); } },
-          { idx:1, alignment:'destra', status:'🔴 DEROGA NAZIONALE (Neutralità Tecnologica, Biocarburanti e No Bando)', label:'Sospensione unilaterale dei divieti su auto diesel/benzina e caldaie per tutelare la filiera automotive', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',6); shiftBloc(pid,'piva',7); shiftBloc(pid,'identitari',7); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Direttiva UE green deal attiva (Stop Motori Termici 2035)', label:'recepimento degli obiettivi europei di decarbonizzazione auto ed edilizia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'giovani',6); } },
+          { idx:1, alignment:'destra', status: '🔴 Deroga nazionale (Neutralità Tecnologica, Biocarburanti e No Bando)', label:'Sospensione unilaterale dei divieti su auto diesel/benzina e caldaie per tutelare la filiera automotive', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'operai',6); shiftBloc(pid,'piva',7); shiftBloc(pid,'identitari',7); } }
         ]
       },
       { id:'law_jus_scholae', title:'17. Ius Scholae e Cittadinanza ai Minori Scolarizzati', dossier:'imm', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 IUS SCHOLAE DOPO 5 ANNI DI SCUOLA', label:'Cittadinanza automatica dopo un ciclo scolastico quinquennale completato in Italia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',7); shiftBloc(pid,'identitari',-7); } },
-          { idx:1, alignment:'centro', status:'🟡 LEGGE 91/1992 (Richiesta a 18 anni per nati in Italia)', label:'Mantenimento dell’attuale Legge 91/1992 con richiesta di cittadinanza al compimento dei 18 anni', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 STRETTA NATURALIZZAZIONI (12 Anni + Esame B2 e Reddito)', label:'Requisiti rafforzati: 12 anni di residenza continuativa, esame di lingua B2 e soglia di reddito certificata', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); shiftBloc(pid,'giovani',-6); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Ius scholae dopo 5 anni di scuola', label:'Cittadinanza automatica dopo un ciclo scolastico quinquennale completato in Italia', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',8); shiftBloc(pid,'progressisti',7); shiftBloc(pid,'identitari',-7); } },
+          { idx:1, alignment:'centro', status: '🟡 LEGGE 91/1992 (Richiesta a 18 anni per nati in Italia)', label:'Mantenimento dell’attuale Legge 91/1992 con richiesta di cittadinanza al compimento dei 18 anni', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Stretta naturalizzazioni (12 Anni + Esame B2 e Reddito)', label:'Requisiti rafforzati: 12 anni di residenza continuativa, esame di lingua B2 e soglia di reddito certificata', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'identitari',7); shiftBloc(pid,'pensionati',5); shiftBloc(pid,'giovani',-6); } }
         ]
       },
       { id:'law_short_week', title:'18. Settimana Corta Lavorativa (36 Ore a Parità di Salario)', dossier:'work', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 SETTIMANA CORTA 36 ORE INCENTIVATA DALLO STATO', label:'Riduzione dell’orario lavorativo a 36 ore a parità salariale con sgravi contributivi INPS (+0.3% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.3).toFixed(1); shiftBloc(pid,'impiegati',8); shiftBloc(pid,'operai',7); shiftBloc(pid,'manager',-7); } },
-          { idx:1, alignment:'centro', status:'🟡 ORARIO ORDINARIO 40 ORE (Contrattazione Collettiva CCNL)', label:'Mantenimento delle 40 ore settimanali regolate dai Contratti Collettivi Nazionali di Lavoro', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 FLESSIBILITÀ AZIENDALE E DETASSAZIONE STRAORDINARI', label:'Deroga aziendale ai CCNL e imposta sostitutiva al 5% sugli straordinari (+0.15% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.15).toFixed(2)); shiftBloc(pid,'piva',7); shiftBloc(pid,'manager',7); shiftBloc(pid,'operai',-6); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Settimana corta 36 ore incentivata dallo stato', label:'Riduzione dell’orario lavorativo a 36 ore a parità salariale con sgravi contributivi INPS (+0.3% deficit)', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.deficit=+(g.budget.deficit+0.3).toFixed(1); shiftBloc(pid,'impiegati',8); shiftBloc(pid,'operai',7); shiftBloc(pid,'manager',-7); } },
+          { idx:1, alignment:'centro', status: '🟡 Orario ordinario 40 ore (Contrattazione Collettiva CCNL)', label:'Mantenimento delle 40 ore settimanali regolate dai Contratti Collettivi Nazionali di Lavoro', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 FlessibilitÀ aziendale E detassazione straordinari', label:'Deroga aziendale ai CCNL e imposta sostitutiva al 5% sugli straordinari (+0.15% PIL)', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.5,+(g.gdp+0.15).toFixed(2)); shiftBloc(pid,'piva',7); shiftBloc(pid,'manager',7); shiftBloc(pid,'operai',-6); } }
         ]
       },
       { id:'law_public_health', title:'19. Sanità Pubblica Universale vs Convenzioni Private', dossier:'welfare', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 TETTO SPESA PRIVATA CONVENZIONATA E PIANO ASSUNZIONI SSN', label:'Vincolo al 7.5% PIL per il SSN pubblico, piano straordinario assunzioni e stop intramoenia allargata', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.min(10.0,(g.budget.healthSpend||6.6)+0.3)).toFixed(1); shiftBloc(pid,'pensionati',7); shiftBloc(pid,'impiegati',7); shiftBloc(pid,'manager',-6); } },
-          { idx:1, alignment:'centro', status:'🟡 SISTEMA MISTO SSN + PRIVATO ACCREDITATO REGIONALE', label:'Mantenimento del modello misto tra Servizio Sanitario Nazionale e strutture private accreditate', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🟢 PARITÀ PUBBLICO-PRIVATO E DETRAZIONE POLIZZE SANITARIE', label:'Libera scelta del cittadino con voucher regionali e detrazione fiscale sulle polizze sanitarie integrative', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.max(5.5,(g.budget.healthSpend||6.6)-0.2)).toFixed(1); shiftBloc(pid,'manager',7); shiftBloc(pid,'piva',6); shiftBloc(pid,'fragili_sud',-6); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Tetto spesa privata convenzionata E piano assunzioni SSN', label:'Vincolo al 7.5% PIL per il SSN pubblico, piano straordinario assunzioni e stop intramoenia allargata', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.min(10.0,(g.budget.healthSpend||6.6)+0.3)).toFixed(1); shiftBloc(pid,'pensionati',7); shiftBloc(pid,'impiegati',7); shiftBloc(pid,'manager',-6); } },
+          { idx:1, alignment:'centro', status: '🟡 Sistema misto SSN + privato accreditato regionale', label:'Mantenimento del modello misto tra Servizio Sanitario Nazionale e strutture private accreditate', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🟢 ParitÀ PUBBLICO-PRIVATO E detrazione polizze sanitarie', label:'Libera scelta del cittadino con voucher regionali e detrazione fiscale sulle polizze sanitarie integrative', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.healthSpend=+(Math.max(5.5,(g.budget.healthSpend||6.6)-0.2)).toFixed(1); shiftBloc(pid,'manager',7); shiftBloc(pid,'piva',6); shiftBloc(pid,'fragili_sud',-6); } }
         ]
       },
       { id:'law_rai_reform', title:'20. Governance RAI, Canone e Servizio Pubblico', dossier:'inst', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 FONDAZIONE INDIPENDENTE DAI PARTITI (Modello BBC)', label:'CdA eletto da società civile, università e lavoratori fuori dal controllo del Governo e dei partiti', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'impiegati',6); } },
-          { idx:1, alignment:'centro', status:'🟡 GOVERNANCE PARLAMENTARE-GOVERNATIVA E CANONE IN BOLLETTA', label:'Mantenimento dell’assetto attuale con nomina parlamentare/MEF e canone in bolletta elettrica', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🟢 ABOLIZIONE CANONE RAI E PRIVATIZZAZIONE DI UNA RETE', label:'Taglio integrale del canone in bolletta e cessione sul mercato di un canale generalista', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.1).toFixed(1); shiftBloc(pid,'piva',7); shiftBloc(pid,'operai',5); shiftBloc(pid,'impiegati',-6); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Fondazione indipendente dai partiti (Modello BBC)', label:'CdA eletto da società civile, università e lavoratori fuori dal controllo del Governo e dei partiti', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'progressisti',8); shiftBloc(pid,'impiegati',6); } },
+          { idx:1, alignment:'centro', status: '🟡 Governance PARLAMENTARE-GOVERNATIVA E canone in bolletta', label:'Mantenimento dell’assetto attuale con nomina parlamentare/MEF e canone in bolletta elettrica', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🟢 Abolizione canone RAI E privatizzazione di una rete', label:'Taglio integrale del canone in bolletta e cessione sul mercato di un canale generalista', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ g.budget.taxPressure=+(g.budget.taxPressure-0.1).toFixed(1); shiftBloc(pid,'piva',7); shiftBloc(pid,'operai',5); shiftBloc(pid,'impiegati',-6); } }
         ]
       },
       { id:'law_beach_concessions', title:'21. Concessioni Balneari e Direttiva Bolkestein', dossier:'eu', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 GARE PUBBLICHE IMMEDIATE E SPIAGGE LIBERE AL 50%', label:'Aste trasparenti senza indennizzi automatici e quota minima del 50% di spiagge pubbliche gratuite', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ if(g.foreignRels) g.foreignRels.eu_com=Math.min(100,(g.foreignRels.eu_com||70)+4); shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',6); shiftBloc(pid,'piva',-8); } },
-          { idx:1, alignment:'centro', status:'🟡 PROROGA TECNICA CON INDENNIZZI E GARE ENTRO IL 2027', label:'Compromesso negoziato con Bruxelles: indennizzi sugli investimenti e bandi scaglionati', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 TUTELA CONCESSIONARI STORICI E PRELAZIONE IMPRESE FAMILIARI', label:'Deroga nazionale alla direttiva Bolkestein con diritto di prelazione per i gestori balneari storici', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ if(g.foreignRels) g.foreignRels.eu_com=Math.max(10,(g.foreignRels.eu_com||70)-5); shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',6); shiftBloc(pid,'giovani',-5); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Gare pubbliche immediate E spiagge libere al 50%', label:'Aste trasparenti senza indennizzi automatici e quota minima del 50% di spiagge pubbliche gratuite', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ if(g.foreignRels) g.foreignRels.eu_com=Math.min(100,(g.foreignRels.eu_com||70)+4); shiftBloc(pid,'giovani',7); shiftBloc(pid,'progressisti',6); shiftBloc(pid,'piva',-8); } },
+          { idx:1, alignment:'centro', status: '🟡 Proroga tecnica con indennizzi E gare entro il 2027', label:'Compromesso negoziato con Bruxelles: indennizzi sugli investimenti e bandi scaglionati', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Tutela concessionari storici E prelazione imprese familiari', label:'Deroga nazionale alla direttiva Bolkestein con diritto di prelazione per i gestori balneari storici', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ if(g.foreignRels) g.foreignRels.eu_com=Math.max(10,(g.foreignRels.eu_com||70)-5); shiftBloc(pid,'piva',8); shiftBloc(pid,'identitari',6); shiftBloc(pid,'giovani',-5); } }
         ]
       },
       { id:'law_voting_age_16', title:'22. Voto ai Sedicenni e Voto Fuorisede', dossier:'rights', currentIdx:1,
         options:[
-          { idx:0, alignment:'sinistra', status:'🟢 ELETTORATO ATTIVO A 16 ANNI E VOTO DIGITALE/FUORISEDE', label:'Estensione del diritto di voto dai 16 anni e seggio elettronico strutturale per studenti e lavoratori fuorisede', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',10); shiftBloc(pid,'progressisti',6); shiftBloc(pid,'pensionati',-6); } },
-          { idx:1, alignment:'centro', status:'🟡 VOTO A 18 ANNI CON SPERIMENTAZIONE FUORISEDE TEMPORANEA', label:'Mantenimento della maggiore età elettorale a 18 anni con sperimentazioni limitate per i fuorisede', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
-          { idx:2, alignment:'destra', status:'🔴 VOTO ESCLUSIVAMENTE A 18 ANNI NEL COMUNE DI RESIDENZA', label:'Voto unicamente ai maggiorenni in presenza nel proprio comune di residenza, stop al voto a distanza', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'pensionati',6); shiftBloc(pid,'identitari',6); shiftBloc(pid,'giovani',-8); } }
+          { idx:0, alignment:'sinistra', status: '🟢 Elettorato attivo A 16 anni E voto digitale/fuorisede', label:'Estensione del diritto di voto dai 16 anni e seggio elettronico strutturale per studenti e lavoratori fuorisede', targetStance:1, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'giovani',10); shiftBloc(pid,'progressisti',6); shiftBloc(pid,'pensionati',-6); } },
+          { idx:1, alignment:'centro', status: '🟡 Voto A 18 anni con sperimentazione fuorisede temporanea', label:'Mantenimento della maggiore età elettorale a 18 anni con sperimentazioni limitate per i fuorisede', targetStance:2, eff:(g, pid = g.playerPartyId)=>{} },
+          { idx:2, alignment:'destra', status: '🔴 Voto esclusivamente A 18 anni nel comune di residenza', label:'Voto unicamente ai maggiorenni in presenza nel proprio comune di residenza, stop al voto a distanza', targetStance:3, eff:(g, pid = g.playerPartyId)=>{ shiftBloc(pid,'pensionati',6); shiftBloc(pid,'identitari',6); shiftBloc(pid,'giovani',-8); } }
         ]
       }
     ];
@@ -2355,511 +2355,511 @@ export function applyPersistentPollDelta(g, pid, deltaPts) {
 
 export const WORLD_EVENTS = [
   {
-    id: 'pm_budget_clash', role: 'pm', tag: "PALAZZO CHIGI • LEGGE DI BILANCIO",
+    id: 'pm_budget_clash', role: 'pm', tag: "Palazzo chigi · Legge di bilancio",
     title: "Assalto dei Capigruppo alla Manovra di Bilancio",
     body: "I partiti della coalizione hanno depositato oltre 900 emendamenti alla Finanziaria. I leader chiedono mance elettorali e bonus, minacciando il voto di fiducia.",
     c: [
-      { l: "Poni la Questione di Fiducia sul testo blindato del Governo", d: "Stabilità +10%, Prestigio +6%, ma Soddisfazione Alleati -8%", f: (g) => { g.govStability=Math.min(100,g.govStability+10); g.leader.prestige=Math.min(100,g.leader.prestige+6); (window.adjAllySat||adjAllySat)(-8); } },
-      { l: "Concedi un tesoretto da 1.2 miliardi per gli emendamenti degli alleati", d: "Soddisfazione Alleati +12%, Stabilità +4%, Deficit +0.2%", f: (g) => { (window.adjAllySat||adjAllySat)(12); g.govStability=Math.min(100,g.govStability+4); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); } }
+      { l: "Poni la Questione di Fiducia sul testo blindato del Governo", d: "Stabilità +10% · Prestigio +6% · Alleati -8%", f: (g) => { g.govStability=Math.min(100,g.govStability+10); g.leader.prestige=Math.min(100,g.leader.prestige+6); (window.adjAllySat||adjAllySat)(-8); } },
+      { l: "Concedi un tesoretto da 1.2 miliardi per gli emendamenti degli alleati", d: "Alleati +12% · Stabilità +4% · Deficit +0.2%", f: (g) => { (window.adjAllySat||adjAllySat)(12); g.govStability=Math.min(100,g.govStability+4); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); } }
     ]
   },
   {
-    id: 'pm_eu_summit', role: 'pm', tag: "CONSIGLIO EUROPEO • BRUXELLES",
+    id: 'pm_eu_summit', role: 'pm', tag: "Consiglio europeo · BRUXELLES",
     title: "Scontro sui Vincoli del Patto di Stabilità",
     body: "A Bruxelles i Paesi frugali chiedono all'Italia di accelerare il rientro del debito con tagli alla spesa sociale, paventando una procedura d'infrazione.",
     c: [
-      { l: "Firma il compromesso e accetta clausole di bilancio più restrittive", d: "Spread -20pt, Prestigio Internazionale +8%, ma Malcontento Popolare +5%", f: (g) => { g.spread=Math.max(60,g.spread-20); g.leader.prestige=Math.min(100,g.leader.prestige+8); g.revoltRisk=Math.min(100,g.revoltRisk+5); } },
-      { l: "Punta i piedi e minaccia il veto italiano sul bilancio comunitario", d: "Consenso Sovranista/Nazionalista +8%, Prestigio Internazionale -5%, Spread +15pt", f: (g) => { g.spread=Math.min(350,g.spread+15); g.leader.prestige=Math.max(10,g.leader.prestige-5); } }
+      { l: "Firma il compromesso e accetta clausole di bilancio più restrittive", d: "Spread -20pt · Prestigio estero +8% · Malcontento +5%", f: (g) => { g.spread=Math.max(60,g.spread-20); g.leader.prestige=Math.min(100,g.leader.prestige+8); g.revoltRisk=Math.min(100,g.revoltRisk+5); } },
+      { l: "Punta i piedi e minaccia il veto italiano sul bilancio comunitario", d: "Consenso Sovranista/Nazionalista +8% · Prestigio estero -5% · Spread +15pt", f: (g) => { g.spread=Math.min(350,g.spread+15); g.leader.prestige=Math.max(10,g.leader.prestige-5); } }
     ]
   },
   {
-    id: 'pm_general_strike', role: 'pm', tag: "PALAZZO CHIGI • RELAZIONI INDUSTRIALI",
+    id: 'pm_general_strike', role: 'pm', tag: "Palazzo chigi · Relazioni industriali",
     title: "Sciopero Generale Proclamato dai Sindacati",
     body: "CGIL e UIL proclamano 24 ore di sciopero generale contro le misure sul lavoro e l'inflazione. Trasporti e scuole a rischio paralisi.",
     c: [
-      { l: "Convoca d'urgenza i sindacati a Palazzo Chigi e apri un tavolo permanente", d: "Prestigio +5%, Consenso Operai +6%, Spesa Pubblica +€ 400M", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); g.budget.deficit=+(g.budget.deficit+0.05).toFixed(2); } },
-      { l: "Firma la precettazione dei lavoratori dei servizi essenziali", d: "Fermezza Istituzionale +6%, ma Tensione Sociale e Rischio Rivolta +7%", f: (g) => { g.revoltRisk=Math.min(100,g.revoltRisk+7); g.govStability=Math.min(100,g.govStability+5); } }
+      { l: "Convoca d'urgenza i sindacati a Palazzo Chigi e apri un tavolo permanente", d: "Prestigio +5% · Consenso Operai +6% · Spesa +€ 400M", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); g.budget.deficit=+(g.budget.deficit+0.05).toFixed(2); } },
+      { l: "Firma la precettazione dei lavoratori dei servizi essenziali", d: "Fermezza +6% · Tensione Sociale e Rivolta +7%", f: (g) => { g.revoltRisk=Math.min(100,g.revoltRisk+7); g.govStability=Math.min(100,g.govStability+5); } }
     ]
   },
   {
-    id: 'pm_energy_crisis', role: 'pm', tag: "CONSIGLIO DEI MINISTRI • ENERGIA",
+    id: 'pm_energy_crisis', role: 'pm', tag: "Consiglio dei ministri · ENERGIA",
     title: "Picco Straordinario dei Prezzi del Gas",
     body: "Tensioni geopolitiche nel Mediterraneo fanno impennare le bollette del 35%. Imprese e famiglie chiedono aiuti immediati di Stato.",
     c: [
-      { l: "Vara un Decreto Taglia-Bollette da 3 miliardi a carico del bilancio", d: "Deficit +0.4%, Consenso Imprese e Famiglie +10%, Rischio Rivolta -6%", f: (g) => { g.budget.deficit=+(g.budget.deficit+0.4).toFixed(1); g.revoltRisk=Math.max(0,g.revoltRisk-6); } },
-      { l: "Tassa gli extraprofitti delle società energetiche al 25%", d: "Introito Fiscale +€ 2.5mld, Tensione con Confindustria, Consenso Progressista +8%", f: (g) => { g.budget.deficit=+(g.budget.deficit-0.2).toFixed(1); } }
+      { l: "Vara un Decreto Taglia-Bollette da 3 miliardi a carico del bilancio", d: "Deficit +0.4% · Consenso Imprese e Famiglie +10% · Rivolta -6%", f: (g) => { g.budget.deficit=+(g.budget.deficit+0.4).toFixed(1); g.revoltRisk=Math.max(0,g.revoltRisk-6); } },
+      { l: "Tassa gli extraprofitti delle società energetiche al 25%", d: "Entrate +€ 2.5mld · Tensione con Confindustria · Consenso Progressista +8%", f: (g) => { g.budget.deficit=+(g.budget.deficit-0.2).toFixed(1); } }
     ]
   },
   {
-    id: 'pm_reshuffle_demand', role: 'pm', tag: "PALAZZO CHIGI • MAGGIORANZA",
+    id: 'pm_reshuffle_demand', role: 'pm', tag: "Palazzo chigi · MAGGIORANZA",
     title: "Ultimatum del Vicepremier per un Rimpasto",
     body: "Il leader del secondo partito di coalizione chiede la sostituzione di due ministri 'troppo tecnici' con figure politiche del suo partito.",
     c: [
-      { l: "Accetta il rimpasto politico per blindare la maggioranza parlamentare", d: "Stabilità Gov +8%, Soddisfazione Alleati +14%, ma Reputazione Tecnica -6%", f: (g) => { g.govStability=Math.min(100,g.govStability+8); (window.adjAllySat||adjAllySat)(14); g.leader.prestige=Math.max(10,g.leader.prestige-4); } },
-      { l: "Rifiuta e dichiara la fiducia intoccabile: 'Non si cede a ricatti'", d: "Prestigio Premier +8%, ma Soddisfazione Alleati -12% e Rischio Crisi", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); (window.adjAllySat||adjAllySat)(-12); g.govStability=Math.max(20,g.govStability-10); } }
+      { l: "Accetta il rimpasto politico per blindare la maggioranza parlamentare", d: "Stabilità +8% · Alleati +14% · Reputazione Tecnica -6%", f: (g) => { g.govStability=Math.min(100,g.govStability+8); (window.adjAllySat||adjAllySat)(14); g.leader.prestige=Math.max(10,g.leader.prestige-4); } },
+      { l: "Rifiuta e dichiara la fiducia intoccabile: 'Non si cede a ricatti'", d: "Prestigio +8% · Alleati -12% e Rischio Crisi", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); (window.adjAllySat||adjAllySat)(-12); g.govStability=Math.max(20,g.govStability-10); } }
     ]
   },
   {
-    id: 'pm_infrastructure_disaster', role: 'pm', tag: "PROTEZIONE CIVILE • STATO D'EMERGENZA",
+    id: 'pm_infrastructure_disaster', role: 'pm', tag: "Protezione civile · Stato D'EMERGENZA",
     title: "Alluvione Devastante nel Centro-Nord",
     body: "Un'eccezionale ondata di maltempo distrugge ponti e argini fluviali. Centinaia di sfollati e miliardi di euro di danni infrastrutturali.",
     c: [
-      { l: "Dichiara lo Stato d'Emergenza Nazionale e stanzia 1.5 miliardi dal Fondo Riserva", d: "Prestigio +8%, Consenso Territoriale +12%, Deficit +0.2%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.2).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); applyPersistentPollDelta(g,g.playerPartyId,0.5); } },
-      { l: "Visita immediatamente le zone colpite in stivali da fango con la Protezione Civile", d: "Prestigio Popolare +10%, Popolarità nei Sondaggi +1.5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
+      { l: "Dichiara lo Stato d'Emergenza Nazionale e stanzia 1.5 miliardi dal Fondo Riserva", d: "Prestigio +8% · Consenso Territoriale +12% · Deficit +0.2%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.2).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); applyPersistentPollDelta(g,g.playerPartyId,0.5); } },
+      { l: "Visita immediatamente le zone colpite in stivali da fango con la Protezione Civile", d: "Prestigio Popolare +10% · Popolarità nei Sondaggi +1.5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
     ]
   },
   {
-    id: 'pm_intelligence_leak', role: 'pm', tag: "SERVIZI SEGRETI • DIS",
+    id: 'pm_intelligence_leak', role: 'pm', tag: "Servizi segreti · DIS",
     title: "Dossieraggio e Fughe di Notizie Istituzionali",
     body: "Una fuga di notizie riservate rivela intercettazioni su nomine pubbliche e appalti militari. L'opposizione grida allo scandalo di Stato.",
     c: [
-      { l: "Istituisci una commissione d'inchiesta indipendente e rimuovi i vertici dei servizi", d: "Prestigio Etico +8%, Trasparenza +10%, ma Tensione con gli Apparati", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.militaryLoyalty=Math.max(15,(g.militaryLoyalty||30)-4); } },
-      { l: "Derubrica le carte a 'fango mediatico strumentale' e fai quadrato", d: "Stabilità di Facciata +4%, ma Opposizione all'Attacco e Sondaggi -1.0%", f: (g) => { g.govStability=Math.min(100,g.govStability+4); applyPersistentPollDelta(g,g.playerPartyId,-0.9); } }
+      { l: "Istituisci una commissione d'inchiesta indipendente e rimuovi i vertici dei servizi", d: "Prestigio Etico +8% · Trasparenza +10% · Tensione con gli Apparati", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.militaryLoyalty=Math.max(15,(g.militaryLoyalty||30)-4); } },
+      { l: "Derubrica le carte a 'fango mediatico strumentale' e fai quadrato", d: "Stabilità di Facciata +4% · Opposizione all'Attacco e Sondaggi -1.0%", f: (g) => { g.govStability=Math.min(100,g.govStability+4); applyPersistentPollDelta(g,g.playerPartyId,-0.9); } }
     ]
   },
   {
-    id: 'pm_g7_summit', role: 'pm', tag: "SUMMIT INTERNAZIONALE • G7",
+    id: 'pm_g7_summit', role: 'pm', tag: "Summit internazionale · G7",
     title: "L'Italia al Centro del Vertice dei Grandi",
     body: "L'Italia ospita il vertice dei leader mondiali. Sei chiamato a mediare un accordo storico sulle catene di fornitura e la transizione energetica.",
     c: [
-      { l: "Conduci la mediazione tra USA e UE siglando la 'Dichiarazione di Roma'", d: "Prestigio Internazionale +14%, Credibilità Paese +10%, Spread -15pt", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); g.spread=Math.max(60,g.spread-15); } },
-      { l: "Privilegia l'accordo bilaterale sul Piano Mattei per l'energia dal Mediterraneo", d: "Sicurezza Energetica +10%, Prestigio Nazionale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Conduci la mediazione tra USA e UE siglando la 'Dichiarazione di Roma'", d: "Prestigio estero +14% · Credibilità Paese +10% · Spread -15pt", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); g.spread=Math.max(60,g.spread-15); } },
+      { l: "Privilegia l'accordo bilaterale sul Piano Mattei per l'energia dal Mediterraneo", d: "Sicurezza Energetica +10% · Prestigio Nazionale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
     ]
   },
   {
-    id: 'min_rgs_clash', role: 'minister', tag: "IL TUO MINISTERO • SCONTRO COL MEF",
+    id: 'min_rgs_clash', role: 'minister', tag: "Il tuo ministero · Scontro col MEF",
     title: "La Ragioneria Generale Blocca la Tua Riforma",
     body: "La Ragioneria Generale dello Stato ha espresso parere negativo di copertura finanziaria sul tuo decreto ministeriale di punta.",
     c: [
-      { l: "Vai allo scontro frontale col Ministro dell'Economia in Consiglio dei Ministri", d: "Autorità Ministeriale +10%, Prestigio +5%, ma attrito col MEF", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } },
-      { l: "Rimodula la spesa trovando coperture interne al tuo dicastero", d: "Efficienza Ministeriale +8%, Decreto Approvato senza deficit", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Vai allo scontro frontale col Ministro dell'Economia in Consiglio dei Ministri", d: "Autorità Ministeriale +10% · Prestigio +5% · attrito col MEF", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } },
+      { l: "Rimodula la spesa trovando coperture interne al tuo dicastero", d: "Efficienza Ministeriale +8% · Decreto Approvato senza deficit", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'min_question_time', role: 'minister', tag: "CAMERA DEI DEPUTATI • QUESTION TIME",
+    id: 'min_question_time', role: 'minister', tag: "Camera dei deputati · Question time",
     title: "Agguato dell'Opposizione in Aula",
     body: "L'opposizione presenta un'interrogazione urgente su presunte irregolarità nelle consulenze esterne del tuo ministero.",
     c: [
-      { l: "Rispondi punto su punto con dati tecnici in diretta televisiva", d: "Competenza Percepita +8%, Prestigio +6%, Polemica Chiusa", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
-      { l: "Attacca politicamente l'opposizione accusandola di sciacallaggio", d: "Entusiasmo della Base di Partito +8%, ma Critica dei Moderati", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
+      { l: "Rispondi punto su punto con dati tecnici in diretta televisiva", d: "Competenza Percepita +8% · Prestigio +6% · Polemica Chiusa", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
+      { l: "Attacca politicamente l'opposizione accusandola di sciacallaggio", d: "Entusiasmo della Base di Partito +8% · Critica dei Moderati", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
     ]
   },
   {
-    id: 'min_foreign_counterpart', role: 'minister', tag: "DIPLOMAZIA DI SETTORE • BRUXELLES",
+    id: 'min_foreign_counterpart', role: 'minister', tag: "Diplomazia di settore · BRUXELLES",
     title: "Accordo Bilaterale con il Tuo Omologo Europeo",
     body: "Il ministro del principale Paese partner europeo propone un'alleanza strategica sui fondi UE dedicati al tuo settore.",
     c: [
-      { l: "Sigla il protocollo congiunto portando fondi europei all'Italia", d: "Prestigio Ministeriale +10%, Finanziamenti +€ 600M", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Chiedi più tempo per tutelare gli standard delle imprese italiane", d: "Consenso Imprese Locali +8%, Profilo Sovranista Rinforzato", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } }
+      { l: "Sigla il protocollo congiunto portando fondi europei all'Italia", d: "Prestigio Ministeriale +10% · Finanziamenti +€ 600M", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Chiedi più tempo per tutelare gli standard delle imprese italiane", d: "Consenso Imprese Locali +8% · Profilo Sovranista Rinforzato", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } }
     ]
   },
   {
-    id: 'min_crisis_table', role: 'minister', tag: "TAVOLO DI CRISI • MINISTERO",
+    id: 'min_crisis_table', role: 'minister', tag: "Tavolo di crisi · MINISTERO",
     title: "Vertice Sindacale su una Crisi Aziendale Strategica",
     body: "Una multinazionale annuncia la chiusura di due stabilimenti e 2.500 licenziamenti. I lavoratori presidiano il tuo ministero.",
     c: [
-      { l: "Trova un nuovo acquirente industriale offrendo incentivi mirati", d: "Posti Salvi, Prestigio Personale +12%, Consenso Lavoratori +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Attiva gli ammortizzatori sociali d'urgenza e proroga la cassa integrazione", d: "Tregua Sociale Garantita, ma Costo Pubblico +€ 150M", f: (g) => { g.budget.deficit=+(g.budget.deficit+0.05).toFixed(2); } }
+      { l: "Trova un nuovo acquirente industriale offrendo incentivi mirati", d: "Posti Salvi · Prestigio Personale +12% · Consenso Lavoratori +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Attiva gli ammortizzatori sociali d'urgenza e proroga la cassa integrazione", d: "Tregua Sociale Garantita · Costo Pubblico +€ 150M", f: (g) => { g.budget.deficit=+(g.budget.deficit+0.05).toFixed(2); } }
     ]
   },
   {
-    id: 'min_reform_bill', role: 'minister', tag: "GAZZETTA UFFICIALE • DECRETO",
+    id: 'min_reform_bill', role: 'minister', tag: "Gazzetta ufficiale · DECRETO",
     title: "Firma del Decreto Ministeriale di Semplificazione",
     body: "Hai pronto un testo che taglia decine di adempimenti burocratici nel tuo settore di competenza. Le categorie plaudono.",
     c: [
-      { l: "Promulga il testo e lancia una campagna informativa nazionale", d: "Prestigio +8%, Gradimento Categorie Produttive +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Condividi il merito con i parlamentari della commissione competente", d: "Rapporti col Parlamento +8%, Soddisfazione Maggioranza +6%", f: (g) => { g.govStability=Math.min(100,g.govStability+4); } }
+      { l: "Promulga il testo e lancia una campagna informativa nazionale", d: "Prestigio +8% · Gradimento Categorie Produttive +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
+      { l: "Condividi il merito con i parlamentari della commissione competente", d: "Rapporti col Parlamento +8% · Soddisfazione Maggioranza +6%", f: (g) => { g.govStability=Math.min(100,g.govStability+4); } }
     ]
   },
   {
-    id: 'pres_art74_veto', role: 'president_rep', tag: "COLLE DEL QUIRINALE • ART. 74 COST.",
+    id: 'pres_art74_veto', role: 'president_rep', tag: "Colle del quirinale · Art. 74 cost.",
     title: "Decreto Controverso con Dubbi di Costituzionalità",
     body: "Il Parlamento approva in via definitiva una legge con evidenti profili di incostituzionalità e carenza di copertura finanziaria (Art. 81 Cost.).",
     c: [
-      { l: "Rinvio alle Camere con messaggio motivato di incostituzionalità", d: "Prestigio Morale e Garanzia Costituzionale +12%, Tensione col Governo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,g.president.trust+10); } },
-      { l: "Promulga la legge accompagnandola con una lettera di rilievi interpretativi", d: "Evita lo scontro frontale col Governo, Stabilità Istituzionale mantenuta", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
+      { l: "Rinvio alle Camere con messaggio motivato di incostituzionalità", d: "Prestigio Morale e Garanzia Costituzionale +12% · Tensione col Governo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,g.president.trust+10); } },
+      { l: "Promulga la legge accompagnandola con una lettera di rilievi interpretativi", d: "Evita lo scontro frontale col Governo · Stabilità Istituzionale mantenuta", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
     ]
   },
   {
-    id: 'pres_csm_clash', role: 'president_rep', tag: "PALAZZO DEI MARESCIALLI • CSM",
+    id: 'pres_csm_clash', role: 'president_rep', tag: "Palazzo dei marescialli · CSM",
     title: "Scontro Magistratura-Governo al Plenum del CSM",
     body: "In qualità di Presidente del Consiglio Superiore della Magistratura, devi presiedere un plenum infuocato dopo duri attacchi del Guardasigilli ai giudici.",
     c: [
-      { l: "Pronuncia un discorso solenne in difesa dell'indipendenza della Magistratura", d: "Plauso delle Toghe, Prestigio Istituzionale +10%, Raffreddamento Tensioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
-      { l: "Esorta entrambe le parti alla leale collaborazione tra poteri dello Stato", d: "Equidistanza Super Partes Riconosciuta, Fiducia Cittadini +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.president.trust=Math.min(100,g.president.trust+6); } }
+      { l: "Pronuncia un discorso solenne in difesa dell'indipendenza della Magistratura", d: "Plauso delle Toghe · Prestigio Istituzionale +10% · Raffreddamento Tensioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
+      { l: "Esorta entrambe le parti alla leale collaborazione tra poteri dello Stato", d: "Equidistanza Super Partes Riconosciuta · Fiducia Cittadini +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.president.trust=Math.min(100,g.president.trust+6); } }
     ]
   },
   {
-    id: 'pres_life_senator', role: 'president_rep', tag: "COLLE DEL QUIRINALE • ART. 59 COST.",
+    id: 'pres_life_senator', role: 'president_rep', tag: "Colle del quirinale · Art. 59 cost.",
     title: "Nomina di un Senatore a Vita per Altissimi Meriti",
     body: "Si è liberato un seggio di Senatore a Vita. Hai la facoltà costituzionale di nominare un cittadino che ha illustrato la Patria per altissimi meriti.",
     c: [
-      { l: "Nomina un illustre scienziato e ricercatore di fama mondiale", d: "Plauso Unanime della Società Civile, Prestigio della Repubblica +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
-      { l: "Nomina un decano dell'economia e della finanza pubblica", d: "Rassicurazione dei Mercati Finanziari, Spread -10pt", f: (g) => { g.spread=Math.max(60,g.spread-10); g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Nomina un illustre scienziato e ricercatore di fama mondiale", d: "Plauso Unanime della Società Civile · Prestigio della Repubblica +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
+      { l: "Nomina un decano dell'economia e della finanza pubblica", d: "Rassicurazione dei Mercati Finanziari · Spread -10pt", f: (g) => { g.spread=Math.max(60,g.spread-10); g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'pres_state_visit', role: 'president_rep', tag: "DIPLOMAZIA DI STATO • VISITA UFFICIALE",
+    id: 'pres_state_visit', role: 'president_rep', tag: "Diplomazia di stato · Visita ufficiale",
     title: "Visita di Stato e Ricevimento al Quirinale",
     body: "Accogli al Quirinale il Presidente degli Stati Uniti e i leader europei per un solenne vertice di cooperazione e sicurezza.",
     c: [
-      { l: "Riafferma l'ancoraggio atlantico ed europeo con una storica prolusione", d: "Prestigio Internazionale +12%, Consenso delle Cancellerie Occidentali", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Poni l'accento sulla pace nel Mediterraneo e la cooperazione culturale", d: "Prestigio Umanitario +10%, Accoglienza Entusiasta della Stampa", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Riafferma l'ancoraggio atlantico ed europeo con una storica prolusione", d: "Prestigio estero +12% · Consenso delle Cancellerie Occidentali", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Poni l'accento sulla pace nel Mediterraneo e la cooperazione culturale", d: "Prestigio Umanitario +10% · Accoglienza Entusiasta della Stampa", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'pres_gov_crisis_consult', role: 'president_rep', tag: "QUIRINALE • STUDIO ALLA VETRATA",
+    id: 'pres_gov_crisis_consult', role: 'president_rep', tag: "QUIRINALE · Studio alla vetrata",
     title: "Consultazioni per la Risoluzione della Crisi",
     body: "Il Governo si è dimesso e i partiti sono divisi. Salgono al Quirinale le delegazioni di tutti i gruppi parlamentari per le consultazioni.",
     c: [
-      { l: "Affida un mandato esplorativo al Presidente del Senato per verificare una maggioranza politica", d: "Procedura Istituzionale Impeccabile, Prestigio +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Indirizza i partiti verso un Governo Istituzionale di Salvezza Nazionale", d: "Fiducia dei Mercati, Spread -20pt, Prestigio Colle +10%", f: (g) => { g.spread=Math.max(60,g.spread-20); g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Affida un mandato esplorativo al Presidente del Senato per verificare una maggioranza politica", d: "Procedura Istituzionale Impeccabile · Prestigio +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
+      { l: "Indirizza i partiti verso un Governo Istituzionale di Salvezza Nazionale", d: "Fiducia dei Mercati · Spread -20pt · Prestigio Colle +10%", f: (g) => { g.spread=Math.max(60,g.spread-20); g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'ind_editorial_debate', role: 'ind', tag: "CORRIERE DELLA SERA • EDITORIALE",
+    id: 'ind_editorial_debate', role: 'ind', tag: "Corriere della sera · EDITORIALE",
     title: "Il Tuo Editoriale di Prima Pagina Infiamma il Dibattito",
     body: "Il principale quotidiano italiano pubblica in prima pagina la tua analisi sullo stato del Paese. Tutti i telegiornali riprendono le tue tesi.",
     c: [
-      { l: "Rincara la dose con un manifesto civico per le riforme e la trasparenza", d: "Prestigio +12%, Gradimento Popolare +10%, Notorietà alle Stelle", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Mantieni un profilo distaccato ed equidistante da tutti i partiti", d: "Autorevolezza Super Partes +10%, Riconoscimento Istituzionale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Rincara la dose con un manifesto civico per le riforme e la trasparenza", d: "Prestigio +12% · Gradimento Popolare +10% · Notorietà alle Stelle", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Mantieni un profilo distaccato ed equidistante da tutti i partiti", d: "Autorevolezza Super Partes +10% · Riconoscimento Istituzionale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'ind_referendum_committee', role: 'ind', tag: "SOCIETÀ CIVILE • COMITATO PROMOTORE",
+    id: 'ind_referendum_committee', role: 'ind', tag: "SocietÀ civile · Comitato promotore",
     title: "Offerta di Presidenza del Comitato Referendario",
     body: "Un vasto cartello di associazioni, costituzionalisti e sindacati ti chiede di guidare come figura di garanzia la campagna per un referendum nazionale.",
     c: [
-      { l: "Accetta la presidenza guidando la mobilitazione pubblica", d: "Prestigio +14%, Visibilità Mediatica Enorme, Consenso Cittadini +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Declina cortesemente per tutelare la tua indipendenza assoluta", d: "Reputazione di Imparzialità Rafforzata, Rispetto delle Istituzioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Accetta la presidenza guidando la mobilitazione pubblica", d: "Prestigio +14% · Visibilità Mediatica Enorme · Consenso Cittadini +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
+      { l: "Declina cortesemente per tutelare la tua indipendenza assoluta", d: "Reputazione di Imparzialità Rafforzata · Rispetto delle Istituzioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'ind_cernobbio_speech', role: 'ind', tag: "FORUM AMBROSETTI DI CERNOBBIO",
+    id: 'ind_cernobbio_speech', role: 'ind', tag: "Forum ambrosetti di cernobbio",
     title: "Keynote Speech davanti a Imprenditori e Capi di Stato",
     body: "Sei il relatore d'onore a Villa d'Este. La platea dei grandi industriali e banchieri internazionali ascolta la tua visione economica per l'Italia.",
     c: [
-      { l: "Proponi un patto per la produttività, il merito e la riduzione del debito", d: "Plauso di Confindustria e Mercati, Prestigio Economico +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Fustiga la rendita finanziaria chiedendo salari equi e investimenti sui giovani", d: "Entusiasmo della Società Civile, Prestigio Popolare +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Proponi un patto per la produttività, il merito e la riduzione del debito", d: "Plauso di Confindustria e Mercati · Prestigio Economico +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Fustiga la rendita finanziaria chiedendo salari equi e investimenti sui giovani", d: "Entusiasmo della Società Civile · Prestigio Popolare +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'ind_court_by_coalitions', role: 'ind', tag: "RETROSCENA POLITICI • SIRENE ELETTORALI",
+    id: 'ind_court_by_coalitions', role: 'ind', tag: "Retroscena politici · Sirene elettorali",
     title: "I Leader di Coalizione Ti Offrono una Candidatura",
     body: "In vista dei prossimi passaggi elettorali, sia il polo di governo che l'opposizione ti sondano per guidare una lista civica di alto profilo.",
     c: [
-      { l: "Ribadisci la tua autonomia: 'La mia voce resta libera e indipendente'", d: "Prestigio Etico +10%, Ruolo di Garante Riconosciuto da Tutti", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Ribadisci la tua autonomia: 'La mia voce resta libera e indipendente'", d: "Prestigio Etico +10% · Ruolo di Garante Riconosciuto da Tutti", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
       { l: "Dichiara disponibilità a un impegno pubblico solo per Governi di Alto Profilo", d: "Profilo da Premier Tecnico / Riserva della Repubblica Sbloccato (+12%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'ind_tv_talk_clash', role: 'ind', tag: "PRIMA SERATA TV • DIMARTEDÌ",
+    id: 'ind_tv_talk_clash', role: 'ind', tag: "Prima serata TV · DIMARTEDÌ",
     title: "Duello Televisivo in Prima Serata: Record di Ascolti",
     body: "Ospite d'onore in prima serata televisiva, smonti punto su punto le promesse irrealizzabili della classe politica con numeri inoppugnabili.",
     c: [
-      { l: "Difendi con passione i diritti dei cittadini comuni e dei contribuenti onesti", d: "Popolarità +15%, Consenso di Massa +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } },
-      { l: "Spiega con rigore scientifico il piano per rilanciare la sanità e la scuola", d: "Prestigio Tecnico +12%, Riconoscimento degli Esperti", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Difendi con passione i diritti dei cittadini comuni e dei contribuenti onesti", d: "Popolarità +15% · Consenso di Massa +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } },
+      { l: "Spiega con rigore scientifico il piano per rilanciare la sanità e la scuola", d: "Prestigio Tecnico +12% · Riconoscimento degli Esperti", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'ind_bestseller_book', role: 'ind', tag: "EDITORIA & CULTURA • BESTSELLER",
+    id: 'ind_bestseller_book', role: 'ind', tag: "Editoria & cultura · BESTSELLER",
     title: "Il Tuo Libro Balza al Primo Posto delle Vendite Nazionali",
     body: "Il tuo saggio-denuncia sul futuro dell'Italia vende oltre 100.000 copie nelle prime tre settimane, diventando il caso culturale dell'anno.",
     c: [
-      { l: "Gira l'Italia in un tour di presentazioni affollate nei teatri", d: "Rete Civica sul Territorio Fortissima, Prestigio +12%, Risorse Personali +€ 30k", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.funds=Math.round((g.funds||0)+30); } },
-      { l: "Destina tutti i proventi a borse di studio per giovani ricercatori", d: "Ammirazione Nazionale Straordinaria, Prestigio Morale +15%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } }
+      { l: "Gira l'Italia in un tour di presentazioni affollate nei teatri", d: "Rete Civica sul Territorio Fortissima · Prestigio +12% · Risorse Personali +€ 30k", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.funds=Math.round((g.funds||0)+30); } },
+      { l: "Destina tutti i proventi a borse di studio per giovani ricercatori", d: "Ammirazione Nazionale Straordinaria · Prestigio Morale +15%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } }
     ]
   },
   {
-    id: 'opp_no_confidence_motion', role: 'opp', tag: "AULA DI MONTECITORIO • MOZIONE",
+    id: 'opp_no_confidence_motion', role: 'opp', tag: "Aula di montecitorio · MOZIONE",
     title: "Mozione di Sfiducia Individuale a un Ministro Chiave",
     body: "Un grave conflitto d'interessi travolge un ministro del Governo. Hai raccolto le firme per depositare la mozione di sfiducia.",
     c: [
-      { l: "Guida l'attacco parlamentare chiedendo le dimissioni immediate", d: "Prestigio Opposizione +10%, Stabilità del Governo -8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.max(10,g.govStability-8); } },
-      { l: "Cerca la sponda dei franchi tiratori della maggioranza per affondare il ministro", d: "Tensione Massima nella Maggioranza, Stabilità Gov -12%, ma Rischio Boomerang se respinta", f: (g) => { g.govStability=Math.max(10,g.govStability-12); } },
-      { l: "Ritira la mozione in cambio di una riforma bipartisan sulle regole di trasparenza", d: "Opposizione Costruttiva: Prestigio Istituzionale +10%, Stabilità +4%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.min(100,g.govStability+4); } }
+      { l: "Guida l'attacco parlamentare chiedendo le dimissioni immediate", d: "Prestigio Opposizione +10% · Stabilità del Governo -8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.max(10,g.govStability-8); } },
+      { l: "Cerca la sponda dei franchi tiratori della maggioranza per affondare il ministro", d: "Tensione Massima nella Maggioranza · Stabilità -12% · Rischio Boomerang se respinta", f: (g) => { g.govStability=Math.max(10,g.govStability-12); } },
+      { l: "Ritira la mozione in cambio di una riforma bipartisan sulle regole di trasparenza", d: "Opposizione Costruttiva: Prestigio Istituzionale +10% · Stabilità +4%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.min(100,g.govStability+4); } }
     ]
   },
   {
-    id: 'opp_mass_rally', role: 'opp', tag: "PIAZZA DEL POPOLO • MANIFESTAZIONE",
+    id: 'opp_mass_rally', role: 'opp', tag: "Piazza del popolo · MANIFESTAZIONE",
     title: "Grande Manifestazione Nazionale dell'Opposizione",
     body: "Centomila cittadini riempiono la piazza a Roma contro i decreti del Governo. Prendi la parola dal palco tra bandiere e applausi.",
     c: [
-      { l: "Lancia una sfida elettorale diretta al Governo invocando le urne", d: "Mobilitazione della Base +12%, Sondaggi Partito +1.8%, Rischio Rivolta +5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.revoltRisk=Math.min(100,g.revoltRisk+5); applyPersistentPollDelta(g,g.playerPartyId,1.4); } },
-      { l: "Presenta una piattaforma di governo alternativa seria e credibile", d: "Credibilità Istituzionale +10%, Attrazione Elettori Moderati +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+6); applyPersistentPollDelta(g,g.playerPartyId,0.7); } }
+      { l: "Lancia una sfida elettorale diretta al Governo invocando le urne", d: "Mobilitazione della Base +12% · Sondaggi Partito +1.8% · Rivolta +5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.revoltRisk=Math.min(100,g.revoltRisk+5); applyPersistentPollDelta(g,g.playerPartyId,1.4); } },
+      { l: "Presenta una piattaforma di governo alternativa seria e credibile", d: "Credibilità Istituzionale +10% · Attrazione Elettori Moderati +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+6); applyPersistentPollDelta(g,g.playerPartyId,0.7); } }
     ]
   },
   {
-    id: 'opp_shadow_cabinet', role: 'opp', tag: "STATI GENERALI • OPPOSIZIONI",
+    id: 'opp_shadow_cabinet', role: 'opp', tag: "Stati generali · OPPOSIZIONI",
     title: "Cantiere per il Patto di Alternativa di Governo",
     body: "I leader delle opposizioni si riuniscono per superare i rancori del passato e costruire una coalizione competitiva per le prossime elezioni.",
     c: [
-      { l: "Proponiti come federatore della coalizione con un programma comune", d: "Prestigio da Leader del Polo +12%, Relazioni con gli Alleati d'Opposizione +15", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Mantieni l'identità autonoma del tuo partito senza farti imbrigliare", d: "Identità Partitica Blindata, Fedeltà della Base +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Proponiti come federatore della coalizione con un programma comune", d: "Prestigio da Leader del Polo +12% · Relazioni con gli Alleati d'Opposizione +15", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Mantieni l'identità autonoma del tuo partito senza farti imbrigliare", d: "Identità Partitica Blindata · Fedeltà della Base +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'opp_filibuster_battle', role: 'opp', tag: "NOTTURNA ALLA CAMERA • OSTRUZIONISMO",
+    id: 'opp_filibuster_battle', role: 'opp', tag: "Notturna alla camera · OSTRUZIONISMO",
     title: "Maratona Ostruzionistica sul Decreto Blindato",
     body: "Il Governo vuole far passare un decreto liberticida prima della pausa estiva. I tuoi deputati occupano i banchi e intervengono a oltranza tutta la notte.",
     c: [
-      { l: "Mantieni l'ostruzionismo fino all'esaurimento dei tempi di legge", d: "Governo Costretto a Trattare Modifiche, Prestigio Parlamentare +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.max(10,g.govStability-6); } },
-      { l: "Negozia un pacchetto di emendamenti qualificanti in cambio della fine dei lavori", d: "Vittoria Concreta di Merito, Prestigio Riformista +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Mantieni l'ostruzionismo fino all'esaurimento dei tempi di legge", d: "Governo Costretto a Trattare Modifiche · Prestigio Parlamentare +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.max(10,g.govStability-6); } },
+      { l: "Negozia un pacchetto di emendamenti qualificanti in cambio della fine dei lavori", d: "Vittoria Concreta di Merito · Prestigio Riformista +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
     ]
   },
   {
-    id: 'pmem_congress_challenge', role: 'party_member', tag: "CONGRESSO NAZIONALE • ASSISE",
+    id: 'pmem_congress_challenge', role: 'party_member', tag: "Congresso nazionale · ASSISE",
     title: "Resa dei Conti Congressuale tra le Correnti",
     body: "L'ala minoritaria del partito presenta una mozione alternativa alla tua segreteria, criticando la linea strategica e la gestione del potere.",
     c: [
-      { l: "Accetta la sfida a viso aperto con un discorso di fuoco ai delegati", d: "Vittoria Congressuale Netta, Leadership Blindata (+10%), Minori Fuori Gioco", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Tratta un accordo unitario integrando la minoranza nella segreteria nazionale", d: "Unità Interna Salvata, Soddisfazione Correnti +14%, Rischio Scissione Azzerato", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Accetta la sfida a viso aperto con un discorso di fuoco ai delegati", d: "Vittoria Congressuale Netta · Leadership Blindata (+10%) · Minori Fuori Gioco", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Tratta un accordo unitario integrando la minoranza nella segreteria nazionale", d: "Unità Interna Salvata · Soddisfazione Correnti +14% · Rischio Scissione Azzerato", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'pmem_territorial_tour', role: 'party_member', tag: "TERRITORIO • CAMPAGNA D'ASCOLTO",
+    id: 'pmem_territorial_tour', role: 'party_member', tag: "TERRITORIO · Campagna D'ASCOLTO",
     title: "Viaggio tra i Circoli e le Sezioni sul Territorio",
     body: "I militanti chiedono più presenza sui territori per contrastare il distacco tra la base e i vertici romani.",
     c: [
-      { l: "Organizza una serie di assemblee aperte in 10 regioni in due settimane", d: "Entusiasmo della Base +12%, Forza Organizzativa Partito +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Lancia una consultazione digitale tra tutti gli iscritti sulle priorità programmatiche", d: "Coinvolgimento Iscritti +10%, Modernizzazione Partito +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Organizza una serie di assemblee aperte in 10 regioni in due settimane", d: "Entusiasmo della Base +12% · Forza Organizzativa Partito +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
+      { l: "Lancia una consultazione digitale tra tutti gli iscritti sulle priorità programmatiche", d: "Coinvolgimento Iscritti +10% · Modernizzazione Partito +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'ex_memoirs_impact', role: 'exile', tag: "LONDRA & PARIGI • MEMORIE DALL'ESILIO",
+    id: 'ex_memoirs_impact', role: 'exile', tag: "Londra & parigi · Memorie DALL'ESILIO",
     title: "Pubblicazione delle Memorie Politiche all'Estero",
     body: "Dall'esilio all'estero pubblichi un memoriale clamoroso che svela i retroscena della congiura politica che ti ha estromesso dalla scena nazionale.",
     c: [
-      { l: "Rilascia un'intervista esclusiva a BBC e Le Monde denunciando il regime", d: "Prestigio Internazionale +14%, Imbarazzo per il Governo Italiano", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Inizia a costruire una rete di contatti con diplomatici per preparare il rientro", d: "Pressioni Diplomatiche sul Governo, Possibilità di Rientro +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Rilascia un'intervista esclusiva a BBC e Le Monde denunciando il regime", d: "Prestigio estero +14% · Imbarazzo per il Governo Italiano", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
+      { l: "Inizia a costruire una rete di contatti con diplomatici per preparare il rientro", d: "Pressioni Diplomatiche sul Governo · Possibilità di Rientro +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'ex_strasbourg_appeal', role: 'exile', tag: "CORTE DI STRASBURGO • DIRITTI UMANI",
+    id: 'ex_strasbourg_appeal', role: 'exile', tag: "Corte di strasburgo · Diritti umani",
     title: "Ricorso Accolto dalla Corte Europea",
     body: "La Corte dei Diritti Umani di Strasburgo dichiara illegittimi i provvedimenti punitivi emessi nei tuoi confronti.",
     c: [
-      { l: "Chiedi il ripristino immediato di tutti i tuoi diritti civili e politici", d: "Vittoria Legale Storica, Prestigio +16%, Ritorno in Patria Vicino", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+16); } },
+      { l: "Chiedi il ripristino immediato di tutti i tuoi diritti civili e politici", d: "Vittoria Legale Storica · Prestigio +16% · Ritorno in Patria Vicino", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+16); } },
       { l: "Usa la sentenza per isolare politicamente i tuoi rivali al Governo", d: "Forte Danno Reputazionale per i Tuoi Oppositori", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'pm_bank_stability', role: 'pm', tag: "PALAZZO CHIGI • STABILITÀ FINANZIARIA",
+    id: 'pm_bank_stability', role: 'pm', tag: "Palazzo chigi · StabilitÀ finanziaria",
     title: "Banca Regionale in Crisi di Liquidità",
     body: "Un istituto di credito di medie dimensioni rischia il default a causa di sofferenze creditizie. Bankitalia chiede un intervento urgente di garanzia pubblica.",
     c: [
-      { l: "Vara un decreto salva-risparmiatori con garanzia statale", d: "Tutela Depositi, Panico Sventato, ma Deficit +0.1%", f: (g) => { g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.1).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.1).toFixed(1); g.spread=Math.max(65,g.spread-5); } },
-      { l: "Lascia che scatti il bail-in europeo a carico di azionisti e obbligazionisti", d: "Nessun Debito Pubblico, ma Proteste dei Risparmiatori e Sondaggi -1%", f: (g) => { g.revoltRisk=Math.min(100,g.revoltRisk+4); applyPersistentPollDelta(g,g.playerPartyId,-0.9); } }
+      { l: "Vara un decreto salva-risparmiatori con garanzia statale", d: "Tutela Depositi · Panico Sventato · Deficit +0.1%", f: (g) => { g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.1).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.1).toFixed(1); g.spread=Math.max(65,g.spread-5); } },
+      { l: "Lascia che scatti il bail-in europeo a carico di azionisti e obbligazionisti", d: "Nessun Debito Pubblico · Proteste dei Risparmiatori e Sondaggi -1%", f: (g) => { g.revoltRisk=Math.min(100,g.revoltRisk+4); applyPersistentPollDelta(g,g.playerPartyId,-0.9); } }
     ]
   },
   {
-    id: 'pm_referendum_gamble', role: 'pm', tag: "PALAZZO CHIGI • SFIDA POLITICA",
+    id: 'pm_referendum_gamble', role: 'pm', tag: "Palazzo chigi · Sfida politica",
     title: "La Scommessa Referendaria sulle Riforme",
     body: "La riforma costituzionale del Governo è approdata alle urne referendarie. I consiglieri discutono se personalizzare la campagna legando il destino dell'esecutivo all'esito del voto.",
     c: [
-      { l: "Personalizza la sfida: 'Se vince il NO, mi dimetto il giorno dopo'", d: "Mobilitazione Massima, se vinci Prestigio +20%, se perdi Crisi di Governo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Mantieni il referendum sul piano tecnico-istituzionale senza legarvi la permanenza a Chigi", d: "Rischio Politico Neutralizzato, Dibattito Sereno", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
+      { l: "Personalizza la sfida: 'Se vince il NO, mi dimetto il giorno dopo'", d: "Mobilitazione Massima · se vinci Prestigio +20% · se perdi Crisi di Governo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Mantieni il referendum sul piano tecnico-istituzionale senza legarvi la permanenza a Chigi", d: "Rischio Politico Neutralizzato · Dibattito Sereno", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
     ]
   },
   {
-    id: 'min_procurement_scandal', role: 'minister', tag: "ANTICORRUZIONE • APPALTI PUBBLICI",
+    id: 'min_procurement_scandal', role: 'minister', tag: "ANTICORRUZIONE · Appalti pubblici",
     title: "Sospetto di Turbativa d'Asta in una Direzione Generale",
     body: "L'ANAC invia una segnalazione su un bando milionario gestito da un alto dirigente del tuo ministero. La stampa prepara l'inchiesta.",
     c: [
-      { l: "Revoca immediatamente il bando in autotutela e solleva il dirigente", d: "Trasparenza Riconosciuta, Prestigio Etico +10%, Stop Infiltrazioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Attendi gli esiti formali delle indagini giudiziarie prima di agire", d: "Continuità Amministrativa Garantita, ma Attacco dei Media", f: (g) => { g.leader.prestige=Math.max(10,g.leader.prestige-4); } }
+      { l: "Revoca immediatamente il bando in autotutela e solleva il dirigente", d: "Trasparenza Riconosciuta · Prestigio Etico +10% · Stop Infiltrazioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Attendi gli esiti formali delle indagini giudiziarie prima di agire", d: "Continuità Amministrativa Garantita · Attacco dei Media", f: (g) => { g.leader.prestige=Math.max(10,g.leader.prestige-4); } }
     ]
   },
   {
-    id: 'min_budget_bonus', role: 'minister', tag: "IL TUO MINISTERO • RENDICONTO",
+    id: 'min_budget_bonus', role: 'minister', tag: "Il tuo ministero · RENDICONTO",
     title: "Efficienza di Spesa: Tesoretto Risparmiato",
     body: "Una razionalizzazione dei contratti di fornitura del tuo ministero ha generato 180 milioni di euro di risparmi non previsti a bilancio.",
     c: [
-      { l: "Reinvesti subito i fondi nel potenziamento dei servizi e personale del ministero", d: "Efficienza dei Servizi +12%, Gradimento Utenti +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Restituisci i risparmi al MEF per ridurre il debito pubblico nazionale", d: "Elogio del Ministro dell'Economia, Prestigio Istituzionale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.budget.deficit=Math.max(0,+(g.budget.deficit-0.05).toFixed(2)); } }
+      { l: "Reinvesti subito i fondi nel potenziamento dei servizi e personale del ministero", d: "Efficienza dei Servizi +12% · Gradimento Utenti +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
+      { l: "Restituisci i risparmi al MEF per ridurre il debito pubblico nazionale", d: "Elogio del Ministro dell'Economia · Prestigio Istituzionale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.budget.deficit=Math.max(0,+(g.budget.deficit-0.05).toFixed(2)); } }
     ]
   },
   {
-    id: 'min_territory_inauguration', role: 'minister', tag: "OPERE PUBBLICHE • INAUGURAZIONE",
+    id: 'min_territory_inauguration', role: 'minister', tag: "Opere pubbliche · INAUGURAZIONE",
     title: "Taglio del Nastro per una Grande Infrastruttura",
     body: "Viene completata in anticipo sui tempi un'opera pubblica strategica promossa dal tuo dicastero. Tutta la stampa locale e nazionale è presente.",
     c: [
-      { l: "Inaugura l'opera sottolineando l'eccellenza del lavoro italiano", d: "Prestigio +10%, Consenso Popolare Locale +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Ringrazia i lavoratori e le imprese dedicando l'opera alle future generazioni", d: "Profilo da Statista Consolidato, Stima Trasversale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Inaugura l'opera sottolineando l'eccellenza del lavoro italiano", d: "Prestigio +10% · Consenso Popolare Locale +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Ringrazia i lavoratori e le imprese dedicando l'opera alle future generazioni", d: "Profilo da Statista Consolidato · Stima Trasversale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
     ]
   },
   {
-    id: 'pres_new_year_speech', role: 'president_rep', tag: "QUIRINALE • DISCORSO DI FINE ANNO",
+    id: 'pres_new_year_speech', role: 'president_rep', tag: "QUIRINALE · Discorso di fine anno",
     title: "Messaggio di Fine Anno agli Italiani a Reti Unificate",
     body: "La sera del 31 dicembre parli alla Nazione. Dieci milioni di famiglie italiane sono collegate in diretta televisiva per ascoltare il tuo messaggio.",
     c: [
-      { l: "Poni al centro la coesione sociale, la difesa dei deboli e la speranza dei giovani", d: "Fiducia Popolare al Quirinale +14%, Unità della Repubblica Consolidata", f: (g) => { g.president.trust=Math.min(100,g.president.trust+10); g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Fai un richiamo severo alla classe politica sulla responsabilità e il debito", d: "Monito Storico ai Partiti, Autorevolezza Morale Super Partes +15%", f: (g) => { g.president.trust=Math.min(100,g.president.trust+12); g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Poni al centro la coesione sociale, la difesa dei deboli e la speranza dei giovani", d: "Fiducia Popolare al Quirinale +14% · Unità della Repubblica Consolidata", f: (g) => { g.president.trust=Math.min(100,g.president.trust+10); g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Fai un richiamo severo alla classe politica sulla responsabilità e il debito", d: "Monito Storico ai Partiti · Autorevolezza Morale Super Partes +15%", f: (g) => { g.president.trust=Math.min(100,g.president.trust+12); g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'pres_constitutional_reform', role: 'president_rep', tag: "QUIRINALE • EQUILIBRIO DEI POTERI",
+    id: 'pres_constitutional_reform', role: 'president_rep', tag: "QUIRINALE · Equilibrio dei poteri",
     title: "Progetto di Riforma Costituzionale sul Premierato",
     body: "Il Governo avanza una proposta di riforma che tocca le prerogative presidenziali di nomina e scioglimento. I giuristi attendono un tuo segnale.",
     c: [
-      { l: "Richiama pubblicamente al rispetto della Costituzione e del bilanciamento tra poteri", d: "Difesa delle Prerogative del Colle, Prestigio della Consulta +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,g.president.trust+10); } },
-      { l: "Ribadisci la sovranità del Parlamento pur raccomandando massima cautela istituzionale", d: "Nessuna Invasione di Campo, Saggezza Istituzionale Esemplare", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Richiama pubblicamente al rispetto della Costituzione e del bilanciamento tra poteri", d: "Difesa delle Prerogative del Colle · Prestigio della Consulta +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,g.president.trust+10); } },
+      { l: "Ribadisci la sovranità del Parlamento pur raccomandando massima cautela istituzionale", d: "Nessuna Invasione di Campo · Saggezza Istituzionale Esemplare", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
     ]
   },
   {
-    id: 'ind_academic_lecture', role: 'ind', tag: "ATENEO ACCADEMICO • LECTIO MAGISTRALIS",
+    id: 'ind_academic_lecture', role: 'ind', tag: "Ateneo accademico · Lectio magistralis",
     title: "Lectio Magistralis all'Università Bocconi / Sapienza",
     body: "Invitato a tenere la prolusione accademica inaugurale davanti a mille studenti e docenti internazionali, affronti le sfide dell'Italia nel 2030.",
     c: [
-      { l: "Ispira i giovani laureati esortandoli a restare in Italia e lottare per il merito", d: "Entusiasmo della Comunità Accademica, Prestigio Intellettuale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Presenta un piano di defiscalizzazione totale per i brevetti e le startup giovanili", d: "Attenzione di Startup e Fondi di Venture Capital, Credibilità +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Ispira i giovani laureati esortandoli a restare in Italia e lottare per il merito", d: "Entusiasmo della Comunità Accademica · Prestigio Intellettuale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
+      { l: "Presenta un piano di defiscalizzazione totale per i brevetti e le startup giovanili", d: "Attenzione di Startup e Fondi di Venture Capital · Credibilità +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
     ]
   },
   {
-    id: 'ind_petition_success', role: 'ind', tag: "CAMPAGNA DIGITALE • PETIZIONE",
+    id: 'ind_petition_success', role: 'ind', tag: "Campagna digitale · PETIZIONE",
     title: "Un Milione di Firme per la Tua Iniziativa Civica",
     body: "La campagna civica lanciata dalla tua associazione per la tutela del patrimonio naturale raggiunge un milione di sottoscrizioni online in 10 giorni.",
     c: [
-      { l: "Deposita solennemente le firme a Montecitorio chiedendo una legge d'iniziativa popolare", d: "Trionfo della Cittadinanza Attiva, Prestigio Civico +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Trasforma il comitato in un think-tank permanente di controllo civico", d: "Struttura Civica Consolidata, Riconoscimento Internazionale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Deposita solennemente le firme a Montecitorio chiedendo una legge d'iniziativa popolare", d: "Trionfo della Cittadinanza Attiva · Prestigio Civico +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
+      { l: "Trasforma il comitato in un think-tank permanente di controllo civico", d: "Struttura Civica Consolidata · Riconoscimento Internazionale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'ind_foreign_thinktank', role: 'ind', tag: "GEOPOLITICA GLOBALE • DAVOS",
+    id: 'ind_foreign_thinktank', role: 'ind', tag: "Geopolitica globale · DAVOS",
     title: "Invitato al World Economic Forum di Davos",
     body: "Sei invitato come personalità indipendente al summit mondiale di Davos per discutere di sostenibilità del debito sovrano e intelligenza artificiale.",
     c: [
-      { l: "Rappresenta le istanze della manifattura e della cultura mediterranea", d: "Prestigio Internazionale +12%, Stima dei Grandi Leader Mondiali", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Denuncia i rischi dell'oligopolio delle Big Tech sui mercati europei", d: "Leadership nel Dibattito sui Diritti Digitali, Notorietà Globale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Rappresenta le istanze della manifattura e della cultura mediterranea", d: "Prestigio estero +12% · Stima dei Grandi Leader Mondiali", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Denuncia i rischi dell'oligopolio delle Big Tech sui mercati europei", d: "Leadership nel Dibattito sui Diritti Digitali · Notorietà Globale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'ind_nobel_nomination', role: 'ind', tag: "SOCIETÀ CIVILE • RICONOSCIMENTO",
+    id: 'ind_nobel_nomination', role: 'ind', tag: "SocietÀ civile · RICONOSCIMENTO",
     title: "Candidatura a un Prestigioso Premio Internazionale",
     body: "Una prestigiosa accademia europea annuncia di aver candidato il tuo nome per un alto riconoscimento internazionale alle scienze e alla pace.",
     c: [
-      { l: "Accogli la notizia dedicando l'onore al popolo italiano e ai diritti fondamentali", d: "Orgoglio Nazionale, Prestigio al Massimo (+15%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } },
-      { l: "Approfitta della visibilità per lanciare un fondo di solidarietà per le periferie", d: "Impatto Sociale Straordinario, Stima di Tutta la Popolazione +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Accogli la notizia dedicando l'onore al popolo italiano e ai diritti fondamentali", d: "Orgoglio Nazionale · Prestigio al Massimo (+15%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } },
+      { l: "Approfitta della visibilità per lanciare un fondo di solidarietà per le periferie", d: "Impatto Sociale Straordinario · Stima di Tutta la Popolazione +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'opp_tv_primetime_debate', role: 'opp', tag: "DUELLO TV • PORTA A PORTA",
+    id: 'opp_tv_primetime_debate', role: 'opp', tag: "DUELLO TV · Porta A porta",
     title: "Confronto Televisivo con il Segretario di Maggioranza",
     body: "In prima serata tv ti trovi faccia a faccia col leader del principale partito di governo. Due milioni di spettatori seguono lo scontro.",
     c: [
-      { l: "Incalza il rivale sulle promesse elettorali tradite e sull'aumento delle tasse", d: "Vittoria nel Duello TV (+10%), Spostamento di Voti dall'Elettorato Indeciso (+1.2%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } },
-      { l: "Esponi con calma e autorevolezza il tuo contro-piano per il Paese", d: "Profilo di Statista Accreditato, Stima dei Moderati +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+5); applyPersistentPollDelta(g,g.playerPartyId,0.6); } }
+      { l: "Incalza il rivale sulle promesse elettorali tradite e sull'aumento delle tasse", d: "Vittoria nel Duello TV (+10%) · Spostamento di Voti dall'Elettorato Indeciso (+1.2%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } },
+      { l: "Esponi con calma e autorevolezza il tuo contro-piano per il Paese", d: "Profilo di Statista Accreditato · Stima dei Moderati +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+5); applyPersistentPollDelta(g,g.playerPartyId,0.6); } }
     ]
   },
   {
-    id: 'opp_whistleblower_leak', role: 'opp', tag: "DOSSIER SEGRETO • INCHIESTA",
+    id: 'opp_whistleblower_leak', role: 'opp', tag: "Dossier segreto · INCHIESTA",
     title: "Una Talpa dei Ministeri Ti Consegna Documenti Esplosivi",
     body: "Un funzionario statale ti recapita le prove di uno spreco da 500 milioni di euro nascosto tra le pieghe del bilancio dei ministeri.",
     c: [
-      { l: "Convoca una conferenza stampa d'urgenza denunciando lo scandalo alla Corte dei Conti", d: "Terremoto Mediatico sul Governo (-10% Stabilità), Prestigio Opposizione +12%", f: (g) => { g.govStability=Math.max(10,g.govStability-10); g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Usa le carte in aula per costringere il Governo a cancellare lo spreco", d: "Vittoria Concreta Parlamentare, Risparmio per i Cittadini Riconosciuto", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Convoca una conferenza stampa d'urgenza denunciando lo scandalo alla Corte dei Conti", d: "Terremoto Mediatico sul Governo (-10% Stabilità) · Prestigio Opposizione +12%", f: (g) => { g.govStability=Math.max(10,g.govStability-10); g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Usa le carte in aula per costringere il Governo a cancellare lo spreco", d: "Vittoria Concreta Parlamentare · Risparmio per i Cittadini Riconosciuto", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'pmem_fundraising_gala', role: 'party_member', tag: "FINANZIAMENTO • CENA ELETTORALE",
+    id: 'pmem_fundraising_gala', role: 'party_member', tag: "FINANZIAMENTO · Cena elettorale",
     title: "Cena di Autofinanziamento con Imprenditori e Sostenitori",
     body: "Ottocento sostenitori partecipano alla cena annuale di sottoscrizione per la campagna elettorale del tuo partito.",
     c: [
-      { l: "Tieni un discorso galvanizzante e raccogli 120.000 euro per la cassa del partito", d: "Fondi Partito +€ 120k, Entusiasmo dei Finanziatori", f: (g) => { g.funds=Math.round((g.funds||0)+120); g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
-      { l: "Rifiuta le grandi donazioni e fissa un tetto etico di 50 euro a testa", d: "Trasparenza Esemplare, Prestigio Etico +10%, ma Risorse Ridotte (+€ 25k)", f: (g) => { g.funds=Math.round((g.funds||0)+25); g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Tieni un discorso galvanizzante e raccogli 120.000 euro per la cassa del partito", d: "Fondi Partito +€ 120k · Entusiasmo dei Finanziatori", f: (g) => { g.funds=Math.round((g.funds||0)+120); g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
+      { l: "Rifiuta le grandi donazioni e fissa un tetto etico di 50 euro a testa", d: "Trasparenza Esemplare · Prestigio Etico +10% · Risorse Ridotte (+€ 25k)", f: (g) => { g.funds=Math.round((g.funds||0)+25); g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
   {
-    id: 'pmem_youth_camp', role: 'party_member', tag: "SCUOLA POLITICA • GIOVANI",
+    id: 'pmem_youth_camp', role: 'party_member', tag: "Scuola politica · GIOVANI",
     title: "Campo Estivo dei Giovani Militanti",
     body: "Cinquecento giovani militanti si riuniscono per tre giorni di seminari e formazione politica. Ti chiedono di tenere la lezione conclusiva.",
     c: [
-      { l: "Forma la futura classe dirigente trasmettendo i valori storici del movimento", d: "Nuova Leva Entusiasta, Rinnovamento Partito +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.orgStrength=Math.min(99,(p.orgStrength||60)+4); } },
-      { l: "Dai spazio ai giovani affidando loro la gestione della comunicazione social del partito", d: "Svolta Digitale della Comunicazione, Sondaggi Giovani +6%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); if(typeof shiftBloc==='function') shiftBloc(g.playerPartyId,'studenti',6,true); else applyPersistentPollDelta(g,g.playerPartyId,0.5); } }
+      { l: "Forma la futura classe dirigente trasmettendo i valori storici del movimento", d: "Nuova Leva Entusiasta · Rinnovamento Partito +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.orgStrength=Math.min(99,(p.orgStrength||60)+4); } },
+      { l: "Dai spazio ai giovani affidando loro la gestione della comunicazione social del partito", d: "Svolta Digitale della Comunicazione · Sondaggi Giovani +6%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); if(typeof shiftBloc==='function') shiftBloc(g.playerPartyId,'studenti',6,true); else applyPersistentPollDelta(g,g.playerPartyId,0.5); } }
     ]
   },
   {
-    id: 'ex_foreign_parliament', role: 'exile', tag: "BRUXELLES • AUDIZIONE PARLAMENTARE",
+    id: 'ex_foreign_parliament', role: 'exile', tag: "BRUXELLES · Audizione parlamentare",
     title: "Audizione Ufficiale al Parlamento Europeo",
     body: "Il Parlamento Europeo ti invita a tenere una testimonianza sullo stato della democrazia e dello stato di diritto in Italia.",
     c: [
-      { l: "Denuncia l'involuzione democratica chiedendo l'attivazione delle clausole di salvaguardia", d: "Pressione Internazionale Massima sull'Italia, Prestigio Globale +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Difendi l'onore del popolo italiano distinguendo i cittadini dai governanti di turno", d: "Patriottismo Riconosciuto anche dagli Avversari, Prestigio +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Denuncia l'involuzione democratica chiedendo l'attivazione delle clausole di salvaguardia", d: "Pressione Internazionale Massima sull'Italia · Prestigio Globale +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
+      { l: "Difendi l'onore del popolo italiano distinguendo i cittadini dai governanti di turno", d: "Patriottismo Riconosciuto anche dagli Avversari · Prestigio +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
     ]
   },
   {
-    id: 'opp_bipartisan_pact', role: 'opp', tag: "MONTECITORIO • OPPOSIZIONE COSTRUTTIVA",
+    id: 'opp_bipartisan_pact', role: 'opp', tag: "MONTECITORIO · Opposizione costruttiva",
     title: "Proposta di Dialogo Bipartisan sulle Riforme Strutturali",
     body: "Il Governo apre un tavolo formale con le opposizioni per scrivere insieme una legge condivisa su sicurezza sul lavoro, sanità territoriale e semplificazione fiscale.",
     c: [
-      { l: "Siediti al tavolo e vota un testo bipartisan nell'interesse della Nazione", d: "Opposizione Responsabile: Prestigio +10%, Credibilità +8%, Stabilità Istituzionale +6%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.min(100,g.govStability+6); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+6); } },
-      { l: "Condiziona il tuo voto favorevole all'inserimento di due emendamenti sociali", d: "Vittoria Riformista Concreta: Prestigio +8%, Consenso Moderati e Lavoratori", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.govStability=Math.min(100,g.govStability+3); } },
-      { l: "Rifiuta ogni sponda al Governo e rilancia l'opposizione dura in Aula", d: "Linea Intransigente: Fedeltà Militanti +8%, Stabilità Governo -6%", f: (g) => { g.govStability=Math.max(10,g.govStability-6); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+6); } }
+      { l: "Siediti al tavolo e vota un testo bipartisan nell'interesse della Nazione", d: "Opposizione Responsabile: Prestigio +10% · Credibilità +8% · Stabilità Istituzionale +6%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.min(100,g.govStability+6); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+6); } },
+      { l: "Condiziona il tuo voto favorevole all'inserimento di due emendamenti sociali", d: "Vittoria Riformista Concreta: Prestigio +8% · Consenso Moderati e Lavoratori", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.govStability=Math.min(100,g.govStability+3); } },
+      { l: "Rifiuta ogni sponda al Governo e rilancia l'opposizione dura in Aula", d: "Linea Intransigente: Fedeltà Militanti +8% · Stabilità Governo -6%", f: (g) => { g.govStability=Math.max(10,g.govStability-6); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+6); } }
     ]
   },
   {
-    id: 'opp_national_security_vote', role: 'opp', tag: "COPASIR & DIFESA • UNITÀ NAZIONALE",
+    id: 'opp_national_security_vote', role: 'opp', tag: "Copasir & difesa · UnitÀ nazionale",
     title: "Voto Parlamentare sulle Missioni Internazionali dell'Italia",
     body: "Approda in Aula il decreto di rifinanziamento delle missioni diplomatiche e di pace delle Forze Armate italiane. Il Presidente della Repubblica auspica coesione istituzionale.",
     c: [
-      { l: "Annuncia il voto favorevole per senso dello Stato e tutela dell'interesse nazionale", d: "Profilo da Statista: Prestigio +12%, Stima del Quirinale e delle Cancellerie +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,(g.president.trust||78)+5); } },
-      { l: "Astensione tecnica costruttiva chiedendo un'informativa urgente del Ministro", d: "Equilibrio Parlamentare: Prestigio +6%, Nessuna Frattura Interna", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
-      { l: "Vota contro denunciando l'impostazione di politica estera dell'esecutivo", d: "Mobilitazione Ala Radicale, ma Critiche dei Moderati (-4% Credibilità)", f: (g) => { g.govStability=Math.max(10,g.govStability-4); } }
+      { l: "Annuncia il voto favorevole per senso dello Stato e tutela dell'interesse nazionale", d: "Profilo da Statista: Prestigio +12% · Stima del Quirinale e delle Cancellerie +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,(g.president.trust||78)+5); } },
+      { l: "Astensione tecnica costruttiva chiedendo un'informativa urgente del Ministro", d: "Equilibrio Parlamentare: Prestigio +6% · Nessuna Frattura Interna", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
+      { l: "Vota contro denunciando l'impostazione di politica estera dell'esecutivo", d: "Mobilitazione Ala Radicale · Critiche dei Moderati (-4% Credibilità)", f: (g) => { g.govStability=Math.max(10,g.govStability-4); } }
     ]
   },
   {
-    id: 'ms_elec_tv_debate', role: 'milestone_election', tag: "CAMPAGNA ELETTORALE • CONFRONTO TV A RETI UNIFICATE",
+    id: 'ms_elec_tv_debate', role: 'milestone_election', tag: "Campagna elettorale · Confronto TV A reti unificate",
     title: "Il Grande Confronto Finale dei Leader prima del Voto",
     body: "A pochi giorni dall'apertura delle urne, i leader delle coalizioni e dei partiti si sfidano in diretta televisiva davanti a 12 milioni di elettori ancora indecisi.",
     c: [
-      { l: "Punta su fisco, lavoro e sanità con proposte concrete e cifrate", d: "Boom tra gli Indecisi: Sondaggi Partito +1.6%, Prestigio +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.4); } },
-      { l: "Scaglia un attacco frontale agli avversari chiedendo un voto utile contro il polo rivale", d: "Polarizzazione Elettorale: Mobilitazione Base +12%, Sondaggi +1.1%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+7); applyPersistentPollDelta(g,g.playerPartyId,1.0); } },
+      { l: "Punta su fisco, lavoro e sanità con proposte concrete e cifrate", d: "Boom tra gli Indecisi: Sondaggi Partito +1.6% · Prestigio +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.4); } },
+      { l: "Scaglia un attacco frontale agli avversari chiedendo un voto utile contro il polo rivale", d: "Polarizzazione Elettorale: Mobilitazione Base +12% · Sondaggi +1.1%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+7); applyPersistentPollDelta(g,g.playerPartyId,1.0); } },
       { l: "Assumi un tono istituzionale e rassicurante da guida sicura del Paese", d: "Attrazione Elettorato Moderato e Ceti Produttivi (+1.2% Sondaggi)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+9); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
     ]
   },
   {
-    id: 'ms_elec_closing_rally', role: 'milestone_election', tag: "CAMPAGNA ELETTORALE • COMIZIO DI CHIUSURA",
+    id: 'ms_elec_closing_rally', role: 'milestone_election', tag: "Campagna elettorale · Comizio di chiusura",
     title: "Piazza Piena per la Chiusura della Campagna Elettorale",
     body: "Prima che scatti il silenzio elettorale della vigilia, tieni il comizio conclusivo davanti a una marea di bandiere e televisioni internazionali.",
     c: [
-      { l: "Chiama i cittadini a una mobilitazione storica contro l'astensionismo", d: "Spinta Finale alle Urne: Sondaggi +1.2%, Entusiasmo Militanti al Massimo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); applyPersistentPollDelta(g,g.playerPartyId,1.1); } },
-      { l: "Presenta la squadra dei futuri ministri e i primi 100 giorni di governo", d: "Credibilità di Governo +10%, Sondaggi +1.0%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+9); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p){ p.credibility=Math.min(99,(p.credibility||75)+6); } applyPersistentPollDelta(g,g.playerPartyId,0.9); } }
+      { l: "Chiama i cittadini a una mobilitazione storica contro l'astensionismo", d: "Spinta Finale alle Urne: Sondaggi +1.2% · Entusiasmo Militanti al Massimo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); applyPersistentPollDelta(g,g.playerPartyId,1.1); } },
+      { l: "Presenta la squadra dei futuri ministri e i primi 100 giorni di governo", d: "Credibilità di Governo +10% · Sondaggi +1.0%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+9); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p){ p.credibility=Math.min(99,(p.credibility||75)+6); } applyPersistentPollDelta(g,g.playerPartyId,0.9); } }
     ]
   },
   {
-    id: 'ms_ref_mobilization', role: 'milestone_referendum', tag: "CAMPAGNA REFERENDARIA • SCONTRO SUL QUORUM",
+    id: 'ms_ref_mobilization', role: 'milestone_referendum', tag: "Campagna referendaria · Scontro sul quorum",
     title: "Sprint Finale sul Referendum: La Battaglia dell'Affluenza",
     body: "I sondaggi sul Referendum Nazionale danno i due schieramenti testa a testa e il quorum sul filo del rasoio. I comitati chiedono una mossa decisiva.",
     c: [
-      { l: "Mobilita tutte le sezioni territoriali per portare gli elettori ai seggi", d: "Slancio Referendario (+6% Spinta SÌ & Quorum), Prestigio +8%", f: (g) => { if(g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) + 6).toFixed(1))); g.activeReferendum.campaignMod=(g.activeReferendum.campaignMod||0)+6; } g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Invita gli elettori al voto di merito o all'astensione strategica contro il quesito", d: "Frenata sul Quesito (-6% Spinta Referendaria), Compattezza di Partito", f: (g) => { if(g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) - 6).toFixed(1))); g.activeReferendum.campaignMod=(g.activeReferendum.campaignMod||0)-6; } g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Mobilita tutte le sezioni territoriali per portare gli elettori ai seggi", d: "Slancio Referendario (+6% Spinta SÌ & Quorum) · Prestigio +8%", f: (g) => { if(g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) + 6).toFixed(1))); g.activeReferendum.campaignMod=(g.activeReferendum.campaignMod||0)+6; } g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
+      { l: "Invita gli elettori al voto di merito o all'astensione strategica contro il quesito", d: "Frenata sul Quesito (-6% Spinta Referendaria) · Compattezza di Partito", f: (g) => { if(g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) - 6).toFixed(1))); g.activeReferendum.campaignMod=(g.activeReferendum.campaignMod||0)-6; } g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
     ]
   },
   {
-    id: 'ms_quirinale_summit', role: 'milestone_quirinale', tag: "VERSO IL QUIRINALE • CONCLAVE DEI GRANDI ELETTORI",
+    id: 'ms_quirinale_summit', role: 'milestone_quirinale', tag: "Verso il quirinale · Conclave dei grandi elettori",
     title: "Notte dei Lunghi Coltelli prima della Chiama per il Quirinale",
     body: "Alla vigilia delle votazioni del Parlamento in seduta comune per il Presidente della Repubblica, i capigruppo trattano nel Transatlantico per evitare i franchi tiratori.",
     c: [
-      { l: "Promuovi un candidato di alto profilo super partes condiviso da un largo arco costituzionale", d: "Autorevolezza Istituzionale +12%, Fiducia tra i Gruppi Parlamentari", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Blinda la disciplina di voto dei tuoi Grandi Elettori su un candidato politico d'area", d: "Forza Negoziale di Partito +10%, Controllo della Delegazione", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+8); } }
+      { l: "Promuovi un candidato di alto profilo super partes condiviso da un largo arco costituzionale", d: "Autorevolezza Istituzionale +12% · Fiducia tra i Gruppi Parlamentari", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Blinda la disciplina di voto dei tuoi Grandi Elettori su un candidato politico d'area", d: "Forza Negoziale di Partito +10% · Controllo della Delegazione", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+8); } }
     ]
   },
   {
-    id: 'ms_crisis_verification', role: 'milestone_crisis', tag: "TENSIONE DI MAGGIORANZA • RISCHIO CRISI",
+    id: 'ms_crisis_verification', role: 'milestone_crisis', tag: "Tensione di maggioranza · Rischio crisi",
     title: "Fibrillazione a Palazzo Chigi: Maggioranza Sotto Pressione",
     body: "La stabilità dell'esecutivo è scesa a livelli di guardia. I retroscena parlamentari parlano di una verifica di governo imminente o di un possibile rimpasto.",
     c: [
-      { l: "Lavora per ricucire lo strappo e garantire la stabilità istituzionale del Paese", d: "Stabilità Governo +12%, Spread -8pt, Prestigio Responsabile +8%", f: (g) => { g.govStability=Math.min(100,g.govStability+12); g.spread=Math.max(60,g.spread-8); g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Alza la posta politica chiedendo un cambio di passo netto sul programma", d: "Prestigio Identitario +8%, ma Stabilità Governo -8%", f: (g) => { g.govStability=Math.max(5,g.govStability-8); g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Lavora per ricucire lo strappo e garantire la stabilità istituzionale del Paese", d: "Stabilità Governo +12% · Spread -8pt · Prestigio Responsabile +8%", f: (g) => { g.govStability=Math.min(100,g.govStability+12); g.spread=Math.max(60,g.spread-8); g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
+      { l: "Alza la posta politica chiedendo un cambio di passo netto sul programma", d: "Prestigio Identitario +8% · Stabilità Governo -8%", f: (g) => { g.govStability=Math.max(5,g.govStability-8); g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
     ]
   },
   {
-    id: 'ex_clandestine_broadcast', role: 'exile', tag: "ONDE CORTE & STREAMING • RETE CLANDESTINA",
+    id: 'ex_clandestine_broadcast', role: 'exile', tag: "Onde corte & streaming · Rete clandestina",
     title: "Discorso Clandestino Trasmesso in Streaming Nazionale",
     body: "Una rete di volontari pirata ritrasmette il tuo messaggio audio-video che raggiunge centinaia di migliaia di schermi in tutta Italia.",
     c: [
-      { l: "Lancia un appello alla resistenza civile e democratica", d: "Fiammata di Speranza nella Base, Notorietà Inalterata (+12%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Annuncia la preparazione del tuo manifesto per la Repubblica del Futuro", d: "Guida Politica Riconfermata a Distanza, Speranza nel Futuro", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Lancia un appello alla resistenza civile e democratica", d: "Fiammata di Speranza nella Base · Notorietà Inalterata (+12%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
+      { l: "Annuncia la preparazione del tuo manifesto per la Repubblica del Futuro", d: "Guida Politica Riconfermata a Distanza · Speranza nel Futuro", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
     ]
   },
 ];
