@@ -5553,9 +5553,17 @@ export function openDirectPresidentialElectionModal() {
       const player = getP();
       const sortedP = [...game.parties].sort((a,b) => b.poll - a.poll);
       const canPlayerRunDirect = isEligibleForPresident('player_leader_pol');
+      const outPresNorm = normPolName(game.president?.name || '');
+      const outPresTerms = Number(game.president?.termsServed) || 1;
+      const outPresTrust = Number(game.president?.trust) || 80;
+      const applyIncDirectWear = (cand) => {
+        const isOut = Boolean(outPresNorm && normPolName(cand.name) === outPresNorm);
+        const wear = (isOut && outPresTerms >= 2) ? (outPresTrust >= 90 ? -6 : -14) : 0;
+        return { ...cand, isOutgoing: isOut, termsAlreadyServed: isOut ? outPresTerms : 0, pollBase: Math.max(4, cand.pollBase + wear) };
+      };
       const topCandidates = [
-        ...(canPlayerRunDirect ? [{ name:game.leader.name, age:getPoliticianAge(game.leader), area:player.area, partyName:player.name, pollBase:Math.max(22, player.poll + game.leader.prestige * 0.22), isPlayer:true }] : []),
-        ...sortedP.filter(x => x.id !== player.id).slice(0, 3).map(x => ({
+        ...(canPlayerRunDirect ? [applyIncDirectWear({ name:game.leader.name, age:getPoliticianAge(game.leader), area:player.area, partyName:player.name, pollBase:Math.max(22, player.poll + game.leader.prestige * 0.22), isPlayer:true })] : []),
+        ...sortedP.filter(x => x.id !== player.id).slice(0, 3).map(x => applyIncDirectWear({
           name:x.leader, age:getPoliticianAge(x.leader), area:x.area, partyName:x.name, pollBase:x.poll + 8, isPlayer:false
         }))
       ];
@@ -5572,7 +5580,12 @@ export function openDirectPresidentialElectionModal() {
       topCandidates.forEach(c => {
         const btn = document.createElement('button');
         btn.className = 'm-btn';
-        btn.innerHTML = `<strong>🗳️ ${c.isPlayer ? `👑 Candidati in prima persona: ${c.name}` : `Sostieni ${c.name}`} (${c.partyName})</strong><span>Consenso stimato al ballottaggio: ~${Math.min(64, Math.round(c.pollBase + 14))}%</span>`;
+        const incTag = c.isOutgoing
+          ? (c.termsAlreadyServed >= 2
+            ? ` · ⚠️ Uscente (${c.termsAlreadyServed}° mand. · candidatura al ${c.termsAlreadyServed + 1}° mandato eccezionale)`
+            : ` · Uscente (${c.termsAlreadyServed}° mand. · candidato al 2° mandato)`)
+          : '';
+        btn.innerHTML = `<strong>🗳️ ${c.isPlayer ? `👑 Candidati in prima persona: ${c.name}` : `Sostieni ${c.name}`} (${c.partyName})${incTag}</strong><span>Consenso stimato al ballottaggio: ~${Math.min(64, Math.round(c.pollBase + 14))}%</span>`;
         btn.onclick = () => {
           // Direttiva C.3 (1.9.6): ballottaggio presidenziale diretto reale basato sui consensi (non vittoria automatica del candidato cliccato!)
           const playerRoleNow = game.partyRole;
@@ -6269,6 +6282,13 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       let outgoingAICand = null;
       if (outgoingIsAliveAndNatural && !game.president.isPlayer) {
         const outNorm = normPolName(outgoingPresName);
+        const outTerms = Number(game.president.termsServed) || 1;
+        const outTermBadge = outTerms >= 2
+          ? `Presidente uscente (già ${outTerms}° mandato · ⚠️ CANDIDATURA AL ${outTerms + 1}° MANDATO ECCEZIONALE)`
+          : `Presidente uscente (1° mandato · candidato al 2° mandato)`;
+        const outExtraNote = outTerms >= 2
+          ? ` Nessun limite legale in Costituzione, ma un ${outTerms + 1}° settennato è un evento storico straordinario possibile solo con fiducia altissima (≥ 88%) e stallo prolungato dell'Aula.`
+          : '';
         outgoingAICand = candidatePool.find(c => normPolName(c.name) === outNorm) || null;
         if (!outgoingAICand) {
           const outIndMeta = getPresidentIdeologyMeta(outgoingPresPol || outgoingPresName);
@@ -6277,21 +6297,22 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
             name: outgoingPresName,
             partyId: 'ind',
             region: outgoingPresPol?.region || null,
-            partyBadge: `Presidente della Repubblica uscente (${game.president.termsServed || 1}° mandato · ${outIndMeta.shortBadge})`,
+            partyBadge: `${outTermBadge} · ${outIndMeta.shortBadge}`,
             area: outIndMeta.fullLabel,
             idealIdeo: outgoingPresPol?.compass?.ideoScore ?? 2.0,
             trust: Math.max(50, Math.min(98, Math.round(game.president.trust || 82))),
             isOutgoingPresident: true,
-            termsAlreadyServed: game.president.termsServed || 1,
-            desc: `Capo dello Stato uscente (${outIndMeta.fullLabel}) al termine del ${game.president.termsServed || 1}° settennato (Fiducia: ${game.president.trust || 80}%).`
+            termsAlreadyServed: outTerms,
+            desc: `Capo dello Stato uscente (${outIndMeta.fullLabel}) al termine del ${outTerms}° settennato (Fiducia: ${game.president.trust || 80}%).${outExtraNote}`
           });
         } else {
           const outIndMeta = getPresidentIdeologyMeta(outgoingPresPol || outgoingPresName);
           outgoingAICand.isOutgoingPresident = true;
-          outgoingAICand.termsAlreadyServed = game.president.termsServed || 1;
+          outgoingAICand.termsAlreadyServed = outTerms;
           outgoingAICand.trust = Math.max(50, Math.min(98, Math.round(game.president.trust || outgoingAICand.trust || 82)));
           outgoingAICand.area = outIndMeta.fullLabel;
-          outgoingAICand.partyBadge = `Presidente della Repubblica uscente (${outgoingAICand.termsAlreadyServed}° mandato · ${outIndMeta.shortBadge})`;
+          outgoingAICand.partyBadge = `${outTermBadge} · ${outIndMeta.shortBadge}`;
+          outgoingAICand.desc = `Capo dello Stato uscente (${outIndMeta.fullLabel}) al termine del ${outTerms}° settennato (Fiducia: ${game.president.trust || 80}%).${outExtraNote}`;
         }
       }
 
@@ -6371,22 +6392,28 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const canPlayerCandidate = isEligibleForPresident('player_leader_pol') && playerBlockingOffices.length === 0 && !(isPlayerOutgoingPres && qState.playerDeclinedIncumbent);
       const plPartyObj = (game.playerPartyId && game.playerPartyId !== 'ind') ? game.parties.find(x => x.id === game.playerPartyId) : null;
       const plIndMeta = !plPartyObj ? getIndependentIdeologyMeta('player_leader_pol') : null;
+      const plOutTerms = Number(game.president?.termsServed) || 1;
+      const plOutBadge = plOutTerms >= 2
+        ? `Presidente uscente (già ${plOutTerms}° mandato · ⚠️ CANDIDATURA AL ${plOutTerms + 1}° MANDATO ECCEZIONALE)`
+        : `Presidente uscente (1° mandato · candidato al 2° mandato)`;
       const playerCand = canPlayerCandidate ? enrichCandidate({
         id: 'player_cand',
         name: game.leader.name,
         partyId: plPartyObj ? plPartyObj.id : 'ind',
         region: game.leader.region || null,
         partyBadge: isPlayerOutgoingPres
-          ? `Presidente della Repubblica uscente (${game.president.termsServed || 1}° mandato)`
+          ? `${plOutBadge}${plIndMeta ? ` · ${plIndMeta.shortBadge}` : ''}`
           : (plPartyObj ? `${getPlayerPartyRoleLabel(plPartyObj)} (${plPartyObj.short})` : `${plIndMeta.fullLabel} (${plIndMeta.shortBadge})`),
-        area: isPlayerOutgoingPres ? 'Presidente della Repubblica uscente' : (plPartyObj ? plPartyObj.name : plIndMeta.fullLabel),
+        area: isPlayerOutgoingPres ? (plIndMeta ? plIndMeta.fullLabel : 'Presidente della Repubblica uscente') : (plPartyObj ? plPartyObj.name : plIndMeta.fullLabel),
         idealIdeo: myIdeo,
         trust: isPlayerOutgoingPres ? Math.max(50, game.president.trust || 82) : Math.max(60, game.leader.prestige || 70),
         isPlayer: true,
         isOutgoingPresident: isPlayerOutgoingPres,
-        termsAlreadyServed: isPlayerOutgoingPres ? (game.president.termsServed || 1) : 0,
+        termsAlreadyServed: isPlayerOutgoingPres ? plOutTerms : 0,
         desc: isPlayerOutgoingPres
-          ? `Tua ricandidatura da Presidente della Repubblica uscente (Fiducia Colle: ${game.president.trust || 80}%).`
+          ? (plOutTerms >= 2
+            ? `Tua ricandidatura eccezionale al ${plOutTerms + 1}° mandato (Fiducia Colle: ${game.president.trust || 80}%). Possibile solo con fiducia altissima (≥ 88%) e stallo prolungato dell'Aula.`
+            : `Tua ricandidatura da Presidente della Repubblica uscente al 2° mandato (Fiducia Colle: ${game.president.trust || 80}%).`)
           : `La tua candidatura al Quirinale (Prestigio: ${game.leader.prestige}%).`
       }) : null;
 
@@ -6436,26 +6463,40 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         }
 
         let incumbentMod = 0;
+        let suspendPlayerMom = false;
         if (cand.isOutgoingPresident) {
           const termsDone = cand.termsAlreadyServed || 1;
           const pTrust = cand.trust || game.president?.trust || 80;
-          if (cand.isPlayer) {
-            incumbentMod = (termsDone === 1 ? -0.75 : -1.85) + ((pTrust - 78) / 28) + (t >= 4 ? Math.min(0.8, (t - 3) * 0.25) : 0);
+          if (termsDone >= 2) {
+            // Direttiva C.3 (1.12): regola simmetrica IA e Giocatore per il 3°+ mandato eccezionale (< 2% elezioni)
+            if (t <= 7) {
+              incumbentMod = -6.0;
+              if (cand.isPlayer) suspendPlayerMom = true;
+            } else if (pTrust < 88) {
+              incumbentMod = -4.50;
+            } else {
+              incumbentMod = -2.45 + 0.42 * Math.min(3, t - 8) + ((pTrust - 88) / 16)
+                - Math.max(0, (cand.age || 75) - 85) * 0.12
+                - (termsDone > 2 ? (termsDone - 2) * 1.5 : 0);
+            }
+          } else if (cand.isPlayer) {
+            // 2° mandato Giocatore: plausibile come prima
+            incumbentMod = -0.75 + ((pTrust - 78) / 28) + (t >= 4 ? Math.min(0.8, (t - 3) * 0.25) : 0);
           } else {
+            // 2° mandato IA: plausibile come prima
             if (t <= 3) {
               incumbentMod = -3.20;
             } else if (pTrust < 68) {
               incumbentMod = -2.60;
             } else {
-              const baseBis = -1.35 + 0.45 * Math.min(4, t - 4) + ((pTrust - 80) / 25) - Math.max(0, (cand.age || 75) - 83) * 0.14;
-              incumbentMod = termsDone >= 2 ? (baseBis - 1.85) : baseBis;
+              incumbentMod = -1.35 + 0.45 * Math.min(4, t - 4) + ((pTrust - 80) / 25) - Math.max(0, (cand.age || 75) - 83) * 0.14;
             }
           }
         }
 
         const prevV = qState.prevVotes?.[cand.id] || 0;
         const prevConv = t === 1 ? 0 : Math.min(1.15, (prevV / totalElectors) * (t >= 4 ? 2.2 : 1.3));
-        const mom = Math.max(-1.15, Math.min(1.15, (qState.momentumMap?.[cand.id] || 0) * 0.14));
+        const mom = suspendPlayerMom ? 0 : Math.max(-1.15, Math.min(1.15, (qState.momentumMap?.[cand.id] || 0) * 0.14));
         const coalTargetBoost = (bloc.coalId && bloc.coalId !== 'none' && qState.coalTargets?.[bloc.coalId] === cand.id && t <= 5) ? 0.55 : 0;
         const lowProfilePenalty = (cand.statesmanship || 60) < 58 ? -((58 - (cand.statesmanship || 60)) * 0.09) : 0;
 
@@ -6578,13 +6619,14 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           }
         }
 
-        // 2. Pool convergente dal 4° scrutinio: top-3 per voti precedenti + qualsiasi statista >= 86 super partes + Presidente uscente
+        // 2. Pool convergente dal 4° scrutinio: top-3 per voti precedenti + statisti >= 86 super partes + Presidente uscente (se 1° mandato, oppure dall'8° scrutinio per appello d'emergenza al 3° mandato)
         let ballotPool = activeCands;
         if (ballotNum >= 4) {
           const byPrev = [...activeCands].sort((a, b) => ((qState.prevVotes?.[b.id] || 0) + (estVotesMap[b.id] || 0) * 0.15) - ((qState.prevVotes?.[a.id] || 0) + (estVotesMap[a.id] || 0) * 0.15));
           const keepIds = new Set(byPrev.slice(0, 3).map(c => c.id));
           activeCands.forEach(c => {
-            if ((c.statesmanship >= 86 && (c.partisanshipLoad || 0) <= 8) || c.isOutgoingPresident) {
+            const allowIncAuto = c.isOutgoingPresident && ((c.termsAlreadyServed || 1) < 2 || ballotNum >= 8);
+            if ((c.statesmanship >= 86 && (c.partisanshipLoad || 0) <= 8) || allowIncAuto) {
               keepIds.add(c.id);
             }
           });
@@ -6694,7 +6736,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           distributeBlocVotes(del, del.votes, false);
         });
 
-        // 5. Dal 7° scrutinio: sblocco dello stallo per intesa trasversale tra i 2 maggiori blocchi parlamentari
+        // 5. Dal 7° al 10° scrutinio (Direttiva C.2): sblocco graduale dello stallo con soglia progressiva di intesa trasversale
         if (ballotNum >= 7) {
           const maxVotesNow = Math.max(0, ...Object.values(candidateVotes));
           if (maxVotesNow < quorum) {
@@ -6708,23 +6750,27 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
               const u2 = scoreCandForBloc(b2, c, ballotNum);
               return { cand: c, bridgeScore: Math.min(u1, u2) + 0.35 * (u1 + u2) + (Math.random() * 0.25) };
             }).sort((a, b) => b.bridgeScore - a.bridgeScore);
-            const bridgePick = bridgeRanked[0]?.cand || activeCands[0];
-            if (bridgePick) {
-              const need = (quorum - (candidateVotes[bridgePick.id] || 0)) + Math.floor(Math.random() * 18) + 4;
-              // Sposta i voti da bianche e dagli altri candidati in modo che la somma resti ESATTAMENTE totalElectors!
-              let pulled = Math.min(blankVotes, need);
-              blankVotes -= pulled;
-              if (pulled < need) {
-                const donors = activeCands.filter(c => c.id !== bridgePick.id && (candidateVotes[c.id] || 0) > 0)
-                  .sort((a, b) => (candidateVotes[b.id] || 0) - (candidateVotes[a.id] || 0));
-                for (const d of donors) {
-                  if (pulled >= need) break;
-                  const take = Math.min(candidateVotes[d.id], need - pulled);
-                  candidateVotes[d.id] -= take;
-                  pulled += take;
+            const bestBridge = bridgeRanked[0];
+            const requiredBridgeScore = ballotNum === 7 ? 0.55 : (ballotNum === 8 ? 0.20 : (ballotNum === 9 ? -0.15 : -Infinity));
+            if (bestBridge && (ballotNum >= 10 || bestBridge.bridgeScore >= requiredBridgeScore)) {
+              const bridgePick = bestBridge.cand || activeCands[0];
+              if (bridgePick) {
+                const need = (quorum - (candidateVotes[bridgePick.id] || 0)) + Math.floor(Math.random() * 18) + 4;
+                // Sposta i voti da bianche e dagli altri candidati in modo che la somma resti ESATTAMENTE totalElectors!
+                let pulled = Math.min(blankVotes, need);
+                blankVotes -= pulled;
+                if (pulled < need) {
+                  const donors = activeCands.filter(c => c.id !== bridgePick.id && (candidateVotes[c.id] || 0) > 0)
+                    .sort((a, b) => (candidateVotes[b.id] || 0) - (candidateVotes[a.id] || 0));
+                  for (const d of donors) {
+                    if (pulled >= need) break;
+                    const take = Math.min(candidateVotes[d.id], need - pulled);
+                    candidateVotes[d.id] -= take;
+                    pulled += take;
+                  }
                 }
+                candidateVotes[bridgePick.id] = (candidateVotes[bridgePick.id] || 0) + pulled;
               }
-              candidateVotes[bridgePick.id] = (candidateVotes[bridgePick.id] || 0) + pulled;
             }
           }
         }
@@ -6802,7 +6848,9 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           ${isPlayerOutgoingPres
             ? `<div style="background:rgba(234,179,8,0.12); border:1px solid var(--gold); border-radius:8px; padding:8px 11px; margin-bottom:8px; font-size:12px; color:var(--text);">
                 👑 <strong>PRESIDENTE DELLA REPUBBLICA USCENTE (${game.president.termsServed || 1}° mandato · Fiducia Colle: ${game.president.trust || 80}%):</strong><br>
-                La Costituzione non prevede limiti di mandato: puoi renderti disponibile per una rielezione oppure confermare la tua indisponibilità a un nuovo settennato.
+                ${(game.president.termsServed || 1) >= 2
+                  ? `Nessun limite legale in Costituzione, ma un <strong>${(game.president.termsServed || 1) + 1}° settennato</strong> è un evento storico straordinario possibile solo con fiducia altissima (≥ 88%) e stallo prolungato dell'Aula.`
+                  : `La Costituzione non prevede limiti di mandato: puoi renderti disponibile per una rielezione al 2° mandato oppure confermare la tua indisponibilità.`}
               </div>`
             : (college.playerControlledElectors > 0
               ? `Controlli direttamente <strong>${college.playerControlledElectors} Grandi Elettori</strong> (${college.playerElectorRole === 'regional_delegate' ? `Delegazione Regione ${college.playerGovRegId}` : player.name}). Scegli chi votare nell'urna di Montecitorio:`

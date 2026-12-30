@@ -1248,9 +1248,11 @@ export function getPersonCurrentOffice(polOrIdOrName, ignoreSlot = null, useDraf
 
       // 1. Presidente della Repubblica
       if (ignoreSlot !== 'president' && !(game.stateForm === 'presidenziale' && ignoreSlot === 'pm') && game.president && matchPerson(null, game.president.name)) {
+        const pTerms = Number(game.president.termsServed) || 1;
+        const termTag = pTerms >= 2 ? ` (${pTerms}° mandato)` : '';
         return game.stateForm === 'presidenziale'
-          ? "Presidente della Repubblica e Capo dell'Esecutivo"
-          : 'Presidente della Repubblica (Quirinale)';
+          ? `Presidente della Repubblica e Capo dell'Esecutivo${termTag}`
+          : `Presidente della Repubblica${termTag}`;
       }
       // 2. Presidente del Consiglio (Premier)
       const pmName = useDraft ? (typeof draftPMName !== 'undefined' ? draftPMName : game.currentPM) : game.currentPM;

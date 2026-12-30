@@ -5146,6 +5146,9 @@ export function renderQuirinaleTab() {
       const curEntry = entries[0] || { term: /mattarella/i.test(curName) ? 2 : 1 };
       const curTerm = Number(game.president?.termsServed) || Number(curEntry.term) || 1;
       const termSuffix = curTerm >= 2 ? ` — ${curTerm}° mandato` : '';
+      const termPillHtml = curTerm >= 3
+        ? ` <span style="display:inline-block; vertical-align:middle; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(245,158,11,0.18); border:1px solid rgba(251,191,36,0.65); color:#fde68a;">${curTerm}° mandato</span>`
+        : '';
       const isPresidential = (game.stateForm === 'presidenziale');
       const canAct = (!game.isImprisoned && !game.isRetired);
       const govS = (game.parties || []).filter(pt => pt.inGov).reduce((s, pt) => s + (pt.seats || 0), 0);
@@ -5215,7 +5218,7 @@ export function renderQuirinaleTab() {
       box.innerHTML = `
         <div class="gov-v11-hero">
           <h2 class="gov-v11-title">
-            Presidente della Repubblica: <span class="gov-v11-surname" style="color:${presColor};" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.surname}</span><span class="gov-v11-align">(${curAlignLabel})${termSuffix}</span>
+            Presidente della Repubblica: <span class="gov-v11-surname" style="color:${presColor};" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.surname}</span><span class="gov-v11-align">(${curAlignLabel})${termSuffix}</span>${termPillHtml}
           </h2>
           <div style="margin-top:8px; font-size:12.5px; color:var(--muted);">
             Scadenza mandato: <strong style="color:#f8fafc;">${fmtDate(game.president.endDate)}</strong> · Fiducia nel Presidente: <strong style="color:#fde68a;">${Math.round(game.president.trust || 0)}%</strong>
@@ -5629,8 +5632,9 @@ export function updateAllUI() {
           roleEl.className = 'top-role-btn pill-role r-dict';
           roleEl.textContent = 'Capo del Regime';
         } else if (game.president?.isPlayer) {
+          const pTerms = Number(game.president.termsServed) || 1;
           roleEl.className = 'top-role-btn pill-role r-pm';
-          roleEl.textContent = 'Presidente della Repubblica';
+          roleEl.textContent = pTerms >= 2 ? `Presidente della Repubblica (${pTerms}° mand.)` : 'Presidente della Repubblica';
         } else if (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) {
           roleEl.className = 'top-role-btn pill-role r-pm';
           roleEl.textContent = game.stateForm === 'cancellierato' ? 'Cancelliere Federale' : 'Presidente del Consiglio';
