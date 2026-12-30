@@ -75,6 +75,7 @@ import {
   getPersonCurrentOffice,
   enforceSingleOfficeRule,
   vacateOfficesForPresident,
+  getQuirinaleCandidacyBlockingOffices,
   isSemestreBianco,
   getPoliticiansForParty,
   getPoliticianById,
@@ -5853,6 +5854,225 @@ export function computeInstitutionalStatesmanship(candOrPol) {
       };
     }
 
+export function resignBlockingOfficesForQuirinaleRun(polOrIdOrName, opts = {}) {
+      const duringActiveBallot = Boolean(opts.duringActiveBallot);
+      const deferConsultations = Boolean(opts.deferConsultations);
+      const blocking = getQuirinaleCandidacyBlockingOffices(polOrIdOrName);
+      if (!blocking || blocking.length === 0) return { resigned: false, pmResigned: false, wasTechnicalGov: false, notes: [] };
+
+      const isPlayerTarget = (
+        polOrIdOrName === 'player_leader_pol' ||
+        (typeof polOrIdOrName === 'object' && polOrIdOrName.isPlayer) ||
+        isPlayerPolitician(typeof polOrIdOrName === 'object' ? polOrIdOrName.name : polOrIdOrName)
+      );
+      const rawName = isPlayerTarget
+        ? (game.leader?.name || '')
+        : (typeof polOrIdOrName === 'object' ? polOrIdOrName.name : (getPoliticianById(polOrIdOrName)?.name || polOrIdOrName));
+      const clean = cleanPolDisplayName(rawName);
+      const cNorm = normPolName(clean);
+      const notes = [];
+      let pmResigned = false;
+      const wasTechnicalGov = Boolean(game.isTechnicalGov);
+
+      // 1. Dimissioni da Segretario Nazionale di partito
+      const secEntry = blocking.find(b => b.type === 'secretary');
+      if (secEntry) {
+        const pt = (game.parties || []).find(x => x.id === secEntry.partyId);
+        if (pt) {
+          let newSec = selectBestPartyLeaderCandidate(pt.id, {
+            excludeNames: [clean],
+            role: 'secretary',
+            fallbackGenerator: (pid, o) => generateNewPolitician(pid, o)
+          });
+          if (!newSec && pt.wingLeader && normPolName(pt.wingLeader) !== cNorm) {
+            newSec = POLITICIANS.find(p => normPolName(p.name) === normPolName(pt.wingLeader) && isPoliticianActive(p, { excludePlayer: true })) || null;
+          }
+          if (!newSec) {
+            newSec = generateNewPolitician(pt.id, { pushToRoster: true, minAge: 42, maxAge: 58 });
+          }
+          if (newSec) {
+            const newSecName = newSec.name;
+            pt.leader = newSecName;
+            pt.leaderAge = getPoliticianAge(newSec);
+            pt.leaderTrust = 78;
+            syncPartyNameWithLeader(pt, pt.leader);
+            if (pt.wingLeader && normPolName(pt.wingLeader) === normPolName(newSecName)) {
+              const altWing = selectBestPartyLeaderCandidate(pt.id, { excludeNames: [clean, newSecName], role: 'wing' });
+              pt.wingLeader = altWing ? altWing.name : '';
+              pt.wingAge = altWing ? getPoliticianAge(altWing) : null;
+            }
+            if (isPlayerTarget) {
+              game.partyRole = 'member';
+              if (pt.wingLeader && normPolName(pt.wingLeader) === cNorm) {
+                const altWing = selectBestPartyLeaderCandidate(pt.id, { excludeNames: [clean, newSecName], role: 'wing' });
+                pt.wingLeader = altWing ? altWing.name : '';
+                pt.wingAge = altWing ? getPoliticianAge(altWing) : null;
+              }
+            }
+            recordPoliticianHistory(clean, `Rassegna le dimissioni da Segretario Nazionale di ${pt.short} per candidarsi al Quirinale`, `Segretario Nazionale ${pt.short}`);
+            recordPoliticianHistory(newSecName, `Subentra come Segretario Nazionale di ${pt.short} dopo le dimissioni di ${clean} per la corsa al Colle`, `Segretario Nazionale ${pt.short}`);
+            const msg = `🏛️ <strong>Corsa al Quirinale — Dimissioni di partito:</strong> <strong>${clean}</strong> lascia la Segreteria Nazionale di <strong>${pt.name} (${pt.short})</strong> per correre al Colle. <strong>${newSecName}</strong> assume la guida del partito.`;
+            notes.push(msg);
+            addFeed(msg, 'info');
+          }
+        }
+      }
+
+      // 2. Dimissioni da Vicepresidente del Consiglio e da eventuali Ministeri (senza aprire crisi di governo)
+      if (Array.isArray(game.vicePremiers)) {
+        game.vicePremiers = game.vicePremiers.filter(vid => {
+          if (isPlayerTarget && vid === 'player_leader_pol') return false;
+          const vp = getPoliticianById(vid);
+          return vp ? normPolName(vp.name) !== cNorm : true;
+        });
+      }
+      const minEntries = blocking.filter(b => b.type === 'minister');
+      if (minEntries.length > 0 && game.cabinet) {
+        const govIds = (game.parties || []).filter(pt => pt.inGov).map(pt => pt.id);
+        for (const me of minEntries) {
+          const mId = me.ministryId;
+          const holder = game.cabinet[mId];
+          if (!holder || normPolName(holder.name) !== cNorm) continue;
+          const mObj = MINISTRIES.find(x => x.id === mId);
+          const mLabel = mObj ? mObj.name.split(' (')[0] : mId;
+          const prevPid = holder.partyId || (isPlayerTarget ? game.playerPartyId : null);
+          let subMin = POLITICIANS.find(p => prevPid && prevPid !== 'ind' && getEffectivePoliticianPartyId(p) === prevPid && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name))
+            || POLITICIANS.find(p => govIds.includes(getEffectivePoliticianPartyId(p)) && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name))
+            || POLITICIANS.find(p => getEffectivePoliticianPartyId(p) === 'tech' && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name));
+          if (!subMin) {
+            subMin = generateNewPolitician(prevPid && prevPid !== 'ind' ? prevPid : 'tech', { pushToRoster: true, minAge: 42, maxAge: 62 });
+          }
+          game.cabinet[mId] = subMin;
+          recordPoliticianHistory(clean, `Rassegna le dimissioni da Ministro (${mLabel}) per candidarsi al Quirinale`, `Ministro ${mLabel}`);
+          recordPoliticianHistory(subMin.name, `Subentra come Ministro (${mLabel}) dopo le dimissioni di ${clean} per la corsa al Colle`, `Ministro ${mLabel}`);
+          const msg = `📜 <strong>Rimpasto tecnico per il Quirinale:</strong> <strong>${clean}</strong> lascia il dicastero <strong>${mLabel}</strong> per candidarsi al Colle; subentra <strong>${subMin.name}</strong>.`;
+          notes.push(msg);
+          addFeed(msg, 'info');
+        }
+      }
+
+      // 3. Dimissioni da Presidente del Consiglio (solo Giocatore; i Premier IA in carica non si dimettono al buio)
+      if (blocking.some(b => b.type === 'pm') && isPlayerTarget) {
+        resignPlayerOffice('pm');
+        pmResigned = true;
+        const msg = `🏛️ <strong>Dimissioni a Palazzo Chigi per il Colle:</strong> <strong>${clean}</strong> rimette il mandato di Presidente del Consiglio per candidarsi alla Presidenza della Repubblica. Il governo resta in carica per gli affari correnti.`;
+        notes.push(msg);
+        addFeed(msg, 'warn');
+        if (duringActiveBallot) {
+          game._queuedPostQuirinaleConsultations = {
+            origin: 'crisis',
+            fallenPM: clean,
+            wasTechnicalGov,
+            pmResignedVoluntarily: true
+          };
+        } else if (!deferConsultations) {
+          runQuirinaleConsultationsFlow({
+            origin: 'crisis',
+            fallenPM: clean,
+            wasTechnicalGov,
+            pmResignedVoluntarily: true
+          });
+        }
+      }
+
+      enforceSingleOfficeRule();
+      syncAllPoliticianCareersWithCurrentState();
+      return { resigned: true, pmResigned, wasTechnicalGov, notes };
+    }
+
+function evaluateRareAiStepDownForQuirinale(candidatePool, college, enrichCandidate, seenNorms) {
+      if (game.stateForm === 'presidenziale') return null;
+      const top2Ids = new Set([...(game.parties || [])].sort((a, b) => (b.poll || 0) - (a.poll || 0)).slice(0, 2).map(p => p.id));
+      const totalElectors = Math.max(1, college?.totalElectors || 458);
+      const pmNorm = normPolName(game.currentPM || '');
+
+      const eligible = [];
+      for (const pol of POLITICIANS) {
+        if (!pol || pol.isPlayer) continue;
+        if (!isEligibleForPresident(pol)) continue;
+        const n = normPolName(pol.name);
+        if (!n || seenNorms.has(n) || n === pmNorm) continue;
+        const blocking = getQuirinaleCandidacyBlockingOffices(pol);
+        if (blocking.length === 0 || blocking.some(b => b.type === 'pm')) continue;
+
+        const age = getPoliticianAge(pol);
+        const clout = pol.clout || 70;
+        const comp = pol.comp || 70;
+        if (age < 66 || clout < 88 || comp < 84) continue;
+
+        const secEntry = blocking.find(b => b.type === 'secretary');
+        if (secEntry) {
+          const pt = (game.parties || []).find(p => p.id === secEntry.partyId);
+          if (!pt) continue;
+          const isTop2 = top2Ids.has(pt.id) || (pt.poll || 0) >= 16.0;
+          if (isTop2 && (pt.leaderTrust ?? 75) > 58 && age < 72) continue;
+          const otherActiveCadres = POLITICIANS.filter(x =>
+            !x.isPlayer && normPolName(x.name) !== n &&
+            getEffectivePoliticianPartyId(x) === pt.id &&
+            isPoliticianActive(x, { excludePlayer: true })
+          ).length;
+          if (otherActiveCadres < 2) continue;
+        }
+
+        const polIdeo = pol.compass?.ideoScore ?? getPartyIdeoScore((game.parties || []).find(p => p.id === getEffectivePoliticianPartyId(pol))) ?? 2.0;
+        // Verifica se l'area politica del candidato + centro copre >= 42% dei Grandi Elettori
+        let areaElectors = 0;
+        const isLeft = polIdeo < 1.75;
+        const isRight = polIdeo > 2.25;
+        (college?.parliamentBlocs || []).forEach(p => {
+          const pIdeo = getPartyIdeoScore(p);
+          if ((isLeft && pIdeo <= 2.25) || (isRight && pIdeo >= 1.75) || (!isLeft && !isRight && pIdeo >= 1.4 && pIdeo <= 2.6)) {
+            areaElectors += (p.seats || 0);
+          }
+        });
+        (college?.regionalDelegations || []).forEach(del => {
+          const dIdeo = del.ideo ?? 2.0;
+          if ((isLeft && dIdeo <= 2.25) || (isRight && dIdeo >= 1.75) || (!isLeft && !isRight && dIdeo >= 1.4 && dIdeo <= 2.6)) {
+            areaElectors += (del.votes || 0);
+          }
+        });
+        if ((areaElectors / totalElectors) < 0.42) continue;
+
+        // Non serve dimettersi se esiste già uno statista super partes >= 90 nella stessa fascia ideologica
+        const hasStrongSuperPartes = candidatePool.some(c =>
+          !c.isOutgoingPresident && (c.partisanshipLoad || 0) === 0 &&
+          (c.statesmanship || 0) >= 90 && Math.abs((c.idealIdeo ?? 2.0) - polIdeo) <= 0.45
+        );
+        if (hasStrongSuperPartes) continue;
+
+        eligible.push({ pol, polIdeo, score: clout + comp + age * 0.3 });
+      }
+
+      if (eligible.length === 0) return null;
+      // Tetto assoluto: max 1 dimissione IA per elezione presidenziale con probabilità 0.25
+      if (Math.random() >= 0.25) return null;
+
+      eligible.sort((a, b) => b.score - a.score);
+      const chosen = eligible[0].pol;
+      const res = resignBlockingOfficesForQuirinaleRun(chosen, { duringActiveBallot: true });
+      if (!res.resigned) return null;
+      chosen.isStatesperson = true;
+      seenNorms.add(normPolName(chosen.name));
+      const effPid = getEffectivePoliticianPartyId(chosen);
+      const ptObj = (game.parties || []).find(pt => pt.id === effPid);
+      const indMeta = !ptObj ? getIndependentIdeologyMeta(chosen) : null;
+      const cand = enrichCandidate({
+        id: chosen.id,
+        name: chosen.name,
+        partyId: effPid,
+        region: chosen.region || null,
+        partyBadge: ptObj ? `Esponente (${ptObj.short})` : `${indMeta.fullLabel} (${indMeta.shortBadge})`,
+        area: ptObj ? `${ptObj.name} (${ptObj.short})` : indMeta.fullLabel,
+        idealIdeo: chosen.compass?.ideoScore ?? eligible[0].polIdeo,
+        trust: Math.max(76, Math.min(92, Math.round((chosen.clout || 85) * 0.50 + (chosen.comp || 85) * 0.38 + 8))),
+        isOutgoingPresident: false,
+        termsAlreadyServed: 0,
+        desc: chosen.bio || `${chosen.name}, figura di spicco dimessasi dalle cariche esecutive/di partito per correre al Quirinale.`
+      });
+      candidatePool.push(cand);
+      return cand;
+    }
+
 export function quirinaleCampaignAction() {
       if (game.isImprisoned || game.isRetired || game.inExile) return;
       if (!isEligibleForPresident('player_leader_pol')) {
@@ -5864,15 +6084,56 @@ export function quirinaleCampaignAction() {
         alert('ℹ️ Hai già completato il giro massimo di colloqui istituzionali per questa elezione del Quirinale.');
         return;
       }
-      if (!useTurnAction('quirinale_campaign', 'Colloqui istituzionali Quirinale')) return;
-      game.ap -= 18;
-      const gain = (game.leader?.prestige || 70) >= 82 ? 4.5 : 2.8;
-      game.quirinalePlayerCampaignBoost = +(Math.min(10, (game.quirinalePlayerCampaignBoost || 0) + gain)).toFixed(1);
-      if (game.activeQuirinaleElection?.momentumMap) {
-        game.activeQuirinaleElection.momentumMap['player_cand'] = (game.activeQuirinaleElection.momentumMap['player_cand'] || 0) + gain;
+      const executeCampaign = () => {
+        if (!useTurnAction('quirinale_campaign', 'Colloqui istituzionali Quirinale')) return false;
+        game.ap -= 18;
+        const gain = (game.leader?.prestige || 70) >= 82 ? 4.5 : 2.8;
+        game.quirinalePlayerCampaignBoost = +(Math.min(10, (game.quirinalePlayerCampaignBoost || 0) + gain)).toFixed(1);
+        if (game.activeQuirinaleElection?.momentumMap) {
+          game.activeQuirinaleElection.momentumMap['player_cand'] = (game.activeQuirinaleElection.momentumMap['player_cand'] || 0) + gain;
+        }
+        addFeed(`🏛️ <strong>Colloqui di garanzia verso il Quirinale:</strong> <strong>${game.leader.name}</strong> incontra i capigruppo parlamentari e i delegati regionali per illustrare il proprio profilo istituzionale (+${gain} autorevolezza nei prossimi scrutini).`, 'ok');
+        updateAllUI();
+        return true;
+      };
+
+      const blocking = getQuirinaleCandidacyBlockingOffices('player_leader_pol');
+      if (blocking.length > 0) {
+        const labels = blocking.map(b => b.label).join(' e ');
+        const hasPm = blocking.some(b => b.type === 'pm');
+        openModal(
+          '🏛️ Incompatibilità per la corsa al Quirinale',
+          `<div style="font-size:13px; line-height:1.6; color:var(--text);">
+            Per avviare i colloqui e proporti come candidato alla <strong>Presidenza della Repubblica</strong> devi prima lasciare gli incarichi di parte e di governo attualmente ricoperti:<br><br>
+            ${blocking.map(b => `• <strong>${b.label}</strong>`).join('<br>')}<br><br>
+            ${hasPm ? '<span style="color:var(--warn);">⚠️ Dimettendoti da Presidente del Consiglio si aprirà una crisi di governo con consultazioni immediate.</span><br>' : 'La segreteria del partito e gli eventuali dicasteri saranno riassegnati immediatamente senza crisi di governo.'}
+          </div>`,
+          [
+            {
+              label: `📜 Rassegna le dimissioni da ${labels} e avvia i Colloqui (18 ⚡)`,
+              fn: () => {
+                closeModal();
+                const res = resignBlockingOfficesForQuirinaleRun('player_leader_pol', { duringActiveBallot: false, deferConsultations: true });
+                executeCampaign();
+                if (res.pmResigned) {
+                  runQuirinaleConsultationsFlow({
+                    origin: 'crisis',
+                    fallenPM: game.leader.name,
+                    wasTechnicalGov: res.wasTechnicalGov,
+                    pmResignedVoluntarily: true
+                  });
+                }
+              }
+            },
+            {
+              label: 'Annulla (resta nelle cariche attuali)',
+              fn: () => closeModal()
+            }
+          ]
+        );
+        return;
       }
-      addFeed(`🏛️ <strong>Colloqui di garanzia verso il Quirinale:</strong> <strong>${game.leader.name}</strong> incontra i capigruppo parlamentari e i delegati regionali per illustrare il proprio profilo istituzionale (+${gain} autorevolezza nei prossimi scrutini).`, 'ok');
-      updateAllUI();
+      executeCampaign();
     }
 
     /* DIRETTIVE 2 & 3 (1.9.9.3): ELEZIONE DEL PRESIDENTE DELLA REPUBBLICA (ARTT. 83–85 COST.) — 458 GRANDI ELETTORI, REPUTAZIONE ISTITUZIONALE E RIELEGGIBILITÀ */
@@ -5914,10 +6175,11 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const seenNorms = new Set();
       const candidatePool = [];
 
-      // 1. Figure super partes da PRES_CANDIDATES (eleggibili ex Art. 84: vivi, >= 50 anni, nessun tetto 90 anni)
+      // 1. Figure super partes da PRES_CANDIDATES (eleggibili ex Art. 84: vivi, >= 50 anni, nessuna carica ostativa attiva)
       PRES_CANDIDATES.forEach(pc => {
         const linkedPol = POLITICIANS.find(x => normPolName(x.name) === normPolName(pc.name));
         if (!isEligibleForPresident(linkedPol || pc)) return;
+        if (linkedPol && getQuirinaleCandidacyBlockingOffices(linkedPol).length > 0) return;
         const n = normPolName(pc.name);
         if (!n || seenNorms.has(n)) return;
         seenNorms.add(n);
@@ -5937,10 +6199,11 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         }));
       });
 
-      // 2. Statisti, giuristi, Presidenti d'Aula e senior dal roster POLITICIANS
+      // 2. Statisti, giuristi, Presidenti d'Aula e senior dal roster POLITICIANS (escluso chi ricopre cariche ostative)
       POLITICIANS.forEach(pol => {
         if (pol.isPlayer) return;
         if (!isEligibleForPresident(pol)) return;
+        if (getQuirinaleCandidacyBlockingOffices(pol).length > 0) return;
         const n = normPolName(pol.name);
         if (!n || seenNorms.has(n)) return;
         const effPid = getEffectivePoliticianPartyId(pol);
@@ -6050,6 +6313,10 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       };
 
       if (ballotNum === 1 || !game.activeQuirinaleElection || !Array.isArray(game.activeQuirinaleElection.candidates) || game.activeQuirinaleElection.candidates.length === 0) {
+        // Direttiva B.4 (1.12): al 1° scrutinio valuta al massimo 1 rara dimissione preventiva di un veterano IA (prob. 25%)
+        const steppedDownAiCand = (ballotNum === 1 && !game.activeQuirinaleElection)
+          ? evaluateRareAiStepDownForQuirinale(candidatePool, college, enrichCandidate, seenNorms)
+          : null;
         const nonOutPool = candidatePool.filter(c => !c.isOutgoingPresident);
         const leftBand = nonOutPool.filter(c => c.idealIdeo <= 1.75);
         const centerBand = nonOutPool.filter(c => c.idealIdeo > 1.75 && c.idealIdeo < 2.25);
@@ -6059,6 +6326,9 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           ...weightedPick(centerBand, 3),
           ...weightedPick(rightBand, 2)
         ];
+        if (steppedDownAiCand && !chosen.some(c => c.id === steppedDownAiCand.id)) {
+          chosen.push(steppedDownAiCand);
+        }
         const chosenIds = new Set(chosen.map(c => c.id));
         const rest = nonOutPool.filter(c => !chosenIds.has(c.id));
         if (chosen.length < 8) chosen.push(...weightedPick(rest, 8 - chosen.length));
@@ -6096,8 +6366,9 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       }
       qState.candidates = baseCandidates;
 
-      // Candidatura del giocatore (Art. 84 Cost.: vivo, >= 50 anni, diritti civili/politici, non spettatore)
-      const canPlayerCandidate = isEligibleForPresident('player_leader_pol') && !(isPlayerOutgoingPres && qState.playerDeclinedIncumbent);
+      // Candidatura del giocatore (Art. 84 Cost. + Direttiva B.3: nessuna carica ostativa Segretario/Premier/Vicepremier/Ministro)
+      const playerBlockingOffices = getQuirinaleCandidacyBlockingOffices('player_leader_pol');
+      const canPlayerCandidate = isEligibleForPresident('player_leader_pol') && playerBlockingOffices.length === 0 && !(isPlayerOutgoingPres && qState.playerDeclinedIncumbent);
       const plPartyObj = (game.playerPartyId && game.playerPartyId !== 'ind') ? game.parties.find(x => x.id === game.playerPartyId) : null;
       const plIndMeta = !plPartyObj ? getIndependentIdeologyMeta('player_leader_pol') : null;
       const playerCand = canPlayerCandidate ? enrichCandidate({
@@ -6228,7 +6499,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
         game.president.termsServed = newTermsServed;
-        vacateOfficesForPresident(winnerCand.name);
+        const vacNotes = vacateOfficesForPresident(winnerCand.name) || [];
+        vacNotes.forEach(note => addFeed(note, 'info'));
         const electedPresMeta = getPresidentIdeologyMeta(winnerCand.isPlayer ? 'player_leader_pol' : winnerCand.name);
         game.president.indArea = electedPresMeta.areaKey || null;
         game.president.area = electedPresMeta.fullLabel;
@@ -6268,6 +6540,10 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
               const qPm = game._queuedPremierCessationEvent;
               game._queuedPremierCessationEvent = null;
               openPremierCessationAnnouncementModal(qPm);
+            } else if (game._queuedPostQuirinaleConsultations) {
+              const qCons = game._queuedPostQuirinaleConsultations;
+              game._queuedPostQuirinaleConsultations = null;
+              runQuirinaleConsultationsFlow(qCons);
             }
           } }]
         );
@@ -6538,6 +6814,32 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
 
       const box = document.getElementById('mChoices');
       box.innerHTML = '';
+      const qBallotKey = `quirinale_ballot:${ballotNum}:${game.date.getFullYear()}`;
+
+      if (ballotNum === 1 && isEligibleForPresident('player_leader_pol') && playerBlockingOffices.length > 0 && !(isPlayerOutgoingPres && qState.playerDeclinedIncumbent)) {
+        const blockingLabels = playerBlockingOffices.map(b => b.label).join(' e ');
+        const btnStepDown = document.createElement('button');
+        btnStepDown.className = 'm-btn';
+        btnStepDown.style.borderColor = 'var(--gold)';
+        btnStepDown.style.background = 'rgba(234,179,8,0.10)';
+        btnStepDown.innerHTML = `
+          <strong>👑 Dimettiti da ${blockingLabels} e Accetta la Candidatura al Quirinale</strong>
+          <span>Lascia subito le cariche incompatibili per entrare tra i candidati votabili del 1° scrutinio (se sei Premier, le consultazioni per il nuovo Governo si apriranno subito dopo il giuramento del Presidente)</span>
+        `;
+        btnStepDown.onclick = () => {
+          clearPendingDecision(qBallotKey);
+          resignBlockingOfficesForQuirinaleRun('player_leader_pol', { duringActiveBallot: true });
+          if (game.activeQuirinaleElection?.momentumMap) {
+            const plStNew = computeInstitutionalStatesmanship({ isPlayer: true, name: game.leader.name });
+            const plClimateMin = plStNew.statesmanship >= 89 ? -3.0 : -7.5;
+            const plClimateSpan = plStNew.statesmanship >= 89 ? 8.0 : 13.0;
+            game.activeQuirinaleElection.momentumMap['player_cand'] = +((Math.random() * plClimateSpan + plClimateMin) + (Number(game.quirinalePlayerCampaignBoost) || 0)).toFixed(2);
+          }
+          closeModal({ resolveDecision: true, eventKey: qBallotKey });
+          openQuirinaleBallotModal(1);
+        };
+        box.appendChild(btnStepDown);
+      }
 
       allCandidates.forEach(cand => {
         const btn = document.createElement('button');
@@ -6573,7 +6875,6 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         box.appendChild(btnBlank);
       }
 
-      const qBallotKey = `quirinale_ballot:${ballotNum}:${game.date.getFullYear()}`;
       openModal(undefined, undefined, undefined, {
         kind: 'decision',
         eventKey: qBallotKey,

@@ -660,12 +660,87 @@ export function syncPlayerFlagshipIssues(partyOrId = null) {
   return game.flagshipIssues;
 }
 
+export function getQuirinaleCandidacyBlockingOffices(polOrIdOrName) {
+  if (!polOrIdOrName) return [];
+  // Nel Presidenzialismo diretto il Presidente è Capo dell'Esecutivo e leader politico: nessun obbligo di dimissioni preventive
+  if (game.stateForm === 'presidenziale') return [];
+  const isPlayerTarget = (
+    polOrIdOrName === 'player_leader_pol' ||
+    (typeof polOrIdOrName === 'object' && polOrIdOrName.isPlayer) ||
+    isPlayerPolitician(typeof polOrIdOrName === 'object' ? polOrIdOrName.name : polOrIdOrName)
+  );
+  const rawName = isPlayerTarget
+    ? (game.leader?.name || '')
+    : (typeof polOrIdOrName === 'object' ? polOrIdOrName.name : (getPoliticianById(polOrIdOrName)?.name || polOrIdOrName));
+  const clean = cleanPolDisplayName(rawName);
+  const cNorm = normPolName(clean);
+  if (!cNorm) return [];
+
+  const polObj = isPlayerTarget
+    ? ensurePlayerInPoliticians()
+    : (typeof polOrIdOrName === 'object' ? polOrIdOrName : (getPoliticianById(polOrIdOrName) || POLITICIANS.find(p => normPolName(p.name) === cNorm)));
+
+  const blocking = [];
+  const seenTypes = new Set();
+
+  // 1. Segretario Nazionale di partito
+  if (Array.isArray(game.parties)) {
+    for (const pt of game.parties) {
+      if (!pt || pt.id === 'ind' || pt.id === 'tech') continue;
+      const isSecByName = normPolName(pt.leader) === cNorm;
+      const isSecByPlayerRole = isPlayerTarget && game.partyRole === 'secretary' && game.playerPartyId === pt.id;
+      if (isSecByName || isSecByPlayerRole) {
+        blocking.push({ type: 'secretary', partyId: pt.id, label: `Segretario Nazionale (${pt.short})` });
+        seenTypes.add('secretary');
+        break;
+      }
+    }
+  }
+
+  // 2. Presidente del Consiglio dei Ministri
+  if (game.currentPM && normPolName(game.currentPM) === cNorm) {
+    blocking.push({ type: 'pm', label: 'Presidente del Consiglio dei Ministri' });
+    seenTypes.add('pm');
+  }
+
+  // 3. Vicepresidente del Consiglio
+  if (isVicePremier(polObj || clean)) {
+    blocking.push({ type: 'vice_pm', label: 'Vicepresidente del Consiglio' });
+    seenTypes.add('vice_pm');
+  }
+
+  // 4. Ministro del Governo
+  if (game.cabinet) {
+    for (const mId of Object.keys(game.cabinet)) {
+      const holder = game.cabinet[mId];
+      if (holder && holder.name && normPolName(holder.name) === cNorm) {
+        const mObj = MINISTRIES.find(x => x.id === mId);
+        const mShort = mObj ? mObj.name.split(' (')[0] : mId;
+        blocking.push({ type: 'minister', ministryId: mId, label: `Ministro ${mShort}` });
+      }
+    }
+  }
+
+  return blocking;
+}
+
 export function vacateOfficesForPresident(target) {
-  if (!target) return;
+  if (!target) return [];
+  const successionNotes = [];
   const name = typeof target === 'object' ? target.name : target;
   const clean = cleanPolDisplayName(name);
   const cNorm = normPolName(clean);
   const isPresidentialForm = (game.stateForm === 'presidenziale');
+
+  // Rimuovi sempre da Vicepresidenti del Consiglio prima di ogni altra operazione
+  if (Array.isArray(game.vicePremiers)) {
+    game.vicePremiers = game.vicePremiers.filter(vid => {
+      const vp = getPoliticianById(vid);
+      if (isPlayerPolitician(clean) && vid === 'player_leader_pol') return false;
+      if (target?.id && vid === target.id) return false;
+      return vp ? normPolName(vp.name) !== cNorm : true;
+    });
+  }
 
   const electedPol = POLITICIANS.find(p => normPolName(p.name) === cNorm || (target?.id && p.id === target.id));
   if (electedPol) {
@@ -755,6 +830,7 @@ export function vacateOfficesForPresident(target) {
     if (alt) {
       game.senateSpeaker = { id: alt.id, name: alt.name, age: getPoliticianAge(alt), partyId: getEffectivePoliticianPartyId(alt) };
       recordPoliticianHistory(alt.name, "Eletto Presidente del Senato della Repubblica", "Presidente del Senato");
+      successionNotes.push(`🏛️ <strong>Palazzo Madama:</strong> dopo l'elezione di <strong>${clean}</strong> al Quirinale, <strong>${alt.name}</strong> è il nuovo Presidente del Senato della Repubblica.`);
     }
   }
 
@@ -766,6 +842,7 @@ export function vacateOfficesForPresident(target) {
     if (alt) {
       game.chamberSpeaker = { id: alt.id, name: alt.name, age: getPoliticianAge(alt), partyId: getEffectivePoliticianPartyId(alt) };
       recordPoliticianHistory(alt.name, "Eletto Presidente della Camera dei Deputati", "Presidente della Camera");
+      successionNotes.push(`🏛️ <strong>Montecitorio:</strong> dopo l'elezione di <strong>${clean}</strong> al Quirinale, <strong>${alt.name}</strong> è il nuovo Presidente della Camera dei Deputati.`);
     }
   }
 
@@ -787,22 +864,40 @@ export function vacateOfficesForPresident(target) {
 
   // 5. Incompatibilità Presidenza di Regione
   if (game.governors) {
+    let govChanged = false;
     for (const [regId, gov] of Object.entries(game.governors)) {
       if (gov && normPolName(gov.name) === cNorm) {
+        const prevTerms = gov.termsServed || 1;
+        const prevPolId = gov.polId || (electedPol ? electedPol.id : null);
+        recordRegionalTermForPerson(clean, regId, prevTerms);
         const sub = POLITICIANS.find(p => p.region === regId && getEffectivePoliticianPartyId(p) === gov.partyId && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name))
                  || POLITICIANS.find(p => p.region === regId && getEffectivePoliticianPartyId(p) !== 'tech' && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name));
         if (sub) {
           gov.polId = sub.id;
           gov.name = sub.name;
           gov.age = getPoliticianAge(sub);
+          gov.partyId = getEffectivePoliticianPartyId(sub);
           gov.isPlayer = false;
           gov.termsServed = 1;
+          if (prevTerms >= 2) {
+            gov.termLimitedPolId = prevPolId;
+            gov.termLimitedPolNorm = cNorm;
+          }
+          const curMonth = game.date.getMonth() + 1;
+          const nextM = curMonth + 2;
+          gov.nextElectionYear = nextM > 12 ? (game.date.getFullYear() + 1) : game.date.getFullYear();
+          gov.nextElectionMonth = nextM > 12 ? (nextM - 12) : nextM;
+          recordPoliticianHistory(sub.name, `Subentra alla guida della Regione ${regId} dopo l'elezione di ${clean} al Quirinale`, `Governatore ${regId}`);
+          successionNotes.push(`🗺️ <strong>Regione ${regId}:</strong> con l'elezione di <strong>${clean}</strong> al Quirinale, <strong>${sub.name}</strong> assume la guida della Giunta verso le elezioni regionali anticipate.`);
+          govChanged = true;
         }
       }
     }
+    if (govChanged) syncGovernorsPartyAffiliation();
   }
 
   enforceSingleOfficeRule();
+  return successionNotes;
 }
 
 export function isSemestreBianco() {
