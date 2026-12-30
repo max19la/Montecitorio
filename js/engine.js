@@ -11292,25 +11292,63 @@ export function getRegionalCandidatesForElection(regId) {
             }
           }
         }
-        const rawCivic = 4.2 + Math.max(0, prest - 55) * 0.24 + Math.max(0, comp - 70) * 0.10;
+        const coreCivic = 6.2 + Math.max(0, prest - 58) * 0.36 + Math.max(0, comp - 70) * 0.16;
         let spaceMult = 1.0;
         let polarFit = 0;
         if (areaKey === 'center') {
           const effCenterSpace = centerShare + 0.22 * (1 - polIdx);
           spaceMult = Math.max(0.48, Math.min(1.12, 0.52 + 1.80 * effCenterSpace));
-          polarFit = 2.6 * (1 - polIdx) - 6.5 * Math.max(0, polIdx - 0.45);
+          polarFit = 3.6 * (1 - polIdx) - 4.5 * Math.max(0, polIdx - 0.48);
         } else {
           const poleShare = (areaKey === 'left') ? leftShare : rightShare;
           spaceMult = Math.max(0.50, Math.min(1.22, 0.50 + 1.05 * poleShare));
           polarFit = (areaKey === domPole)
-            ? (1.8 + 3.4 * polIdx)
-            : (-2.2 - 2.5 * polIdx);
+            ? (2.2 + 8.8 * polIdx)
+            : (-3.2 - 3.8 * polIdx);
         }
-        const nativeBonus = isNatCand ? 3.8 : -2.5;
-        const windowBonus = ((gov?.approval ?? 55) <= 42 ? (43 - (gov?.approval ?? 55)) * 0.26 : 0) + (incumbentTermLimitReached ? 2.2 : 0);
-        const incBonus = isIncCand ? (6.5 + ((gov?.approval ?? 55) - 50) * 0.22) : 0;
+        const nativeMod = isNatCand ? 4.2 : -3.0;
+        const specialRegBonus = (["Valle d'Aosta", "Sardegna", "Molise", "Basilicata"].includes(regId) && areaKey !== oppPole) ? 3.2 : 0;
+        const openOrCrisisBonus = (incumbentTermLimitReached ? 4.8 : 0) + ((gov?.approval ?? 55) < 46 ? (46 - (gov?.approval ?? 55)) * 0.38 : 0) + specialRegBonus;
+        const incIndBonus = isIncCand ? (13.5 + ((gov?.approval ?? 55) - 50) * 0.32) : 0;
+        const strongPartyIncPenalty = (!incumbentTermLimitReached && !isIncCand && gov && !isIndependentGovernor(gov) && (gov.approval ?? 55) >= 52) ? 5.5 : 0;
         const supportShare = 0.72 * supportedPollSum;
-        const baseShare = +Math.max(2.5, rawCivic * spaceMult + nativeBonus + polarFit + windowBonus + incBonus + supportShare).toFixed(2);
+        const rawTarget = Math.max(3.0, (coreCivic * spaceMult) + nativeMod + polarFit + openOrCrisisBonus + incIndBonus + supportShare - strongPartyIncPenalty);
+
+        // Direttiva F.2 (1.12): voto disgiunto e attrazione civica a somma conservata dalle coalizioni/liste ideologicamente prossime
+        const partyCands = list.filter(c => !c.isIndependent && (c.baseShare || 0) > 1.0);
+        const competitivePartyCount = partyCands.filter(c => (c.baseShare || 0) >= 15.0).length;
+        const fragDamp = competitivePartyCount >= 4 ? 0.72 : 1.0;
+        const drawPool = Math.max(0, (rawTarget - 7.5) * 0.64) * fragDamp;
+        let sumTaken = 0;
+        if (drawPool > 0 && partyCands.length > 0) {
+          const weights = partyCands.map(c => {
+            let candIdeo = 2.0;
+            if (c.coalId && c.coalId !== 'none') {
+              const members = game.parties.filter(pt => pt.coalId === c.coalId);
+              const wSum = members.reduce((s, pt) => s + Math.max(0.1, regShare(pt)), 0);
+              if (wSum > 0) candIdeo = members.reduce((s, pt) => s + getPartyIdeoScore(pt) * Math.max(0.1, regShare(pt)), 0) / wSum;
+            } else {
+              const pt = game.parties.find(x => x.id === c.partyId);
+              if (pt) candIdeo = getPartyIdeoScore(pt);
+            }
+            const prox = Math.max(0.08, 1 - Math.abs(candIdeo - cIdeo) / 1.35);
+            const incShield = (c.isIncumbent && (gov?.approval ?? 55) >= 54) ? 0.55 : 1.0;
+            return Math.max(0.01, (c.baseShare || 0) * prox * incShield);
+          });
+          const sumW = weights.reduce((s, w) => s + w, 0);
+          if (sumW > 0) {
+            partyCands.forEach((c, idx) => {
+              const shareWanted = drawPool * (weights[idx] / sumW);
+              const maxTake = Math.max(0, Math.min((c.baseShare || 0) * 0.38, (c.baseShare || 0) - 1.0));
+              const taken = Math.min(maxTake, shareWanted);
+              if (taken > 0) {
+                c.baseShare = +((c.baseShare || 0) - taken).toFixed(2);
+                sumTaken += taken;
+              }
+            });
+          }
+        }
+        const baseShare = +(Math.min(7.5, rawTarget) + (rawTarget - Math.min(7.5, rawTarget)) * 0.36 + sumTaken).toFixed(2);
         return {
           polId: polObj.id || (isPlCand ? 'player_leader_pol' : norm(polObj.name)),
           name: polObj.name,
@@ -11349,10 +11387,11 @@ export function getRegionalCandidatesForElection(regId) {
         }
       }
 
-      // 3) Candidato civico indipendente IA (prob. 42%, sale a 68% con giunta in crisi o fine 2° mandato; area guidata da polIdx)
+      // 3) Candidato civico indipendente IA (Direttiva F.1: prob. 48%, sale a 75% in crisi, fine 2° mandato o regioni autonome/speciali)
       if (!hasAiInd) {
         const h = hashRegElec(`${regId}:${gov?.nextElectionYear || game.date.getFullYear()}`);
-        const prob = ((gov?.approval ?? 55) <= 40 || incumbentTermLimitReached) ? 0.68 : 0.42;
+        const isSpecialOrAuton = ["Valle d'Aosta", "Sardegna", "Friuli-Venezia Giulia", "Sicilia"].includes(regId);
+        const prob = ((gov?.approval ?? 55) <= 42 || incumbentTermLimitReached || isSpecialOrAuton) ? 0.75 : 0.48;
         if ((h % 100) / 100 < prob) {
           const areaRoll = ((h >>> 8) % 100) / 100;
           let desiredArea = 'center';
@@ -11381,10 +11420,12 @@ export function getRegionalCandidatesForElection(regId) {
               : (desiredArea === 'right'
                 ? +(2.46 + ((h % 45) / 100)).toFixed(2)
                 : +(1.85 + ((h % 31) / 100)).toFixed(2));
+            const highProfileProb = ((polIdx >= 0.45 && desiredArea === domPole) || incumbentTermLimitReached) ? 0.46 : 0.32;
+            const isHighProfile = (((h >>> 16) % 100) / 100) < highProfileProb;
             aiIndPol = generateNewPolitician('ind', { pushToRoster: true, region: regId, minAge: 42, maxAge: 66, targetIdeo });
-            aiIndPol.clout = 75 + (h % 13);
+            aiIndPol.clout = isHighProfile ? (85 + (h % 10)) : (74 + (h % 9));
             aiIndPol.prestige = aiIndPol.clout;
-            aiIndPol.comp = 78 + ((h >>> 4) % 13);
+            aiIndPol.comp = isHighProfile ? (84 + ((h >>> 4) % 10)) : (76 + ((h >>> 4) % 9));
             aiIndPol.role = getIndependentIdeologyMeta(aiIndPol).fullLabel;
             invalidatePoliticianCache();
           }
@@ -11506,8 +11547,9 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
 
       let sum = 0;
       const scored = cands.map(c => {
-        // Oscillazione elettorale proporzionale e realistica (nessun ribaltamento sistematico dei piccoli partiti)
-        let s = c.baseShare * (1 + (Math.random() * 0.12 - 0.06)) + (Math.random() * 1.4 - 0.7);
+        // Oscillazione elettorale proporzionale e realistica (±9% civici/indipendenti, ±6% coalizioni partitiche)
+        const varSpan = c.isIndependent ? 0.18 : 0.12;
+        let s = c.baseShare * (1 + (Math.random() * varSpan - (varSpan / 2))) + (Math.random() * 1.4 - 0.7);
         const matchesPlayer = (game.playerPartyId === 'ind' || game.partyRole === 'independent')
           ? (normPolName(c.name) === normPolName(game.leader.name) || c.polId === 'player_leader_pol')
           : ((c.partyId === game.playerPartyId) || (myCoal && String(c.coalId || '').toLowerCase() === myCoal));
