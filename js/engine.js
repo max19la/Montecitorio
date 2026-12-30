@@ -123,6 +123,7 @@ import {
   formatReferendumRibbon,
   classifyIndependentCompassArea,
   getIndependentIdeologyMeta,
+  getPresidentIdeologyMeta,
   isIndependentGovernor,
   getGovernorVisualMeta,
   syncGovernorsPartyAffiliation,
@@ -6007,24 +6008,27 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const outNorm = normPolName(outgoingPresName);
         outgoingAICand = candidatePool.find(c => normPolName(c.name) === outNorm) || null;
         if (!outgoingAICand) {
+          const outIndMeta = getPresidentIdeologyMeta(outgoingPresPol || outgoingPresName);
           outgoingAICand = enrichCandidate({
             id: outgoingPresPol?.id || 'outgoing_pres_cand',
             name: outgoingPresName,
-            partyId: 'tech',
+            partyId: 'ind',
             region: outgoingPresPol?.region || null,
-            partyBadge: `Presidente della Repubblica uscente (${game.president.termsServed || 1}° mandato)`,
-            area: 'Presidente della Repubblica uscente — neutrale',
+            partyBadge: `Presidente della Repubblica uscente (${game.president.termsServed || 1}° mandato · ${outIndMeta.shortBadge})`,
+            area: outIndMeta.fullLabel,
             idealIdeo: outgoingPresPol?.compass?.ideoScore ?? 2.0,
             trust: Math.max(50, Math.min(98, Math.round(game.president.trust || 82))),
             isOutgoingPresident: true,
             termsAlreadyServed: game.president.termsServed || 1,
-            desc: `Capo dello Stato uscente al termine del ${game.president.termsServed || 1}° settennato (Fiducia: ${game.president.trust || 80}%).`
+            desc: `Capo dello Stato uscente (${outIndMeta.fullLabel}) al termine del ${game.president.termsServed || 1}° settennato (Fiducia: ${game.president.trust || 80}%).`
           });
         } else {
+          const outIndMeta = getPresidentIdeologyMeta(outgoingPresPol || outgoingPresName);
           outgoingAICand.isOutgoingPresident = true;
           outgoingAICand.termsAlreadyServed = game.president.termsServed || 1;
           outgoingAICand.trust = Math.max(50, Math.min(98, Math.round(game.president.trust || outgoingAICand.trust || 82)));
-          outgoingAICand.partyBadge = `Presidente della Repubblica uscente (${outgoingAICand.termsAlreadyServed}° mandato)`;
+          outgoingAICand.area = outIndMeta.fullLabel;
+          outgoingAICand.partyBadge = `Presidente della Repubblica uscente (${outgoingAICand.termsAlreadyServed}° mandato · ${outIndMeta.shortBadge})`;
         }
       }
 
@@ -6220,16 +6224,18 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const newTermsServed = isReelected ? (prevTerms + 1) : 1;
         game.president.name = winnerCand.name;
         game.president.age = winnerCand.age;
-        game.president.area = 'Presidente della Repubblica — neutrale';
         game.president.endDate = new Date(game.date.getFullYear() + 7, game.date.getMonth(), game.date.getDate());
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
         game.president.termsServed = newTermsServed;
-        registerNewPresidentTerm({ name: winnerCand.name, area: game.president.area, termNumber: newTermsServed });
+        vacateOfficesForPresident(winnerCand.name);
+        const electedPresMeta = getPresidentIdeologyMeta(winnerCand.isPlayer ? 'player_leader_pol' : winnerCand.name);
+        game.president.indArea = electedPresMeta.areaKey || null;
+        game.president.area = electedPresMeta.fullLabel;
+        registerNewPresidentTerm({ name: winnerCand.name, area: electedPresMeta.fullLabel, termNumber: newTermsServed });
         if (winnerCand.isPlayer) {
           game.presTermsServed = (game.presTermsServed || 0) + 1;
         }
-        vacateOfficesForPresident(winnerCand.name);
         if (winnerCand.id === 'draghi' || winnerCand.id === 'draghi_p') game.spread = Math.max(65, game.spread - 22);
 
         const mandateTag = isReelected ? `Rieletto Presidente della Repubblica Italiana (${newTermsServed}° mandato, ${ballotNum}° scrutinio, ${votes} voti)` : `Eletto Presidente della Repubblica Italiana (${ballotNum}° scrutinio, ${votes} voti)`;
@@ -6240,18 +6246,18 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           game.partyRole = 'president_rep';
           game.playerPartyId = 'ind';
           game.leader.prestige = Math.min(100, (game.leader.prestige || 75) + (isReelected ? 10 : 16));
-          addFeed(`👑 <strong>${isReelected? `STORICA RIELEZIONE (${newTermsServed}° MANDATO)` : 'STORICA FUMATA BIANCA'} AL ${ballotNum}° SCRUTINIO (${votes}/${totalElectors} voti)!</strong> <strong>${game.leader.name}</strong> è ${isReelected ? 'rieletto' : 'eletto'} <strong>Presidente della Repubblica Italiana</strong>!`, 'ok');
-          setTicker(`HABEMUS PRAESIDENTEM: ${game.leader.name} ${isReelected ? `rieletto (${newTermsServed}° mandato)` : 'eletto'} Presidente della Repubblica con ${votes} voti!`);
+          addFeed(`👑 <strong>${isReelected? `STORICA RIELEZIONE (${newTermsServed}° MANDATO)` : 'STORICA FUMATA BIANCA'} AL ${ballotNum}° SCRUTINIO (${votes}/${totalElectors} voti)!</strong> <strong>${game.leader.name}</strong> (${electedPresMeta.fullLabel}) è ${isReelected ? 'rieletto' : 'eletto'} <strong>Presidente della Repubblica Italiana</strong>!`, 'ok');
+          setTicker(`HABEMUS PRAESIDENTEM: ${game.leader.name} (${electedPresMeta.fullLabel}) ${isReelected ? `rieletto (${newTermsServed}° mandato)` : 'eletto'} Presidente della Repubblica con ${votes} voti!`);
         } else {
-          addFeed(`🔔 <strong>${isReelected? `RIELEZIONE AL QUIRINALE (${newTermsServed}° MANDATO)` : 'FUMATA BIANCA'} AL ${ballotNum}° SCRUTINIO (${votes}/${totalElectors} voti)!</strong> <strong>${winnerCand.name} (${winnerCand.age}a)</strong> è ${isReelected ? 'rieletto' : 'eletto'} Presidente della Repubblica! ${noteTxt}`, 'ok');
-          setTicker(`QUIRINALE: ${winnerCand.name} ${isReelected ? `rieletto (${newTermsServed}° mandato)` : 'eletto'} al ${ballotNum}° scrutinio (${votes} voti)!`);
+          addFeed(`🔔 <strong>${isReelected? `RIELEZIONE AL QUIRINALE (${newTermsServed}° MANDATO)` : 'FUMATA BIANCA'} AL ${ballotNum}° SCRUTINIO (${votes}/${totalElectors} voti)!</strong> <strong>${winnerCand.name} (${winnerCand.age}a, ${electedPresMeta.fullLabel})</strong> è ${isReelected ? 'rieletto' : 'eletto'} Presidente della Repubblica! ${noteTxt}`, 'ok');
+          setTicker(`QUIRINALE: ${winnerCand.name} (${electedPresMeta.fullLabel}) ${isReelected ? `rieletto (${newTermsServed}° mandato)` : 'eletto'} al ${ballotNum}° scrutinio (${votes} voti)!`);
         }
         syncAllPoliticianCareersWithCurrentState();
         document.getElementById('mTag').textContent = `HABEMUS PRAESIDENTEM • ${ballotNum}° SCRUTINIO (${votes} VOTI SU ${totalElectors})`;
         openModal(`👑 ${isReelected? `Rielezione al Quirinale (${newTermsServed}° Mandato)` : 'Fumata Bianca a Montecitorio'}: ${winnerCand.name}!`,
           `<div style="font-size:13px; line-height:1.6; color:var(--text);">
             La campana di Montecitorio suona a distesa: al <strong>${ballotNum}° scrutinio</strong> il Parlamento in seduta comune e i delegati regionali hanno ${isReelected ? `<strong>rieletto per un ${newTermsServed}° mandato settennale</strong>` : 'eletto'} <strong>${winnerCand.name} (${winnerCand.age} anni)</strong> <strong>Presidente della Repubblica Italiana</strong> con <strong>${votes} voti</strong> su ${totalElectors} Grandi Elettori (quorum richiesto: ${quorum}).<br><br>
-            • <strong>Profilo Costituzionale:</strong> ${winnerCand.partyBadge || 'Personalità neutrale'} · Indice Statista: <strong>${winnerCand.statesmanship}/99</strong><br>
+            • <strong>Collocazione Ideologica:</strong> <strong style="color:${electedPresMeta.readableColor};">${electedPresMeta.fullLabel} (${electedPresMeta.shortBadge})</strong> · Indice Statista: <strong>${winnerCand.statesmanship}/99</strong><br>
             • <strong>Mandato Settennale:</strong> fino al <strong>${fmtDate(game.president.endDate)}</strong><br>
             ${winnerCand.isPlayer ? `<div style="margin-top:8px; padding:8px 10px; background:rgba(234,179,8,0.14); border:1px solid var(--gold); border-radius:8px; color:var(--gold-lt); font-weight:700;">👑 Hai giurato fedeltà alla Costituzione davanti alle Camere riunite: esercita le prerogative super partes del Colle nella scheda <em>Emiciclo & Quirinale</em>!</div>` : ''}
           </div>`,
@@ -9512,9 +9518,11 @@ export function applyStateFormChange(sfOrId, opts = {}) {
       if (prevForm === 'presidenziale' && sf.id !== 'presidenziale') {
         if (game.president.isPlayer && game.playerPartyId !== 'ind') {
           const guarantor = PRES_CANDIDATES.find(c => normPolName(c.name) !== normPolName(game.leader.name) && !game.parties.some(pt => normPolName(pt.leader) === normPolName(c.name))) || { name: 'Sergio Mattarella', age: 85 };
+          const gMeta = getIndependentIdeologyMeta(guarantor.name);
           game.president.name = guarantor.name;
           game.president.age = guarantor.age || 75;
-          game.president.area = 'Presidente della Repubblica — neutrale';
+          game.president.indArea = gMeta.areaKey;
+          game.president.area = gMeta.fullLabel;
           game.president.isPlayer = false;
         } else if (normPolName(game.president.name) === normPolName(game.currentPM)) {
           const leadGovP = [...game.parties].filter(x => x.inGov && x.seats > 0).sort((a, b) => b.seats - a.seats)[0]
@@ -9522,13 +9530,17 @@ export function applyStateFormChange(sfOrId, opts = {}) {
           if (game.president.isPlayer) {
             game.partyRole = 'president_rep';
             game.playerPartyId = 'ind';
-            game.president.area = 'Presidente della Repubblica — neutrale';
+            const plMeta = getIndependentIdeologyMeta('player_leader_pol');
+            game.president.indArea = plMeta.areaKey;
+            game.president.area = plMeta.fullLabel;
             if (leadGovP) game.currentPM = leadGovP.leader;
           } else {
             const guarantor = PRES_CANDIDATES.find(c => normPolName(c.name) !== normPolName(game.currentPM) && !game.parties.some(pt => normPolName(pt.leader) === normPolName(c.name))) || { name: 'Sergio Mattarella', age: 85 };
+            const gMeta2 = getIndependentIdeologyMeta(guarantor.name);
             game.president.name = guarantor.name;
             game.president.age = guarantor.age || 75;
-            game.president.area = 'Presidente della Repubblica — neutrale';
+            game.president.indArea = gMeta2.areaKey;
+            game.president.area = gMeta2.fullLabel;
           }
         }
       }

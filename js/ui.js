@@ -80,6 +80,7 @@ import {
   isPlayerCoalitionMajoritySecretary,
   getPoliticianCurrentCompass,
   getIndependentIdeologyMeta,
+  getPresidentIdeologyMeta,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
   setDraftIsReshuffle,
@@ -314,7 +315,8 @@ function fmtShortIt(d) {
 
 function resolveHolderPartyMeta(holderName, explicitPartyId = null, forceSuperPartes = false) {
   if (forceSuperPartes) {
-    return { short: 'QUIR.', color: '#e2e8f0', readable: '#fde68a', fullLabel: 'neutrale — Quirinale' };
+    const pm = getPresidentIdeologyMeta(holderName);
+    return { short: pm.shortBadge, color: pm.solidColor, readable: pm.readableColor, fullLabel: pm.fullLabel };
   }
   const clean = cleanPolDisplayName(holderName);
   if (!clean || clean === 'Vacante' || clean === 'N/D') {
@@ -470,7 +472,8 @@ export function renderMapCorners() {
       daysLeft, _countryIndPrev.delta
     ],
     inst: [
-      game.president?.name, game.currentPM, game.chamberSpeaker?.name, game.senateSpeaker?.name,
+      game.president?.name, game.president?.indArea || '', game.president?.termsServed || 1,
+      game.currentPM, game.chamberSpeaker?.name, game.senateSpeaker?.name,
       game.leader?.name, stateLabel
     ]
   });
@@ -590,11 +593,11 @@ export function renderMapCorners() {
 
   const holders = [
     {
-      role: 'Pres. Repubblica',
+      role: (Number(game.president?.termsServed) || 1) >= 2 ? `Pres. Repubblica · ${game.president.termsServed}° mand.` : 'Pres. Repubblica',
       name: presName,
       clickId: game.president?.isPlayer ? 'player_leader_pol' : presName,
       isMe: Boolean(game.president?.isPlayer || normPolName(presName) === leaderNorm),
-      meta: resolveHolderPartyMeta(presName, isPresidential ? null : 'ind', !isPresidential)
+      meta: resolveHolderPartyMeta(presName, isPresidential ? null : 'ind', false)
     },
     {
       role: game.currentGovCaretaker ? `Reggente · ${game.currentGovName || 'Governo'}` : `Pres. Consiglio · ${game.currentGovName || 'Governo'}`,
@@ -1199,9 +1202,9 @@ export function renderSetupPoliticiansList(showAll = false) {
 
   const rowsHtml = filtered.slice(0, limit).map(({ pol, prof }) => {
     const isSel = pol.id === selectedId;
-    const indM = (!prof.partyObj && !prof.isPresidentRep) ? (prof.indMeta || getIndependentIdeologyMeta(pol)) : null;
-    const col = prof.partyObj ? prof.partyObj.color : (prof.isPresidentRep ? '#e2e8f0' : indM.solidColor);
-    const short = prof.partyObj ? prof.partyObj.short : (prof.isPresidentRep ? 'QUIR.' : indM.shortBadge);
+    const indM = !prof.partyObj ? (prof.indMeta || getIndependentIdeologyMeta(pol)) : null;
+    const col = prof.partyObj ? prof.partyObj.color : indM.solidColor;
+    const short = prof.partyObj ? prof.partyObj.short : indM.shortBadge;
     const safeId = String(pol.id).replace(/'/g, "\\'");
     return `
       <div class="p-card ${isSel ? 'sel' : ''}" data-pol-id="${pol.id}" style="padding:6px 8px; gap:8px; cursor:pointer; align-items:center;" onclick="selectSetupPoliticianById('${safeId}')">
@@ -1259,12 +1262,10 @@ export function applyPresetPreview() {
       }
 
       const ideoVal = pol.compass?.ideoScore ?? legacyPreset?.ideo ?? 2.0;
-      const indMetaPrev = (!prof.partyObj && !prof.isPresidentRep) ? (prof.indMeta || getIndependentIdeologyMeta(pol)) : null;
+      const indMetaPrev = !prof.partyObj ? (prof.indMeta || getIndependentIdeologyMeta(pol)) : null;
       const partyBadgeTxt = prof.partyObj
         ? `<strong style="color:${readablePartyColor(prof.partyObj.color)};">${prof.partyObj.name} (${prof.partyObj.short})</strong>`
-        : (prof.isPresidentRep
-          ? `<strong style="color:#fde68a;">Quirinale — neutrale</strong>`
-          : `<strong style="color:${indMetaPrev.readableColor};">${indMetaPrev.fullLabel} (${indMetaPrev.shortBadge})</strong>`);
+        : `<strong style="color:${indMetaPrev.readableColor};">${indMetaPrev.fullLabel} (${indMetaPrev.shortBadge})</strong>`;
       const descTxt = pol.bio || legacyPreset?.desc || (Array.isArray(pol.history) && pol.history.length ? pol.history.slice(0, 2).join(' • ') : `${pol.role || 'Esponente politico italiano'} (${pol.region || 'Italia'}).`);
 
       document.getElementById('presetInfoCard').innerHTML = `
@@ -1603,10 +1604,9 @@ export function filterCareerPoliticiansDir(queryStr = '') {
       listEl.innerHTML = shown.map(pol => {
         const curPid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
         const pt = partyById.get(curPid);
-        const isSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(pol.name) === normPolName(game.president?.name));
-        const indMeta = (!pt && !isSittingPres) ? getIndependentIdeologyMeta(pol) : null;
-        const col = pt ? readablePartyColor(pt.color) : (isSittingPres ? '#fde68a' : indMeta.readableColor);
-        const short = pt ? pt.short : (isSittingPres ? 'QUIR.' : indMeta.shortBadge);
+        const indMeta = !pt ? getIndependentIdeologyMeta(pol) : null;
+        const col = pt ? readablePartyColor(pt.color) : indMeta.readableColor;
+        const short = pt ? pt.short : indMeta.shortBadge;
         const safeId = String(pol.id).replace(/'/g, "\\'");
         return `<button type="button" class="albo-pol-card" onclick="openPoliticianCardModal('${safeId}')">
           <span style="width:28px; height:28px; border-radius:50%; border:1.5px solid ${col}; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>
@@ -2551,7 +2551,7 @@ export function renderPersonalCardTab() {
             <table class="dossier-table" style="margin-bottom:12px;">
               <tr><th>Nome e Cognome</th><td><strong>${game.leader.name}</strong></td></tr>
               <tr><th>Età / Regione</th><td>${game.leader.age} anni · ${game.leader.region}</td></tr>
-              <tr><th>Appartenenza</th><td>${isInd ? (isSuperPartesPres ? 'neutrale — Quirinale' : `<strong style="color:${indMetaSelf.readableColor};">${indMetaSelf.fullLabel} (${indMetaSelf.shortBadge})</strong>`) : `${p.name} (${p.short})`}</td></tr>
+              <tr><th>Appartenenza</th><td>${isInd ? `<strong style="color:${indMetaSelf.readableColor};">${indMetaSelf.fullLabel} (${indMetaSelf.shortBadge})</strong>` : `${p.name} (${p.short})`}</td></tr>
               <tr><th>Ruolo / Carica</th><td style="color:var(--gold-lt);">${curOffice}</td></tr>
               <tr><th>Orientamento</th><td>${getIdeoLabel(game.leader.personalIdeo)} (${game.leader.personalIdeo}/4.0)</td></tr>
               <tr><th>Gradimento Personale</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#d8b4fe;">${Math.round(game.leader.prestige)}%</strong> <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('prestige')">ⓘ</button></td></tr>
@@ -2936,7 +2936,7 @@ function _legacyRenderCareerTabUnused() {
             </div>
             <p style="margin-bottom:6px;">
               Orientamento Ideologico: <strong style="color:var(--gold-lt);">${ideoLabel} (${myIdeo}/4.0)</strong><br>
-              Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? '👑 Presidente della Repubblica Italiana — Garante neutrale (Quirinale)' : (isInd ? `📄 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
+              Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? `👑 Presidente della Repubblica Italiana (${getIndependentIdeologyMeta('player_leader_pol').fullLabel} · ${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isInd ? `📄 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
             </p>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--bg-1); padding:7px; border-radius:6px; font-size:11px; text-align:center; margin-bottom:8px;">
               <div>Prestigio Personale<br><strong style="color:#d8b4fe; font-size:13px;">${game.leader.prestige}%</strong></div>
@@ -5092,9 +5092,10 @@ export function buildRepublicPresidentAlboEntries() {
         const pr = inGameRaw[i];
         if (!pr) continue;
         const isCurrent = !pr.endDateStr;
+        const pMeta = getPresidentIdeologyMeta(pr.name || '');
         entries.push({
           surname: pr.surname || extractItalianSurname(pr.name || 'Presidente'),
-          alignment: pr.alignment || classifyPersonAlignment5(pr.name || ''),
+          alignment: pMeta?.fullLabel || pr.alignment || 'Indipendente di Centro',
           term: Number(pr.term) || 1,
           start: formatLongItalianDateStr(pr.startDateStr || ''),
           end: isCurrent ? null : formatLongItalianDateStr(pr.endDateStr || ''),
@@ -5103,9 +5104,10 @@ export function buildRepublicPresidentAlboEntries() {
       }
 
       if (!isInitialMattarella && inGameRaw.length === 0) {
+        const curMeta = getPresidentIdeologyMeta(curName);
         entries.push({
           surname: extractItalianSurname(curName),
-          alignment: classifyPersonAlignment5(curName, game.president?.area || ''),
+          alignment: curMeta?.fullLabel || 'Indipendente di Centro',
           term: Number(game.president?.termsServed) || 1,
           start: formatLongItalianDateStr(fmtDate(game.date)),
           end: null,
@@ -5137,10 +5139,12 @@ export function renderQuirinaleTab() {
       const partyById = new Map((game.parties || []).map(pt => [pt.id, pt]));
       const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
       const presStyle = resolvePersonVisualStyle(curName, partyById);
-      const curAlign5 = classifyPersonAlignment5(curName, game.president?.area || '');
+      const presMeta = getPresidentIdeologyMeta(curName);
+      const curAlignLabel = presMeta?.fullLabel || 'Indipendente di Centro';
+      const presColor = presMeta?.readableColor || presStyle.color;
       const entries = buildRepublicPresidentAlboEntries();
       const curEntry = entries[0] || { term: /mattarella/i.test(curName) ? 2 : 1 };
-      const curTerm = Number(curEntry.term) || 1;
+      const curTerm = Number(game.president?.termsServed) || Number(curEntry.term) || 1;
       const termSuffix = curTerm >= 2 ? ` — ${curTerm}° mandato` : '';
       const isPresidential = (game.stateForm === 'presidenziale');
       const canAct = (!game.isImprisoned && !game.isRetired);
@@ -5148,7 +5152,7 @@ export function renderQuirinaleTab() {
       const canQuirinaleCampaign = (canAct && !game.president.isPlayer && !game.isDictatorship && game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120);
 
       const qSig = [
-        curName, curAlign5, curTerm,
+        curName, curAlignLabel, curTerm,
         Math.round(game.president?.trust || 0),
         game.president?.endDate ? new Date(game.president.endDate).getTime() : 0,
         game.president?.isPlayer ? 1 : 0,
@@ -5211,7 +5215,7 @@ export function renderQuirinaleTab() {
       box.innerHTML = `
         <div class="gov-v11-hero">
           <h2 class="gov-v11-title">
-            Presidente della Repubblica: <span class="gov-v11-surname" style="color:${presStyle.color};" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.surname}</span><span class="gov-v11-align">(${curAlign5})${termSuffix}</span>
+            Presidente della Repubblica: <span class="gov-v11-surname" style="color:${presColor};" onclick="openPoliticianCardModal('${presStyle.polId}')">${presStyle.surname}</span><span class="gov-v11-align">(${curAlignLabel})${termSuffix}</span>
           </h2>
           <div style="margin-top:8px; font-size:12.5px; color:var(--muted);">
             Scadenza mandato: <strong style="color:#f8fafc;">${fmtDate(game.president.endDate)}</strong> · Fiducia nel Presidente: <strong style="color:#fde68a;">${Math.round(game.president.trust || 0)}%</strong>
@@ -5592,10 +5596,7 @@ export function updateAllUI() {
           logoEl.innerHTML = '';
           if (logoEl.dataset) logoEl.dataset.curParty = 'ind';
         }
-        const isSuperPartesPres = Boolean(game.president?.isPlayer && game.stateForm !== 'presidenziale');
-        const topIndMeta = isSuperPartesPres
-          ? { fullLabel: 'neutrale', shortBadge: 'QUIR.' }
-          : getIndependentIdeologyMeta('player_leader_pol');
+        const topIndMeta = getIndependentIdeologyMeta('player_leader_pol');
         if (partyNameEl) partyNameEl.textContent = topIndMeta.fullLabel;
         if (partyShortEl) partyShortEl.textContent = topIndMeta.shortBadge;
       } else {
@@ -5877,10 +5878,9 @@ export function openPoliticianCardModal(polId) {
   }
 
   const pt = game.parties.find(x => x.id === target.partyId);
-  const isTargetSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(target.name) === normPolName(game.president?.name));
-  const targetIndMeta = (!pt && !isTargetSittingPres) ? getIndependentIdeologyMeta(target) : null;
-  const partyColor = pt ? pt.color : (isTargetSittingPres ? '#e2e8f0' : targetIndMeta.solidColor);
-  const partyName = pt ? `${pt.name} (${pt.short})` : (isTargetSittingPres ? 'neutrale — Quirinale' : `${targetIndMeta.fullLabel} (${targetIndMeta.shortBadge})`);
+  const targetIndMeta = !pt ? getIndependentIdeologyMeta(target) : null;
+  const partyColor = pt ? pt.color : targetIndMeta.solidColor;
+  const partyName = pt ? `${pt.name} (${pt.short})` : `${targetIndMeta.fullLabel} (${targetIndMeta.shortBadge})`;
   const activeOffice = getPersonCurrentOffice(target.name);
   const curOffice = activeOffice || target.role || 'Membro dell\'Assemblea';
 
@@ -6862,9 +6862,9 @@ export function onGlobalSearchInput(rawVal) {
       const curPid = (game.politicianPartyMap && game.politicianPartyMap[pol.id]) ? game.politicianPartyMap[pol.id] : pol.partyId;
       const pt = (game.parties || []).find(x => x.id === curPid);
       const isSittingPres = Boolean(game.stateForm !== 'presidenziale' && normPolName(pol.name) === normPolName(game.president?.name));
-      const indMeta = (!pt && !isSittingPres) ? getIndependentIdeologyMeta(pol) : null;
-      const pColor = pt?.color || (isSittingPres ? '#fde68a' : indMeta.readableColor);
-      const pLabel = pt ? pt.short : (isSittingPres ? 'Quirinale — neutrale' : `${indMeta.fullLabel} (${indMeta.shortBadge})`);
+      const indMeta = !pt ? getIndependentIdeologyMeta(pol) : null;
+      const pColor = pt?.color || indMeta.readableColor;
+      const pLabel = pt ? pt.short : `${indMeta.fullLabel} (${indMeta.shortBadge})${isSittingPres ? ' · Pres. Repubblica' : ''}`;
       const ageTxt = getPoliticianAge(pol);
       const statusTag = pol.isDeceased ? ` • [Scomparso${pol.deceasedYear ? ` nel ${pol.deceasedYear}` : ''}]` : (pol.isRetiredPol ? ' • [Ritirato]' : '');
       return `

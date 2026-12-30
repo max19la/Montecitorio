@@ -101,7 +101,7 @@ export const game = {
       exileHost:null,
       outlawedParties:[],
       // ALTE CARICHE DELLO STATO: QUIRINALE + PRESIDENTI DI SENATO E CAMERA (PUNTO 20)
-      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Presidente della Repubblica", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2 },
+      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Indipendente di Sinistra", indArea:"left", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2 },
       senateSpeaker:{ id:'larussa', name:"Ignazio La Russa", age:79, partyId:"fdi" },
       chamberSpeaker:{ id:'fontana_l', name:"Lorenzo Fontana", age:46, partyId:"lega" },
       speakerAmbition:null,
@@ -669,13 +669,15 @@ export function vacateOfficesForPresident(target) {
 
   const electedPol = POLITICIANS.find(p => normPolName(p.name) === cNorm || (target?.id && p.id === target.id));
   if (electedPol) {
+    ensurePoliticianCompassState(electedPol);
     electedPol.role = isPresidentialForm
       ? "Presidente della Repubblica e Capo dell'Esecutivo"
       : "Presidente della Repubblica";
     if (!isPresidentialForm) {
-      electedPol.partyId = 'tech';
+      electedPol.partyId = 'ind';
       if (!game.politicianPartyMap) game.politicianPartyMap = {};
-      game.politicianPartyMap[electedPol.id] = 'tech';
+      game.politicianPartyMap[electedPol.id] = 'ind';
+      electedPol.indArea = getIndependentIdeologyMeta(electedPol).areaKey;
     }
     if (!game.politicianRoleMap) game.politicianRoleMap = {};
     game.politicianRoleMap[electedPol.id] = electedPol.role;
@@ -714,9 +716,11 @@ export function vacateOfficesForPresident(target) {
   }
 
   if (game.president && normPolName(game.president.name) === cNorm) {
+    const presMeta = getPresidentIdeologyMeta(electedPol || clean);
+    game.president.indArea = presMeta.areaKey || null;
     game.president.area = isPresidentialForm
-      ? "Presidente della Repubblica e Capo dell'Esecutivo"
-      : "Presidente della Repubblica — Super Partes";
+      ? `Presidente della Repubblica e Capo dell'Esecutivo (${presMeta.fullLabel})`
+      : presMeta.fullLabel;
   }
   // Direttiva C.2 (1.9.9): rimossa la chiamata duplicata a recordPoliticianHistory qui; la voce viene aperta una sola volta al giuramento in electWinner.
 
@@ -1825,10 +1829,7 @@ export function enforceSingleOfficeRule() {
 
 export function getP() {
       if (game.partyRole === 'independent' || game.playerPartyId === 'ind' || game.partyRole === 'president_rep') {
-        const isSuperPartes = Boolean(game.partyRole === 'president_rep' || (game.president?.isPlayer && game.stateForm !== 'presidenziale'));
-        const indMeta = isSuperPartes
-          ? { fullLabel: 'Super Partes — Quirinale', shortBadge: 'QUIR.', solidColor: '#e2e8f0' }
-          : getIndependentIdeologyMeta('player_leader_pol');
+        const indMeta = getIndependentIdeologyMeta('player_leader_pol');
         return {
           id:'ind', name:`${indMeta.fullLabel} (${game.leader.name})`, short:indMeta.shortBadge, leader:game.leader.name,
           area:indMeta.fullLabel, coalId:'none', color:'#f8fafc', poll:+(game.leader.prestige * 0.05).toFixed(1),
@@ -3001,6 +3002,37 @@ export function loadGame() {
       });
     }
 
+    // Migrazione 1.12 (Gruppo D): identità ideologica coerente del Presidente (compass dinamico 3 fasce, Mattarella 1.65)
+    if (game.president && game.president.name) {
+      const presPol112 = game.president.isPlayer
+        ? ensurePlayerInPoliticians()
+        : POLITICIANS.find(x => normPolName(x.name) === normPolName(game.president.name));
+      if (presPol112 && normPolName(presPol112.name) === 'sergio mattarella' && Math.abs((presPol112.compass?.ideoScore ?? 1.8) - 1.8) < 0.02 && (!Array.isArray(presPol112.compassLog) || presPol112.compassLog.length === 0)) {
+        presPol112.compass = { economic: -0.1, social: -0.5, ideoScore: 1.65 };
+        presPol112.baseCompass = { ...presPol112.compass };
+        presPol112.anchorCompass = { economic: -0.1, social: -0.5 };
+        presPol112.ideo = [-0.1, -0.5, 1.65];
+        presPol112.indArea = 'left';
+      }
+      if (presPol112 && game.stateForm !== 'presidenziale') {
+        presPol112.partyId = 'ind';
+        if (!game.politicianPartyMap) game.politicianPartyMap = {};
+        game.politicianPartyMap[presPol112.id] = 'ind';
+      }
+      const pMeta112 = getPresidentIdeologyMeta(presPol112 || game.president.name);
+      game.president.indArea = pMeta112.areaKey || null;
+      if (game.stateForm !== 'presidenziale') {
+        game.president.area = pMeta112.fullLabel;
+      }
+      if (Array.isArray(game.presidentHistory)) {
+        game.presidentHistory.forEach(pr => {
+          if (!pr || !pr.name) return;
+          const pm = getPresidentIdeologyMeta(pr.name);
+          if (pm && pm.fullLabel) pr.alignment = pm.fullLabel;
+        });
+      }
+    }
+
     // Migrazione 1.10 (Pseudo-live: velocità memorizzata, caricamento SEMPRE in pausa)
     const rawSpeed = Number(game.timeSpeed);
     game.timeSpeed = (rawSpeed === 1 || rawSpeed === 2 || rawSpeed === 3 || rawSpeed === 4) ? rawSpeed : 1;
@@ -3250,8 +3282,8 @@ export function classifyInitialPoliticianSetupProfile(pol) {
   else if (governorRegId) sortRank = 3;
   else if (isWingLeader) sortRank = 4;
 
-  const indMeta = (!partyObj && !isPresidentRep) ? getIndependentIdeologyMeta(pol) : null;
-  const pShort = partyObj ? partyObj.short : (isPresidentRep ? 'QUIR.' : indMeta.shortBadge);
+  const indMeta = !partyObj ? getIndependentIdeologyMeta(pol) : null;
+  const pShort = partyObj ? partyObj.short : indMeta.shortBadge;
   let displayRoleBadge = '';
   if (isPresidentRep) displayRoleBadge = '🏛️ Presidente della Repubblica';
   else if (isPM) displayRoleBadge = `👑 Presidente del Consiglio & Segretario ${pShort}`;
@@ -4152,6 +4184,38 @@ export function classifyGovernmentAlignment5(govParties = null, opts = {}) {
   return 'Destra';
 }
 
+export function getPresidentIdeologyMeta(polOrName = null) {
+  const ref = polOrName || (game.president?.isPlayer ? 'player_leader_pol' : game.president?.name);
+  const isPresidential = (game.stateForm === 'presidenziale');
+  const isPl = Boolean(
+    ref === 'player_leader_pol' ||
+    (game.president?.isPlayer && (!polOrName || normPolName(typeof ref === 'object' ? ref.name : ref) === normPolName(game.leader?.name)))
+  );
+  const pol = isPl
+    ? ensurePlayerInPoliticians()
+    : (typeof ref === 'object' && ref
+      ? (POLITICIANS.find(x => (ref.id && x.id === ref.id) || (ref.name && normPolName(x.name) === normPolName(ref.name))) || ref)
+      : POLITICIANS.find(x => x.id === ref || normPolName(x.name) === normPolName(ref)));
+  if (isPresidential && pol) {
+    const pid = isPl ? game.playerPartyId : getEffectivePoliticianPartyId(pol);
+    const pt = (pid && pid !== 'ind' && pid !== 'tech') ? (game.parties || []).find(x => x.id === pid) : null;
+    if (pt) {
+      return {
+        areaKey: null,
+        partyObj: pt,
+        fullLabel: `${pt.name} (${pt.short})`,
+        shortBadge: pt.short,
+        solidColor: pt.color,
+        readableColor: pt.color,
+        borderColor: `${pt.color}88`
+      };
+    }
+  }
+  const prevArea = pol?.indArea || (normPolName(pol?.name || (typeof ref === 'string' ? ref : '')) === normPolName(game.president?.name) ? (game.president?.indArea || null) : null);
+  const meta = getIndependentIdeologyMeta(pol || ref || 'Sergio Mattarella', { prevArea });
+  return { ...meta, partyObj: null };
+}
+
 export function classifyPersonAlignment5(polOrName, areaHint = '') {
   const rawName = typeof polOrName === 'object' ? (polOrName?.name || '') : String(polOrName || '');
   if (/mattarella/i.test(rawName)) return 'Centrosinistra';
@@ -4170,8 +4234,16 @@ export function classifyPersonAlignment5(polOrName, areaHint = '') {
       return 'Destra';
     }
     const comp = getPoliticianCurrentCompass(pol);
-    if (comp && Number.isFinite(comp.econ) && Number.isFinite(comp.soc)) {
-      const axis = (comp.econ + comp.soc) / 2;
+    if (comp && Number.isFinite(comp.ideoScore)) {
+      const sc = comp.ideoScore;
+      if (sc < 0.80) return 'Sinistra';
+      if (sc < 1.75) return 'Centrosinistra';
+      if (sc <= 2.25) return 'Centro';
+      if (sc <= 3.42) return 'Centrodestra';
+      return 'Destra';
+    }
+    if (comp && Number.isFinite(comp.economic) && Number.isFinite(comp.social)) {
+      const axis = (comp.economic + comp.social) / 2;
       if (axis <= -0.52) return 'Sinistra';
       if (axis <= -0.18) return 'Centrosinistra';
       if (axis < 0.18) return 'Centro';
@@ -4202,7 +4274,8 @@ export function registerNewPresidentTerm({ name, area = '', termNumber = null })
   const term = Number.isFinite(Number(termNumber)) && Number(termNumber) >= 1
     ? Number(termNumber)
     : (basePrior + samePastInGame + 1);
-  const alignment = classifyPersonAlignment5(cleanName, area || game.president?.area || '');
+  const presMeta = getPresidentIdeologyMeta(cleanName);
+  const alignment = presMeta?.fullLabel || area || 'Indipendente di Centro';
   game.presidentHistory.push({
     name: cleanName,
     surname,
