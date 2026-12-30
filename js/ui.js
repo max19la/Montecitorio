@@ -83,6 +83,7 @@ import {
   getPresidentIdeologyMeta,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
+  getCurrentGovernmentAlignment5,
   setDraftIsReshuffle,
   setPendingDecision,
   clearPendingDecision,
@@ -349,6 +350,10 @@ function getStateFormLabel() {
   return map[game.stateForm] || 'Repubblica parlamentare';
 }
 
+// Finestra temporale unificata per frecce sondaggi e indicatori Paese (1.12 Parte 2: 7 giorni)
+const ARROW_WINDOW_DAYS = 7;
+let _countryIndHistoryRing = [];
+
 function updateCornerTrackers() {
   const parties = game.parties || [];
   const curTurn = game.turn || 1;
@@ -360,7 +365,9 @@ function updateCornerTrackers() {
     _pollHistoryRing = [{ turn: curTurn, polls: pollSnap }];
   } else if (curTurn > _pollHistoryRing[_pollHistoryRing.length - 1].turn) {
     _pollHistoryRing.push({ turn: curTurn, polls: pollSnap });
-    if (_pollHistoryRing.length > 35) _pollHistoryRing = _pollHistoryRing.slice(-35);
+    if (_pollHistoryRing.length > 16) _pollHistoryRing = _pollHistoryRing.slice(-16);
+  } else {
+    _pollHistoryRing[_pollHistoryRing.length - 1].polls = pollSnap;
   }
 
   const curInd = {
@@ -370,37 +377,44 @@ function updateCornerTrackers() {
     deficit: Number(game.budget?.deficit || 0),
     debt: Number(game.budget?.debtToGDP || 0)
   };
-  if (_countryIndPrev.turn === null || curTurn < _countryIndPrev.turn) {
-    _countryIndPrev = {
-      turn: curTurn,
-      base: { ...curInd },
-      delta: { stab: 0, spread: 0, gdp: 0, deficit: 0, debt: 0 }
-    };
-  } else if (curTurn > _countryIndPrev.turn) {
-    _countryIndPrev.delta = {
-      stab: curInd.stab - _countryIndPrev.base.stab,
-      spread: curInd.spread - _countryIndPrev.base.spread,
-      gdp: curInd.gdp - _countryIndPrev.base.gdp,
-      deficit: curInd.deficit - _countryIndPrev.base.deficit,
-      debt: curInd.debt - _countryIndPrev.base.debt
-    };
-    _countryIndPrev.base = { ...curInd };
-    _countryIndPrev.turn = curTurn;
+  if (_countryIndHistoryRing.length === 0 || curTurn < _countryIndHistoryRing[_countryIndHistoryRing.length - 1].turn) {
+    _countryIndHistoryRing = [{ turn: curTurn, ind: { ...curInd } }];
+  } else if (curTurn > _countryIndHistoryRing[_countryIndHistoryRing.length - 1].turn) {
+    _countryIndHistoryRing.push({ turn: curTurn, ind: { ...curInd } });
+    if (_countryIndHistoryRing.length > 16) _countryIndHistoryRing = _countryIndHistoryRing.slice(-16);
   } else {
-    ['stab', 'spread', 'gdp', 'deficit', 'debt'].forEach(k => {
-      const diff = curInd[k] - _countryIndPrev.base[k];
-      if (Math.abs(diff) >= (k === 'stab' || k === 'spread' ? 1 : 0.05)) {
-        _countryIndPrev.delta[k] = diff;
-      }
-    });
+    _countryIndHistoryRing[_countryIndHistoryRing.length - 1].ind = { ...curInd };
   }
+
+  let refInd = _countryIndHistoryRing[0].ind;
+  if (_countryIndHistoryRing.length > 1) {
+    const targetTurn = curTurn - ARROW_WINDOW_DAYS;
+    refInd = _countryIndHistoryRing[0].ind;
+    for (let i = _countryIndHistoryRing.length - 1; i >= 0; i--) {
+      if (_countryIndHistoryRing[i].turn <= targetTurn) {
+        refInd = _countryIndHistoryRing[i].ind;
+        break;
+      }
+    }
+  }
+  _countryIndPrev = {
+    turn: curTurn,
+    base: { ...curInd },
+    delta: {
+      stab: curInd.stab - refInd.stab,
+      spread: curInd.spread - refInd.spread,
+      gdp: curInd.gdp - refInd.gdp,
+      deficit: curInd.deficit - refInd.deficit,
+      debt: curInd.debt - refInd.debt
+    }
+  };
 }
 
 function getSharedPollReference() {
   const curTurn = game.turn || 1;
   let refSnap = null;
   if (_pollHistoryRing.length > 1) {
-    const targetTurn = curTurn - 30;
+    const targetTurn = curTurn - ARROW_WINDOW_DAYS;
     for (let i = _pollHistoryRing.length - 1; i >= 0; i--) {
       if (_pollHistoryRing[i].turn <= targetTurn) { refSnap = _pollHistoryRing[i]; break; }
     }
@@ -436,7 +450,7 @@ export function renderMapCorners() {
 
   const p = getP();
   const isInd = isPlayerIndLike(p);
-  const parties = [...(game.parties || [])].sort((a, b) => (b.poll || 0) - (a.poll || 0));
+  const parties = [...(game.parties || [])].filter(pt => pt && !pt.isDissolved && Number(pt.poll || 0) >= 0.05).sort((a, b) => (b.poll || 0) - (a.poll || 0));
   const { curTurn, getPollDelta } = getSharedPollReference();
 
   const coalTotals = {};
@@ -1677,7 +1691,7 @@ export function renderPanoramicaTab() {
       const p = getP();
       const isInd = isPlayerIndLike(p);
       const { curTurn, getPollDelta } = getSharedPollReference();
-      const partiesByPoll = [...(game.parties || [])].sort((a, b) => (b.poll || 0) - (a.poll || 0));
+      const partiesByPoll = [...(game.parties || [])].filter(pt => pt && !pt.isDissolved && Number(pt.poll || 0) >= 0.05).sort((a, b) => (b.poll || 0) - (a.poll || 0));
 
       const coalTotals = {};
       (game.parties || []).forEach(pt => {
@@ -1729,14 +1743,14 @@ export function renderPanoramicaTab() {
       syncDerivedAgesInState();
       const myMin = getPlayerMinistry();
 
-      const sig = JSON.stringify({
-        t: curTurn,
+      const pollsSig = partiesByPoll.map(x => `${x.id}:${Number(x.poll || 0).toFixed(1)}:${getPollDelta(x).toFixed(1)}`).join('|');
+      const restSig = JSON.stringify({
         bp: bpKey,
         mm: maxMinSlots,
         pid: p?.id,
         ind: isInd,
         pcoal: p?.coalId,
-        parties: partiesByPoll.map(x => `${x.id}:${Number(x.poll || 0).toFixed(1)}:${x.seats || 0}:${x.inGov ? 1 : 0}:${getPollDelta(x).toFixed(1)}`),
+        seats: partiesByPoll.map(x => `${x.id}:${x.seats || 0}:${x.inGov ? 1 : 0}`).join('|'),
         coals: sortedCoals.map(([cid, d]) => `${cid}:${d.poll.toFixed(1)}:${d.parties.map(x => x.short).join(',')}`),
         gov: [
           game.currentPM, game.currentGovName, game.currentGovCaretaker?.regentName || '', game.currentGovCoalId, game.isTechnicalGov ? 1 : 0, game.techGovMode,
@@ -1748,15 +1762,22 @@ export function renderPanoramicaTab() {
         indVals: [
           game.revoltRisk, game.govStability, Math.round(game.spread),
           Number(game.gdp).toFixed(1), Number(game.budget?.deficit || 0).toFixed(1),
-          Number(game.budget?.debtToGDP || 0).toFixed(1), daysLeft, _countryIndPrev.delta
+          Number(game.budget?.debtToGDP || 0).toFixed(1), _countryIndPrev.delta
         ],
         intl: [
           game.inEU ? 1 : 0, game.inNATO ? 1 : 0, game.defenseSpendGDP,
           ref?.kind || '', ref?.treatyType || '', ref?.daysLeft || 0, ref?.yesPct ? ref.yesPct.toFixed(1) : ''
         ]
       });
-      if (sig === _lastPanoramicaSig) return;
+      const sig = `${restSig}#${pollsSig}#${daysLeft}`;
+      if (sig === _lastPanoramicaSig && box.childElementCount > 0) return;
+      const canPatchInPlace = Boolean(
+        box.childElementCount > 0 &&
+        renderPanoramicaTab._lastRestSig === restSig &&
+        document.getElementById('panPollsScroll')
+      );
       _lastPanoramicaSig = sig;
+      renderPanoramicaTab._lastRestSig = restSig;
 
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
@@ -1777,7 +1798,7 @@ export function renderPanoramicaTab() {
             </span>
             <span class="mc-row-right">
               <span>${Number(pt.poll || 0).toFixed(1)}%</span>
-              <span class="mc-arrow" style="color:${arrowCol};" data-gtip="Variazione: ${esc(diffTitle)}">${arrow}</span>
+              <span class="mc-arrow" style="color:${arrowCol};" data-gtip="Variazione 7g: ${esc(diffTitle)}">${arrow}</span>
             </span>
           </button>
         `;
@@ -1788,6 +1809,35 @@ export function renderPanoramicaTab() {
       const pinnedPartyHtml = (!isInd && myIdx >= 0)
         ? `<div id="panPollsPinned" class="pan-polls-pinned" style="display:none;"><div class="mc-sep"></div>${renderPanPollRow(partiesByPoll[myIdx], myIdx + 1, true)}</div>`
         : '';
+
+      // Fast-path anti-sfarfallio (1.12 Parte 2): se cambia solo la lista sondaggi o i giorni a fine legislatura, aggiorna in-place senza ricostruire il DOM
+      if (canPatchInPlace) {
+        const legEl = document.getElementById('panLegVal');
+        if (legEl) {
+          const legDateStrFast = fmtShortIt(game.nextElectionDate);
+          legEl.innerHTML = game.isDictatorship
+            ? '<span style="color:#fca5a5;">Sospesa</span>'
+            : (game.campaignActive
+              ? `<span style="color:#fde047;">Urne ${game.campaignDaysRemaining || 0}g</span>`
+              : `${esc(legDateStrFast)} <span class="mc-delta" style="color:var(--muted);">(${daysLeft}g)</span>`);
+        }
+        if (renderPanoramicaTab._lastPollsSig !== pollsSig) {
+          renderPanoramicaTab._lastPollsSig = pollsSig;
+          const scrollerFast = document.getElementById('panPollsScroll');
+          if (scrollerFast) {
+            const keepScroll = scrollerFast.scrollTop || 0;
+            scrollerFast.innerHTML = partyRowsHtml;
+            scrollerFast.scrollTop = keepScroll;
+          }
+          const pinnedEl = document.getElementById('panPollsPinned');
+          if (pinnedEl && !isInd && myIdx >= 0) {
+            pinnedEl.innerHTML = `<div class="mc-sep"></div>${renderPanPollRow(partiesByPoll[myIdx], myIdx + 1, true)}`;
+          }
+          syncPanoramicaPollsOverlay();
+        }
+        return;
+      }
+      renderPanoramicaTab._lastPollsSig = pollsSig;
 
       // 2. BARRA INTERNA SINISTRA — SOTTO: COALIZIONI
       const coalsTitle = isInd ? 'Apri Affiliati a un partito' : 'Apri Alleanze';
@@ -2075,7 +2125,7 @@ export function renderPanoramicaTab() {
               </button>
               <button type="button" class="pan-ind-cell" onclick="showTab('tMin')">
                 <span class="pan-ind-lbl">Fine legislatura</span>
-                <span class="pan-ind-val pan-ind-date">${legHtml}</span>
+                <span class="pan-ind-val pan-ind-date" id="panLegVal">${legHtml}</span>
               </button>
               <button type="button" class="pan-ind-cell" onclick="showTab('tGov')">
                 <span class="pan-ind-lbl">Spread</span>
@@ -2113,9 +2163,6 @@ export function renderPanoramicaTab() {
         if (prevScrollTop > 0) scroller.scrollTop = prevScrollTop;
         scroller.addEventListener('scroll', syncPanoramicaPollsOverlay, { passive: true });
         syncPanoramicaPollsOverlay();
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(syncPanoramicaPollsOverlay);
-        }
       }
     }
 
@@ -3740,8 +3787,7 @@ function inferHistoricalAlignment5(gr, fallbackAlign = 'Centro') {
     }
 
 export function buildRepublicGovernmentAlboEntries() {
-      const curGovParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
-      const curAlign5 = classifyGovernmentAlignment5(curGovParties, { isTechnicalGov: game.isTechnicalGov });
+      const curAlign5 = getCurrentGovernmentAlignment5();
       const inGameRaw = Array.isArray(game.governmentHistory) ? [...game.governmentHistory] : [];
       const entries = [];
       let hasInitialMeloniInGame = false;
@@ -3853,18 +3899,23 @@ export function renderMinTab() {
       const isPlayerPM = (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
       const isPresidential = (game.stateForm === 'presidenziale');
       const myMin = getPlayerMinistry();
+      const hasPartyMinsInCab = Boolean(p && p.id !== 'ind' && getPartyCabinetMinisters(p.id).length > 0);
+      const effectivePartyInGov = Boolean(p && (p.inGov || hasPartyMinsInCab));
       const canReplaceMinisters = (!game.isImprisoned && !game.isRetired && isPlayerPM);
       const canRequestDelegation = (!isPlayerPM && p.inGov && game.partyRole === 'secretary' && !game.isImprisoned && !game.isRetired && !isSuperPartesPres);
+      const canOpenGovCrisis = (!isSuperPartesPres && !game.isRetired && !game.isImprisoned && !game.isDictatorship && (isPlayerPM || (effectivePartyInGov && game.partyRole === 'secretary')));
 
       // Memoizzazione leggera per evitare ridisegni inutili a ogni giorno pseudo-live (scroll/hover intatti)
       const cabSig = MINISTRIES.map(m => {
         const c = game.cabinet[m.id];
         return c ? `${c.id}:${c.partyId}:${c.comp}:${isVicePremier(c.id) ? 1 : 0}` : 'vac';
       }).join('|');
+      const govAlign5 = getCurrentGovernmentAlignment5();
       const govSig = [
         game.currentPM,
         game.currentGovName,
         game.currentGovNumberForPM,
+        govAlign5,
         game.currentGovCoalId,
         game.isTechnicalGov ? 1 : 0,
         game.isDictatorship ? 1 : 0,
@@ -3879,6 +3930,7 @@ export function renderMinTab() {
         cabSig,
         canReplaceMinisters ? 1 : 0,
         canRequestDelegation ? 1 : 0,
+        canOpenGovCrisis ? 1 : 0,
         myMin ? myMin.ministry.id : '',
         (game.governmentHistory || []).length,
         (game.governmentHistory || []).slice(-1)[0]?.endDateStr || ''
@@ -3891,7 +3943,6 @@ export function renderMinTab() {
       const pmStyle = resolvePersonVisualStyle(pmDisplayName, partyById);
       const govNum = Math.max(1, Number(game.currentGovNumberForPM) || 1);
       const govRoman = govNum >= 2 ? ` ${toRomanNumeral(govNum)}` : '';
-      const govAlign5 = classifyGovernmentAlignment5(govParties, { isTechnicalGov: game.isTechnicalGov });
 
       const senStyle = resolvePersonVisualStyle(game.senateSpeaker || { id: 'larussa', name: 'Ignazio La Russa', partyId: 'fdi' }, partyById);
       const chamStyle = resolvePersonVisualStyle(game.chamberSpeaker || { id: 'fontana_l', name: 'Lorenzo Fontana', partyId: 'lega' }, partyById);
@@ -3931,6 +3982,7 @@ export function renderMinTab() {
           <div class="gov-v11-support">
             <span class="gov-v11-support-label">Sostenuto da:</span>
             ${supportHtml}
+            ${canOpenGovCrisis ? `<button class="btn btn-r" style="margin-left:8px; padding:4px 10px; font-size:11px;" onclick="openCrisis()">${game.stateForm === 'presidenziale' ? '🦅 Rimpasto esecutivo' : (isPlayerPM ? '💣 Dimissioni / Apri crisi' : `💣 Ritira ${p.short} dal governo`)}</button>` : ''}
           </div>
           ${(canReplaceMinisters || canRequestDelegation) ? `
             <div class="gov-v11-support-actions">
@@ -4103,9 +4155,6 @@ export function renderGovTab() {
                 <button class="btn btn-m" onclick="passBudget()">📜 Approva Legge di Bilancio (30 ⚡)</button>
                 ${!game.isDictatorship ? `
                   <button class="btn" onclick="govVerifica()">🤝 ${game.stateForm === 'presidenziale' ? 'Vertice del Gabinetto Presidenziale (20 ⚡)' : 'Verifica di Maggioranza (20 ⚡)'}</button>
-                  ${canOpenGovCrisis ? `
-                    <button class="btn btn-r" onclick="openCrisis()">${game.stateForm === 'presidenziale' ? '🦅 Rimpasto Esecutivo Presidenziale' : (isPlayerActualPM ? '💣 Dimissioni / Apri Crisi di Governo' : `💣 Ritira ${p.short} dal Governo (Apri Crisi)`)}</button>
-                  ` : ''}
                 ` : ''}
               </div>
             ` : `

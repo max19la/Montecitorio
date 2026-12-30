@@ -3177,6 +3177,9 @@ export function loadGame() {
       });
     }
 
+    // Migrazione 1.12 (Parte 2): congela e allinea collocazione governo tra titolo Governo e Albo storico
+    getCurrentGovernmentAlignment5();
+
     // Migrazione 1.10 (Pseudo-live: velocità memorizzata, caricamento SEMPRE in pausa)
     const rawSpeed = Number(game.timeSpeed);
     game.timeSpeed = (rawSpeed === 1 || rawSpeed === 2 || rawSpeed === 3 || rawSpeed === 4) ? rawSpeed : 1;
@@ -4473,6 +4476,7 @@ export function registerNewSwornCabinet({ pmName, pmPolId = null, kind = 'politi
 
   const govPartiesLive = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
   const alignment5 = classifyGovernmentAlignment5(govPartiesLive, { isTechnicalGov: kind.startsWith('technical') });
+  game.currentGovAlignment5 = alignment5;
   const rec = {
     govIndex: Number(game.governmentIndex) || 1,
     name: govName,
@@ -4492,6 +4496,28 @@ export function registerNewSwornCabinet({ pmName, pmPolId = null, kind = 'politi
   game.governmentHistory.push(rec);
   if (game.governmentHistory.length > 120) game.governmentHistory.shift();
   return rec;
+}
+
+export function getCurrentGovernmentAlignment5() {
+  const allowed = new Set(['Sinistra', 'Centrosinistra', 'Centro', 'Centrodestra', 'Destra']);
+  if (Array.isArray(game.governmentHistory) && game.governmentHistory.length > 0) {
+    for (let i = game.governmentHistory.length - 1; i >= 0; i--) {
+      const gr = game.governmentHistory[i];
+      if (gr && (gr.endTurn === null || gr.endTurn === undefined) && allowed.has(gr.alignment5)) {
+        game.currentGovAlignment5 = gr.alignment5;
+        return gr.alignment5;
+      }
+    }
+  }
+  if (allowed.has(game.currentGovAlignment5)) return game.currentGovAlignment5;
+  const govPartiesLive = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const computed = classifyGovernmentAlignment5(govPartiesLive, { isTechnicalGov: Boolean(game.isTechnicalGov) });
+  game.currentGovAlignment5 = computed;
+  if (Array.isArray(game.governmentHistory) && game.governmentHistory.length > 0) {
+    const cur = game.governmentHistory[game.governmentHistory.length - 1];
+    if (cur && (cur.endTurn === null || cur.endTurn === undefined)) cur.alignment5 = computed;
+  }
+  return computed;
 }
 
 export function getCurrentGovernmentDisplayLabel(opts = {}) {
@@ -4693,14 +4719,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Introdurre la tolleranza zero sulla cannabis?'
     },
     states: {
-      0: 'la cannabis diventa legale',
-      1: 'resta illegale ma depenalizzata',
-      2: 'carcere anche per uso personale'
+      0: 'La cannabis diventa legale',
+      1: 'Resta illegale ma depenalizzata',
+      2: 'Carcere anche per uso personale'
     },
     keepStates: {
-      0: 'resta legale',
-      1: 'resta vietata (uso personale depenalizzato)',
-      2: 'resta la tolleranza zero'
+      0: 'Resta legale',
+      1: 'Resta vietata (uso personale depenalizzato)',
+      2: 'Resta la tolleranza zero'
     }
   },
   law_marriage: {
@@ -4710,14 +4736,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Abolire le unioni civili?'
     },
     states: {
-      0: 'matrimonio egualitario e adozioni legali',
-      1: 'solo unioni civili senza adozioni',
-      2: 'unioni civili abolite'
+      0: 'Matrimonio egualitario e adozioni legali',
+      1: 'Solo unioni civili senza adozioni',
+      2: 'Unioni civili abolite'
     },
     keepStates: {
-      0: 'resta il matrimonio egualitario',
-      1: 'restano solo le unioni civili',
-      2: 'restano abolite le unioni civili'
+      0: 'Resta il matrimonio egualitario',
+      1: 'Restano solo le unioni civili',
+      2: 'Restano abolite le unioni civili'
     }
   },
   law_eutanasia: {
@@ -4727,14 +4753,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Vietare del tutto l’eutanasia?'
     },
     states: {
-      0: 'l’eutanasia diventa legale',
-      1: 'solo casi ammessi dalla Corte Costituzionale',
-      2: 'divieto penale assoluto'
+      0: 'L’eutanasia diventa legale',
+      1: 'Solo casi ammessi dalla Corte Costituzionale',
+      2: 'Divieto penale assoluto'
     },
     keepStates: {
-      0: 'resta legale',
-      1: 'restano le regole attuali della Consulta',
-      2: 'resta vietata'
+      0: 'Resta legale',
+      1: 'Restano le regole attuali della Consulta',
+      2: 'Resta vietata'
     }
   },
   law_weapons: {
@@ -4744,14 +4770,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Liberalizzare il porto d’armi e la difesa privata?'
     },
     states: {
-      0: 'stretta severa sulle armi private',
-      1: 'porto d’armi regolamentato',
-      2: 'porto d’armi libero e difesa allargata'
+      0: 'Stretta severa sulle armi private',
+      1: 'Porto d’armi regolamentato',
+      2: 'Porto d’armi libero e difesa allargata'
     },
     keepStates: {
-      0: 'restano i limiti severi',
-      1: 'restano le regole attuali sulle armi',
-      2: 'resta il porto d’armi libero'
+      0: 'Restano i limiti severi',
+      1: 'Restano le regole attuali sulle armi',
+      2: 'Resta il porto d’armi libero'
     }
   },
   law_citizenship: {
@@ -4761,14 +4787,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Portare la cittadinanza a 15 anni con revoca?'
     },
     states: {
-      0: 'cittadinanza dopo 5 anni o nascita/scuola in Italia',
-      1: 'cittadinanza dopo 10 anni di residenza',
+      0: 'Cittadinanza dopo 5 anni o nascita/scuola in Italia',
+      1: 'Cittadinanza dopo 10 anni di residenza',
       2: '15 anni di residenza e revoca possibile'
     },
     keepStates: {
-      0: 'resta lo Ius Soli / 5 anni',
-      1: 'restano i 10 anni attuali',
-      2: 'resta la stretta a 15 anni'
+      0: 'Resta lo Ius Soli / 5 anni',
+      1: 'Restano i 10 anni attuali',
+      2: 'Resta la stretta a 15 anni'
     }
   },
   law_minwage: {
@@ -4777,12 +4803,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Abolire il salario minimo legale?'
     },
     states: {
-      0: 'salario minimo legale a 10 €/ora',
-      1: 'solo contratti collettivi nazionali'
+      0: 'Salario minimo legale a 10 €/ora',
+      1: 'Solo contratti collettivi nazionali'
     },
     keepStates: {
-      0: 'resta il salario minimo a 10 €/ora',
-      1: 'restano solo i contratti collettivi'
+      0: 'Resta il salario minimo a 10 €/ora',
+      1: 'Restano solo i contratti collettivi'
     }
   },
   law_nuclear: {
@@ -4791,12 +4817,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Costruire centrali nucleari in Italia?'
     },
     states: {
-      0: 'stop alle centrali nucleari',
-      1: 'via libera ai nuovi reattori nucleari'
+      0: 'Stop alle centrali nucleari',
+      1: 'Via libera ai nuovi reattori nucleari'
     },
     keepStates: {
-      0: 'resta vietato',
-      1: 'il piano nucleare prosegue'
+      0: 'Resta vietato',
+      1: 'Il piano nucleare prosegue'
     }
   },
   law_gpa: {
@@ -4806,14 +4832,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Rendere la surrogata reato anche all’estero?'
     },
     states: {
-      0: 'maternità surrogata solidale legale',
-      1: 'vietata solo in Italia',
-      2: 'reato punibile anche all’estero'
+      0: 'Maternità surrogata solidale legale',
+      1: 'Vietata solo in Italia',
+      2: 'Reato punibile anche all’estero'
     },
     keepStates: {
-      0: 'resta legale in forma solidale',
-      1: 'resta vietata solo in Italia',
-      2: 'resta reato universale'
+      0: 'Resta legale in forma solidale',
+      1: 'Resta vietata solo in Italia',
+      2: 'Resta reato universale'
     }
   },
   law_prostitution: {
@@ -4823,14 +4849,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Multare e punire i clienti della prostituzione?'
     },
     states: {
-      0: 'case chiuse vietate, attività non reato',
-      1: 'case chiuse legali e tassate',
-      2: 'reato e multe per i clienti'
+      0: 'Case chiuse vietate, attività non reato',
+      1: 'Case chiuse legali e tassate',
+      2: 'Reato e multe per i clienti'
     },
     keepStates: {
-      0: 'resta la legge Merlin',
-      1: 'restano legali le case chiuse',
-      2: 'resta il modello proibizionista'
+      0: 'Resta la legge Merlin',
+      1: 'Restano legali le case chiuse',
+      2: 'Resta il modello proibizionista'
     }
   },
   law_abortion: {
@@ -4840,14 +4866,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Restringere l’accesso all’aborto?'
     },
     states: {
-      0: 'obbligo di medici non obiettori negli ospedali',
-      1: 'aborto legale entro 90 giorni con obiezione',
-      2: 'forte stretta sull’aborto'
+      0: 'Obbligo di medici non obiettori negli ospedali',
+      1: 'Aborto legale entro 90 giorni con obiezione',
+      2: 'Forte stretta sull’aborto'
     },
     keepStates: {
-      0: 'resta la 194 potenziata',
-      1: 'resta la legge 194 attuale',
-      2: 'restano le restrizioni sull’aborto'
+      0: 'Resta la 194 potenziata',
+      1: 'Resta la legge 194 attuale',
+      2: 'Restano le restrizioni sull’aborto'
     }
   },
   law_41bis: {
@@ -4856,12 +4882,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Blindare 41-bis ed ergastolo ostativo?'
     },
     states: {
-      0: 'riforma garantista dell’ergastolo ostativo',
+      0: 'Riforma garantista dell’ergastolo ostativo',
       1: '41-bis ed ergastolo ostativo confermati'
     },
     keepStates: {
-      0: 'resta la riforma garantista',
-      1: 'restano 41-bis ed ergastolo ostativo'
+      0: 'Resta la riforma garantista',
+      1: 'Restano 41-bis ed ergastolo ostativo'
     }
   },
   law_autonomy: {
@@ -4871,14 +4897,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Passare al federalismo fiscale pieno?'
     },
     states: {
-      0: 'autonomia abrogata e fondo per il Sud',
-      1: 'autonomia con livelli essenziali garantiti',
+      0: 'Autonomia abrogata e fondo per il Sud',
+      1: 'Autonomia con livelli essenziali garantiti',
       2: '23 materie e gettito fiscale alle Regioni'
     },
     keepStates: {
-      0: 'resta lo Stato unitario',
-      1: 'resta la legge attuale con vincoli LEP',
-      2: 'resta il federalismo fiscale pieno'
+      0: 'Resta lo Stato unitario',
+      1: 'Resta la legge attuale con vincoli LEP',
+      2: 'Resta il federalismo fiscale pieno'
     }
   },
   law_magistrates: {
@@ -4887,12 +4913,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Separare le carriere di PM e giudici?'
     },
     states: {
-      0: 'carriera unica e CSM unico',
-      1: 'carriere separate e doppio CSM a sorteggio'
+      0: 'Carriera unica e CSM unico',
+      1: 'Carriere separate e doppio CSM a sorteggio'
     },
     keepStates: {
-      0: 'resta la carriera unica',
-      1: 'restano le carriere separate'
+      0: 'Resta la carriera unica',
+      1: 'Restano le carriere separate'
     }
   },
   law_rdc: {
@@ -4901,12 +4927,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Sostituire il RdC con l’Assegno di Inclusione?'
     },
     states: {
-      0: 'torna il Reddito di Cittadinanza universale',
-      1: 'sussidio solo per fragili e non occupabili'
+      0: 'Torna il Reddito di Cittadinanza universale',
+      1: 'Sussidio solo per fragili e non occupabili'
     },
     keepStates: {
-      0: 'resta il Reddito di Cittadinanza',
-      1: 'resta l’Assegno di Inclusione'
+      0: 'Resta il Reddito di Cittadinanza',
+      1: 'Resta l’Assegno di Inclusione'
     }
   },
   law_wealth_tax: {
@@ -4916,14 +4942,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Introdurre la Flat Tax al 15% per tutti?'
     },
     states: {
-      0: 'patrimoniale 2% oltre 1 milione di euro',
+      0: 'Patrimoniale 2% oltre 1 milione di euro',
       1: 'IRPEF a 3 aliquote e flat tax fino a 85.000 €',
-      2: 'tassa piatta al 15% per tutti'
+      2: 'Tassa piatta al 15% per tutti'
     },
     keepStates: {
-      0: 'resta la patrimoniale',
-      1: 'resta l’IRPEF attuale',
-      2: 'resta la Flat Tax al 15%'
+      0: 'Resta la patrimoniale',
+      1: 'Resta l’IRPEF attuale',
+      2: 'Resta la Flat Tax al 15%'
     }
   },
   law_greendeal: {
@@ -4932,12 +4958,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Chiedere una deroga italiana al Green Deal UE?'
     },
     states: {
-      0: 'stop motori termici dal 2035',
-      1: 'deroga nazionale con biocarburanti'
+      0: 'Stop motori termici dal 2035',
+      1: 'Deroga nazionale con biocarburanti'
     },
     keepStates: {
-      0: 'resta lo stop UE al 2035',
-      1: 'resta la deroga nazionale'
+      0: 'Resta lo stop UE al 2035',
+      1: 'Resta la deroga nazionale'
     }
   },
   law_jus_scholae: {
@@ -4947,14 +4973,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Inasprire la naturalizzazione a 12 anni?'
     },
     states: {
-      0: 'cittadinanza ai minori dopo 5 anni di scuola',
-      1: 'richiesta a 18 anni per chi nasce in Italia',
+      0: 'Cittadinanza ai minori dopo 5 anni di scuola',
+      1: 'Richiesta a 18 anni per chi nasce in Italia',
       2: '12 anni, esame B2 e soglia di reddito'
     },
     keepStates: {
-      0: 'resta lo Ius Scholae',
-      1: 'resta la legge attuale',
-      2: 'resta la stretta a 12 anni'
+      0: 'Resta lo Ius Scholae',
+      1: 'Resta la legge attuale',
+      2: 'Resta la stretta a 12 anni'
     }
   },
   law_short_week: {
@@ -4964,14 +4990,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Detassare gli straordinari con orari flessibili?'
     },
     states: {
-      0: 'settimana corta a 36 ore con incentivi',
-      1: 'orario ordinario a 40 ore',
-      2: 'flessibilità aziendale e straordinari detassati'
+      0: 'Settimana corta a 36 ore con incentivi',
+      1: 'Orario ordinario a 40 ore',
+      2: 'Flessibilità aziendale e straordinari detassati'
     },
     keepStates: {
-      0: 'resta la settimana corta',
-      1: 'restano le 40 ore',
-      2: 'resta la flessibilità aziendale'
+      0: 'Resta la settimana corta',
+      1: 'Restano le 40 ore',
+      2: 'Resta la flessibilità aziendale'
     }
   },
   law_public_health: {
@@ -4981,14 +5007,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Equiparare sanità pubblica e privata con detrazioni?'
     },
     states: {
-      0: 'tetto al privato e piano assunzioni SSN',
-      1: 'sistema misto pubblico e convenzionato',
-      2: 'parità pubblico-privato e polizze detraibili'
+      0: 'Tetto al privato e piano assunzioni SSN',
+      1: 'Sistema misto pubblico e convenzionato',
+      2: 'Parità pubblico-privato e polizze detraibili'
     },
     keepStates: {
-      0: 'resta il tetto al privato',
-      1: 'resta il sistema misto',
-      2: 'resta la parità pubblico-privato'
+      0: 'Resta il tetto al privato',
+      1: 'Resta il sistema misto',
+      2: 'Resta la parità pubblico-privato'
     }
   },
   law_rai_reform: {
@@ -4998,14 +5024,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Abolire il canone RAI e privatizzare una rete?'
     },
     states: {
-      0: 'fondazione RAI indipendente stile BBC',
-      1: 'nomine parlamentari e canone in bolletta',
-      2: 'via il canone e privatizzazione di una rete'
+      0: 'Fondazione RAI indipendente stile BBC',
+      1: 'Nomine parlamentari e canone in bolletta',
+      2: 'Via il canone e privatizzazione di una rete'
     },
     keepStates: {
-      0: 'resta la RAI indipendente',
-      1: 'resta la RAI attuale',
-      2: 'resta la RAI senza canone'
+      0: 'Resta la RAI indipendente',
+      1: 'Resta la RAI attuale',
+      2: 'Resta la RAI senza canone'
     }
   },
   law_beach_concessions: {
@@ -5015,14 +5041,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Tutelare i gestori balneari storici?'
     },
     states: {
-      0: 'gare immediate e metà spiagge libere',
-      1: 'proroga con indennizzi fino al 2027',
-      2: 'prelazione per i concessionari storici'
+      0: 'Gare immediate e metà spiagge libere',
+      1: 'Proroga con indennizzi fino al 2027',
+      2: 'Prelazione per i concessionari storici'
     },
     keepStates: {
-      0: 'restano le gare immediate',
-      1: 'resta la proroga al 2027',
-      2: 'resta la tutela dei gestori storici'
+      0: 'Restano le gare immediate',
+      1: 'Resta la proroga al 2027',
+      2: 'Resta la tutela dei gestori storici'
     }
   },
   law_voting_age_16: {
@@ -5032,36 +5058,46 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Limitare il voto ai 18 anni nel comune di residenza?'
     },
     states: {
-      0: 'voto a 16 anni e voto digitale/fuorisede',
-      1: 'voto a 18 anni con sperimentazione fuorisede',
-      2: 'voto solo a 18 anni nel comune di residenza'
+      0: 'Voto a 16 anni e voto digitale/fuorisede',
+      1: 'Voto a 18 anni con sperimentazione fuorisede',
+      2: 'Voto solo a 18 anni nel comune di residenza'
     },
     keepStates: {
-      0: 'resta il voto ai 16enni',
-      1: 'resta il voto a 18 anni con prova fuorisede',
-      2: 'resta il voto solo in residenza'
+      0: 'Resta il voto ai 16enni',
+      1: 'Resta il voto a 18 anni con prova fuorisede',
+      2: 'Resta il voto solo in residenza'
     }
   }
 };
 
+function capitalizeSentenceStart(str) {
+  const s = String(str ?? '').trim();
+  if (!s) return s;
+  return /^[a-zàèéìòù]/.test(s) ? (s[0].toUpperCase() + s.slice(1)) : s;
+}
+
 export function buildReferendumShortMeta(ref, lawStates = null) {
-  if (!ref) return { question: 'Referendum popolare', yesOutcome: 'approva la proposta', noOutcome: 'resta tutto invariato' };
+  if (!ref) return { question: 'Referendum popolare', yesOutcome: 'Approva la proposta', noOutcome: 'Resta tutto invariato' };
   if (ref.shortQuestion && ref.yesOutcome && ref.noOutcome) {
-    return { question: ref.shortQuestion, yesOutcome: ref.yesOutcome, noOutcome: ref.noOutcome };
+    return {
+      question: capitalizeSentenceStart(ref.shortQuestion),
+      yesOutcome: capitalizeSentenceStart(ref.yesOutcome),
+      noOutcome: capitalizeSentenceStart(ref.noOutcome)
+    };
   }
   if (ref.kind === 'treaty') {
     if (ref.treatyType === 'eu') {
       return {
         question: 'Uscire dall’Unione Europea?',
-        yesOutcome: 'l’Italia lascia UE ed euro',
-        noOutcome: 'l’Italia resta nell’UE'
+        yesOutcome: 'L’Italia lascia UE ed euro',
+        noOutcome: 'L’Italia resta nell’UE'
       };
     }
     if (ref.treatyType === 'nato') {
       return {
         question: 'Uscire dalla NATO?',
-        yesOutcome: 'l’Italia lascia la NATO e diventa neutrale',
-        noOutcome: 'l’Italia resta nella NATO'
+        yesOutcome: 'L’Italia lascia la NATO e diventa neutrale',
+        noOutcome: 'L’Italia resta nella NATO'
       };
     }
   }
@@ -5071,19 +5107,19 @@ export function buildReferendumShortMeta(ref, lawStates = null) {
     const statesMap = lawStates || (typeof game !== 'undefined' ? game.lawStates : null) || {};
     const curIdx = Number.isFinite(Number(ref.currentIdx)) ? Number(ref.currentIdx) : Number(statesMap[ref.lawId]);
     const question = copy.questions[tIdx] || `Cambiare le regole su ${String(ref.title || '').replace(/^Referendum\s+Popolare\s+su\s+/i, '').replace(/^\d+\.\s*/, '')}?`;
-    const yesOutcome = copy.states[tIdx] || String(ref.targetLabel || 'approva la riforma').slice(0, 60);
-    const noOutcome = (Number.isFinite(curIdx) && copy.keepStates[curIdx]) ? copy.keepStates[curIdx] : 'resta la legge attuale';
+    const yesOutcome = capitalizeSentenceStart(copy.states[tIdx] || String(ref.targetLabel || 'Approva la riforma').slice(0, 60));
+    const noOutcome = capitalizeSentenceStart((Number.isFinite(curIdx) && copy.keepStates[curIdx]) ? copy.keepStates[curIdx] : 'Resta la legge attuale');
     return { question, yesOutcome, noOutcome };
   }
   const cleanTitle = String(ref.title || 'Referendum popolare')
     .replace(/^Referendum\s+(?:Popolare\s+)?su\s+/i, '')
     .replace(/^\d+\.\s*/, '')
     .trim();
-  const cleanTarget = String(ref.targetLabel || 'approva la proposta').replace(/\s*\([^)]*\)/g, '').trim();
+  const cleanTarget = capitalizeSentenceStart(String(ref.targetLabel || 'Approva la proposta').replace(/\s*\([^)]*\)/g, '').trim());
   return {
-    question: cleanTitle.endsWith('?') ? cleanTitle : `${cleanTitle}?`,
+    question: capitalizeSentenceStart(cleanTitle.endsWith('?') ? cleanTitle : `${cleanTitle}?`),
     yesOutcome: cleanTarget.length > 52 ? cleanTarget.slice(0, 49) + '…' : cleanTarget,
-    noOutcome: 'resta la situazione attuale'
+    noOutcome: 'Resta la situazione attuale'
   };
 }
 
