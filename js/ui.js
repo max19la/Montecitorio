@@ -7064,6 +7064,75 @@ function _normSearch(str) {
     .trim();
 }
 
+const GLOBAL_SEARCH_HISTORY_KEY = 'montecitorio_search_history_v1';
+
+function _getGlobalSearchHistory() {
+  try {
+    const raw = localStorage.getItem(GLOBAL_SEARCH_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export function recordGlobalSearchHistory(kind, id, label) {
+  if (!kind || !id) return;
+  const cleanLabel = String(label || id).trim();
+  const prev = _getGlobalSearchHistory().filter(item => !(item && item.kind === kind && item.id === id));
+  const next = [{ kind, id, label: cleanLabel }, ...prev].slice(0, 3);
+  try {
+    localStorage.setItem(GLOBAL_SEARCH_HISTORY_KEY, JSON.stringify(next));
+  } catch (_) {}
+}
+
+export function openGlobalSearchItem(kind, id, label) {
+  recordGlobalSearchHistory(kind, id, label);
+  clearGlobalSearch();
+  if (kind === 'party') openPartyInspectorModal(id);
+  else if (kind === 'pol') openPoliticianCardModal(id);
+}
+
+function renderGlobalSearchHistoryDropdown() {
+  const drop = document.getElementById('globalSearchResults');
+  if (!drop) return;
+  const history = _getGlobalSearchHistory();
+  if (!history.length) {
+    drop.innerHTML = '';
+    drop.style.display = 'none';
+    return;
+  }
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  let html = `<div class="gs-section-hdr">Cronologia recente</div>`;
+  html += history.map(item => {
+    const isParty = item.kind === 'party';
+    const pt = isParty ? (game.parties || []).find(x => x.id === item.id) : null;
+    const pol = !isParty ? POLITICIANS.find(x => x.id === item.id) : null;
+    const logo = isParty
+      ? `<span class="gs-res-logo">${pt ? (pt.customLogoCfg ? renderCustomPartyLogoSVG(pt.customLogoCfg, pt.short, pt.color) : getPartySVG(pt.id, pt.short, pt.color)) : '🏛️'}</span>`
+      : `<span class="gs-res-avatar">${pol?.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>`;
+    const sub = isParty
+      ? (pt ? `${Number(pt.poll || 0).toFixed(1)}% • ${pt.seats || 0} seggi` : 'Partito')
+      : (pol ? `${getPoliticianAge(pol)}a${pol.region ? ` • ${esc(pol.region)}` : ''}` : 'Politico');
+    const colorStyle = isParty && pt ? ` style="color:${readablePartyColor(pt.color)};"` : '';
+    const displayLabel = isParty && pt ? `${pt.name} (${pt.short})` : (pol ? pol.name : item.label);
+    return `
+      <button type="button" class="gs-res-item" onclick="openGlobalSearchItem('${safeAttr(item.kind)}','${safeAttr(item.id)}','${safeAttr(displayLabel)}')">
+        ${logo}
+        <span class="gs-res-main">
+          <strong${colorStyle}>${esc(displayLabel)}</strong>
+          <small>${sub}</small>
+        </span>
+        <span class="gs-res-kind${isParty ? '' : ' gs-res-pol'}">${isParty ? 'PARTITO' : 'POLITICO'}</span>
+      </button>
+    `;
+  }).join('');
+  drop.innerHTML = html;
+  drop.style.display = 'block';
+}
+
 export function clearGlobalSearch() {
   const inp = document.getElementById('globalSearchInput');
   const clearBtn = document.getElementById('globalSearchClear');
@@ -7083,12 +7152,12 @@ export function onGlobalSearchInput(rawVal) {
   if (clearBtn) clearBtn.style.display = q.length > 0 ? 'inline-flex' : 'none';
   if (!drop) return;
   if (!q) {
-    drop.innerHTML = '';
-    drop.style.display = 'none';
+    renderGlobalSearchHistoryDropdown();
     return;
   }
 
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
   const partyMatches = (game.parties || [])
     .filter(pt => pt && (_normSearch(pt.name).includes(q) || _normSearch(pt.short).includes(q)))
     .sort((a, b) => {
@@ -7122,8 +7191,8 @@ export function onGlobalSearchInput(rawVal) {
   if (shownParties.length > 0) {
     html += `<div class="gs-section-hdr">Partiti (${partyMatches.length})</div>`;
     html += shownParties.map(pt => `
-      <button type="button" class="gs-res-item" onclick="clearGlobalSearch();openPartyInspectorModal('${String(pt.id).replace(/'/g, "\\'")}')">
-        <span class="gs-res-logo">${getPartySVG(pt.id, pt.short, pt.color)}</span>
+      <button type="button" class="gs-res-item" onclick="openGlobalSearchItem('party','${safeAttr(pt.id)}','${safeAttr(pt.name + ' (' + pt.short + ')')}')">
+        <span class="gs-res-logo">${pt.customLogoCfg ? renderCustomPartyLogoSVG(pt.customLogoCfg, pt.short, pt.color) : getPartySVG(pt.id, pt.short, pt.color)}</span>
         <span class="gs-res-main">
           <strong style="color:${pt.color};">${esc(pt.name)} <span class="gs-res-short">(${esc(pt.short)})</span></strong>
           <small>${esc(pt.area || '')} • ${Number(pt.poll || 0).toFixed(1)}% • ${pt.seats || 0} seggi</small>
@@ -7144,7 +7213,7 @@ export function onGlobalSearchInput(rawVal) {
       const ageTxt = getPoliticianAge(pol);
       const statusTag = pol.isDeceased ? ` • [Scomparso${pol.deceasedYear ? ` nel ${pol.deceasedYear}` : ''}]` : (pol.isRetiredPol ? ' • [Ritirato]' : '');
       return `
-        <button type="button" class="gs-res-item" onclick="clearGlobalSearch();openPoliticianCardModal('${String(pol.id).replace(/'/g, "\\'")}')">
+        <button type="button" class="gs-res-item" onclick="openGlobalSearchItem('pol','${safeAttr(pol.id)}','${safeAttr(pol.name)}')">
           <span class="gs-res-avatar" style="border-color:${pColor};">${pol.gender === 'F' ? '👩‍💼' : '👨‍💼'}</span>
           <span class="gs-res-main">
             <strong>${esc(pol.name)}</strong>
@@ -7162,6 +7231,22 @@ export function onGlobalSearchInput(rawVal) {
 export function initGlobalSearchEngine() {
   if (typeof document === 'undefined' || document._montecitorioGlobalSearchBound) return;
   document._montecitorioGlobalSearchBound = true;
+  const wrapEl = document.getElementById('globalSearchWrap');
+  if (wrapEl) {
+    wrapEl.addEventListener('mouseenter', () => {
+      const inp = document.getElementById('globalSearchInput');
+      if (!inp || !inp.value.trim()) {
+        renderGlobalSearchHistoryDropdown();
+      }
+    });
+    wrapEl.addEventListener('mouseleave', () => {
+      const inp = document.getElementById('globalSearchInput');
+      const drop = document.getElementById('globalSearchResults');
+      if (drop && inp && !inp.value.trim() && document.activeElement !== inp) {
+        drop.style.display = 'none';
+      }
+    });
+  }
   document.addEventListener('click', (ev) => {
     const wrap = document.getElementById('globalSearchWrap');
     const drop = document.getElementById('globalSearchResults');
