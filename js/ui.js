@@ -139,11 +139,11 @@ let activeTimeStep = 1;
 const ANSA_UI_STORAGE_KEY = 'montecitorio_ui_ansa_open';
 const ALL_WINDOW_IDS = [
   'tPanoramica','tMin','tParl','tQuirinale','tMap','tLaws','tGov','tForeign','tStateForm','tCoup',
-  'tMyParty','tProg','tComm','tCongress','tTreasury','tCoal',
+  'tPolls','tMyParty','tProg','tComm','tCongress','tTreasury','tCoal',
   'tFoundParty','tJoinParty',
   'tPersonalCard','tCareerHistory','tRelations','tActions'
 ];
-const PARTY_ONLY_TABS = new Set(['tMyParty','tProg','tComm','tCongress','tCoal']);
+const PARTY_ONLY_TABS = new Set(['tMyParty','tProg','tComm','tCongress']);
 const IND_ONLY_TABS = new Set(['tFoundParty','tJoinParty']);
 const GOV_ONLY_TABS = new Set(['tGov','tForeign','tStateForm']);
 
@@ -2164,6 +2164,107 @@ export function renderPanoramicaTab() {
         scroller.addEventListener('scroll', syncPanoramicaPollsOverlay, { passive: true });
         syncPanoramicaPollsOverlay();
       }
+    }
+
+export function renderPollsTab() {
+      const box = document.getElementById('cPolls');
+      if (!box) return;
+      updateCornerTrackers();
+      const p = getP();
+      const isInd = isPlayerIndLike(p);
+      const { getPollDelta } = getSharedPollReference();
+
+      // Filtra fuori partiti morti o a 0.0%
+      const activeParties = (game.parties || []).filter(pt => pt && !pt.isDissolved && Number(pt.poll || 0) >= 0.05);
+
+      // Isteresi anti-sfarfallio sui sorpassi a velocità alta: mantiene l'ordine precedente se il distacco è < 0.05%
+      const prevOrder = renderPollsTab._lastOrderMap || new Map();
+      const sorted = [...activeParties].sort((a, b) => {
+        const diff = (Number(b.poll || 0) - Number(a.poll || 0));
+        if (Math.abs(diff) >= 0.05) return diff;
+        const ia = prevOrder.has(a.id) ? prevOrder.get(a.id) : 999;
+        const ib = prevOrder.has(b.id) ? prevOrder.get(b.id) : 999;
+        if (ia !== ib) return ia - ib;
+        return diff || String(a.id).localeCompare(String(b.id));
+      });
+      const nextOrderMap = new Map();
+      sorted.forEach((pt, idx) => nextOrderMap.set(pt.id, idx));
+      renderPollsTab._lastOrderMap = nextOrderMap;
+
+      const pollsSig = sorted.map(pt => {
+        const d = getPollDelta(pt);
+        const arrowKey = d >= 0.05 ? '+' : (d <= -0.05 ? '-' : '=');
+        return `${pt.id}:${Number(pt.poll || 0).toFixed(1)}:${arrowKey}:${pt.leader || ''}:${pt.coalId || 'none'}`;
+      }).join('|') + `#${p?.id || 'ind'}`;
+      if (renderPollsTab._lastSig === pollsSig && box.childElementCount > 0) return;
+      renderPollsTab._lastSig = pollsSig;
+
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      const maxPoll = Math.max(10, Number(sorted[0]?.poll || 30));
+
+      const renderRow = (pt, rank, isCompact) => {
+        const diff = getPollDelta(pt);
+        const arrow = diff >= 0.05 ? '▲' : (diff <= -0.05 ? '▼' : '→');
+        const arrowCol = diff >= 0.05 ? '#34d399' : (diff <= -0.05 ? '#f87171' : '#94a3b8');
+        const diffTxt = Math.abs(diff) < 0.05 ? '0.0%' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
+        const isMine = !isInd && pt.id === p?.id;
+        const barPct = Math.max(2, Math.min(100, (Number(pt.poll || 0) / maxPoll) * 100));
+        const coalLabel = (pt.coalId && pt.coalId !== 'none') ? getCoalName(pt.coalId) : 'Autonomo';
+        const leaderName = cleanPolDisplayName(pt.leader || 'N/D');
+        const readableCol = readablePartyColor(pt.color);
+        const logoHtml = getPartySVG(pt);
+
+        if (isCompact) {
+          return `
+            <button type="button" class="polls-v12-row is-compact ${isMine ? 'is-mine' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" data-gtip="${esc(pt.name)} (${esc(pt.short)}) · Leader: ${esc(leaderName)} · ${esc(coalLabel)} · Var. 7g: ${esc(diffTxt)}">
+              <span class="polls-v12-rank">${rank}.</span>
+              <span class="polls-v12-logo">${logoHtml}</span>
+              <span class="polls-v12-name-wrap">
+                <span class="polls-v12-fullname" style="color:${readableCol};">${esc(pt.name)}</span>
+                <span class="polls-v12-short" style="color:${readableCol};">${esc(pt.short)}</span>
+              </span>
+              <span class="polls-v12-leader">${esc(leaderName)}</span>
+              <span class="polls-v12-bar-wrap"><span class="polls-v12-bar-fill" style="width:${barPct.toFixed(1)}%; background:${pt.color};"></span></span>
+              <span class="polls-v12-pct">${Number(pt.poll || 0).toFixed(1)}%</span>
+              <span class="polls-v12-arrow" style="color:${arrowCol};">${arrow}</span>
+            </button>
+          `;
+        }
+        return `
+          <button type="button" class="polls-v12-row is-major ${isMine ? 'is-mine' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" data-gtip="Var. 7g: ${esc(diffTxt)} · Seggi: ${pt.seats || 0}">
+            <span class="polls-v12-rank">${rank}.</span>
+            <span class="polls-v12-logo">${logoHtml}</span>
+            <span class="polls-v12-name-wrap">
+              <span class="polls-v12-fullname" style="color:${readableCol};">${esc(pt.name)}</span>
+              <span class="polls-v12-short" style="color:${readableCol};">${esc(pt.short)}</span>
+            </span>
+            <span class="polls-v12-leader">${esc(leaderName)}</span>
+            <span class="polls-v12-coal">${esc(coalLabel)}</span>
+            <span class="polls-v12-bar-wrap"><span class="polls-v12-bar-fill" style="width:${barPct.toFixed(1)}%; background:${pt.color};"></span></span>
+            <span class="polls-v12-pct">${Number(pt.poll || 0).toFixed(1)}%</span>
+            <span class="polls-v12-arrow" style="color:${arrowCol};">${arrow}</span>
+          </button>
+        `;
+      };
+
+      const top8 = sorted.slice(0, 8);
+      const rest = sorted.slice(8);
+
+      box.innerHTML = `
+        <div class="polls-v12-hdr">
+          <span>Classifica nazionale in tempo reale · <strong>${sorted.length} partiti attivi</strong> (esclusi partiti estinti o allo 0,0%)</span>
+          <span>Tendenza frecce: ultimi <strong>${ARROW_WINDOW_DAYS} giorni</strong> · Clicca un partito per il dossier</span>
+        </div>
+        <div class="polls-v12-top8">
+          ${top8.map((pt, i) => renderRow(pt, i + 1, false)).join('')}
+        </div>
+        ${rest.length > 0 ? `
+          <div class="polls-v12-rest">
+            ${rest.map((pt, i) => renderRow(pt, i + 9, true)).join('')}
+          </div>
+        ` : ''}
+      `;
     }
 
 export function renderMyPartyTab() {
@@ -5607,11 +5708,13 @@ export function updateAllUI() {
       const btnCoup = document.getElementById('btnNavCoup');
       if (btnCoup) btnCoup.style.display = 'flex';
 
-      // Commuta Blocco 2 della barra sinistra tra Partito e Indipendente
+      // Commuta Blocco 2 della barra sinistra tra Partiti (affiliato) e Partiti (indipendente)
       const blockMember = document.getElementById('navBlockPartyMember');
       const blockInd = document.getElementById('navBlockPartyInd');
+      const btnIndTreasPers = document.getElementById('navBtnIndTreasuryPersonal');
       if (blockMember) blockMember.style.display = isInd ? 'none' : 'flex';
       if (blockInd) blockInd.style.display = isInd ? 'flex' : 'none';
+      if (btnIndTreasPers) btnIndTreasPers.style.display = isInd ? 'flex' : 'none';
       const treasTitleEl = document.getElementById('winTitleTreasury');
       if (treasTitleEl) treasTitleEl.textContent = isInd ? 'Tesoreria personale' : 'Tesoreria';
 
@@ -5806,6 +5909,7 @@ export function updateAllUI() {
         tForeign: renderForeignTab,
         tStateForm: renderStateFormTab,
         tCoup: renderCoupTab,
+        tPolls: renderPollsTab,
         tMyParty: renderMyPartyTab,
         tProg: renderProgTab,
         tComm: renderCommTab,
