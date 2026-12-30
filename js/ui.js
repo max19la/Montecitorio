@@ -5409,7 +5409,7 @@ export function renderQuirinaleTab() {
       const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
       const presStyle = resolvePersonVisualStyle(curName, partyById);
       const presMeta = getPresidentIdeologyMeta(curName);
-      const curAlignLabel = presMeta?.fullLabel || 'Indipendente di Centro';
+      const curAlignLabel = classifyPersonAlignment5(curName, presMeta?.fullLabel || '');
       const presColor = presMeta?.readableColor || presStyle.color;
       const entries = buildRepublicPresidentAlboEntries();
       const curEntry = entries[0] || { term: /mattarella/i.test(curName) ? 2 : 1 };
