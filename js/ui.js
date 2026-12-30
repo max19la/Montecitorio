@@ -2213,7 +2213,7 @@ export function renderPollsTab() {
       const safeAttr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
       const maxPoll = Math.max(10, Number(sorted[0]?.poll || 30));
 
-      const renderRow = (pt, rank, isCompact) => {
+      const renderRow = (pt, rank) => {
         const diff = getPollDelta(pt);
         const arrow = diff >= 0.05 ? '▲' : (diff <= -0.05 ? '▼' : '→');
         const arrowCol = diff >= 0.05 ? '#34d399' : (diff <= -0.05 ? '#f87171' : '#94a3b8');
@@ -2223,24 +2223,10 @@ export function renderPollsTab() {
         const coalLabel = (pt.coalId && pt.coalId !== 'none') ? getCoalName(pt.coalId) : 'Autonomo';
         const leaderName = cleanPolDisplayName(pt.leader || 'N/D');
         const readableCol = readablePartyColor(pt.color);
-        const logoHtml = getPartySVG(pt);
+        const logoHtml = pt.customLogoCfg
+          ? renderCustomPartyLogoSVG(pt.customLogoCfg, pt.short, pt.color)
+          : getPartySVG(pt.id, pt.short, pt.color);
 
-        if (isCompact) {
-          return `
-            <button type="button" class="polls-v12-row is-compact ${isMine ? 'is-mine' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" data-gtip="${esc(pt.name)} (${esc(pt.short)}) · Leader: ${esc(leaderName)} · ${esc(coalLabel)} · Var. 7g: ${esc(diffTxt)}">
-              <span class="polls-v12-rank">${rank}.</span>
-              <span class="polls-v12-logo">${logoHtml}</span>
-              <span class="polls-v12-name-wrap">
-                <span class="polls-v12-fullname" style="color:${readableCol};">${esc(pt.name)}</span>
-                <span class="polls-v12-short" style="color:${readableCol};">${esc(pt.short)}</span>
-              </span>
-              <span class="polls-v12-leader">${esc(leaderName)}</span>
-              <span class="polls-v12-bar-wrap"><span class="polls-v12-bar-fill" style="width:${barPct.toFixed(1)}%; background:${pt.color};"></span></span>
-              <span class="polls-v12-pct">${Number(pt.poll || 0).toFixed(1)}%</span>
-              <span class="polls-v12-arrow" style="color:${arrowCol};">${arrow}</span>
-            </button>
-          `;
-        }
         return `
           <button type="button" class="polls-v12-row is-major ${isMine ? 'is-mine' : ''}" onclick="openPartyInspectorModal('${safeAttr(pt.id)}')" data-gtip="Var. 7g: ${esc(diffTxt)} · Seggi: ${pt.seats || 0}">
             <span class="polls-v12-rank">${rank}.</span>
@@ -2258,22 +2244,14 @@ export function renderPollsTab() {
         `;
       };
 
-      const top8 = sorted.slice(0, 8);
-      const rest = sorted.slice(8);
-
       box.innerHTML = `
         <div class="polls-v12-hdr">
-          <span>Classifica nazionale in tempo reale · <strong>${sorted.length} partiti attivi</strong> (esclusi partiti estinti o allo 0,0%)</span>
+          <span>Classifica nazionale in tempo reale · <strong>${sorted.length} partiti</strong></span>
           <span>Tendenza frecce: ultimi <strong>${ARROW_WINDOW_DAYS} giorni</strong> · Clicca un partito per il dossier</span>
         </div>
-        <div class="polls-v12-top8">
-          ${top8.map((pt, i) => renderRow(pt, i + 1, false)).join('')}
+        <div class="polls-v12-list">
+          ${sorted.map((pt, i) => renderRow(pt, i + 1)).join('')}
         </div>
-        ${rest.length > 0 ? `
-          <div class="polls-v12-rest">
-            ${rest.map((pt, i) => renderRow(pt, i + 9, true)).join('')}
-          </div>
-        ` : ''}
       `;
     }
 
@@ -3695,7 +3673,7 @@ export function renderCoalTab() {
                   <div class="box" style="border-color:rgba(239,68,68,0.4); margin-bottom:0;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                       <div style="display:flex; align-items:center; gap:8px;">
-                        <div style="width:28px; height:28px;">${getPartySVG(o)}</div>
+                        <div style="width:28px; height:28px;">${o.customLogoCfg ? renderCustomPartyLogoSVG(o.customLogoCfg, o.short, o.color) : getPartySVG(o.id, o.short, o.color)}</div>
                         <div>
                           <strong style="color:${o.color}; font-size:13.5px;">${o.name} (${o.short})</strong>
                           <div style="font-size:10.5px; color:var(--muted);">Leader: <strong>${o.leader}</strong> • ${getIdeoLabel(getPartyIdeoScore(o))}</div>
@@ -3824,7 +3802,7 @@ export function renderCoalTab() {
                   <div class="coal-v12-member-card ${isMine ? 'is-mine' : ''}">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                       <div style="display:flex; align-items:center; gap:9px; min-width:0; cursor:pointer;" onclick="openPartyInspectorModal('${m.id}')">
-                        <div style="width:32px; height:32px; flex-shrink:0;">${getPartySVG(m)}</div>
+                        <div style="width:32px; height:32px; flex-shrink:0;">${m.customLogoCfg ? renderCustomPartyLogoSVG(m.customLogoCfg, m.short, m.color) : getPartySVG(m.id, m.short, m.color)}</div>
                         <div style="min-width:0;">
                           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                             <strong style="color:${mCol}; font-size:13.5px;">${m.name} (${m.short})</strong>
@@ -3913,7 +3891,7 @@ export function renderCoalTab() {
                   <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                     ${c.members.map(m => `
                       <span style="display:inline-flex; align-items:center; gap:4px; background:rgba(2,6,23,0.65); border:1px solid ${m.color}88; padding:2px 7px; border-radius:99px; font-size:11px;">
-                        <span style="width:14px; height:14px; display:inline-block;">${getPartySVG(m)}</span>
+                        <span style="width:14px; height:14px; display:inline-block;">${m.customLogoCfg ? renderCustomPartyLogoSVG(m.customLogoCfg, m.short, m.color) : getPartySVG(m.id, m.short, m.color)}</span>
                         <strong style="color:${readablePartyColor(m.color)};">${m.short}</strong>
                         <span style="color:var(--muted); font-size:10px;">${Number(m.poll || 0).toFixed(1)}%</span>
                       </span>
@@ -3940,7 +3918,7 @@ export function renderCoalTab() {
                   <div style="background:var(--bg-1); border:1px solid ${isMine ? 'var(--gold)' : 'var(--bd)'}; border-radius:8px; padding:8px 10px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
                       <span style="display:flex; align-items:center; gap:6px; cursor:pointer; min-width:0;" onclick="openPartyInspectorModal('${o.id}')">
-                        <span style="width:20px; height:20px; flex-shrink:0;">${getPartySVG(o)}</span>
+                        <span style="width:20px; height:20px; flex-shrink:0;">${o.customLogoCfg ? renderCustomPartyLogoSVG(o.customLogoCfg, o.short, o.color) : getPartySVG(o.id, o.short, o.color)}</span>
                         <strong style="color:${readablePartyColor(o.color)}; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${o.name} (${o.short})</strong>
                       </span>
                       <span style="font-size:11px; font-weight:800; white-space:nowrap;">${Number(o.poll || 0).toFixed(1)}%</span>
