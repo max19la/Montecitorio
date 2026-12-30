@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.11.2 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.12 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -4404,33 +4404,24 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11.2</div>
-      <h1>MONTECITORIO 1.11.2</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.12</div>
+      <h1>MONTECITORIO 1.12</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.11.2 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.12 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.11.2 — Ordinamento dello Stato e Golpe</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Due schermate dedicate in Azione di governo</span>
+          <span>🔥 Novità della Versione 1.12 — Stabilità, Quirinale e Categoria Partiti</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Nuova sezione Partiti e motore calibrato</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Ordinamento dello Stato</strong>: spostato da Economia in una schermata dedicata dentro <em>Azione di governo</em> (visibile solo se al governo, con chiusura sicura al cambio ruolo).<br>
-          • <strong>Golpe</strong>: spostato da Economia in una schermata dedicata dentro <em>Azione di governo</em>, raggiungibile anche dall’opposizione con tutte le regole, costi e blocchi esistenti invariati.<br>
-          • <strong>Menu riordinato</strong>: Panoramica autonoma in cima, categorie Istituzioni (Governo, Parlamento, Quirinale), Azione di governo (Economia, Esteri, visibile solo se al governo), Territorio e voto (Regioni, Referendum), Partito e Personale.<br>
-          • <strong>Schermata Quirinale dedicata</strong>: titolo con collocazione e numero mandato, azioni per ruolo e albo storico dei 14 mandati presidenziali da De Nicola a Mattarella.<br>
-          • <strong>Schermata Regioni con zoom</strong>: mappa solo Italia che zooma sulla regione selezionata con pannello dati/sondaggi/azioni a sinistra e ritorno immediato all’Italia intera.<br>
-          • <strong>Mappa principale completa</strong>: aggiunti i paesi confinanti mancanti (Algeria, Libia, Serbia, Slovacchia, Cechia, Kosovo, Macedonia del Nord, Romania, Bulgaria, Polonia, Belgio, Lussemburgo, Ucraina, Andorra, Liechtenstein) da dati geografici reali Natural Earth 1:50m.<br>
-          • <strong>Schermata Governo ordinata</strong>: titolo centrato con collocazione, partiti sostenitori con seggi, Presidenti di Senato e Camera, 15 ministri in 3 colonne compatte con stellina vicepremier e controlli visibili solo a chi ricopre il ruolo.<br>
-          • <strong>Albo storico completo della Repubblica</strong>: tutti i 68 governi reali da De Gasperi II (1946) a Meloni, integrati senza duplicazioni con i governi della partita.<br>
-          • <strong>Schermata Parlamento rinnovata</strong>: titolo dinamico di legislatura, emiciclo leggero da 400 poltrone SVG con soglia 201 e hover sincronizzato, lista partiti per seggi e colonna Attività parlamentare (sfiducia, Presidenze d’aula, Quirinale).<br>
-          • <strong>Referendum chiari ovunque</strong>: barra superiore, scheda, urna e risultato mostrano subito domanda, cosa cambia con il SÌ, cosa resta con il NO, giorni alle urne e stima del SÌ.<br>
-          • <strong>ANSA, ticker, eventi e alert più diretti</strong>: rimossi i titoli gridati in tutto maiuscolo e i richiami giuridici decorativi; gli effetti numerici restano chiari e invariati.<br>
-          • <strong>Flusso Pseudo-Live con Pausa/Riprendi e 4 Velocità</strong>: il tempo scorre da solo un giorno alla volta alla velocità scelta (<code>1×</code> 3s/g, <code>2×</code> 1,5s/g, <code>3×</code> 0,75s/g, <code>4×</code> 0,3s/g), con barra spaziatrice per Pausa/Riprendi e i passi manuali (<code>+1g</code>, <code>+7g</code>, <code>+30g</code>) sempre disponibili in pausa.<br>
-          • <strong>Pausa Automatica su Ogni Decisione del Giocatore</strong>: consultazioni, crisi di governo, congressi del tuo partito, elezioni, offerte di carica, morte del tuo partito ed eventi a scelta fermano sempre il tempo finché non decidi; le notizie ANSA scorrono senza interrompere il gioco, mentre qualsiasi finestra aperta sospende lo scheduler finché stai leggendo.<br>
-          • <strong>Ottimizzazione CPU/GPU e Robustezza</strong>: rimosse le animazioni GPU infinite sulla mappa filtrata, memoizzati tema `:root`, mappa SVG e anagrafica, zero recuperi arretrati al rientro da scheda in background e caricamento salvataggi sempre in pausa.
+          • <strong>Consultazioni e formazione governo blindate</strong>: chiusa ogni decisione pendente alla rinuncia al mandato (zero loop di Premier tecnici), con salvataggio e ricarica coerenti a metà trattativa.<br>
+          • <strong>Quirinale, incompatibilità e terzo mandato</strong>: obbligo di lasciare segreteria e incarichi di governo prima di candidarsi (eccetto nel Presidenzialismo diretto), decadenza completa delle cariche residue all’elezione, identità ideologica coerente del Capo dello Stato (Indipendente di Sinistra/Centro/Destra, Mattarella a 1.65) e terzo mandato visibile ed eccezionale (&lt;2%, solo con fiducia altissima e stallo prolungato).<br>
+          • <strong>Ricambi generazionali, partiti zombie e governatori indipendenti</strong>: pensionamenti e ingressi distribuiti su tutti i 12 mesi senza picco di Capodanno; estinzione, assorbimento o confluenza dei partiti stabilmente sotto lo 0,3% privi di base reale; voto disgiunto regionale calibrato per governatori indipendenti credibili.<br>
+          • <strong>Nuova categoria Partiti</strong>: sostituisce Partito con <em>Sondaggi</em> a tutto schermo (22–24 partiti senza scroll), <em>Alleanze</em> centrate sulle coalizioni con vista dettaglio e rapporti, <em>Il mio partito</em> come portale unico (testata, programma, comunicazione, congressi e primarie), <em>Tesoreria</em> e variante dedicata per indipendenti.<br>
+          • <strong>Correzioni interfaccia</strong>: ritiro dal governo spostato in <em>Governo</em> accanto a “Sostenuto da”, Panoramica senza sfarfallio né partiti allo 0%, frecce sondaggi e indicatori su finestra coerente a 7 giorni, collocazione governo congelata e maiuscole uniformate (referendum in primis).
         </div>
       </div>
 
