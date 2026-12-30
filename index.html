@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>MONTECITORIO 1.11.2 — Simulatore Politico &amp; Istituzionale Italiano</title>
+  <title>MONTECITORIO 1.12 — Simulatore Politico &amp; Istituzionale Italiano</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1539,7 +1539,7 @@
     }
     #tPanoramica .win-body {
       overflow: hidden !important;
-      padding: 10px 14px 58px;
+      padding: 10px 14px 96px;
       display: flex;
       flex-direction: column;
     }
@@ -3352,15 +3352,14 @@
     }
 
     .ref-ballot-active {
-      background: linear-gradient(180deg, #edf4f8 0%, #dbe7f0 100%) !important;
-      color: #0f172a !important;
-      border: 2.5px solid #1e3a8a !important;
-      outline: 1px dashed rgba(30, 58, 138, 0.4);
-      outline-offset: -7px;
-      border-radius: 6px !important;
-      padding: 16px !important;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 14, 26, 0.98) 100%) !important;
+      color: var(--text) !important;
+      border: 1.5px solid rgba(148, 163, 184, 0.35) !important;
+      outline: none;
+      border-radius: 12px !important;
+      padding: 14px 16px !important;
     }
-    .ref-ballot-active h4 { color: #1e3a8a !important; }
+    .ref-ballot-active h4 { color: #f8fafc !important; }
     .ref-ballot-active .ref-yn-boxes {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -3368,22 +3367,47 @@
       margin: 10px 0;
     }
     .ref-ballot-box {
-      background: #ffffff;
-      border: 2px solid #1e3a8a;
-      border-radius: 4px;
-      padding: 8px 10px;
+      border-radius: 9px;
+      padding: 9px 12px;
       text-align: center;
-      color: #0f172a;
+      color: #f8fafc;
+    }
+    .ref-ballot-box.is-yes {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1.5px solid #10b981;
+    }
+    .ref-ballot-box.is-no {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1.5px solid #ef4444;
     }
     .ref-ballot-box .ref-box-letter {
       display: inline-block;
-      font-family: 'Cinzel', serif;
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 900;
-      border: 2px solid #0f172a;
-      padding: 1px 16px;
-      margin-bottom: 4px;
-      background: #f8fafc;
+      border-radius: 6px;
+      padding: 1px 14px;
+      margin-bottom: 5px;
+      letter-spacing: 0.5px;
+    }
+    .ref-ballot-box.is-yes .ref-box-letter {
+      background: #10b981;
+      color: #022c22;
+      border: 1px solid #34d399;
+    }
+    .ref-ballot-box.is-no .ref-box-letter {
+      background: #ef4444;
+      color: #fef2f2;
+      border: 1px solid #f87171;
+    }
+    .ref-yn-btn-yes {
+      background: linear-gradient(135deg, #059669, #10b981) !important;
+      color: #ffffff !important;
+      border-color: #34d399 !important;
+    }
+    .ref-yn-btn-no {
+      background: linear-gradient(135deg, #dc2626, #ef4444) !important;
+      color: #ffffff !important;
+      border-color: #f87171 !important;
     }
 
     /* SUPERFICIE 5: DOSSIER TECNICO (dossier) */
@@ -4249,7 +4273,7 @@
       .mc-title-btn { font-size: 10px; }
       .mc-row { font-size: 10.5px; padding: 3px 5px; }
       .mc-bl, .mc-br { bottom: 54px; }
-      #tPanoramica .win-body { padding: 7px 9px 52px; }
+      #tPanoramica .win-body { padding: 7px 9px 88px; }
       #cPanoramica { grid-template-columns: 164px minmax(0, 1fr); gap: 6px; }
       .pan-left-col, .pan-right-grid { gap: 6px; }
       .pan-card, .pan-sector { padding: 5px 6px; border-radius: 9px; }
@@ -4307,6 +4331,74 @@
         transition-duration: 0.01ms !important;
       }
     }
+    /* 1.12 Parte 3: Sondaggi full-screen con righe uniformi e scroll verticale */
+    #tPolls .win-body { padding: 8px 12px 10px; overflow: hidden; display: flex; flex-direction: column; }
+    #cPolls { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .polls-v12-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .polls-v12-list { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+    .polls-v12-row {
+      display: grid;
+      grid-template-columns: 24px 26px minmax(110px, 1.35fr) minmax(85px, 0.9fr) minmax(70px, 0.75fr) minmax(70px, 1fr) 52px 34px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      min-height: 34px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .polls-v12-row:hover { border-color: rgba(251, 191, 36, 0.55); background: rgba(30, 41, 59, 0.88); }
+    .polls-v12-row.is-mine { border-color: var(--gold); background: rgba(234, 179, 8, 0.10); }
+    .polls-v12-row.is-major { padding: 5px 10px; min-height: 34px; }
+    .polls-v12-rank { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: var(--muted); text-align: right; }
+    .polls-v12-logo { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .polls-v12-logo svg { width: 100%; height: 100%; display: block; }
+    .polls-v12-name-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .polls-v12-fullname { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .polls-v12-short { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid currentColor; flex-shrink: 0; opacity: 0.92; }
+    .polls-v12-leader { font-size: 11.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .polls-v12-coal { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .polls-v12-bar-wrap { height: 7px; border-radius: 99px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+    .polls-v12-bar-fill { display: block; height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+    .polls-v12-pct { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 900; text-align: right; color: #f8fafc; }
+    .polls-v12-arrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; text-align: right; white-space: nowrap; }
+    @media (max-width: 980px) {
+      .polls-v12-row { grid-template-columns: 22px 22px minmax(90px, 1.3fr) minmax(65px, 0.8fr) minmax(55px, 0.8fr) 46px 28px; }
+      .polls-v12-coal { display: none; }
+    }
+    /* 1.12 Parte 3: Alleanze coalizioni cliccabili e dettaglio full-screen */
+    .coal-v12-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .coal-v12-card {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .coal-v12-card:hover { border-color: rgba(251, 191, 36, 0.65); background: rgba(30, 41, 59, 0.90); }
+    .coal-v12-card.is-own {
+      grid-column: 1 / -1;
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.26), inset 0 0 12px rgba(234, 179, 8, 0.08);
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.11), rgba(15, 23, 42, 0.92));
+    }
+    .coal-v12-member-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .coal-v12-member-card.is-mine { border-color: var(--gold); background: rgba(234, 179, 8, 0.08); }
+    .coal-v12-rel-bar { height: 7px; border-radius: 99px; background: rgba(148, 163, 184, 0.18); overflow: hidden; margin: 4px 0 8px; }
+    .coal-v12-rel-fill { height: 100%; border-radius: 99px; }
+    .btn[disabled] { opacity: 0.48; cursor: not-allowed; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -4315,33 +4407,24 @@
   <!-- SCHERMATA MENU PRINCIPALE (SETUP) -->
   <section id="setupView">
     <div class="hero-box">
-      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.11.2</div>
-      <h1>MONTECITORIO 1.11.2</h1>
+      <div class="hero-badge">🇮🇹 REPUBBLICA ITALIANA • EDIZIONE UFFICIALE 1.12</div>
+      <h1>MONTECITORIO 1.12</h1>
       <p class="hero-sub">Simulatore Politico, Parlamentare &amp; Regionale</p>
     </div>
 
-    <!-- NOVITÀ 1.11.2 + GUIDA RAPIDA -->
+    <!-- NOVITÀ 1.12 + GUIDA RAPIDA -->
     <div class="setup-info-bar">
       <div class="glass">
         <div class="sec-hdr">
-          <span>🔥 Novità della Versione 1.11.2 — Ordinamento dello Stato e Golpe</span>
-          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Due schermate dedicate in Azione di governo</span>
+          <span>🔥 Novità della Versione 1.12 — Stabilità, Quirinale e Categoria Partiti</span>
+          <span style="font-size:10.5px; color:var(--ok); font-weight:800;">Nuova sezione Partiti e motore calibrato</span>
         </div>
         <div style="font-size:13px; color:var(--muted); line-height:1.56; max-height:220px; overflow-y:auto; padding-right:6px;">
-          • <strong>Ordinamento dello Stato</strong>: spostato da Economia in una schermata dedicata dentro <em>Azione di governo</em> (visibile solo se al governo, con chiusura sicura al cambio ruolo).<br>
-          • <strong>Golpe</strong>: spostato da Economia in una schermata dedicata dentro <em>Azione di governo</em>, raggiungibile anche dall’opposizione con tutte le regole, costi e blocchi esistenti invariati.<br>
-          • <strong>Menu riordinato</strong>: Panoramica autonoma in cima, categorie Istituzioni (Governo, Parlamento, Quirinale), Azione di governo (Economia, Esteri, visibile solo se al governo), Territorio e voto (Regioni, Referendum), Partito e Personale.<br>
-          • <strong>Schermata Quirinale dedicata</strong>: titolo con collocazione e numero mandato, azioni per ruolo e albo storico dei 14 mandati presidenziali da De Nicola a Mattarella.<br>
-          • <strong>Schermata Regioni con zoom</strong>: mappa solo Italia che zooma sulla regione selezionata con pannello dati/sondaggi/azioni a sinistra e ritorno immediato all’Italia intera.<br>
-          • <strong>Mappa principale completa</strong>: aggiunti i paesi confinanti mancanti (Algeria, Libia, Serbia, Slovacchia, Cechia, Kosovo, Macedonia del Nord, Romania, Bulgaria, Polonia, Belgio, Lussemburgo, Ucraina, Andorra, Liechtenstein) da dati geografici reali Natural Earth 1:50m.<br>
-          • <strong>Schermata Governo ordinata</strong>: titolo centrato con collocazione, partiti sostenitori con seggi, Presidenti di Senato e Camera, 15 ministri in 3 colonne compatte con stellina vicepremier e controlli visibili solo a chi ricopre il ruolo.<br>
-          • <strong>Albo storico completo della Repubblica</strong>: tutti i 68 governi reali da De Gasperi II (1946) a Meloni, integrati senza duplicazioni con i governi della partita.<br>
-          • <strong>Schermata Parlamento rinnovata</strong>: titolo dinamico di legislatura, emiciclo leggero da 400 poltrone SVG con soglia 201 e hover sincronizzato, lista partiti per seggi e colonna Attività parlamentare (sfiducia, Presidenze d’aula, Quirinale).<br>
-          • <strong>Referendum chiari ovunque</strong>: barra superiore, scheda, urna e risultato mostrano subito domanda, cosa cambia con il SÌ, cosa resta con il NO, giorni alle urne e stima del SÌ.<br>
-          • <strong>ANSA, ticker, eventi e alert più diretti</strong>: rimossi i titoli gridati in tutto maiuscolo e i richiami giuridici decorativi; gli effetti numerici restano chiari e invariati.<br>
-          • <strong>Flusso Pseudo-Live con Pausa/Riprendi e 4 Velocità</strong>: il tempo scorre da solo un giorno alla volta alla velocità scelta (<code>1×</code> 3s/g, <code>2×</code> 1,5s/g, <code>3×</code> 0,75s/g, <code>4×</code> 0,3s/g), con barra spaziatrice per Pausa/Riprendi e i passi manuali (<code>+1g</code>, <code>+7g</code>, <code>+30g</code>) sempre disponibili in pausa.<br>
-          • <strong>Pausa Automatica su Ogni Decisione del Giocatore</strong>: consultazioni, crisi di governo, congressi del tuo partito, elezioni, offerte di carica, morte del tuo partito ed eventi a scelta fermano sempre il tempo finché non decidi; le notizie ANSA scorrono senza interrompere il gioco, mentre qualsiasi finestra aperta sospende lo scheduler finché stai leggendo.<br>
-          • <strong>Ottimizzazione CPU/GPU e Robustezza</strong>: rimosse le animazioni GPU infinite sulla mappa filtrata, memoizzati tema `:root`, mappa SVG e anagrafica, zero recuperi arretrati al rientro da scheda in background e caricamento salvataggi sempre in pausa.
+          • <strong>Consultazioni e formazione governo blindate</strong>: chiusa ogni decisione pendente alla rinuncia al mandato (zero loop di Premier tecnici), con salvataggio e ricarica coerenti a metà trattativa.<br>
+          • <strong>Quirinale, incompatibilità e terzo mandato</strong>: obbligo di lasciare segreteria e incarichi di governo prima di candidarsi (eccetto nel Presidenzialismo diretto), decadenza completa delle cariche residue all’elezione, identità ideologica coerente del Capo dello Stato (Indipendente di Sinistra/Centro/Destra, Mattarella a 1.65) e terzo mandato visibile ed eccezionale (&lt;2%, solo con fiducia altissima e stallo prolungato).<br>
+          • <strong>Ricambi generazionali, partiti zombie e governatori indipendenti</strong>: pensionamenti e ingressi distribuiti su tutti i 12 mesi senza picco di Capodanno; estinzione, assorbimento o confluenza dei partiti stabilmente sotto lo 0,3% privi di base reale; voto disgiunto regionale calibrato per governatori indipendenti credibili.<br>
+          • <strong>Nuova categoria Partiti</strong>: sostituisce Partito con <em>Sondaggi</em> a tutto schermo (22–24 partiti senza scroll), <em>Alleanze</em> centrate sulle coalizioni con vista dettaglio e rapporti, <em>Il mio partito</em> come portale unico (testata, programma, comunicazione, congressi e primarie), <em>Tesoreria</em> e variante dedicata per indipendenti.<br>
+          • <strong>Correzioni interfaccia</strong>: ritiro dal governo spostato in <em>Governo</em> accanto a “Sostenuto da”, Panoramica senza sfarfallio né partiti allo 0%, frecce sondaggi e indicatori su finestra coerente a 7 giorni, collocazione governo congelata e maiuscole uniformate (referendum in primis).
         </div>
       </div>
 
@@ -4688,56 +4771,15 @@
 
             <div class="inst-nav-divider" role="separator"></div>
 
-            <!-- BLOCCO 2A: PARTITO (GIOCATORE AFFILIATO) -->
+            <!-- BLOCCO 2A: PARTITI (GIOCATORE AFFILIATO) -->
             <div id="navBlockPartyMember" class="inst-nav-block">
-              <div class="inst-nav-section">Partito</div>
+              <div class="inst-nav-section">Partiti</div>
 
-              <button type="button" class="inst-nav-btn" data-tab="tMyParty" onclick="showTab('tMyParty',this)">
+              <button type="button" class="inst-nav-btn" data-tab="tPolls" onclick="showTab('tPolls',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
-                  <path d="M12 8.5l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3L12 8.5z" />
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
                 </svg>
-                <span class="inst-nav-label">Il mio partito</span>
-                <span class="inst-nav-dot" aria-hidden="true"></span>
-              </button>
-
-              <button type="button" class="inst-nav-btn" data-tab="tProg" onclick="showTab('tProg',this)">
-                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-                  <path d="M15 3v4h4" />
-                  <path d="M9 12h6M9 16h4" />
-                </svg>
-                <span class="inst-nav-label">Programma</span>
-                <span class="inst-nav-dot" aria-hidden="true"></span>
-              </button>
-
-              <button type="button" class="inst-nav-btn" data-tab="tComm" onclick="showTab('tComm',this)">
-                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="2" />
-                  <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7" />
-                  <path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13" />
-                </svg>
-                <span class="inst-nav-label">Comunicazione</span>
-                <span class="inst-nav-dot" aria-hidden="true"></span>
-              </button>
-
-              <button type="button" class="inst-nav-btn" data-tab="tCongress" onclick="showTab('tCongress',this)">
-                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 5a3 3 0 0 1 6 0v3a3 3 0 0 1-6 0V5z" />
-                  <path d="M7 12h10l-1 8H8l-1-8z" />
-                  <path d="M5 20h14" />
-                </svg>
-                <span class="inst-nav-label">Congressi e primarie</span>
-                <span class="inst-nav-dot" aria-hidden="true"></span>
-              </button>
-
-              <button type="button" class="inst-nav-btn" data-tab="tTreasury" onclick="showTab('tTreasury',this)">
-                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <ellipse cx="12" cy="6" rx="7" ry="3" />
-                  <path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
-                  <path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
-                </svg>
-                <span class="inst-nav-label">Tesoreria</span>
+                <span class="inst-nav-label">Sondaggi</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
 
@@ -4751,19 +4793,47 @@
                 <span class="inst-nav-label">Alleanze</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tMyParty" onclick="showTab('tMyParty',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+                  <path d="M12 8.5l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3L12 8.5z" />
+                </svg>
+                <span class="inst-nav-label">Il mio partito</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tTreasury" onclick="showTab('tTreasury',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <ellipse cx="12" cy="6" rx="7" ry="3" />
+                  <path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+                  <path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+                </svg>
+                <span class="inst-nav-label">Tesoreria</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
             </div>
 
-            <!-- BLOCCO 2B: PARTITO (GIOCATORE INDIPENDENTE) -->
+            <!-- BLOCCO 2B: PARTITI (GIOCATORE INDIPENDENTE) -->
             <div id="navBlockPartyInd" class="inst-nav-block" style="display:none;">
-              <div class="inst-nav-section">Indipendente</div>
+              <div class="inst-nav-section">Partiti</div>
 
-              <button type="button" class="inst-nav-btn" data-tab="tFoundParty" onclick="showTab('tFoundParty',this)">
+              <button type="button" class="inst-nav-btn" data-tab="tPolls" onclick="showTab('tPolls',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 3v18" />
-                  <path d="M5 4h11l-2 4 2 4H5" />
-                  <path d="M17 15v6M14 18h6" />
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
                 </svg>
-                <span class="inst-nav-label">Fonda un partito</span>
+                <span class="inst-nav-label">Sondaggi</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="inst-nav-btn" data-tab="tCoal" onclick="showTab('tCoal',this)">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="5.5" r="2.5" />
+                  <circle cx="5.5" cy="17.5" r="2.5" />
+                  <circle cx="18.5" cy="17.5" r="2.5" />
+                  <path d="M10.6 7.7L6.9 15.3M13.4 7.7l3.7 7.6M8 17.5h8" />
+                </svg>
+                <span class="inst-nav-label">Alleanze</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
 
@@ -4777,13 +4847,13 @@
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
 
-              <button type="button" class="inst-nav-btn" data-tab="tTreasury" onclick="showTab('tTreasury',this)">
+              <button type="button" class="inst-nav-btn" data-tab="tFoundParty" onclick="showTab('tFoundParty',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <ellipse cx="12" cy="6" rx="7" ry="3" />
-                  <path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
-                  <path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+                  <path d="M5 3v18" />
+                  <path d="M5 4h11l-2 4 2 4H5" />
+                  <path d="M17 15v6M14 18h6" />
                 </svg>
-                <span class="inst-nav-label">Tesoreria personale</span>
+                <span class="inst-nav-label">Fonda un partito</span>
                 <span class="inst-nav-dot" aria-hidden="true"></span>
               </button>
             </div>
@@ -4793,6 +4863,16 @@
             <!-- BLOCCO 3: PERSONALE -->
             <div id="navBlockPersonal" class="inst-nav-block">
               <div class="inst-nav-section">Personale</div>
+
+              <button type="button" id="navBtnIndTreasuryPersonal" class="inst-nav-btn" data-tab="tTreasury" onclick="showTab('tTreasury',this)" style="display:none;">
+                <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <ellipse cx="12" cy="6" rx="7" ry="3" />
+                  <path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+                  <path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+                </svg>
+                <span class="inst-nav-label">Tesoreria personale</span>
+                <span class="inst-nav-dot" aria-hidden="true"></span>
+              </button>
 
               <button type="button" class="inst-nav-btn" data-tab="tPersonalCard" onclick="showTab('tPersonalCard',this)">
                 <svg class="inst-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4971,6 +5051,15 @@
                 <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
               </div>
               <div class="win-body"><div id="cCoup"></div></div>
+            </section>
+
+            <section id="tPolls" class="map-window" data-win-surface="dossier">
+              <div class="win-hdr">
+                <div class="win-hdr-spacer"></div>
+                <h2 class="win-title">Sondaggi</h2>
+                <button type="button" class="win-close-btn" onclick="closeOverlayWindow()" aria-label="Chiudi">✕</button>
+              </div>
+              <div class="win-body"><div id="cPolls"></div></div>
             </section>
 
             <section id="tMyParty" class="map-window" data-win-surface="dossier">

@@ -115,7 +115,7 @@ export function initSetupUI() {
       if (polSel) {
         polSel.innerHTML = sortedPols.map(p => {
           const prof = classifyInitialPoliticianSetupProfile(p);
-          const shortTag = prof?.partyObj ? prof.partyObj.short : (prof?.isPresidentRep ? 'QUIR.' : (prof?.indMeta?.shortBadge || 'IND-C'));
+          const shortTag = prof?.partyObj ? prof.partyObj.short : (prof?.indMeta?.shortBadge || 'IND-C');
           return `<option value="${p.id}" ${p.id === 'mattarella' ? 'selected' : ''}>${p.name} (${p.age}a) — ${prof?.displayRoleBadge || p.role || 'Politico'} [${shortTag}]</option>`;
         }).join('');
         polSel.value = sortedPols.some(x => x.id === 'mattarella') ? 'mattarella' : (sortedPols[0]?.id || '');
@@ -307,7 +307,8 @@ export function startGame() {
       game.president = {
         name: "Sergio Mattarella",
         age: 85,
-        area: "Indipendente di Garanzia",
+        area: "Indipendente di Sinistra",
+        indArea: "left",
         trust: 78,
         endDate: new Date(2029, 1, 2),
         isPlayer: false,
@@ -391,10 +392,12 @@ export function startGame() {
         if (prof.isPresidentRep) {
           game.partyRole = 'president_rep';
           game.playerPartyId = 'ind';
+          const presStartMeta = State.getIndependentIdeologyMeta(chosenPol);
           game.president.name = chosenPol.name;
           game.president.age = chosenPol.age;
           game.president.isPlayer = true;
-          game.president.area = "Presidente della Repubblica — Super Partes";
+          game.president.indArea = presStartMeta.areaKey;
+          game.president.area = presStartMeta.fullLabel;
         } else {
           game.partyRole = prof.startPartyRole;
           game.playerPartyId = prof.startPlayerPartyId;

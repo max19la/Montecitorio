@@ -1,8 +1,20 @@
-# 🇮🇹 MONTECITORIO 1.11.2 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.12 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
-## ✨ Novità principali della Versione 1.11.2 (Ordinamento dello Stato e Golpe)
+## ✨ Novità principali della Versione 1.12 (Stabilità, Quirinale e Categoria Partiti)
+- **Motore & Simulazione (Gruppi A–G)**:
+  - **Consultazioni e rinuncia al mandato (A)**: chiusura atomica di `pendingDecision` alla rinuncia in trattativa o formazione ministri, guardia anti-loop sui governi tecnici, persistenza al reload e migrazione sblocco salvataggi `1.11.2`.
+  - **Incompatibilità candidatura Quirinale (B)**: obbligo di dimissioni da Segreteria e incarichi di governo (Premier, Vicepremier, Ministro) prima di avviare la corsa al Colle (escluso il Presidenzialismo diretto) per Giocatore e IA, con tetto anti-svuotamento IA e decadenza completa delle cariche residue all’elezione.
+  - **Terzo mandato eccezionale e visibile (C)**: etichette esplicite ovunque (`3° mandato`), sblocco progressivo dello stallo dal 7° al 10° scrutinio e regola simmetrica Giocatore/IA (`< 2%` delle elezioni, possibile solo con fiducia `>= 88%` e stallo prolungato).
+  - **Identità ideologica del Presidente (D)**: fonte unica di verità `getPresidentIdeologyMeta` sul compass dinamico a 3 fasce (`Indipendente di Sinistra` / `Centro` / `Destra`), Mattarella iniziale a `1.65` (`Indipendente di Sinistra`), rimossi gli override `QUIR.` / `neutrale — Quirinale`.
+  - **Ricambi generazionali distribuiti (E)**: partizione deterministica giornaliera `O(N/28)` con probabilità mensili esatte su tutti i 12 mesi (zero ondata del 1° gennaio) e mesi di nascita `1–12`.
+  - **Governatori indipendenti (F)**: selezione civica differenziata e voto disgiunto a somma conservata per 1–4 regioni/20 guidate da indipendenti (5–18% vittorie regionali).
+  - **Partiti zombie a 0% (G)**: estinzione, assorbimento o confluenza scaglionati sotto lo `0,3%` / `0,1%` senza base reale (seggi, governatore o `>= 10%` regionale), tutela modale a 3 scelte per il partito del giocatore e bonifica integrale dei riferimenti.
+- **Correzioni interfaccia (Parte 2)**: pulsante ritiro dal governo spostato in `Governo` accanto a "Sostenuto da", `Panoramica` senza sfarfallii né partiti allo `0%`, frecce sondaggi e indicatori unificate su finestra recente a **7 giorni**, collocazione del governo congelata alla nascita (titolo `Governo` sempre identico all’Albo storico) e passata di capitalizzazione su tutta l’interfaccia (referendum in primis).
+- **Nuova categoria Partiti (Parte 3)**: sostituisce `Partito` con `Sondaggi` full-screen (22–24 partiti visibili senza scroll), `Alleanze` centrate sulle coalizioni cliccabili con vista dettaglio e rapporti, `Il mio partito` come portale unico (testata, programma, comunicazione, congressi e primarie), `Tesoreria`, e variante indipendente (`Affiliati a un partito` filtrato + `Fonda un partito`, con `Tesoreria personale` in `Personale`).
+
+## ✨ Novità della Versione 1.11.2 (Ordinamento dello Stato e Golpe)
 - **Ordinamento dello Stato**: spostato dalla schermata Economia in una voce dedicata dentro `Azione di governo` (visibile solo se al governo, con chiusura sicura al cambio ruolo), preservando forme di Stato, costi e requisiti invariati.
 - **Golpe**: spostato dalla schermata Economia in una voce dedicata dentro `Azione di governo`, raggiungibile anche dall’opposizione (quando non si è al governo, `Azione di governo` mostra solo `Golpe`), preservando preparazione, probabilità, tentativo e blocchi esistenti.
 

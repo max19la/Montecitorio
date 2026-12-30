@@ -74,6 +74,7 @@ export const game = {
       institutionalMemory:[],
       bisMandateUsedInLegislature:false,
       lastConsultationsSummary:null,
+      lastResolvedConsultationCycleId:null,
       // ECOLOGIA PARTITI & STATISTICHE SPAWN (1.9.7)
       spawnStats:{ total:0, moderate:0, extremeLeft:0, extremeRight:0, byFamily:{} },
       // COERENZA CRISI DI GOVERNO & DIVIETO EX PREMIER MINISTRO (1.9.7.1)
@@ -100,7 +101,7 @@ export const game = {
       exileHost:null,
       outlawedParties:[],
       // ALTE CARICHE DELLO STATO: QUIRINALE + PRESIDENTI DI SENATO E CAMERA (PUNTO 20)
-      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Presidente della Repubblica", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2 },
+      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Indipendente di Sinistra", indArea:"left", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2 },
       senateSpeaker:{ id:'larussa', name:"Ignazio La Russa", age:79, partyId:"fdi" },
       chamberSpeaker:{ id:'fontana_l', name:"Lorenzo Fontana", age:46, partyId:"lega" },
       speakerAmbition:null,
@@ -659,22 +660,99 @@ export function syncPlayerFlagshipIssues(partyOrId = null) {
   return game.flagshipIssues;
 }
 
+export function getQuirinaleCandidacyBlockingOffices(polOrIdOrName) {
+  if (!polOrIdOrName) return [];
+  // Nel Presidenzialismo diretto il Presidente è Capo dell'Esecutivo e leader politico: nessun obbligo di dimissioni preventive
+  if (game.stateForm === 'presidenziale') return [];
+  const isPlayerTarget = (
+    polOrIdOrName === 'player_leader_pol' ||
+    (typeof polOrIdOrName === 'object' && polOrIdOrName.isPlayer) ||
+    isPlayerPolitician(typeof polOrIdOrName === 'object' ? polOrIdOrName.name : polOrIdOrName)
+  );
+  const rawName = isPlayerTarget
+    ? (game.leader?.name || '')
+    : (typeof polOrIdOrName === 'object' ? polOrIdOrName.name : (getPoliticianById(polOrIdOrName)?.name || polOrIdOrName));
+  const clean = cleanPolDisplayName(rawName);
+  const cNorm = normPolName(clean);
+  if (!cNorm) return [];
+
+  const polObj = isPlayerTarget
+    ? ensurePlayerInPoliticians()
+    : (typeof polOrIdOrName === 'object' ? polOrIdOrName : (getPoliticianById(polOrIdOrName) || POLITICIANS.find(p => normPolName(p.name) === cNorm)));
+
+  const blocking = [];
+  const seenTypes = new Set();
+
+  // 1. Segretario Nazionale di partito
+  if (Array.isArray(game.parties)) {
+    for (const pt of game.parties) {
+      if (!pt || pt.id === 'ind' || pt.id === 'tech') continue;
+      const isSecByName = normPolName(pt.leader) === cNorm;
+      const isSecByPlayerRole = isPlayerTarget && game.partyRole === 'secretary' && game.playerPartyId === pt.id;
+      if (isSecByName || isSecByPlayerRole) {
+        blocking.push({ type: 'secretary', partyId: pt.id, label: `Segretario Nazionale (${pt.short})` });
+        seenTypes.add('secretary');
+        break;
+      }
+    }
+  }
+
+  // 2. Presidente del Consiglio dei Ministri
+  if (game.currentPM && normPolName(game.currentPM) === cNorm) {
+    blocking.push({ type: 'pm', label: 'Presidente del Consiglio dei Ministri' });
+    seenTypes.add('pm');
+  }
+
+  // 3. Vicepresidente del Consiglio
+  if (isVicePremier(polObj || clean)) {
+    blocking.push({ type: 'vice_pm', label: 'Vicepresidente del Consiglio' });
+    seenTypes.add('vice_pm');
+  }
+
+  // 4. Ministro del Governo
+  if (game.cabinet) {
+    for (const mId of Object.keys(game.cabinet)) {
+      const holder = game.cabinet[mId];
+      if (holder && holder.name && normPolName(holder.name) === cNorm) {
+        const mObj = MINISTRIES.find(x => x.id === mId);
+        const mShort = mObj ? mObj.name.split(' (')[0] : mId;
+        blocking.push({ type: 'minister', ministryId: mId, label: `Ministro ${mShort}` });
+      }
+    }
+  }
+
+  return blocking;
+}
+
 export function vacateOfficesForPresident(target) {
-  if (!target) return;
+  if (!target) return [];
+  const successionNotes = [];
   const name = typeof target === 'object' ? target.name : target;
   const clean = cleanPolDisplayName(name);
   const cNorm = normPolName(clean);
   const isPresidentialForm = (game.stateForm === 'presidenziale');
 
+  // Rimuovi sempre da Vicepresidenti del Consiglio prima di ogni altra operazione
+  if (Array.isArray(game.vicePremiers)) {
+    game.vicePremiers = game.vicePremiers.filter(vid => {
+      const vp = getPoliticianById(vid);
+      if (isPlayerPolitician(clean) && vid === 'player_leader_pol') return false;
+      if (target?.id && vid === target.id) return false;
+      return vp ? normPolName(vp.name) !== cNorm : true;
+    });
+  }
+
   const electedPol = POLITICIANS.find(p => normPolName(p.name) === cNorm || (target?.id && p.id === target.id));
   if (electedPol) {
+    ensurePoliticianCompassState(electedPol);
     electedPol.role = isPresidentialForm
       ? "Presidente della Repubblica e Capo dell'Esecutivo"
       : "Presidente della Repubblica";
     if (!isPresidentialForm) {
-      electedPol.partyId = 'tech';
+      electedPol.partyId = 'ind';
       if (!game.politicianPartyMap) game.politicianPartyMap = {};
-      game.politicianPartyMap[electedPol.id] = 'tech';
+      game.politicianPartyMap[electedPol.id] = 'ind';
+      electedPol.indArea = getIndependentIdeologyMeta(electedPol).areaKey;
     }
     if (!game.politicianRoleMap) game.politicianRoleMap = {};
     game.politicianRoleMap[electedPol.id] = electedPol.role;
@@ -713,9 +791,11 @@ export function vacateOfficesForPresident(target) {
   }
 
   if (game.president && normPolName(game.president.name) === cNorm) {
+    const presMeta = getPresidentIdeologyMeta(electedPol || clean);
+    game.president.indArea = presMeta.areaKey || null;
     game.president.area = isPresidentialForm
-      ? "Presidente della Repubblica e Capo dell'Esecutivo"
-      : "Presidente della Repubblica — Super Partes";
+      ? `Presidente della Repubblica e Capo dell'Esecutivo (${presMeta.fullLabel})`
+      : presMeta.fullLabel;
   }
   // Direttiva C.2 (1.9.9): rimossa la chiamata duplicata a recordPoliticianHistory qui; la voce viene aperta una sola volta al giuramento in electWinner.
 
@@ -750,6 +830,7 @@ export function vacateOfficesForPresident(target) {
     if (alt) {
       game.senateSpeaker = { id: alt.id, name: alt.name, age: getPoliticianAge(alt), partyId: getEffectivePoliticianPartyId(alt) };
       recordPoliticianHistory(alt.name, "Eletto Presidente del Senato della Repubblica", "Presidente del Senato");
+      successionNotes.push(`🏛️ <strong>Palazzo Madama:</strong> dopo l'elezione di <strong>${clean}</strong> al Quirinale, <strong>${alt.name}</strong> è il nuovo Presidente del Senato della Repubblica.`);
     }
   }
 
@@ -761,6 +842,7 @@ export function vacateOfficesForPresident(target) {
     if (alt) {
       game.chamberSpeaker = { id: alt.id, name: alt.name, age: getPoliticianAge(alt), partyId: getEffectivePoliticianPartyId(alt) };
       recordPoliticianHistory(alt.name, "Eletto Presidente della Camera dei Deputati", "Presidente della Camera");
+      successionNotes.push(`🏛️ <strong>Montecitorio:</strong> dopo l'elezione di <strong>${clean}</strong> al Quirinale, <strong>${alt.name}</strong> è il nuovo Presidente della Camera dei Deputati.`);
     }
   }
 
@@ -782,22 +864,40 @@ export function vacateOfficesForPresident(target) {
 
   // 5. Incompatibilità Presidenza di Regione
   if (game.governors) {
+    let govChanged = false;
     for (const [regId, gov] of Object.entries(game.governors)) {
       if (gov && normPolName(gov.name) === cNorm) {
+        const prevTerms = gov.termsServed || 1;
+        const prevPolId = gov.polId || (electedPol ? electedPol.id : null);
+        recordRegionalTermForPerson(clean, regId, prevTerms);
         const sub = POLITICIANS.find(p => p.region === regId && getEffectivePoliticianPartyId(p) === gov.partyId && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name))
                  || POLITICIANS.find(p => p.region === regId && getEffectivePoliticianPartyId(p) !== 'tech' && isPoliticianActive(p, { excludePlayer: true }) && normPolName(p.name) !== cNorm && !getPersonCurrentOffice(p.name));
         if (sub) {
           gov.polId = sub.id;
           gov.name = sub.name;
           gov.age = getPoliticianAge(sub);
+          gov.partyId = getEffectivePoliticianPartyId(sub);
           gov.isPlayer = false;
           gov.termsServed = 1;
+          if (prevTerms >= 2) {
+            gov.termLimitedPolId = prevPolId;
+            gov.termLimitedPolNorm = cNorm;
+          }
+          const curMonth = game.date.getMonth() + 1;
+          const nextM = curMonth + 2;
+          gov.nextElectionYear = nextM > 12 ? (game.date.getFullYear() + 1) : game.date.getFullYear();
+          gov.nextElectionMonth = nextM > 12 ? (nextM - 12) : nextM;
+          recordPoliticianHistory(sub.name, `Subentra alla guida della Regione ${regId} dopo l'elezione di ${clean} al Quirinale`, `Governatore ${regId}`);
+          successionNotes.push(`🗺️ <strong>Regione ${regId}:</strong> con l'elezione di <strong>${clean}</strong> al Quirinale, <strong>${sub.name}</strong> assume la guida della Giunta verso le elezioni regionali anticipate.`);
+          govChanged = true;
         }
       }
     }
+    if (govChanged) syncGovernorsPartyAffiliation();
   }
 
   enforceSingleOfficeRule();
+  return successionNotes;
 }
 
 export function isSemestreBianco() {
@@ -1148,9 +1248,11 @@ export function getPersonCurrentOffice(polOrIdOrName, ignoreSlot = null, useDraf
 
       // 1. Presidente della Repubblica
       if (ignoreSlot !== 'president' && !(game.stateForm === 'presidenziale' && ignoreSlot === 'pm') && game.president && matchPerson(null, game.president.name)) {
+        const pTerms = Number(game.president.termsServed) || 1;
+        const termTag = pTerms >= 2 ? ` (${pTerms}° mandato)` : '';
         return game.stateForm === 'presidenziale'
-          ? "Presidente della Repubblica e Capo dell'Esecutivo"
-          : 'Presidente della Repubblica (Quirinale)';
+          ? `Presidente della Repubblica e Capo dell'Esecutivo${termTag}`
+          : `Presidente della Repubblica${termTag}`;
       }
       // 2. Presidente del Consiglio (Premier)
       const pmName = useDraft ? (typeof draftPMName !== 'undefined' ? draftPMName : game.currentPM) : game.currentPM;
@@ -1824,10 +1926,7 @@ export function enforceSingleOfficeRule() {
 
 export function getP() {
       if (game.partyRole === 'independent' || game.playerPartyId === 'ind' || game.partyRole === 'president_rep') {
-        const isSuperPartes = Boolean(game.partyRole === 'president_rep' || (game.president?.isPlayer && game.stateForm !== 'presidenziale'));
-        const indMeta = isSuperPartes
-          ? { fullLabel: 'Super Partes — Quirinale', shortBadge: 'QUIR.', solidColor: '#e2e8f0' }
-          : getIndependentIdeologyMeta('player_leader_pol');
+        const indMeta = getIndependentIdeologyMeta('player_leader_pol');
         return {
           id:'ind', name:`${indMeta.fullLabel} (${game.leader.name})`, short:indMeta.shortBadge, leader:game.leader.name,
           area:indMeta.fullLabel, coalId:'none', color:'#f8fafc', poll:+(game.leader.prestige * 0.05).toFixed(1),
@@ -2073,6 +2172,19 @@ export function evaluateBroadBlocCoalitionName(coalId, opts = {}) {
   return result;
 }
 
+export function hasRealInstitutionalOrRegionalBase(party) {
+  if (!party || party.id === 'ind' || party.id === 'tech') return false;
+  if ((Number(party.seats) || 0) > 0) return true;
+  if (game.governors && Object.values(game.governors).some(g => g && !g.isIndependent && g.partyId === party.id)) {
+    return true;
+  }
+  if (isRegionalParty(party)) {
+    const regShare = Number(game.regionPolls?.[party.regionalBase.regId]?.[party.id]) || 0;
+    if (regShare >= 10.0) return true;
+  }
+  return false;
+}
+
 export function cleanupOrphanPartyReferences() {
   const validPartyIds = new Set((game.parties || []).map(p => p && p.id).filter(Boolean));
   const fallbackParty = (game.parties || [])[0] || null;
@@ -2118,6 +2230,25 @@ export function cleanupOrphanPartyReferences() {
   if (game.coalitionCooldowns && typeof game.coalitionCooldowns === 'object') {
     Object.keys(game.coalitionCooldowns).forEach(pid => {
       if (!validPartyIds.has(pid)) delete game.coalitionCooldowns[pid];
+    });
+  }
+  if (game.coalitionVetoCooldowns && typeof game.coalitionVetoCooldowns === 'object') {
+    Object.keys(game.coalitionVetoCooldowns).forEach(pid => {
+      if (!validPartyIds.has(pid)) delete game.coalitionVetoCooldowns[pid];
+    });
+  }
+  if (game.betrayalMemory && typeof game.betrayalMemory === 'object') {
+    Object.keys(game.betrayalMemory).forEach(pid => {
+      if (!validPartyIds.has(pid)) {
+        delete game.betrayalMemory[pid];
+        return;
+      }
+      const row = game.betrayalMemory[pid];
+      if (row && typeof row === 'object') {
+        Object.keys(row).forEach(otherId => {
+          if (!validPartyIds.has(otherId)) delete row[otherId];
+        });
+      }
     });
   }
   if (game.pairRelations && typeof game.pairRelations === 'object') {
@@ -2414,9 +2545,19 @@ export function loadGame() {
     if (parsed.charMode) charMode = parsed.charMode;
     if (parsed.selectedStartPartyId) selectedStartPartyId = parsed.selectedStartPartyId;
 
-    // Default sicuri per salvataggi pre-1.9.9.1
+    // Default sicuri per salvataggi pre-1.9.9.1 e sblocco soft-lock consultazioni 1.11.2 (Direttiva A.4)
     if (!game.pendingDecision || typeof game.pendingDecision !== 'object' || !game.pendingDecision.reopenType) {
       game.pendingDecision = null;
+    } else if (
+      (game.pendingDecision.reopenType === 'consultations' || game.pendingDecision.reopenType === 'manual_gov_formation') &&
+      (Number(game.govStability) || 0) >= 70 &&
+      game.lastConsultationsSummary &&
+      Number(game.lastConsultationsSummary.turn) === Number(game.pendingDecision.turn)
+    ) {
+      game.pendingDecision = null;
+    }
+    if (game.lastResolvedConsultationCycleId === undefined) {
+      game.lastResolvedConsultationCycleId = null;
     }
     if (!(game.resolvedEventKeys instanceof Set)) {
       game.resolvedEventKeys = new Set(Array.isArray(game.resolvedEventKeys) ? game.resolvedEventKeys : []);
@@ -2675,7 +2816,7 @@ export function loadGame() {
           nameNorm: normPolName(item.name || item.nameNorm || ''),
           name: cleanPolDisplayName(item.name || ''),
           partyId: item.partyId || null,
-          kind: String(item.kind),
+          kind: String(item.kind) === 'mandate_refused' ? 'mandate_refusal' : String(item.kind),
           turn: Number(item.turn) || 0,
           dateStr: String(item.dateStr || ''),
           reason: String(item.reason || ''),
@@ -2990,6 +3131,55 @@ export function loadGame() {
       });
     }
 
+    // Migrazione 1.12 (Gruppo D): identità ideologica coerente del Presidente (compass dinamico 3 fasce, Mattarella 1.65)
+    if (game.president && game.president.name) {
+      const presPol112 = game.president.isPlayer
+        ? ensurePlayerInPoliticians()
+        : POLITICIANS.find(x => normPolName(x.name) === normPolName(game.president.name));
+      if (presPol112 && normPolName(presPol112.name) === 'sergio mattarella' && Math.abs((presPol112.compass?.ideoScore ?? 1.8) - 1.8) < 0.02 && (!Array.isArray(presPol112.compassLog) || presPol112.compassLog.length === 0)) {
+        presPol112.compass = { economic: -0.1, social: -0.5, ideoScore: 1.65 };
+        presPol112.baseCompass = { ...presPol112.compass };
+        presPol112.anchorCompass = { economic: -0.1, social: -0.5 };
+        presPol112.ideo = [-0.1, -0.5, 1.65];
+        presPol112.indArea = 'left';
+      }
+      if (presPol112 && game.stateForm !== 'presidenziale') {
+        presPol112.partyId = 'ind';
+        if (!game.politicianPartyMap) game.politicianPartyMap = {};
+        game.politicianPartyMap[presPol112.id] = 'ind';
+      }
+      const pMeta112 = getPresidentIdeologyMeta(presPol112 || game.president.name);
+      game.president.indArea = pMeta112.areaKey || null;
+      if (game.stateForm !== 'presidenziale') {
+        game.president.area = pMeta112.fullLabel;
+      }
+      if (Array.isArray(game.presidentHistory)) {
+        game.presidentHistory.forEach(pr => {
+          if (!pr || !pr.name) return;
+          const pm = getPresidentIdeologyMeta(pr.name);
+          if (pm && pm.fullLabel) pr.alignment = pm.fullLabel;
+        });
+      }
+    }
+
+    // Migrazione 1.12 (Gruppo G): inizializza contatori scaglionati partiti sotto soglia minima (<0.3% / <0.1%) senza estinzioni simultanee
+    if (Array.isArray(game.parties)) {
+      game.parties.forEach(p => {
+        if (!p) return;
+        const hasBase = hasRealInstitutionalOrRegionalBase(p);
+        const pollVal = Number(p.poll) || 0;
+        if (typeof p.belowMinPollWeeks !== 'number') {
+          p.belowMinPollWeeks = (!hasBase && pollVal < 0.3) ? Math.min(20, p.subThresholdWeeks || 0) : 0;
+        }
+        if (typeof p.belowZeroOneWeeks !== 'number') {
+          p.belowZeroOneWeeks = (!hasBase && pollVal < 0.1) ? Math.min(18, p.subThresholdWeeks || 0) : 0;
+        }
+      });
+    }
+
+    // Migrazione 1.12 (Parte 2): congela e allinea collocazione governo tra titolo Governo e Albo storico
+    getCurrentGovernmentAlignment5();
+
     // Migrazione 1.10 (Pseudo-live: velocità memorizzata, caricamento SEMPRE in pausa)
     const rawSpeed = Number(game.timeSpeed);
     game.timeSpeed = (rawSpeed === 1 || rawSpeed === 2 || rawSpeed === 3 || rawSpeed === 4) ? rawSpeed : 1;
@@ -3239,8 +3429,8 @@ export function classifyInitialPoliticianSetupProfile(pol) {
   else if (governorRegId) sortRank = 3;
   else if (isWingLeader) sortRank = 4;
 
-  const indMeta = (!partyObj && !isPresidentRep) ? getIndependentIdeologyMeta(pol) : null;
-  const pShort = partyObj ? partyObj.short : (isPresidentRep ? 'QUIR.' : indMeta.shortBadge);
+  const indMeta = !partyObj ? getIndependentIdeologyMeta(pol) : null;
+  const pShort = partyObj ? partyObj.short : indMeta.shortBadge;
   let displayRoleBadge = '';
   if (isPresidentRep) displayRoleBadge = '🏛️ Presidente della Repubblica';
   else if (isPM) displayRoleBadge = `👑 Presidente del Consiglio & Segretario ${pShort}`;
@@ -4141,6 +4331,38 @@ export function classifyGovernmentAlignment5(govParties = null, opts = {}) {
   return 'Destra';
 }
 
+export function getPresidentIdeologyMeta(polOrName = null) {
+  const ref = polOrName || (game.president?.isPlayer ? 'player_leader_pol' : game.president?.name);
+  const isPresidential = (game.stateForm === 'presidenziale');
+  const isPl = Boolean(
+    ref === 'player_leader_pol' ||
+    (game.president?.isPlayer && (!polOrName || normPolName(typeof ref === 'object' ? ref.name : ref) === normPolName(game.leader?.name)))
+  );
+  const pol = isPl
+    ? ensurePlayerInPoliticians()
+    : (typeof ref === 'object' && ref
+      ? (POLITICIANS.find(x => (ref.id && x.id === ref.id) || (ref.name && normPolName(x.name) === normPolName(ref.name))) || ref)
+      : POLITICIANS.find(x => x.id === ref || normPolName(x.name) === normPolName(ref)));
+  if (isPresidential && pol) {
+    const pid = isPl ? game.playerPartyId : getEffectivePoliticianPartyId(pol);
+    const pt = (pid && pid !== 'ind' && pid !== 'tech') ? (game.parties || []).find(x => x.id === pid) : null;
+    if (pt) {
+      return {
+        areaKey: null,
+        partyObj: pt,
+        fullLabel: `${pt.name} (${pt.short})`,
+        shortBadge: pt.short,
+        solidColor: pt.color,
+        readableColor: pt.color,
+        borderColor: `${pt.color}88`
+      };
+    }
+  }
+  const prevArea = pol?.indArea || (normPolName(pol?.name || (typeof ref === 'string' ? ref : '')) === normPolName(game.president?.name) ? (game.president?.indArea || null) : null);
+  const meta = getIndependentIdeologyMeta(pol || ref || 'Sergio Mattarella', { prevArea });
+  return { ...meta, partyObj: null };
+}
+
 export function classifyPersonAlignment5(polOrName, areaHint = '') {
   const rawName = typeof polOrName === 'object' ? (polOrName?.name || '') : String(polOrName || '');
   if (/mattarella/i.test(rawName)) return 'Centrosinistra';
@@ -4159,8 +4381,16 @@ export function classifyPersonAlignment5(polOrName, areaHint = '') {
       return 'Destra';
     }
     const comp = getPoliticianCurrentCompass(pol);
-    if (comp && Number.isFinite(comp.econ) && Number.isFinite(comp.soc)) {
-      const axis = (comp.econ + comp.soc) / 2;
+    if (comp && Number.isFinite(comp.ideoScore)) {
+      const sc = comp.ideoScore;
+      if (sc < 0.80) return 'Sinistra';
+      if (sc < 1.75) return 'Centrosinistra';
+      if (sc <= 2.25) return 'Centro';
+      if (sc <= 3.42) return 'Centrodestra';
+      return 'Destra';
+    }
+    if (comp && Number.isFinite(comp.economic) && Number.isFinite(comp.social)) {
+      const axis = (comp.economic + comp.social) / 2;
       if (axis <= -0.52) return 'Sinistra';
       if (axis <= -0.18) return 'Centrosinistra';
       if (axis < 0.18) return 'Centro';
@@ -4191,7 +4421,8 @@ export function registerNewPresidentTerm({ name, area = '', termNumber = null })
   const term = Number.isFinite(Number(termNumber)) && Number(termNumber) >= 1
     ? Number(termNumber)
     : (basePrior + samePastInGame + 1);
-  const alignment = classifyPersonAlignment5(cleanName, area || game.president?.area || '');
+  const presMeta = getPresidentIdeologyMeta(cleanName);
+  const alignment = presMeta?.fullLabel || area || 'Indipendente di Centro';
   game.presidentHistory.push({
     name: cleanName,
     surname,
@@ -4245,6 +4476,7 @@ export function registerNewSwornCabinet({ pmName, pmPolId = null, kind = 'politi
 
   const govPartiesLive = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
   const alignment5 = classifyGovernmentAlignment5(govPartiesLive, { isTechnicalGov: kind.startsWith('technical') });
+  game.currentGovAlignment5 = alignment5;
   const rec = {
     govIndex: Number(game.governmentIndex) || 1,
     name: govName,
@@ -4264,6 +4496,28 @@ export function registerNewSwornCabinet({ pmName, pmPolId = null, kind = 'politi
   game.governmentHistory.push(rec);
   if (game.governmentHistory.length > 120) game.governmentHistory.shift();
   return rec;
+}
+
+export function getCurrentGovernmentAlignment5() {
+  const allowed = new Set(['Sinistra', 'Centrosinistra', 'Centro', 'Centrodestra', 'Destra']);
+  if (Array.isArray(game.governmentHistory) && game.governmentHistory.length > 0) {
+    for (let i = game.governmentHistory.length - 1; i >= 0; i--) {
+      const gr = game.governmentHistory[i];
+      if (gr && (gr.endTurn === null || gr.endTurn === undefined) && allowed.has(gr.alignment5)) {
+        game.currentGovAlignment5 = gr.alignment5;
+        return gr.alignment5;
+      }
+    }
+  }
+  if (allowed.has(game.currentGovAlignment5)) return game.currentGovAlignment5;
+  const govPartiesLive = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const computed = classifyGovernmentAlignment5(govPartiesLive, { isTechnicalGov: Boolean(game.isTechnicalGov) });
+  game.currentGovAlignment5 = computed;
+  if (Array.isArray(game.governmentHistory) && game.governmentHistory.length > 0) {
+    const cur = game.governmentHistory[game.governmentHistory.length - 1];
+    if (cur && (cur.endTurn === null || cur.endTurn === undefined)) cur.alignment5 = computed;
+  }
+  return computed;
 }
 
 export function getCurrentGovernmentDisplayLabel(opts = {}) {
@@ -4465,14 +4719,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Introdurre la tolleranza zero sulla cannabis?'
     },
     states: {
-      0: 'la cannabis diventa legale',
-      1: 'resta illegale ma depenalizzata',
-      2: 'carcere anche per uso personale'
+      0: 'La cannabis diventa legale',
+      1: 'Resta illegale ma depenalizzata',
+      2: 'Carcere anche per uso personale'
     },
     keepStates: {
-      0: 'resta legale',
-      1: 'resta vietata (uso personale depenalizzato)',
-      2: 'resta la tolleranza zero'
+      0: 'Resta legale',
+      1: 'Resta vietata (uso personale depenalizzato)',
+      2: 'Resta la tolleranza zero'
     }
   },
   law_marriage: {
@@ -4482,14 +4736,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Abolire le unioni civili?'
     },
     states: {
-      0: 'matrimonio egualitario e adozioni legali',
-      1: 'solo unioni civili senza adozioni',
-      2: 'unioni civili abolite'
+      0: 'Matrimonio egualitario e adozioni legali',
+      1: 'Solo unioni civili senza adozioni',
+      2: 'Unioni civili abolite'
     },
     keepStates: {
-      0: 'resta il matrimonio egualitario',
-      1: 'restano solo le unioni civili',
-      2: 'restano abolite le unioni civili'
+      0: 'Resta il matrimonio egualitario',
+      1: 'Restano solo le unioni civili',
+      2: 'Restano abolite le unioni civili'
     }
   },
   law_eutanasia: {
@@ -4499,14 +4753,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Vietare del tutto l’eutanasia?'
     },
     states: {
-      0: 'l’eutanasia diventa legale',
-      1: 'solo casi ammessi dalla Corte Costituzionale',
-      2: 'divieto penale assoluto'
+      0: 'L’eutanasia diventa legale',
+      1: 'Solo casi ammessi dalla Corte Costituzionale',
+      2: 'Divieto penale assoluto'
     },
     keepStates: {
-      0: 'resta legale',
-      1: 'restano le regole attuali della Consulta',
-      2: 'resta vietata'
+      0: 'Resta legale',
+      1: 'Restano le regole attuali della Consulta',
+      2: 'Resta vietata'
     }
   },
   law_weapons: {
@@ -4516,14 +4770,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Liberalizzare il porto d’armi e la difesa privata?'
     },
     states: {
-      0: 'stretta severa sulle armi private',
-      1: 'porto d’armi regolamentato',
-      2: 'porto d’armi libero e difesa allargata'
+      0: 'Stretta severa sulle armi private',
+      1: 'Porto d’armi regolamentato',
+      2: 'Porto d’armi libero e difesa allargata'
     },
     keepStates: {
-      0: 'restano i limiti severi',
-      1: 'restano le regole attuali sulle armi',
-      2: 'resta il porto d’armi libero'
+      0: 'Restano i limiti severi',
+      1: 'Restano le regole attuali sulle armi',
+      2: 'Resta il porto d’armi libero'
     }
   },
   law_citizenship: {
@@ -4533,14 +4787,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Portare la cittadinanza a 15 anni con revoca?'
     },
     states: {
-      0: 'cittadinanza dopo 5 anni o nascita/scuola in Italia',
-      1: 'cittadinanza dopo 10 anni di residenza',
+      0: 'Cittadinanza dopo 5 anni o nascita/scuola in Italia',
+      1: 'Cittadinanza dopo 10 anni di residenza',
       2: '15 anni di residenza e revoca possibile'
     },
     keepStates: {
-      0: 'resta lo Ius Soli / 5 anni',
-      1: 'restano i 10 anni attuali',
-      2: 'resta la stretta a 15 anni'
+      0: 'Resta lo Ius Soli / 5 anni',
+      1: 'Restano i 10 anni attuali',
+      2: 'Resta la stretta a 15 anni'
     }
   },
   law_minwage: {
@@ -4549,12 +4803,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Abolire il salario minimo legale?'
     },
     states: {
-      0: 'salario minimo legale a 10 €/ora',
-      1: 'solo contratti collettivi nazionali'
+      0: 'Salario minimo legale a 10 €/ora',
+      1: 'Solo contratti collettivi nazionali'
     },
     keepStates: {
-      0: 'resta il salario minimo a 10 €/ora',
-      1: 'restano solo i contratti collettivi'
+      0: 'Resta il salario minimo a 10 €/ora',
+      1: 'Restano solo i contratti collettivi'
     }
   },
   law_nuclear: {
@@ -4563,12 +4817,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Costruire centrali nucleari in Italia?'
     },
     states: {
-      0: 'stop alle centrali nucleari',
-      1: 'via libera ai nuovi reattori nucleari'
+      0: 'Stop alle centrali nucleari',
+      1: 'Via libera ai nuovi reattori nucleari'
     },
     keepStates: {
-      0: 'resta vietato',
-      1: 'il piano nucleare prosegue'
+      0: 'Resta vietato',
+      1: 'Il piano nucleare prosegue'
     }
   },
   law_gpa: {
@@ -4578,14 +4832,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Rendere la surrogata reato anche all’estero?'
     },
     states: {
-      0: 'maternità surrogata solidale legale',
-      1: 'vietata solo in Italia',
-      2: 'reato punibile anche all’estero'
+      0: 'Maternità surrogata solidale legale',
+      1: 'Vietata solo in Italia',
+      2: 'Reato punibile anche all’estero'
     },
     keepStates: {
-      0: 'resta legale in forma solidale',
-      1: 'resta vietata solo in Italia',
-      2: 'resta reato universale'
+      0: 'Resta legale in forma solidale',
+      1: 'Resta vietata solo in Italia',
+      2: 'Resta reato universale'
     }
   },
   law_prostitution: {
@@ -4595,14 +4849,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Multare e punire i clienti della prostituzione?'
     },
     states: {
-      0: 'case chiuse vietate, attività non reato',
-      1: 'case chiuse legali e tassate',
-      2: 'reato e multe per i clienti'
+      0: 'Case chiuse vietate, attività non reato',
+      1: 'Case chiuse legali e tassate',
+      2: 'Reato e multe per i clienti'
     },
     keepStates: {
-      0: 'resta la legge Merlin',
-      1: 'restano legali le case chiuse',
-      2: 'resta il modello proibizionista'
+      0: 'Resta la legge Merlin',
+      1: 'Restano legali le case chiuse',
+      2: 'Resta il modello proibizionista'
     }
   },
   law_abortion: {
@@ -4612,14 +4866,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Restringere l’accesso all’aborto?'
     },
     states: {
-      0: 'obbligo di medici non obiettori negli ospedali',
-      1: 'aborto legale entro 90 giorni con obiezione',
-      2: 'forte stretta sull’aborto'
+      0: 'Obbligo di medici non obiettori negli ospedali',
+      1: 'Aborto legale entro 90 giorni con obiezione',
+      2: 'Forte stretta sull’aborto'
     },
     keepStates: {
-      0: 'resta la 194 potenziata',
-      1: 'resta la legge 194 attuale',
-      2: 'restano le restrizioni sull’aborto'
+      0: 'Resta la 194 potenziata',
+      1: 'Resta la legge 194 attuale',
+      2: 'Restano le restrizioni sull’aborto'
     }
   },
   law_41bis: {
@@ -4628,12 +4882,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Blindare 41-bis ed ergastolo ostativo?'
     },
     states: {
-      0: 'riforma garantista dell’ergastolo ostativo',
+      0: 'Riforma garantista dell’ergastolo ostativo',
       1: '41-bis ed ergastolo ostativo confermati'
     },
     keepStates: {
-      0: 'resta la riforma garantista',
-      1: 'restano 41-bis ed ergastolo ostativo'
+      0: 'Resta la riforma garantista',
+      1: 'Restano 41-bis ed ergastolo ostativo'
     }
   },
   law_autonomy: {
@@ -4643,14 +4897,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Passare al federalismo fiscale pieno?'
     },
     states: {
-      0: 'autonomia abrogata e fondo per il Sud',
-      1: 'autonomia con livelli essenziali garantiti',
+      0: 'Autonomia abrogata e fondo per il Sud',
+      1: 'Autonomia con livelli essenziali garantiti',
       2: '23 materie e gettito fiscale alle Regioni'
     },
     keepStates: {
-      0: 'resta lo Stato unitario',
-      1: 'resta la legge attuale con vincoli LEP',
-      2: 'resta il federalismo fiscale pieno'
+      0: 'Resta lo Stato unitario',
+      1: 'Resta la legge attuale con vincoli LEP',
+      2: 'Resta il federalismo fiscale pieno'
     }
   },
   law_magistrates: {
@@ -4659,12 +4913,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Separare le carriere di PM e giudici?'
     },
     states: {
-      0: 'carriera unica e CSM unico',
-      1: 'carriere separate e doppio CSM a sorteggio'
+      0: 'Carriera unica e CSM unico',
+      1: 'Carriere separate e doppio CSM a sorteggio'
     },
     keepStates: {
-      0: 'resta la carriera unica',
-      1: 'restano le carriere separate'
+      0: 'Resta la carriera unica',
+      1: 'Restano le carriere separate'
     }
   },
   law_rdc: {
@@ -4673,12 +4927,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Sostituire il RdC con l’Assegno di Inclusione?'
     },
     states: {
-      0: 'torna il Reddito di Cittadinanza universale',
-      1: 'sussidio solo per fragili e non occupabili'
+      0: 'Torna il Reddito di Cittadinanza universale',
+      1: 'Sussidio solo per fragili e non occupabili'
     },
     keepStates: {
-      0: 'resta il Reddito di Cittadinanza',
-      1: 'resta l’Assegno di Inclusione'
+      0: 'Resta il Reddito di Cittadinanza',
+      1: 'Resta l’Assegno di Inclusione'
     }
   },
   law_wealth_tax: {
@@ -4688,14 +4942,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Introdurre la Flat Tax al 15% per tutti?'
     },
     states: {
-      0: 'patrimoniale 2% oltre 1 milione di euro',
+      0: 'Patrimoniale 2% oltre 1 milione di euro',
       1: 'IRPEF a 3 aliquote e flat tax fino a 85.000 €',
-      2: 'tassa piatta al 15% per tutti'
+      2: 'Tassa piatta al 15% per tutti'
     },
     keepStates: {
-      0: 'resta la patrimoniale',
-      1: 'resta l’IRPEF attuale',
-      2: 'resta la Flat Tax al 15%'
+      0: 'Resta la patrimoniale',
+      1: 'Resta l’IRPEF attuale',
+      2: 'Resta la Flat Tax al 15%'
     }
   },
   law_greendeal: {
@@ -4704,12 +4958,12 @@ export const REFERENDUM_COPY_BY_LAW = {
       1: 'Chiedere una deroga italiana al Green Deal UE?'
     },
     states: {
-      0: 'stop motori termici dal 2035',
-      1: 'deroga nazionale con biocarburanti'
+      0: 'Stop motori termici dal 2035',
+      1: 'Deroga nazionale con biocarburanti'
     },
     keepStates: {
-      0: 'resta lo stop UE al 2035',
-      1: 'resta la deroga nazionale'
+      0: 'Resta lo stop UE al 2035',
+      1: 'Resta la deroga nazionale'
     }
   },
   law_jus_scholae: {
@@ -4719,14 +4973,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Inasprire la naturalizzazione a 12 anni?'
     },
     states: {
-      0: 'cittadinanza ai minori dopo 5 anni di scuola',
-      1: 'richiesta a 18 anni per chi nasce in Italia',
+      0: 'Cittadinanza ai minori dopo 5 anni di scuola',
+      1: 'Richiesta a 18 anni per chi nasce in Italia',
       2: '12 anni, esame B2 e soglia di reddito'
     },
     keepStates: {
-      0: 'resta lo Ius Scholae',
-      1: 'resta la legge attuale',
-      2: 'resta la stretta a 12 anni'
+      0: 'Resta lo Ius Scholae',
+      1: 'Resta la legge attuale',
+      2: 'Resta la stretta a 12 anni'
     }
   },
   law_short_week: {
@@ -4736,14 +4990,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Detassare gli straordinari con orari flessibili?'
     },
     states: {
-      0: 'settimana corta a 36 ore con incentivi',
-      1: 'orario ordinario a 40 ore',
-      2: 'flessibilità aziendale e straordinari detassati'
+      0: 'Settimana corta a 36 ore con incentivi',
+      1: 'Orario ordinario a 40 ore',
+      2: 'Flessibilità aziendale e straordinari detassati'
     },
     keepStates: {
-      0: 'resta la settimana corta',
-      1: 'restano le 40 ore',
-      2: 'resta la flessibilità aziendale'
+      0: 'Resta la settimana corta',
+      1: 'Restano le 40 ore',
+      2: 'Resta la flessibilità aziendale'
     }
   },
   law_public_health: {
@@ -4753,14 +5007,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Equiparare sanità pubblica e privata con detrazioni?'
     },
     states: {
-      0: 'tetto al privato e piano assunzioni SSN',
-      1: 'sistema misto pubblico e convenzionato',
-      2: 'parità pubblico-privato e polizze detraibili'
+      0: 'Tetto al privato e piano assunzioni SSN',
+      1: 'Sistema misto pubblico e convenzionato',
+      2: 'Parità pubblico-privato e polizze detraibili'
     },
     keepStates: {
-      0: 'resta il tetto al privato',
-      1: 'resta il sistema misto',
-      2: 'resta la parità pubblico-privato'
+      0: 'Resta il tetto al privato',
+      1: 'Resta il sistema misto',
+      2: 'Resta la parità pubblico-privato'
     }
   },
   law_rai_reform: {
@@ -4770,14 +5024,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Abolire il canone RAI e privatizzare una rete?'
     },
     states: {
-      0: 'fondazione RAI indipendente stile BBC',
-      1: 'nomine parlamentari e canone in bolletta',
-      2: 'via il canone e privatizzazione di una rete'
+      0: 'Fondazione RAI indipendente stile BBC',
+      1: 'Nomine parlamentari e canone in bolletta',
+      2: 'Via il canone e privatizzazione di una rete'
     },
     keepStates: {
-      0: 'resta la RAI indipendente',
-      1: 'resta la RAI attuale',
-      2: 'resta la RAI senza canone'
+      0: 'Resta la RAI indipendente',
+      1: 'Resta la RAI attuale',
+      2: 'Resta la RAI senza canone'
     }
   },
   law_beach_concessions: {
@@ -4787,14 +5041,14 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Tutelare i gestori balneari storici?'
     },
     states: {
-      0: 'gare immediate e metà spiagge libere',
-      1: 'proroga con indennizzi fino al 2027',
-      2: 'prelazione per i concessionari storici'
+      0: 'Gare immediate e metà spiagge libere',
+      1: 'Proroga con indennizzi fino al 2027',
+      2: 'Prelazione per i concessionari storici'
     },
     keepStates: {
-      0: 'restano le gare immediate',
-      1: 'resta la proroga al 2027',
-      2: 'resta la tutela dei gestori storici'
+      0: 'Restano le gare immediate',
+      1: 'Resta la proroga al 2027',
+      2: 'Resta la tutela dei gestori storici'
     }
   },
   law_voting_age_16: {
@@ -4804,36 +5058,46 @@ export const REFERENDUM_COPY_BY_LAW = {
       2: 'Limitare il voto ai 18 anni nel comune di residenza?'
     },
     states: {
-      0: 'voto a 16 anni e voto digitale/fuorisede',
-      1: 'voto a 18 anni con sperimentazione fuorisede',
-      2: 'voto solo a 18 anni nel comune di residenza'
+      0: 'Voto a 16 anni e voto digitale/fuorisede',
+      1: 'Voto a 18 anni con sperimentazione fuorisede',
+      2: 'Voto solo a 18 anni nel comune di residenza'
     },
     keepStates: {
-      0: 'resta il voto ai 16enni',
-      1: 'resta il voto a 18 anni con prova fuorisede',
-      2: 'resta il voto solo in residenza'
+      0: 'Resta il voto ai 16enni',
+      1: 'Resta il voto a 18 anni con prova fuorisede',
+      2: 'Resta il voto solo in residenza'
     }
   }
 };
 
+function capitalizeSentenceStart(str) {
+  const s = String(str ?? '').trim();
+  if (!s) return s;
+  return /^[a-zàèéìòù]/.test(s) ? (s[0].toUpperCase() + s.slice(1)) : s;
+}
+
 export function buildReferendumShortMeta(ref, lawStates = null) {
-  if (!ref) return { question: 'Referendum popolare', yesOutcome: 'approva la proposta', noOutcome: 'resta tutto invariato' };
+  if (!ref) return { question: 'Referendum popolare', yesOutcome: 'Approva la proposta', noOutcome: 'Resta tutto invariato' };
   if (ref.shortQuestion && ref.yesOutcome && ref.noOutcome) {
-    return { question: ref.shortQuestion, yesOutcome: ref.yesOutcome, noOutcome: ref.noOutcome };
+    return {
+      question: capitalizeSentenceStart(ref.shortQuestion),
+      yesOutcome: capitalizeSentenceStart(ref.yesOutcome),
+      noOutcome: capitalizeSentenceStart(ref.noOutcome)
+    };
   }
   if (ref.kind === 'treaty') {
     if (ref.treatyType === 'eu') {
       return {
         question: 'Uscire dall’Unione Europea?',
-        yesOutcome: 'l’Italia lascia UE ed euro',
-        noOutcome: 'l’Italia resta nell’UE'
+        yesOutcome: 'L’Italia lascia UE ed euro',
+        noOutcome: 'L’Italia resta nell’UE'
       };
     }
     if (ref.treatyType === 'nato') {
       return {
         question: 'Uscire dalla NATO?',
-        yesOutcome: 'l’Italia lascia la NATO e diventa neutrale',
-        noOutcome: 'l’Italia resta nella NATO'
+        yesOutcome: 'L’Italia lascia la NATO e diventa neutrale',
+        noOutcome: 'L’Italia resta nella NATO'
       };
     }
   }
@@ -4843,19 +5107,19 @@ export function buildReferendumShortMeta(ref, lawStates = null) {
     const statesMap = lawStates || (typeof game !== 'undefined' ? game.lawStates : null) || {};
     const curIdx = Number.isFinite(Number(ref.currentIdx)) ? Number(ref.currentIdx) : Number(statesMap[ref.lawId]);
     const question = copy.questions[tIdx] || `Cambiare le regole su ${String(ref.title || '').replace(/^Referendum\s+Popolare\s+su\s+/i, '').replace(/^\d+\.\s*/, '')}?`;
-    const yesOutcome = copy.states[tIdx] || String(ref.targetLabel || 'approva la riforma').slice(0, 60);
-    const noOutcome = (Number.isFinite(curIdx) && copy.keepStates[curIdx]) ? copy.keepStates[curIdx] : 'resta la legge attuale';
+    const yesOutcome = capitalizeSentenceStart(copy.states[tIdx] || String(ref.targetLabel || 'Approva la riforma').slice(0, 60));
+    const noOutcome = capitalizeSentenceStart((Number.isFinite(curIdx) && copy.keepStates[curIdx]) ? copy.keepStates[curIdx] : 'Resta la legge attuale');
     return { question, yesOutcome, noOutcome };
   }
   const cleanTitle = String(ref.title || 'Referendum popolare')
     .replace(/^Referendum\s+(?:Popolare\s+)?su\s+/i, '')
     .replace(/^\d+\.\s*/, '')
     .trim();
-  const cleanTarget = String(ref.targetLabel || 'approva la proposta').replace(/\s*\([^)]*\)/g, '').trim();
+  const cleanTarget = capitalizeSentenceStart(String(ref.targetLabel || 'Approva la proposta').replace(/\s*\([^)]*\)/g, '').trim());
   return {
-    question: cleanTitle.endsWith('?') ? cleanTitle : `${cleanTitle}?`,
+    question: capitalizeSentenceStart(cleanTitle.endsWith('?') ? cleanTitle : `${cleanTitle}?`),
     yesOutcome: cleanTarget.length > 52 ? cleanTarget.slice(0, 49) + '…' : cleanTarget,
-    noOutcome: 'resta la situazione attuale'
+    noOutcome: 'Resta la situazione attuale'
   };
 }
 
