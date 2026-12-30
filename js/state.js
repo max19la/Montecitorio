@@ -74,6 +74,7 @@ export const game = {
       institutionalMemory:[],
       bisMandateUsedInLegislature:false,
       lastConsultationsSummary:null,
+      lastResolvedConsultationCycleId:null,
       // ECOLOGIA PARTITI & STATISTICHE SPAWN (1.9.7)
       spawnStats:{ total:0, moderate:0, extremeLeft:0, extremeRight:0, byFamily:{} },
       // COERENZA CRISI DI GOVERNO & DIVIETO EX PREMIER MINISTRO (1.9.7.1)
@@ -2414,9 +2415,19 @@ export function loadGame() {
     if (parsed.charMode) charMode = parsed.charMode;
     if (parsed.selectedStartPartyId) selectedStartPartyId = parsed.selectedStartPartyId;
 
-    // Default sicuri per salvataggi pre-1.9.9.1
+    // Default sicuri per salvataggi pre-1.9.9.1 e sblocco soft-lock consultazioni 1.11.2 (Direttiva A.4)
     if (!game.pendingDecision || typeof game.pendingDecision !== 'object' || !game.pendingDecision.reopenType) {
       game.pendingDecision = null;
+    } else if (
+      (game.pendingDecision.reopenType === 'consultations' || game.pendingDecision.reopenType === 'manual_gov_formation') &&
+      (Number(game.govStability) || 0) >= 70 &&
+      game.lastConsultationsSummary &&
+      Number(game.lastConsultationsSummary.turn) === Number(game.pendingDecision.turn)
+    ) {
+      game.pendingDecision = null;
+    }
+    if (game.lastResolvedConsultationCycleId === undefined) {
+      game.lastResolvedConsultationCycleId = null;
     }
     if (!(game.resolvedEventKeys instanceof Set)) {
       game.resolvedEventKeys = new Set(Array.isArray(game.resolvedEventKeys) ? game.resolvedEventKeys : []);
@@ -2675,7 +2686,7 @@ export function loadGame() {
           nameNorm: normPolName(item.name || item.nameNorm || ''),
           name: cleanPolDisplayName(item.name || ''),
           partyId: item.partyId || null,
-          kind: String(item.kind),
+          kind: String(item.kind) === 'mandate_refused' ? 'mandate_refusal' : String(item.kind),
           turn: Number(item.turn) || 0,
           dateStr: String(item.dateStr || ''),
           reason: String(item.reason || ''),

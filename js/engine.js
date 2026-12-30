@@ -1866,7 +1866,12 @@ export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
             key: defCrisKey,
             title: `Crisi Governo ${defectedName}`,
             reopenType: 'gov_fall',
-            payload: { reason: `Abbandono di ${oldParty.name} da parte del Premier ${defectedName}` }
+            payload: {
+              mode: 'pm_defection',
+              fallenPM: defectedName,
+              brokenByPartyId: brokenById,
+              reason: `Abbandono di ${oldParty.name} da parte del Premier ${defectedName}`
+            }
           }
         }
       );
@@ -1918,6 +1923,37 @@ export function reopenPendingDecisionModal() {
           }
           break;
         case 'gov_fall':
+          if (payload.mode === 'pm_defection') {
+            const defKey = dec.key;
+            openModal(`💥 Cade il Governo ${payload.fallenPM || 'uscente'}!`,
+              `<div style="font-size:13px; line-height:1.55; color:var(--text);">
+                ${payload.reason || 'Abbandono del partito di maggioranza da parte del Premier.'}<br><br>
+                Il Presidente della Repubblica <strong>${game.president.name}</strong> prende atto della decadenza e convoca i capigruppo al Quirinale.
+              </div>`,
+              [{
+                label: `🏛️ Assisti alle Consultazioni al Quirinale →`,
+                fn: () => {
+                  clearPendingDecision(defKey);
+                  closeModal({ resolveDecision: true, eventKey: defKey });
+                  runQuirinaleConsultationsFlow({
+                    origin: 'crisis',
+                    fallenPM: payload.fallenPM,
+                    wasTechnicalGov: false,
+                    pmDefected: true,
+                    coalitionBroken: true,
+                    brokenByPartyId: payload.brokenByPartyId || null
+                  });
+                }
+              }],
+              {
+                kind: 'decision',
+                eventKey: defKey,
+                dismissible: false,
+                pendingDecision: dec
+              }
+            );
+            return true;
+          }
           triggerDramaticGovFallModal(payload.reason || 'Crisi di governo.');
           return true;
         case 'party_congress': {
@@ -1945,6 +1981,14 @@ export function reopenPendingDecisionModal() {
         case 'consultations': {
           const handler = getPendingDecisionReopenHandler();
           if (typeof handler === 'function') { handler(); return true; }
+          if (payload.subType === 'formateur_neg' && payload.ctx) {
+            const forces = buildParliamentaryForcesRanking(payload.ctx);
+            const matchForce = forces.find(f => f.key === payload.forceKey) || forces[0];
+            if (matchForce) {
+              openPlayerFormateurNegotiationModal(matchForce, payload.roundNum || 1, payload.ctx, payload);
+              return true;
+            }
+          }
           if (payload.ctx) { runQuirinaleConsultationsFlow(payload.ctx); return true; }
           break;
         }
@@ -1983,6 +2027,22 @@ export function reopenPendingDecisionModal() {
           if (Array.isArray(draftGovParties) && draftGovParties.length > 0) {
             openManualGovernmentFormationModal(draftGovParties, draftPMName, draftCoalKey, { isReshuffle: false });
             return true;
+          }
+          if (Array.isArray(payload.partyIds) && payload.partyIds.length > 0) {
+            const rebuilt = payload.partyIds
+              .map(pid => (game.parties || []).find(pt => pt && pt.id === pid))
+              .filter(Boolean);
+            if (rebuilt.length > 0) {
+              openManualGovernmentFormationModal(rebuilt, payload.pmName || game.leader.name, payload.coalKey || 'none', {
+                isReshuffle: false,
+                restoredDraft: {
+                  cabinet: payload.draftCabinet || null,
+                  senateId: payload.draftSenateId || null,
+                  chamberId: payload.draftChamberId || null
+                }
+              });
+              return true;
+            }
           }
           const handler = getPendingDecisionReopenHandler();
           if (typeof handler === 'function') { handler(); return true; }
@@ -7460,6 +7520,11 @@ export function setDraftOfficeSlot(slotKey, polId) {
       if (slotKey === 'senate') setDraftSenateId(polId);
       else if (slotKey === 'chamber') setDraftChamberId(polId);
       else draftCabinet[slotKey] = polId;
+      if (game.pendingDecision?.reopenType === 'manual_gov_formation' && game.pendingDecision.payload) {
+        game.pendingDecision.payload.draftCabinet = { ...draftCabinet };
+        game.pendingDecision.payload.draftSenateId = draftSenateId;
+        game.pendingDecision.payload.draftChamberId = draftChamberId;
+      }
       renderManualGovModalContent();
     }
 
@@ -7621,6 +7686,13 @@ export function openManualGovernmentFormationModal(govParties, pmName, coalKey, 
       setDraftPMName(pmName);
       setDraftCoalKey(coalKey);
       generateCencelliDraft(govParties);
+      if (opts?.restoredDraft) {
+        if (opts.restoredDraft.cabinet && typeof opts.restoredDraft.cabinet === 'object') {
+          setDraftCabinet({ ...opts.restoredDraft.cabinet });
+        }
+        if (opts.restoredDraft.senateId) setDraftSenateId(opts.restoredDraft.senateId);
+        if (opts.restoredDraft.chamberId) setDraftChamberId(opts.restoredDraft.chamberId);
+      }
       renderManualGovModalContent();
       if (!opts?.isReshuffle) {
         const govFormKey = `manual_gov_formation:${game.turn}`;
@@ -7631,7 +7703,14 @@ export function openManualGovernmentFormationModal(govParties, pmName, coalKey, 
             key: govFormKey,
             title: `Formazione Governo ${pmName}`,
             reopenType: 'manual_gov_formation',
-            payload: { pmName, coalKey }
+            payload: {
+              pmName,
+              coalKey,
+              partyIds: govParties.map(p => p.id),
+              draftCabinet: { ...draftCabinet },
+              draftSenateId,
+              draftChamberId
+            }
           },
           reopenHandler: () => openManualGovernmentFormationModal(govParties, pmName, coalKey, opts)
         });
@@ -7761,16 +7840,18 @@ export function renderManualGovModalContent() {
         btnDecline.style.marginTop = '6px';
         btnDecline.innerHTML = `<strong>↩️ Rimetti il Mandato al Quirinale (Rinuncia all'Incarico)</strong><span>Chiudi il tavolo e lascia che il Presidente ${game.president.name} prosegua le consultazioni con altri leader</span>`;
         btnDecline.onclick = () => {
+          const prevKey = game.pendingDecision?.reopenType === 'manual_gov_formation' ? game.pendingDecision.key : null;
+          if (prevKey) clearPendingDecision(prevKey);
           recordInstitutionalMemory({
             polId: 'player_leader_pol',
             name: game.leader.name,
             partyId: game.playerPartyId || 'ind',
-            kind: 'mandate_refused',
-            cooldownDays: 365,
+            kind: 'mandate_refusal',
+            cooldownDays: 730,
             reason: 'Rinuncia all\'incarico in fase di composizione della lista dei Ministri'
           });
           addFeed(`↩️ <strong>Rinuncia ALL'INCARICO:</strong> <strong>${game.leader.name}</strong> rimette il mandato nelle mani del Presidente <strong>${game.president.name}</strong> prima del giuramento.`, 'cr');
-          closeModal();
+          closeModal({ resolveDecision: true, eventKey: prevKey });
           openQuirinaleCrisisConsultationsModal(game.currentPM, !!game.isTechnicalGov, { playerDeclinedMandate: true });
           updateAllUI();
         };
@@ -13019,7 +13100,14 @@ export function isIndependentPlayerEligibleForEmergencySummon() {
   return Math.random() < 0.30;
 }
 
+function clearConsultationPendingDecisions() {
+  if (game.pendingDecision && (game.pendingDecision.reopenType === 'consultations' || game.pendingDecision.reopenType === 'manual_gov_formation')) {
+    clearPendingDecision(game.pendingDecision.key);
+  }
+}
+
 function openQuirinaleConsultationsChronicleModal(title, bodyHtml, buttonLabel = '🏛️ Prendi atto') {
+  clearConsultationPendingDecisions();
   openModal(title, bodyHtml, [{ label: buttonLabel, fn: () => {
     closeModal();
     updateAllUI();
@@ -13098,15 +13186,22 @@ function openUnityGovPartyChoiceForPlayerModal(context, reasonLabel, onDecision)
   );
 }
 
-function openPlayerFormateurNegotiationModal(force, roundNum, context) {
+function openPlayerFormateurNegotiationModal(force, roundNum, context, restoredState = null) {
   const player = getP();
   const baseMembers = force.members.filter(m => m.seats > 0);
-  const selectedIds = new Set(baseMembers.map(m => m.id));
-  let budgetLeft = roundNum === 1 ? 36 : 42;
-  let dossierUsed = 0;
-  const acceptedConcessions = [];
+  const selectedIds = new Set(
+    (Array.isArray(restoredState?.selectedIds) && restoredState.selectedIds.length > 0)
+      ? restoredState.selectedIds
+      : baseMembers.map(m => m.id)
+  );
+  let budgetLeft = Number.isFinite(Number(restoredState?.budgetLeft)) ? Number(restoredState.budgetLeft) : (roundNum === 1 ? 36 : 42);
+  let dossierUsed = Number.isFinite(Number(restoredState?.dossierUsed)) ? Number(restoredState.dossierUsed) : 0;
+  const acceptedConcessions = Array.isArray(restoredState?.acceptedConcessions) ? [...restoredState.acceptedConcessions] : [];
+  const negKey = `consultations:formateur_neg:${roundNum}:${game.turn}`;
+  let resolved = false;
 
   const renderTable = () => {
+    if (resolved) return;
     const curMembers = game.parties.filter(pt => selectedIds.has(pt.id));
     const curSeats = curMembers.reduce((s, m) => s + m.seats, 0);
     const elecHtml = context.origin === 'elections' ? buildElectionSeatsTableHtml(context.electionSortedParties) : '';
@@ -13122,12 +13217,21 @@ function openPlayerFormateurNegotiationModal(force, roundNum, context) {
       return { pt, ev };
     });
 
+    const lockedRows = extRows.slice(0, 6).filter(({ ev }) => !ev.accepted);
+    const lockedHtml = lockedRows.length > 0
+      ? `<div style="margin-top:8px; padding:7px 9px; border-radius:8px; background:rgba(15,23,42,0.55); border:1px solid var(--border); font-size:11.5px; color:var(--muted);">
+          <strong style="color:#cbd5e1;">Gruppi indisponibili al tavolo:</strong>
+          ${lockedRows.map(({ pt, ev }) => `<div style="margin-top:3px;">🔒 <strong>${pt.short}</strong> (+${pt.seats} seggi): ${ev.reason}</div>`).join('')}
+        </div>`
+      : '';
+
     const boxHtml = `
       <div style="font-size:13px; line-height:1.5; color:var(--text);">
         ${elecHtml}
         <strong>${roundNum}° Incarico con Riserva conferito a ${game.leader.name} (${player.short})</strong><br>
         Maggioranza attuale al tavolo: <strong style="color:${curSeats >= 201 ? '#34d399' : '#fbbf24'};">${curSeats} / 400 seggi</strong> (servono <strong>201</strong>) • Budget concessioni residuo: <strong>${budgetLeft}</strong> • Compromessi programmatici usati: <strong>${dossierUsed}/2</strong><br>
         <em>Alleati al tavolo: ${curMembers.map(m => `${m.short} (${m.seats})`).join(', ')}</em>
+        ${lockedHtml}
       </div>
     `;
 
@@ -13136,7 +13240,10 @@ function openPlayerFormateurNegotiationModal(force, roundNum, context) {
       actions.push({
         label: `🇮🇹 Sciogli Positivamente la Riserva (${curSeats}/400 seggi) e Componi i Ministri →`,
         fn: () => {
-          closeModal();
+          if (resolved) return;
+          resolved = true;
+          clearPendingDecision(negKey);
+          closeModal({ resolveDecision: true, eventKey: negKey });
           const finalKey = applyNegotiatedConcessions(player, curMembers, acceptedConcessions, force.key);
           openManualGovernmentFormationModal(curMembers, game.leader.name, finalKey);
         }
@@ -13152,6 +13259,7 @@ function openPlayerFormateurNegotiationModal(force, roundNum, context) {
         actions.push({
           label: `🤝 Aggrega ${pt.name} (${pt.short}, +${pt.seats} seggi • Aff. ${ev.effectiveScore})${tag}`,
           fn: () => {
+            if (resolved) return;
             selectedIds.add(pt.id);
             budgetLeft -= ev.cost;
             dossierUsed += ev.dossierUsedCount;
@@ -13160,18 +13268,16 @@ function openPlayerFormateurNegotiationModal(force, roundNum, context) {
             renderTable();
           }
         });
-      } else {
-        actions.push({
-          label: `🔒 ${pt.short} (+${pt.seats} seggi) indisponibile: ${ev.reason}`,
-          fn: () => {}
-        });
       }
     });
 
     actions.push({
       label: `📜 Rimetti il Mandato al Quirinale (rinuncia all'incarico)`,
       fn: () => {
-        closeModal();
+        if (resolved) return;
+        resolved = true;
+        clearPendingDecision(negKey);
+        closeModal({ resolveDecision: true, eventKey: negKey });
         recordInstitutionalMemory({
           polId: 'player_leader_pol',
           name: game.leader.name,
@@ -13181,15 +13287,33 @@ function openPlayerFormateurNegotiationModal(force, roundNum, context) {
           reason: `Rimissione del ${roundNum}° mandato esplorativo al Quirinale`
         });
         addFeed(`📜 <strong>Mandato rimesso:</strong> ${game.leader.name} (${player.short}) rimette il ${roundNum}° incarico nelle mani di ${game.president.name}.`, 'cr');
-        runQuirinaleConsultationsFlow({ ...context, _skipPlayerFormateurRound: roundNum, _forcedFailedFirst: force });
+        runQuirinaleConsultationsFlow({
+          ...context,
+          _skipPlayerFormateurRound: roundNum,
+          _forcedFailedFirst: force,
+          _forcedFailedFirstKey: force.key
+        });
       }
     });
 
-    const negKey = `consultations:formateur_neg:${roundNum}:${game.turn}`;
     openModal(`🏛️ Trattative di Governo — ${roundNum}° Incarico (${curSeats}/201 seggi)`, boxHtml, actions, {
       kind: 'decision',
       eventKey: negKey,
-      pendingDecision: { key: negKey, title: `Trattative di Governo (${roundNum}° Incarico)`, reopenType: 'consultations', payload: { ctx: context } },
+      pendingDecision: {
+        key: negKey,
+        title: `Trattative di Governo (${roundNum}° Incarico)`,
+        reopenType: 'consultations',
+        payload: {
+          subType: 'formateur_neg',
+          roundNum,
+          forceKey: force.key,
+          selectedIds: [...selectedIds],
+          budgetLeft,
+          dossierUsed,
+          acceptedConcessions: [...acceptedConcessions],
+          ctx: { ...context, _skipPlayerFormateurRound: roundNum - 1 }
+        }
+      },
       reopenHandler: () => renderTable()
     });
   };
@@ -13267,6 +13391,9 @@ function describeExPremierDestiny(fallenPMName, newPMName) {
 }
 
 function finalizePoliticalGovAndNotify(result, context, chronicleLines, showSummaryForPlayerParty = false) {
+  if (context?.consultationCycleId && game.lastResolvedConsultationCycleId === context.consultationCycleId) return;
+  if (context?.consultationCycleId) game.lastResolvedConsultationCycleId = context.consultationCycleId;
+  clearConsultationPendingDecisions();
   const leadP = result.formateurParty;
   if (result.isBisMandate) game.bisMandateUsedInLegislature = true;
   const finalCoalKey = applyNegotiatedConcessions(leadP, result.members, result.concessions, result.force?.key || leadP.coalId);
@@ -13416,8 +13543,14 @@ function openQuirinalePresidentPlayerDeskModal(context, forces) {
 
 export function runQuirinaleConsultationsFlow(context = {}) {
   const origin = context.origin === 'elections' ? 'elections' : 'crisis';
+  const consultationCycleId = context.consultationCycleId || `cc_${game.turn}_${game.governmentIndex || 1}_${origin}`;
+  if (game.lastResolvedConsultationCycleId === consultationCycleId) {
+    clearConsultationPendingDecisions();
+    return;
+  }
   const ctx = {
     origin,
+    consultationCycleId,
     reasonText: context.reasonText || (origin === 'elections' ? 'Nuova Legislatura dopo le elezioni politiche.' : `Crisi del Governo ${context.fallenPM || game.currentPM}.`),
     fallenPM: context.fallenPM || game.currentPM,
     wasTechnicalGov: !!context.wasTechnicalGov,
@@ -13425,19 +13558,25 @@ export function runQuirinaleConsultationsFlow(context = {}) {
     pmResignedVoluntarily: !!context.pmResignedVoluntarily,
     noConfidencePassed: !!context.noConfidencePassed,
     pmDefected: !!context.pmDefected,
+    _skipPlayerFormateurRound: Number(context._skipPlayerFormateurRound) || 0,
+    _forcedFailedFirstKey: context._forcedFailedFirstKey || context._forcedFailedFirst?.key || null,
+    _leadershipChallengeChecked: Boolean(context._leadershipChallengeChecked),
+    _leadershipShiftInfo: context._leadershipShiftInfo || null,
     electionSortedParties: context.electionSortedParties || [...game.parties].sort((a, b) => b.seats - a.seats)
   };
 
   if (game.stateForm === 'premierato' && origin === 'crisis') {
+    game.lastResolvedConsultationCycleId = consultationCycleId;
+    clearConsultationPendingDecisions();
     startElectoralCampaign(`Caduta del Governo ${ctx.fallenPM} nel Premierato Elettivo (Simul Stabunt, Simul Cadent)!`);
     return;
   }
 
-  const skipRound = context._skipPlayerFormateurRound || 0;
-  let leadershipShiftInfo = context._leadershipShiftInfo || null;
+  const skipRound = ctx._skipPlayerFormateurRound;
+  let leadershipShiftInfo = ctx._leadershipShiftInfo || null;
   if (origin === 'crisis' && ctx.fallenPM) {
     recordOutgoingPremierForCabinetBan(ctx.fallenPM, ctx.reasonText);
-    if (skipRound === 0 && !context._leadershipChallengeChecked) {
+    if (skipRound === 0 && !ctx._leadershipChallengeChecked) {
       leadershipShiftInfo = evaluateCrisisPartyLeadershipChallenge(ctx.fallenPM, ctx);
       ctx._leadershipChallengeChecked = true;
       ctx._leadershipShiftInfo = leadershipShiftInfo;
@@ -13578,7 +13717,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
   }
 
   // === PASSO 2: SECONDO INCARICO ESPLORATIVO / POLITICO ===
-  const failedFirst = context._forcedFailedFirst || f1;
+  const failedFirst = context._forcedFailedFirst || (ctx._forcedFailedFirstKey ? forces.find(f => f.key === ctx._forcedFailedFirstKey) : null) || f1;
   let r2 = null;
   if (skipRound < 2 && forces.length >= 2) {
     const f2Cand = forces.find(f => f.key !== failedFirst.key);
@@ -13637,6 +13776,8 @@ export function runQuirinaleConsultationsFlow(context = {}) {
 
   // === PASSO 3: RISOLUZIONE COSTITUZIONALE (SOLO DOPO FALLIMENTO REALE DI PASSO 1 E PASSO 2) ===
   if (game.stateForm === 'premierato') {
+    game.lastResolvedConsultationCycleId = consultationCycleId;
+    clearConsultationPendingDecisions();
     startElectoralCampaign(`Stallo parlamentare nel Premierato Elettivo dopo due incarichi falliti!`);
     return;
   }
@@ -13656,6 +13797,8 @@ export function runQuirinaleConsultationsFlow(context = {}) {
   }
 
   if (shouldDissolve) {
+    game.lastResolvedConsultationCycleId = consultationCycleId;
+    clearConsultationPendingDecisions();
     game.lastConsultationsSummary = {
       turn: game.turn,
       dateStr: fmtDate(game.date),
@@ -13700,6 +13843,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
       playerSummoned: true,
       reason: techReason
     };
+    const indSumKey = `consultations:ind_summon:${game.turn}`;
     openModal(`🇮🇹 Convocazione Straordinaria al Quirinale — Emergenza dopo Stallo`,
       `<div style="font-size:13px; line-height:1.55; color:var(--text);">
         ${origin === 'elections' ? buildElectionSeatsTableHtml(ctx.electionSortedParties) : ''}
@@ -13708,11 +13852,21 @@ export function runQuirinaleConsultationsFlow(context = {}) {
         In virtù del tuo alto profilo istituzionale, età (${getPoliticianAge(game.leader)}a) e prestigio (${game.leader.prestige}%), il Presidente <strong>${game.president.name}</strong> ti propone eccezionalmente la guida di un <strong>Governo Istituzionale di Garanzia</strong>.
       </div>`,
       [
-        { label: `🇮🇹 Accetta l'Incarico Istituzionale d'Emergenza`, fn: () => { closeModal(); openManualGovernmentFormationModal(broadTop, game.leader.name, 'none'); } },
+        {
+          label: `🇮🇹 Accetta l'Incarico Istituzionale d'Emergenza`,
+          fn: () => {
+            clearPendingDecision(indSumKey);
+            closeModal({ resolveDecision: true, eventKey: indSumKey });
+            openManualGovernmentFormationModal(broadTop, game.leader.name, 'none');
+          }
+        },
         {
           label: `📜 Declina l'Incarico (il Quirinale nomina un Premier Tecnico)`,
           fn: () => {
-            closeModal();
+            clearPendingDecision(indSumKey);
+            closeModal({ resolveDecision: true, eventKey: indSumKey });
+            if (game.lastResolvedConsultationCycleId === consultationCycleId) return;
+            game.lastResolvedConsultationCycleId = consultationCycleId;
             recordInstitutionalMemory({ polId: 'player_leader_pol', name: game.leader.name, partyId: 'ind', kind: 'mandate_refusal', cooldownDays: 730, reason: 'Rifiuto incarico istituzionale d\'emergenza' });
             formTechnicalGovernment(null, 'stabilità', { mode: (game.spread >= 255 || (game.budget?.deficit || 0) >= 4.5) ? 'pure_tech' : 'unity' });
             const cap2y = new Date(game.date.getFullYear() + 2, game.date.getMonth(), game.date.getDate());
@@ -13720,7 +13874,17 @@ export function runQuirinaleConsultationsFlow(context = {}) {
             updateAllUI();
           }
         }
-      ]
+      ],
+      {
+        kind: 'decision',
+        eventKey: indSumKey,
+        pendingDecision: {
+          key: indSumKey,
+          title: 'Convocazione Straordinaria al Quirinale',
+          reopenType: 'consultations',
+          payload: { subType: 'ind_summon', ctx: { ...ctx, _skipPlayerFormateurRound: 2 } }
+        }
+      }
     );
     return;
   }
@@ -13735,6 +13899,12 @@ export function runQuirinaleConsultationsFlow(context = {}) {
   );
 
   const applyTechOutcome = (playerInGovChoice) => {
+    if (game.lastResolvedConsultationCycleId === consultationCycleId) {
+      clearConsultationPendingDecisions();
+      return;
+    }
+    game.lastResolvedConsultationCycleId = consultationCycleId;
+    clearConsultationPendingDecisions();
     formTechnicalGovernment(null, 'stabilità', { mode: techMode, playerInGov: playerInGovChoice });
     const cap2y = new Date(game.date.getFullYear() + 2, game.date.getMonth(), game.date.getDate());
     if (origin === 'elections' || !game.nextElectionDate || game.nextElectionDate > cap2y) {
@@ -13769,7 +13939,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
   };
 
   if (canAskPlayerPartyForUnity) {
-    openUnityGovPartyChoiceForPlayerModal(ctx, techReason, (join) => applyTechOutcome(join));
+    openUnityGovPartyChoiceForPlayerModal({ ...ctx, _skipPlayerFormateurRound: 2 }, techReason, (join) => applyTechOutcome(join));
   } else {
     applyTechOutcome(undefined);
   }
@@ -13785,7 +13955,8 @@ export function openQuirinaleCrisisConsultationsModal(fallenPM = game.currentPM,
     pmResignedVoluntarily: !!opts?.pmResignedVoluntarily,
     coalitionBroken: !!opts?.coalitionBroken,
     noConfidencePassed: !!opts?.noConfidencePassed,
-    pmDefected: !!opts?.pmDefected
+    pmDefected: !!opts?.pmDefected,
+    _skipPlayerFormateurRound: opts?.playerDeclinedMandate ? 1 : (Number(opts?._skipPlayerFormateurRound) || 0)
   });
 }
 
