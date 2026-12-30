@@ -12495,13 +12495,13 @@ export function openReferendumCitizenVotingBoothModal(ref, onVoted) {
       <div class="ev-meta-line">📅 ${fmtDate(game.date)} · Urne aperte</div>
       Esprimi il tuo voto personale prima dello spoglio:
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
-        <div style="background:rgba(16,185,129,0.10); border:1px solid rgba(16,185,129,0.45); border-radius:10px; padding:10px 12px;">
-          <div style="font-size:11px; font-weight:800; color:#34d399; letter-spacing:0.4px;">✅ SÌ</div>
-          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${refMeta.yesOutcome}</div>
+        <div style="background:rgba(16,185,129,0.16); border:1.5px solid #10b981; border-radius:10px; padding:10px 12px;">
+          <div style="font-size:12px; font-weight:900; color:#34d399; letter-spacing:0.4px;">✅ SÌ</div>
+          <div style="font-size:12.5px; color:#d1fae5; margin-top:4px;">${refMeta.yesOutcome}</div>
         </div>
-        <div style="background:rgba(239,68,68,0.10); border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:10px 12px;">
-          <div style="font-size:11px; font-weight:800; color:#f87171; letter-spacing:0.4px;">❌ NO</div>
-          <div style="font-size:12.5px; color:var(--text); margin-top:4px;">${refMeta.noOutcome}</div>
+        <div style="background:rgba(239,68,68,0.16); border:1.5px solid #ef4444; border-radius:10px; padding:10px 12px;">
+          <div style="font-size:12px; font-weight:900; color:#f87171; letter-spacing:0.4px;">❌ NO</div>
+          <div style="font-size:12.5px; color:#fee2e2; margin-top:4px;">${refMeta.noOutcome}</div>
         </div>
       </div>
     </div>`,

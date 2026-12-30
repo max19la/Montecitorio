@@ -3447,34 +3447,36 @@ export function renderLawsTab() {
         </div>
         ${ref ? (() => {
           const refMeta = buildReferendumShortMeta(ref, game.lawStates);
+          const yesRound = Math.round(ref.yesPct);
+          const noRound = Math.max(0, 100 - yesRound);
           return `
           <div class="box ref-ballot-active" style="margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
               <div>
-                <div style="font-size:10.5px; font-weight:800; letter-spacing:0.6px; color:#1e3a8a;">REFERENDUM ATTIVO</div>
-                <h4 style="margin:2px 0 0 0; color:#0f172a;">🗳️ ${refMeta.question}</h4>
+                <div style="font-size:10.5px; font-weight:800; letter-spacing:0.6px; color:#38bdf8;">REFERENDUM ATTIVO</div>
+                <h4 style="margin:2px 0 0 0; color:#f8fafc;">🗳️ ${refMeta.question}</h4>
               </div>
-              <span style="background:#1e3a8a; color:#ffffff; font-family:'JetBrains Mono',monospace; font-weight:800; font-size:11px; padding:4px 10px; border-radius:4px;">
-                ⏳ Urne tra ${ref.daysLeft}g · SÌ ${Math.round(ref.yesPct)}% · Comizi ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
+              <span style="background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.35); color:#f8fafc; font-family:'JetBrains Mono',monospace; font-weight:800; font-size:11px; padding:4px 10px; border-radius:6px;">
+                ⏳ Urne tra ${ref.daysLeft}g · <span style="color:#34d399;">SÌ ${yesRound}%</span> / <span style="color:#f87171;">NO ${noRound}%</span> · Comizi ${ref.ralliesUsed || 0}/${ref.maxRallies || 3}
               </span>
             </div>
             <div class="ref-yn-boxes">
-              <div class="ref-ballot-box">
+              <div class="ref-ballot-box is-yes">
                 <span class="ref-box-letter">SÌ</span>
-                <div style="font-size:11.5px; font-weight:700; color:#065f46;">${refMeta.yesOutcome}</div>
+                <div style="font-size:12px; font-weight:700; color:#6ee7b7;">${refMeta.yesOutcome}</div>
               </div>
-              <div class="ref-ballot-box">
+              <div class="ref-ballot-box is-no">
                 <span class="ref-box-letter">NO</span>
-                <div style="font-size:11.5px; font-weight:700; color:#991b1b;">${refMeta.noOutcome}</div>
+                <div style="font-size:12px; font-weight:700; color:#fca5a5;">${refMeta.noOutcome}</div>
               </div>
             </div>
-            <div class="p-bar" style="margin:6px 0 9px 0; background:#cbd5e1;"><div class="p-fill" style="width:${ref.yesPct}%; background:linear-gradient(90deg, #059669, #1e3a8a);"></div></div>
+            <div class="p-bar" style="margin:6px 0 9px 0; background:linear-gradient(90deg, #ef4444, #f87171);"><div class="p-fill" style="width:${ref.yesPct}%; background:linear-gradient(90deg, #10b981, #34d399);"></div></div>
             ${isSuperPartesPres ? `
-              <div style="font-size:11px; color:#1e3a8a; font-weight:700;">Il Presidente della Repubblica resta neutrale durante la campagna referendaria.</div>
+              <div style="font-size:11px; color:#fde68a; font-weight:700;">Il Presidente della Repubblica resta neutrale durante la campagna referendaria.</div>
             ` : `
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn btn-m" onclick="campaignReferendumAction('yes')">📣 Comizio per il SÌ (18 ⚡ → +${estRefShift.toFixed(1)}% SÌ)</button>
-                <button class="btn btn-r" onclick="campaignReferendumAction('no')">🛑 Comizio per il NO (18 ⚡ → +${estRefShift.toFixed(1)}% NO)</button>
+                <button class="btn ref-yn-btn-yes" onclick="campaignReferendumAction('yes')">📣 Comizio per il SÌ (18 ⚡ → +${estRefShift.toFixed(1)}% SÌ)</button>
+                <button class="btn ref-yn-btn-no" onclick="campaignReferendumAction('no')">🛑 Comizio per il NO (18 ⚡ → +${estRefShift.toFixed(1)}% NO)</button>
               </div>
             `}
           </div>`;

@@ -3352,15 +3352,14 @@
     }
 
     .ref-ballot-active {
-      background: linear-gradient(180deg, #edf4f8 0%, #dbe7f0 100%) !important;
-      color: #0f172a !important;
-      border: 2.5px solid #1e3a8a !important;
-      outline: 1px dashed rgba(30, 58, 138, 0.4);
-      outline-offset: -7px;
-      border-radius: 6px !important;
-      padding: 16px !important;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 14, 26, 0.98) 100%) !important;
+      color: var(--text) !important;
+      border: 1.5px solid rgba(148, 163, 184, 0.35) !important;
+      outline: none;
+      border-radius: 12px !important;
+      padding: 14px 16px !important;
     }
-    .ref-ballot-active h4 { color: #1e3a8a !important; }
+    .ref-ballot-active h4 { color: #f8fafc !important; }
     .ref-ballot-active .ref-yn-boxes {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -3368,22 +3367,47 @@
       margin: 10px 0;
     }
     .ref-ballot-box {
-      background: #ffffff;
-      border: 2px solid #1e3a8a;
-      border-radius: 4px;
-      padding: 8px 10px;
+      border-radius: 9px;
+      padding: 9px 12px;
       text-align: center;
-      color: #0f172a;
+      color: #f8fafc;
+    }
+    .ref-ballot-box.is-yes {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1.5px solid #10b981;
+    }
+    .ref-ballot-box.is-no {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1.5px solid #ef4444;
     }
     .ref-ballot-box .ref-box-letter {
       display: inline-block;
-      font-family: 'Cinzel', serif;
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 900;
-      border: 2px solid #0f172a;
-      padding: 1px 16px;
-      margin-bottom: 4px;
-      background: #f8fafc;
+      border-radius: 6px;
+      padding: 1px 14px;
+      margin-bottom: 5px;
+      letter-spacing: 0.5px;
+    }
+    .ref-ballot-box.is-yes .ref-box-letter {
+      background: #10b981;
+      color: #022c22;
+      border: 1px solid #34d399;
+    }
+    .ref-ballot-box.is-no .ref-box-letter {
+      background: #ef4444;
+      color: #fef2f2;
+      border: 1px solid #f87171;
+    }
+    .ref-yn-btn-yes {
+      background: linear-gradient(135deg, #059669, #10b981) !important;
+      color: #ffffff !important;
+      border-color: #34d399 !important;
+    }
+    .ref-yn-btn-no {
+      background: linear-gradient(135deg, #dc2626, #ef4444) !important;
+      color: #ffffff !important;
+      border-color: #f87171 !important;
     }
 
     /* SUPERFICIE 5: DOSSIER TECNICO (dossier) */
