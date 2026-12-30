@@ -1524,8 +1524,12 @@ export function closeOverlayWindow(refresh = true) {
 
 export function showTab(rawTabId, btnEl) {
       let tabId = rawTabId;
+      let targetMyPartySec = null;
       if (tabId === 'tDash') tabId = 'tPanoramica';
       else if (tabId === 'tCareer') tabId = (game.isImprisoned || game.inExile) ? 'tActions' : 'tPersonalCard';
+      else if (tabId === 'tProg') { tabId = 'tMyParty'; targetMyPartySec = 'myPartySecProg'; }
+      else if (tabId === 'tComm') { tabId = 'tMyParty'; targetMyPartySec = 'myPartySecComm'; }
+      else if (tabId === 'tCongress') { tabId = 'tMyParty'; targetMyPartySec = 'myPartySecCongress'; }
 
       if (btnEl && btnEl.classList && btnEl.classList.contains('inst-nav-btn') && activeOverlayTab === tabId) {
         closeOverlayWindow();
@@ -1561,6 +1565,9 @@ export function showTab(rawTabId, btnEl) {
         else b.removeAttribute('aria-current');
       });
       updateAllUI();
+      if (targetMyPartySec) {
+        scrollMyPartySection(targetMyPartySec);
+      }
     }
 
 export function toggleAnsaDrawer(forceState, persist = true) {
@@ -2270,13 +2277,23 @@ export function renderPollsTab() {
       `;
     }
 
+export function scrollMyPartySection(sectionId) {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      document.querySelectorAll('.myparty-v12-tab').forEach(btn => {
+        btn.classList.toggle('btn-gold', btn.getAttribute('data-sec') === sectionId);
+      });
+    }
+
 export function renderMyPartyTab() {
       const box = document.getElementById('cMyParty');
       if (!box) return;
       const p = getP();
       const isInd = isPlayerIndLike(p);
       if (isInd) {
-        box.innerHTML = `<div class="box"><p>Attualmente sei Indipendente. Usa <strong>Fonda un partito</strong> o <strong>Affiliati a un partito</strong> nella barra sinistra.</p></div>`;
+        box.innerHTML = `<div class="box"><p>Attualmente sei Indipendente. Usa <strong>Affiliati a un partito</strong> o <strong>Fonda un partito</strong> nella categoria Partiti.</p></div>`;
         return;
       }
       const coalName = getCoalName(p.coalId);
@@ -2297,93 +2314,120 @@ export function renderMyPartyTab() {
       const logoSvg = p.customLogoCfg ? renderCustomPartyLogoSVG(p.customLogoCfg, p.short, p.color) : getPartySVG(p.id, p.short, p.color);
 
       box.innerHTML = `
-        <div class="box" style="border-color:${p.color}; margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              <div style="width:48px; height:48px; flex-shrink:0;">${logoSvg}</div>
-              <div>
-                <div style="font-size:10px; font-weight:900; color:var(--gold-lt); letter-spacing:0.8px;">SCHEDA UFFICIALE DEL PARTITO • ${coalName.toUpperCase()}</div>
-                <h3 style="margin:2px 0; font-size:20px; color:${readablePartyColor(p.color)};">${p.name} (${p.short})</h3>
-                <div style="font-size:11.5px; color:var(--muted);">
-                  Ruolo tuo: <strong style="color:#fff;">${getPlayerPartyRoleLabel(p)}</strong> •
-                  Collocazione: <strong>${getIdeoLabel(getPartyIdeoScore(p))}</strong>
+        <div id="myPartyNavBar" style="position:sticky; top:0; z-index:8; display:flex; gap:6px; flex-wrap:wrap; padding:8px 10px; margin-bottom:12px; background:rgba(9,14,26,0.94); border:1px solid var(--bd); border-radius:10px;">
+          <button type="button" class="btn btn-gold myparty-v12-tab" data-sec="myPartySecHeader" style="font-size:11.5px; padding:5px 11px;" onclick="scrollMyPartySection('myPartySecHeader')">🏛️ Testata &amp; Struttura</button>
+          <button type="button" class="btn myparty-v12-tab" data-sec="myPartySecProg" style="font-size:11.5px; padding:5px 11px;" onclick="scrollMyPartySection('myPartySecProg')">📜 Programma</button>
+          <button type="button" class="btn myparty-v12-tab" data-sec="myPartySecComm" style="font-size:11.5px; padding:5px 11px;" onclick="scrollMyPartySection('myPartySecComm')">📣 Comunicazione</button>
+          <button type="button" class="btn myparty-v12-tab" data-sec="myPartySecCongress" style="font-size:11.5px; padding:5px 11px;" onclick="scrollMyPartySection('myPartySecCongress')">🗳️ Congressi e primarie</button>
+        </div>
+
+        <section id="myPartySecHeader" style="scroll-margin-top:54px;">
+          <div class="box" style="border-color:${p.color}; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:48px; height:48px; flex-shrink:0;">${logoSvg}</div>
+                <div>
+                  <div style="font-size:10px; font-weight:900; color:var(--gold-lt); letter-spacing:0.8px;">SCHEDA UFFICIALE DEL PARTITO • ${coalName.toUpperCase()}</div>
+                  <h3 style="margin:2px 0; font-size:20px; color:${readablePartyColor(p.color)};">${p.name} (${p.short})</h3>
+                  <div style="font-size:11.5px; color:var(--muted);">
+                    Segretario: <strong style="color:#fff;">${polLink(p.leader, `${p.leader} (${p.leaderAge}a)`)}</strong> •
+                    Ruolo tuo: <strong style="color:#fff;">${getPlayerPartyRoleLabel(p)}</strong> •
+                    Collocazione: <strong>${getIdeoLabel(getPartyIdeoScore(p))}</strong>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div style="text-align:right; background:var(--bg-2); padding:8px 14px; border-radius:9px; border:1px solid ${p.color};">
-              <div style="font-size:18px; font-weight:900; color:#fff; font-family:'JetBrains Mono',monospace;">${p.poll.toFixed(1)}%</div>
-              <div style="font-size:11px; color:var(--muted);">${p.seats} Deputati su 400</div>
-            </div>
-          </div>
-        </div>
-
-        <table class="dossier-table" style="margin-bottom:12px;">
-          <tr><th>Segretario Nazionale</th><td>${polLink(p.leader, `${p.leader} (${p.leaderAge}a)`)}</td></tr>
-          <tr><th>Capocorrente / Ala</th><td>${p.wingLeader ? polLink(p.wingLeader, p.wingLeader) : 'N/D'}</td></tr>
-          <tr><th>Area Ideologica</th><td>${getIdeoLabel(getPartyIdeoScore(p))} (${getPartyIdeoScore(p)})</td></tr>
-          <tr><th>Coalizione</th><td>${coalName} (${coalPoll.toFixed(1)}% • ${coalSeats}/400 seggi)</td></tr>
-          <tr><th>Collocazione Aula</th><td style="color:${p.inGov ? '#34d399' : '#f87171'};">${p.inGov ? 'Maggioranza di Governo' : 'Opposizione Parlamentare'}</td></tr>
-          <tr><th>Sondaggio / Seggi</th><td style="font-family:'JetBrains Mono',monospace;">${p.poll.toFixed(1)}% • ${p.seats} / 400 Deputati</td></tr>
-          <tr><th>Coesione / Fiducia</th><td style="font-family:'JetBrains Mono',monospace;">Coesione ${p.cohesion || 78}% • Fiducia Segr. ${p.leaderTrust || 78}% • Scostamento Statuto ${drift} <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('trust')">ⓘ</button></td></tr>
-          <tr><th>Radicamento / Corrente</th><td style="font-family:'JetBrains Mono',monospace;">Radicamento ${Math.round(p.orgStrength || 60)}/100 • Forza tua corrente ${game.leader.internalSupport}% <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('internal')">ⓘ</button></td></tr>
-        </table>
-
-        <div class="box" style="background:rgba(15,23,42,0.75); border:1px solid ${p.inGov ? 'rgba(16,185,129,0.5)' : 'rgba(56,189,248,0.4)'}; margin-bottom:12px; padding:10px 12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <span style="font-size:10.5px; font-weight:900; color:var(--muted); text-transform:uppercase;">Coalizione Attuale:</span>
-              <strong style="color:var(--gold-lt); font-size:13px; margin-left:6px;">${coalName}</strong>
-              <span style="font-size:11px; color:var(--muted); margin-left:6px;">(${coalPoll.toFixed(1)}% • ${coalSeats}/400 seggi)</span>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn" style="font-size:11px;" onclick="showTab('tProg')">Programma</button>
-              <button type="button" class="btn" style="font-size:11px;" onclick="showTab('tCongress')">Congressi</button>
-              <button type="button" class="btn" style="font-size:11px;" onclick="showTab('tTreasury')">Tesoreria</button>
-              <button type="button" class="btn" style="font-size:11px;" onclick="showTab('tCoal')">Alleanze</button>
-              ${!game.isImprisoned && !game.isRetired ? `<button type="button" class="btn btn-r" style="font-size:11px;" onclick="internalPartyAction('go_ind')">Lascia ${p.short} e diventa Indipendente</button>` : ''}
+              <div style="text-align:right; background:var(--bg-2); padding:8px 14px; border-radius:9px; border:1px solid ${p.color};">
+                <div style="font-size:18px; font-weight:900; color:#fff; font-family:'JetBrains Mono',monospace;">${p.poll.toFixed(1)}%</div>
+                <div style="font-size:11px; color:var(--muted);">${p.seats} Deputati su 400</div>
+              </div>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:11px;">
-            <span style="color:var(--muted);">Forze della Coalizione:</span>
-            ${coalMembers.map(cm => `
-              <span style="cursor:pointer; display:inline-flex; align-items:center; gap:4px; background:var(--bg-0); border:1px solid ${cm.color}88; padding:2px 7px; border-radius:5px; font-weight:800; color:${readablePartyColor(cm.color)};" onclick="openPartyInspectorModal('${cm.id}')">
-                ${cm.short} <span style="color:#fff; font-weight:600;">(${cm.poll.toFixed(1)}% • ${cm.seats}s)</span>
-              </span>
-            `).join('')}
-          </div>
-        </div>
 
-        <div class="grid2">
-          <div class="box" style="margin-bottom:0;">
-            <h4 style="color:var(--gold-lt); margin-bottom:8px;">Correnti Interne di ${p.short} (${factions.length})</h4>
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              ${factions.map((f, idx) => `
-                <div style="background:var(--bg-1); padding:8px 10px; border-radius:7px; border-left:3px solid ${idx===0?p.color:(idx===1?'#fde047':'#38bdf8')}; font-size:11.5px;">
-                  <div style="display:flex; justify-content:space-between;">
-                    <strong>${f.name} — <em>${polLink(f.leader)}</em></strong>
-                    <strong style="color:var(--gold-lt); font-family:'JetBrains Mono',monospace;">${f.share}%</strong>
-                  </div>
-                  <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">${f.desc}</div>
-                </div>
+          <table class="dossier-table" style="margin-bottom:12px;">
+            <tr><th>Segretario Nazionale</th><td>${polLink(p.leader, `${p.leader} (${p.leaderAge}a)`)}</td></tr>
+            <tr><th>Capocorrente / Ala</th><td>${p.wingLeader ? polLink(p.wingLeader, p.wingLeader) : 'N/D'}</td></tr>
+            <tr><th>Area Ideologica</th><td>${getIdeoLabel(getPartyIdeoScore(p))} (${getPartyIdeoScore(p)})</td></tr>
+            <tr><th>Coalizione</th><td>${coalName} (${coalPoll.toFixed(1)}% • ${coalSeats}/400 seggi)</td></tr>
+            <tr><th>Collocazione Aula</th><td style="color:${p.inGov ? '#34d399' : '#f87171'};">${p.inGov ? 'Maggioranza di Governo' : 'Opposizione Parlamentare'}</td></tr>
+            <tr><th>Sondaggio / Seggi</th><td style="font-family:'JetBrains Mono',monospace;">${p.poll.toFixed(1)}% • ${p.seats} / 400 Deputati</td></tr>
+            <tr><th>Coesione / Fiducia</th><td style="font-family:'JetBrains Mono',monospace;">Coesione ${p.cohesion || 78}% • Fiducia Segr. ${p.leaderTrust || 78}% • Scostamento Statuto ${drift} <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('trust')">ⓘ</button></td></tr>
+            <tr><th>Radicamento / Corrente</th><td style="font-family:'JetBrains Mono',monospace;">Radicamento ${Math.round(p.orgStrength || 60)}/100 • Forza tua corrente ${game.leader.internalSupport}% <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('internal')">ⓘ</button></td></tr>
+          </table>
+
+          <div class="box" style="background:rgba(15,23,42,0.75); border:1px solid ${p.inGov ? 'rgba(16,185,129,0.5)' : 'rgba(56,189,248,0.4)'}; margin-bottom:12px; padding:10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <span style="font-size:10.5px; font-weight:900; color:var(--muted); text-transform:uppercase;">Coalizione Attuale:</span>
+                <strong style="color:var(--gold-lt); font-size:13px; margin-left:6px;">${coalName}</strong>
+                <span style="font-size:11px; color:var(--muted); margin-left:6px;">(${coalPoll.toFixed(1)}% • ${coalSeats}/400 seggi)</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn" style="font-size:11px;" onclick="showTab('tTreasury')">Tesoreria</button>
+                <button type="button" class="btn" style="font-size:11px;" onclick="showTab('tCoal')">Alleanze</button>
+                ${!game.isImprisoned && !game.isRetired ? `<button type="button" class="btn btn-r" style="font-size:11px;" onclick="internalPartyAction('go_ind')">Lascia ${p.short} e diventa Indipendente</button>` : ''}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:11px;">
+              <span style="color:var(--muted);">Forze della Coalizione:</span>
+              ${coalMembers.map(cm => `
+                <span style="cursor:pointer; display:inline-flex; align-items:center; gap:4px; background:var(--bg-0); border:1px solid ${cm.color}88; padding:2px 7px; border-radius:5px; font-weight:800; color:${readablePartyColor(cm.color)};" onclick="openPartyInspectorModal('${cm.id}')">
+                  ${cm.short} <span style="color:#fff; font-weight:600;">(${cm.poll.toFixed(1)}% • ${cm.seats}s)</span>
+                </span>
               `).join('')}
             </div>
           </div>
 
-          <div class="box" style="margin-bottom:0;">
-            <h4 style="color:var(--gold-lt); margin-bottom:8px;">Esponenti, Ministri &amp; Dirigenti (${partyPols.length})</h4>
-            <div style="display:flex; flex-wrap:wrap; gap:5px; max-height:280px; overflow-y:auto; padding-right:4px;">
-              ${partyPols.map(pol => {
-                const off = getPersonCurrentOffice(pol, null, false);
-                return `<span style="background:var(--bg-1); border:1px solid var(--bd); padding:3px 7px; border-radius:6px; font-size:11px; color:#fff; cursor:pointer;" onclick="openPoliticianCardModal('${pol.id}')">${pol.name} (${pol.age}a)${off ? ` • <strong style="color:var(--gold-lt);">${off}</strong>` : ''}</span>`;
-              }).join('')}
+          <div class="grid2" style="margin-bottom:16px;">
+            <div class="box" style="margin-bottom:0;">
+              <h4 style="color:var(--gold-lt); margin-bottom:8px;">Correnti Interne di ${p.short} (${factions.length})</h4>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                ${factions.map((f, idx) => `
+                  <div style="background:var(--bg-1); padding:8px 10px; border-radius:7px; border-left:3px solid ${idx===0?p.color:(idx===1?'#fde047':'#38bdf8')}; font-size:11.5px;">
+                    <div style="display:flex; justify-content:space-between;">
+                      <strong>${f.name} — <em>${polLink(f.leader)}</em></strong>
+                      <strong style="color:var(--gold-lt); font-family:'JetBrains Mono',monospace;">${f.share}%</strong>
+                    </div>
+                    <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">${f.desc}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="box" style="margin-bottom:0;">
+              <h4 style="color:var(--gold-lt); margin-bottom:8px;">Esponenti, Ministri &amp; Dirigenti (${partyPols.length})</h4>
+              <div style="display:flex; flex-wrap:wrap; gap:5px; max-height:240px; overflow-y:auto; padding-right:4px;">
+                ${partyPols.map(pol => {
+                  const off = getPersonCurrentOffice(pol, null, false);
+                  return `<span style="background:var(--bg-1); border:1px solid var(--bd); padding:3px 7px; border-radius:6px; font-size:11px; color:#fff; cursor:pointer;" onclick="openPoliticianCardModal('${pol.id}')">${pol.name} (${pol.age}a)${off ? ` • <strong style="color:var(--gold-lt);">${off}</strong>` : ''}</span>`;
+                }).join('')}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        <section id="myPartySecProg" style="scroll-margin-top:54px; margin-bottom:16px; padding-top:8px; border-top:1px solid var(--bd);">
+          <h3 style="margin:0 0 10px 0; color:var(--gold-lt); font-size:16px;">📜 Programma del Partito</h3>
+          <div id="myPartyProgSlot"></div>
+        </section>
+
+        <section id="myPartySecComm" style="scroll-margin-top:54px; margin-bottom:16px; padding-top:8px; border-top:1px solid var(--bd);">
+          <h3 style="margin:0 0 10px 0; color:var(--gold-lt); font-size:16px;">📣 Comunicazione &amp; Campagna</h3>
+          <div id="myPartyCommSlot"></div>
+        </section>
+
+        <section id="myPartySecCongress" style="scroll-margin-top:54px; padding-top:8px; border-top:1px solid var(--bd);">
+          <h3 style="margin:0 0 10px 0; color:var(--gold-lt); font-size:16px;">🗳️ Congressi e Primarie</h3>
+          <div id="myPartyCongressSlot"></div>
+        </section>
       `;
+
+      renderProgTab(document.getElementById('myPartyProgSlot'));
+      renderCommTab(document.getElementById('myPartyCommSlot'));
+      renderCongressTab(document.getElementById('myPartyCongressSlot'));
     }
 
-export function renderCongressTab() {
-      const box = document.getElementById('cCongress');
+export function renderCongressTab(targetEl = null) {
+      const box = targetEl || document.getElementById('myPartyCongressSlot') || document.getElementById('cCongress');
       if (!box) return;
       const p = getP();
       const isInd = isPlayerIndLike(p);
@@ -2597,11 +2641,17 @@ function renderJoinPartyGridOnly() {
       const myIdeo = game.leader.compass?.ideoScore ?? game.leader.personalIdeo ?? 2.0;
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const list = [...(game.parties || [])]
-        .filter(pt => !q || pt.name.toLowerCase().includes(q) || pt.short.toLowerCase().includes(q) || (pt.area || '').toLowerCase().includes(q))
+        .filter(pt => {
+          if (!pt || pt.isDissolved) return false;
+          // Parte 3 (1.12): mostra solo i partiti che al momento accetterebbero l'indipendente (distanza ideologica <= 1.85)
+          const dist = Math.abs(myIdeo - getPartyIdeoScore(pt));
+          if (dist > 1.85) return false;
+          return !q || pt.name.toLowerCase().includes(q) || pt.short.toLowerCase().includes(q) || (pt.area || '').toLowerCase().includes(q);
+        })
         .sort((a, b) => Math.abs(myIdeo - getPartyIdeoScore(a)) - Math.abs(myIdeo - getPartyIdeoScore(b)));
 
       if (!list.length) {
-        gridEl.innerHTML = `<div style="grid-column:1/-1; color:var(--muted); text-align:center; padding:14px;">Nessun partito trovato per "${_joinPartyFilterQuery.replace(/</g,'&lt;')}".</div>`;
+        gridEl.innerHTML = `<div style="grid-column:1/-1; color:var(--muted); text-align:center; padding:14px;">${q ? `Nessun partito compatibile trovato per "${_joinPartyFilterQuery.replace(/</g,'&lt;')}".` : 'Nessun partito attivo accetterebbe al momento la tua affiliazione per distanza ideologica.'}</div>`;
         return;
       }
 
@@ -2649,8 +2699,8 @@ export function renderJoinPartyTab() {
               <h4 style="color:var(--gold-lt); margin-bottom:3px;">Affiliazione a un Partito Politico</h4>
               <p style="margin:0;">
                 Orientamento personale: <strong>${getIdeoLabel(myIdeo)} (${myIdeo.toFixed(2)}/4.0)</strong> ·
-                Ammissione consentita con distanza ideologica <strong>≤ 1.85</strong> (costo <strong>30 Cap. politico</strong>, ingresso come Capocorrente al 42%).
-                ${isSuperPartesPres ? ' <strong style="color:var(--gold-lt);">Come Presidente della Repubblica neutrale puoi consultare tutti i partiti ma non tesserarti senza prima dimetterti.</strong>' : ''}
+                Elenco filtrato ai soli partiti che al momento accetterebbero la tua adesione (distanza ideologica <strong>≤ 1.85</strong> · costo <strong>30 Cap. politico</strong>, ingresso come Capocorrente al 42%).
+                ${isSuperPartesPres ? ' <strong style="color:var(--gold-lt);">Come Presidente della Repubblica neutrale non puoi tesserarti senza prima dimetterti.</strong>' : ''}
               </p>
             </div>
             <input type="search" value="${_joinPartyFilterQuery.replace(/"/g,'&quot;')}" placeholder="Filtra partiti per nome o area..." oninput="filterJoinPartyList(this.value)" style="max-width:260px; padding:6px 11px; font-size:12px;" />
@@ -3211,11 +3261,13 @@ function _legacyRenderCareerTabUnused() {
     }
 
 
-export function renderCommTab() {
+export function renderCommTab(targetEl = null) {
+      const box = targetEl || document.getElementById('myPartyCommSlot') || document.getElementById('cComm');
+      if (!box) return;
       const p = getP(), s = game.commStrategy;
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const isInd = (game.partyRole === 'independent' || game.playerPartyId === 'ind' || p?.id === 'ind' || game.partyRole === 'president_rep' || isSuperPartesPres);
-      document.getElementById('cComm').innerHTML = `
+      box.innerHTML = `
         ${game.campaignActive && !isSuperPartesPres && !game.isRetired ? `
           <div class="box" style="margin-bottom:10px; border:2px solid var(--gold); background:rgba(239,68,68,0.14);">
             <h4 style="color:var(--gold-lt);">🔥 Mobilitazione Straordinaria di Campagna Elettorale (Urne tra ${game.campaignDaysRemaining} giorni)</h4>
@@ -3282,7 +3334,9 @@ export function renderCommTab() {
     }
 
 
-export function renderProgTab() {
+export function renderProgTab(targetEl = null) {
+      const box = targetEl || document.getElementById('myPartyProgSlot') || document.getElementById('cProg');
+      if (!box) return;
       const p = getP();
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const isInd = (game.partyRole === 'independent' || game.playerPartyId === 'ind' || p?.id === 'ind' || game.partyRole === 'president_rep' || isSuperPartesPres);
@@ -3290,7 +3344,7 @@ export function renderProgTab() {
       const drift = computePartyDrift(p);
       const curIdeo = getPartyIdeoScore(p);
 
-      document.getElementById('cProg').innerHTML = `
+      box.innerHTML = `
         ${isSuperPartesPres ? `
           <div class="box" style="border:1.5px solid var(--gold); background:rgba(212,175,55,0.12); margin-bottom:12px;">
             <strong style="color:var(--gold-lt); font-size:12.5px;">👑 Garante neutrale della Costituzione (Quirinale)</strong>
