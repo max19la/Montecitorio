@@ -2172,6 +2172,19 @@ export function evaluateBroadBlocCoalitionName(coalId, opts = {}) {
   return result;
 }
 
+export function hasRealInstitutionalOrRegionalBase(party) {
+  if (!party || party.id === 'ind' || party.id === 'tech') return false;
+  if ((Number(party.seats) || 0) > 0) return true;
+  if (game.governors && Object.values(game.governors).some(g => g && !g.isIndependent && g.partyId === party.id)) {
+    return true;
+  }
+  if (isRegionalParty(party)) {
+    const regShare = Number(game.regionPolls?.[party.regionalBase.regId]?.[party.id]) || 0;
+    if (regShare >= 10.0) return true;
+  }
+  return false;
+}
+
 export function cleanupOrphanPartyReferences() {
   const validPartyIds = new Set((game.parties || []).map(p => p && p.id).filter(Boolean));
   const fallbackParty = (game.parties || [])[0] || null;
@@ -2217,6 +2230,25 @@ export function cleanupOrphanPartyReferences() {
   if (game.coalitionCooldowns && typeof game.coalitionCooldowns === 'object') {
     Object.keys(game.coalitionCooldowns).forEach(pid => {
       if (!validPartyIds.has(pid)) delete game.coalitionCooldowns[pid];
+    });
+  }
+  if (game.coalitionVetoCooldowns && typeof game.coalitionVetoCooldowns === 'object') {
+    Object.keys(game.coalitionVetoCooldowns).forEach(pid => {
+      if (!validPartyIds.has(pid)) delete game.coalitionVetoCooldowns[pid];
+    });
+  }
+  if (game.betrayalMemory && typeof game.betrayalMemory === 'object') {
+    Object.keys(game.betrayalMemory).forEach(pid => {
+      if (!validPartyIds.has(pid)) {
+        delete game.betrayalMemory[pid];
+        return;
+      }
+      const row = game.betrayalMemory[pid];
+      if (row && typeof row === 'object') {
+        Object.keys(row).forEach(otherId => {
+          if (!validPartyIds.has(otherId)) delete row[otherId];
+        });
+      }
     });
   }
   if (game.pairRelations && typeof game.pairRelations === 'object') {
@@ -3128,6 +3160,21 @@ export function loadGame() {
           if (pm && pm.fullLabel) pr.alignment = pm.fullLabel;
         });
       }
+    }
+
+    // Migrazione 1.12 (Gruppo G): inizializza contatori scaglionati partiti sotto soglia minima (<0.3% / <0.1%) senza estinzioni simultanee
+    if (Array.isArray(game.parties)) {
+      game.parties.forEach(p => {
+        if (!p) return;
+        const hasBase = hasRealInstitutionalOrRegionalBase(p);
+        const pollVal = Number(p.poll) || 0;
+        if (typeof p.belowMinPollWeeks !== 'number') {
+          p.belowMinPollWeeks = (!hasBase && pollVal < 0.3) ? Math.min(20, p.subThresholdWeeks || 0) : 0;
+        }
+        if (typeof p.belowZeroOneWeeks !== 'number') {
+          p.belowZeroOneWeeks = (!hasBase && pollVal < 0.1) ? Math.min(18, p.subThresholdWeeks || 0) : 0;
+        }
+      });
     }
 
     // Migrazione 1.10 (Pseudo-live: velocità memorizzata, caricamento SEMPRE in pausa)

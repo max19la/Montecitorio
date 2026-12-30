@@ -109,6 +109,7 @@ import {
   getPartyBlocWeight,
   evaluateBroadBlocCoalitionName,
   cleanupOrphanPartyReferences,
+  hasRealInstitutionalOrRegionalBase,
   syncDerivedAgesInState,
   reconcilePlayerPartyLeadership,
   getEffectivePoliticianPartyId,
@@ -1593,6 +1594,23 @@ export function checkPartyExtinction() {
         }
         const regional = isRegionalParty(p);
         const regShare = regional ? (Number(game.regionPolls?.[p.regionalBase.regId]?.[p.id]) || 0) : 0;
+        const hasRealBase = hasRealInstitutionalOrRegionalBase(p);
+        const pollVal = Number(p.poll) || 0;
+
+        // Direttiva G.1 (1.12): contatori settimanali sotto soglia minima (<0.3% e <0.1%) con erosione organizzativa
+        if (!hasRealBase && pollVal < 0.3) {
+          p.belowMinPollWeeks = (p.belowMinPollWeeks || 0) + 1;
+          p.cohesion = Math.max(22, (p.cohesion || 75) - 1.0);
+          p.orgStrength = Math.max(15, (p.orgStrength || 40) - 0.5);
+          if (pollVal < 0.1) {
+            p.belowZeroOneWeeks = (p.belowZeroOneWeeks || 0) + 1;
+          } else {
+            p.belowZeroOneWeeks = 0;
+          }
+        } else {
+          p.belowZeroOneWeeks = 0;
+          p.belowMinPollWeeks = Math.max(0, (p.belowMinPollWeeks || 0) - 2);
+        }
 
         if (regional) {
           if (((p.seats || 0) === 0 && regShare < 16.0) || regShare < 10.0) {
@@ -1606,12 +1624,12 @@ export function checkPartyExtinction() {
             p.lowPollWeeks = 0;
           }
         } else {
-          if ((p.poll || 0) < 1.5 && (p.seats || 0) === 0) {
+          if (pollVal < 1.5 && (p.seats || 0) === 0) {
             p.subThresholdWeeks = (p.subThresholdWeeks || 0) + 1;
           } else {
             p.subThresholdWeeks = 0;
           }
-          if ((p.poll || 0) <= 0.25 && (p.seats || 0) === 0 && (p.cohesion || 70) < 38) {
+          if (pollVal <= 0.25 && (p.seats || 0) === 0 && (p.cohesion || 70) < 38) {
             p.lowPollWeeks = (p.lowPollWeeks || 0) + 1;
           } else {
             p.lowPollWeeks = 0;
@@ -1619,36 +1637,49 @@ export function checkPartyExtinction() {
         }
 
         const fam = getPartyFamilyKey(p);
-        if (p.id !== game.playerPartyId) {
-          if (fam === 'estrema_sinistra' && extLeftCount <= 1) return;
-          if (fam === 'estrema_destra' && extRightCount <= 1) return;
-        }
-
+        const jitterWeeks = fnv1aHash(p.id) % 11; // 0..10 settimane per scaglionare le estinzioni
         const isSpawned = p.id.startsWith('mov_') || p.id.startsWith('split_') || p.id.startsWith('regsplit_');
         const zeroElec = p.consecutiveZeroSeatElections || 0;
         let reason = null;
+        let isZombieExtinction = false;
 
-        if (regional) {
-          if ((p.seats || 0) === 0 && regShare < 14.0 && (p.subThresholdWeeks || 0) >= 104) {
-            reason = `Declino territoriale in ${p.regionalBase.regId} (sotto il 14% per oltre due anni fuori dal Parlamento)`;
-          } else if (zeroElec >= 2 && regShare < 18.5) {
-            reason = `Esaurimento politico dopo due legislature consecutive senza seggi (${regShare.toFixed(1)}% in ${p.regionalBase.regId})`;
-          } else if ((p.lowPollWeeks || 0) >= 16) {
-            reason = `Crollo del radicamento locale in ${p.regionalBase.regId} e crisi interna irreversibile`;
+        // Direttiva G.2 (1.12): canale prioritario anti-zombie (<0.1% per 26..36 sett. o <0.3% per 38..48 sett. senza base reale)
+        if (!hasRealBase && (p.belowZeroOneWeeks || 0) >= (26 + jitterWeeks)) {
+          reason = "Azzeramento elettorale prolungato (sotto lo 0,1% senza seggi né base territoriale)";
+          isZombieExtinction = true;
+        } else if (!hasRealBase && (p.belowMinPollWeeks || 0) >= (38 + jitterWeeks)) {
+          reason = "Consenso stabilmente sotto soglia minima (< 0,3%) senza rappresentanza istituzionale";
+          isZombieExtinction = true;
+        }
+
+        // Per i canali di lungo periodo (> 0.3%), preserva la tutela minima d'area; per i partiti zombie (< 0.3%) nessuna immunità eterna!
+        if (!reason) {
+          if (p.id !== game.playerPartyId) {
+            if (fam === 'estrema_sinistra' && extLeftCount <= 1) return;
+            if (fam === 'estrema_destra' && extRightCount <= 1) return;
           }
-        } else if (isSpawned) {
-          if ((p.poll || 0) < 1.15 && (p.subThresholdWeeks || 0) >= 78) {
-            reason = "Confluenza nella propria area dopo oltre un anno e mezzo sotto soglia";
-          } else if (zeroElec >= 2 && (p.poll || 0) < 1.8) {
-            reason = "Scioglimento dopo due elezioni consecutive senza rappresentanza parlamentare";
-          }
-        } else {
-          if ((p.poll || 0) < 1.15 && (p.subThresholdWeeks || 0) >= 104) {
-            reason = "Esaurimento elettorale dopo oltre due anni sotto soglia fuori dal Parlamento";
-          } else if (zeroElec >= 2 && (p.poll || 0) < 1.85) {
-            reason = "Confluenza dopo due legislature consecutive fuori dal Parlamento";
-          } else if ((p.lowPollWeeks || 0) >= 12) {
-            reason = "Crollo storico dei consensi dopo una lunga crisi interna";
+          if (regional) {
+            if (!hasRealBase && (p.seats || 0) === 0 && regShare < 14.0 && (p.subThresholdWeeks || 0) >= 104) {
+              reason = `Declino territoriale in ${p.regionalBase.regId} (sotto il 14% per oltre due anni fuori dal Parlamento)`;
+            } else if (!hasRealBase && zeroElec >= 2 && regShare < 18.5) {
+              reason = `Esaurimento politico dopo due legislature consecutive senza seggi (${regShare.toFixed(1)}% in ${p.regionalBase.regId})`;
+            } else if (!hasRealBase && (p.lowPollWeeks || 0) >= 16) {
+              reason = `Crollo del radicamento locale in ${p.regionalBase.regId} e crisi interna irreversibile`;
+            }
+          } else if (isSpawned) {
+            if (!hasRealBase && pollVal < 1.15 && (p.subThresholdWeeks || 0) >= 78) {
+              reason = "Confluenza nella propria area dopo oltre un anno e mezzo sotto soglia";
+            } else if (!hasRealBase && zeroElec >= 2 && pollVal < 1.8) {
+              reason = "Scioglimento dopo due elezioni consecutive senza rappresentanza parlamentare";
+            }
+          } else {
+            if (!hasRealBase && pollVal < 1.15 && (p.subThresholdWeeks || 0) >= 104) {
+              reason = "Esaurimento elettorale dopo oltre due anni sotto soglia fuori dal Parlamento";
+            } else if (!hasRealBase && zeroElec >= 2 && pollVal < 1.85) {
+              reason = "Confluenza dopo due legislature consecutive fuori dal Parlamento";
+            } else if (!hasRealBase && (p.lowPollWeeks || 0) >= 12) {
+              reason = "Crollo storico dei consensi dopo una lunga crisi interna";
+            }
           }
         }
 
@@ -1661,7 +1692,7 @@ export function checkPartyExtinction() {
             }
             return;
           }
-          toDissolve.push({ party: p, reason });
+          toDissolve.push({ party: p, reason, isZombieExtinction });
           if (fam === 'estrema_sinistra') extLeftCount--;
           if (fam === 'estrema_destra') extRightCount--;
         }
@@ -1669,23 +1700,57 @@ export function checkPartyExtinction() {
 
       toDissolve.forEach(({ party: p, reason }) => {
         if (game.parties.length <= 6) return;
-        dissolveParty(p, reason);
+        const others = game.parties.filter(x => x.id !== p.id);
+        if (others.length === 0) return;
+        const sameRegPool = isRegionalParty(p)
+          ? others.filter(x => isRegionalParty(x) && x.regionalBase.regId === p.regionalBase.regId)
+          : [];
+        const heirPool = sameRegPool.length > 0 ? sameRegPool : others;
+        const pScore = getPartyIdeoScore(p);
+        const heir = [...heirPool].sort((a, b) => Math.abs(getPartyIdeoScore(a) - pScore) - Math.abs(getPartyIdeoScore(b) - pScore))[0];
+        const dist = heir ? Math.abs(getPartyIdeoScore(heir) - pScore) : 99;
+
+        if (heir && dist <= 0.45 && (Number(heir.poll) || 0) >= 1.5 && (p.orgStrength || 40) > 20) {
+          dissolveParty(p, `Assorbimento politico e organizzativo in ${heir.name}`, heir, { mode: 'absorbed' });
+        } else if (heir && dist <= 1.05 && (p.orgStrength || 40) > 20) {
+          dissolveParty(p, `Scioglimento e confluenza dei quadri in ${heir.name}`, heir, { mode: 'merged' });
+        } else {
+          dissolveParty(p, reason || "Scioglimento definitivo per esaurimento elettorale", null, { mode: 'extinct' });
+        }
       });
     }
 
 export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {}) {
       const others = game.parties.filter(x => x.id !== deadParty.id);
       if (others.length === 0) return;
+      const mode = opts?.mode || 'merged';
+      const isPureExtinct = (mode === 'extinct' && !mergeIntoParty);
       const sameRegPool = (!mergeIntoParty && isRegionalParty(deadParty))
         ? others.filter(x => isRegionalParty(x) && x.regionalBase.regId === deadParty.regionalBase.regId)
         : [];
       const heirPool = sameRegPool.length > 0 ? sameRegPool : others;
-      const heirParty = mergeIntoParty || [...heirPool].sort((a, b) => Math.abs(getPartyIdeoScore(a) - getPartyIdeoScore(deadParty)) - Math.abs(getPartyIdeoScore(b) - getPartyIdeoScore(deadParty)))[0];
+      const heirParty = isPureExtinct
+        ? null
+        : (mergeIntoParty || [...heirPool].sort((a, b) => Math.abs(getPartyIdeoScore(a) - getPartyIdeoScore(deadParty)) - Math.abs(getPartyIdeoScore(b) - getPartyIdeoScore(deadParty)))[0]);
 
       if (deadParty.seats > 0 && heirParty) {
         heirParty.seats += deadParty.seats;
       }
-      if (heirParty) {
+      if (isPureExtinct) {
+        // Dispersione della simpatia residua tra tutti i partiti entro distanza <= 1.4
+        const nearby = others.filter(x => !isRegionalParty(x) && Math.abs(getPartyIdeoScore(x) - getPartyIdeoScore(deadParty)) <= 1.4);
+        const targets = nearby.length > 0 ? nearby : others;
+        BLOCS.forEach(b => {
+          const deadVal = game.blocSympathy[deadParty.id]?.[b.id] || 0;
+          if (deadVal > 0 && targets.length > 0) {
+            const shareEach = (deadVal * 0.65) / targets.length;
+            targets.forEach(tp => {
+              if (!game.blocSympathy[tp.id]) game.blocSympathy[tp.id] = {};
+              game.blocSympathy[tp.id][b.id] = (game.blocSympathy[tp.id][b.id] || 10) + shareEach;
+            });
+          }
+        });
+      } else if (heirParty) {
         const affineOthers = others.filter(x => x.id !== heirParty.id && !isRegionalParty(x) && Math.abs(getPartyIdeoScore(x) - getPartyIdeoScore(deadParty)) <= 0.85);
         BLOCS.forEach(b => {
           const deadVal = game.blocSympathy[deadParty.id]?.[b.id] || 2;
@@ -1804,8 +1869,16 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {
           addFeed(`⚰️ <strong>Scioglimento del tuo partito (${deadParty.name}):</strong> ${reason}. Il partito chiude i battenti; prosegui la carriera politica come <strong>${indMeta.fullLabel}</strong>!`, 'cr');
         }
       } else {
-        addFeed(`⚰️ <strong>Morte politica e scioglimento di ${deadParty.name.toUpperCase()} (${deadParty.short}):</strong> ${reason}. La struttura si scioglie e gli ultimi iscritti confluiscono in <strong>${heirParty.name}</strong>!`, 'cr');
-        setTicker(`ULTIM'ORA: ${deadParty.name} (${deadParty.short}) annuncia lo scioglimento definitivo!`);
+        if (mode === 'absorbed' && heirParty) {
+          addFeed(`🔗 <strong>Assorbimento politico:</strong> <strong>${deadParty.name} (${deadParty.short})</strong> viene assorbito in <strong>${heirParty.name} (${heirParty.short})</strong> (${reason}).`, 'ai');
+          setTicker(`ASSORBIMENTO POLITICO: ${deadParty.name} (${deadParty.short}) entra in ${heirParty.name}!`);
+        } else if (mode === 'extinct' || !heirParty) {
+          addFeed(`⚰️ <strong>Scioglimento definitivo di ${deadParty.name} (${deadParty.short}):</strong> ${reason}. La sigla chiude i battenti e i suoi quadri senza incarichi lasciano la politica attiva.`, 'cr');
+          setTicker(`ULTIM'ORA: ${deadParty.name} (${deadParty.short}) annuncia lo scioglimento definitivo!`);
+        } else {
+          addFeed(`🤝 <strong>Confluenza politica:</strong> <strong>${deadParty.name} (${deadParty.short})</strong> scioglie la struttura e confluisce in <strong>${heirParty.name} (${heirParty.short})</strong> (${reason}).`, 'ai');
+          setTicker(`CONFLUENZA POLITICA: ${deadParty.name} (${deadParty.short}) confluisce in ${heirParty.name}!`);
+        }
       }
 
       // Bonifica integrale anti-riferimenti fantasma (blocSympathy, regOrg, regionPolls, vetoes, pairRelations, speakers, governors, cabinet)
@@ -3697,7 +3770,7 @@ export function weeklyCommStep() {
 
         game.parties.forEach(pt => {
           if (!pt || pt.id === game.playerPartyId) return;
-          if ((pt.poll || 0) < 0.8 && (pt.seats || 0) === 0 && !isRegionalParty(pt)) return;
+          if ((pt.poll || 0) < 0.3 && (pt.seats || 0) === 0 && !isRegionalParty(pt)) return;
           const mediaScale = computeMediaScaleFactor(pt);
           let bestBloc = null;
           let bestMatch = -1;
@@ -4527,8 +4600,11 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
         triggerBalancedAiResignation();
       }
 
-      // Nascita fisiologica di nuovi movimenti politici / civici nel corso degli anni + pre-federazione micro-partiti a 0 seggi (cap 22, 1.9.7 / 1.9.9.4)
-      if (game.turn >= 260 && (game.turn - (game.lastNewMovementTurn || 0)) >= 640 && Math.random() < 0.045) {
+      // Nascita fisiologica di nuovi movimenti politici / civici con cooldown adattivo (Direttiva G.3 — 1.12, fascia stabile 13..18 partiti)
+      const pCountNow = game.parties.length;
+      const spawnCooldownDays = pCountNow < 14 ? 320 : (pCountNow < 18 ? 520 : 720);
+      const spawnDailyProb = pCountNow < 14 ? 0.065 : (pCountNow < 18 ? 0.045 : 0.030);
+      if (game.turn >= 260 && (game.turn - (game.lastNewMovementTurn || 0)) >= spawnCooldownDays && Math.random() < spawnDailyProb) {
         if (game.parties.length >= 21) {
           const extLeftCnt = game.parties.filter(pt => getPartyIdeoScore(pt) < 0.65).length;
           const extRightCnt = game.parties.filter(pt => getPartyIdeoScore(pt) >= 3.45).length;
