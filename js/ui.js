@@ -1542,6 +1542,9 @@ export function showTab(rawTabId, btnEl) {
         _regZoomSelected = null;
         renderRegionsZoomTab._lastSig = '';
       }
+      if (tabId === 'tCoal' && btnEl && btnEl.classList && btnEl.classList.contains('inst-nav-btn')) {
+        _selectedCoalitionId = null;
+      }
       const bd = document.getElementById('windowBackdrop');
       if (bd) bd.classList.add('has-open-win');
       const sm = document.getElementById('stageMain');
@@ -3581,6 +3584,13 @@ export function renderLawsTab() {
     }
 
 
+let _selectedCoalitionId = null;
+
+export function selectCoalitionView(coalId) {
+      _selectedCoalitionId = coalId || null;
+      renderCoalTab();
+    }
+
 export function renderCoalTab() {
       const box = document.getElementById('cCoal');
       if (!box) return;
@@ -3589,13 +3599,13 @@ export function renderCoalTab() {
       const isMember = (game.partyRole === 'member' && !isSuperPartesPres);
       const isInd = (game.partyRole === 'independent' || game.playerPartyId === 'ind' || p?.id === 'ind' || game.partyRole === 'president_rep' || isSuperPartesPres);
       const curCoalName = getCoalName(p.coalId);
-      const otherParties = game.parties.filter(o => o.id !== game.playerPartyId).sort((a,b) => b.poll - a.poll);
+      const otherParties = game.parties.filter(o => o.id !== game.playerPartyId).sort((a, b) => (b.poll || 0) - (a.poll || 0));
 
       const dissolvedHtml = (game.dissolvedParties && game.dissolvedParties.length > 0) ? `
-        <div class="box" style="border-color:var(--err); background:rgba(239,68,68,0.08); margin-bottom:12px;">
-          <h4 style="color:#fca5a5;">${game.isDictatorship ? '⛓️ Partiti Messi Fuori Legge dal Regime o Disciolti' : '🪦 Partiti Disciolti, Messi Fuori Legge o Confluiti'} (${game.dissolvedParties.length})</h4>
+        <div class="box" style="border-color:var(--err); background:rgba(239,68,68,0.08); margin-top:12px; margin-bottom:0;">
+          <h4 style="color:#fca5a5;">${game.isDictatorship ? '⛓️ Partiti Messi Fuori Legge dal Regime o Disciolti' : '🪦 Partiti Disciolti, Assorbiti o Confluiti'} (${game.dissolvedParties.length})</h4>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
-            ${game.dissolvedParties.map(dp => `<span style="font-size:11px; background:var(--bg-0); border:1px solid var(--bd); padding:3px 8px; border-radius:6px; color:var(--muted);"><strong style="color:${dp.color||'#f87171'};">${dp.short}</strong> (${dp.name}) — <em>${dp.reason} (${dp.date||'Storico'})</em></span>`).join('')}
+            ${game.dissolvedParties.map(dp => `<span style="font-size:11px; background:var(--bg-0); border:1px solid var(--bd); padding:3px 8px; border-radius:6px; color:var(--muted);"><strong style="color:${dp.color || '#f87171'};">${dp.short}</strong> (${dp.name}) — <em>${dp.reason} (${dp.date || 'Storico'})</em></span>`).join('')}
           </div>
         </div>
       ` : '';
@@ -3607,7 +3617,7 @@ export function renderCoalTab() {
               <div>
                 <h4 style="color:#fca5a5;">🦅 Tribunale Speciale del Regime — Messa Fuorilegge dei Partiti d'Opposizione</h4>
                 <p>
-                  In qualità di Capo del Regime (<strong>${game.dictatorshipName}</strong>) puoi <strong>mettere fuori legge e sciogliere gli altri partiti</strong>: confischerai la loro tesoreria (<strong>+€ 35k</strong> ciascuno) e <strong>tutti i loro seggi a Montecitorio passeranno al tuo Partito Unico (${p.short}: ${p.seats}/400 seggi)</strong>! Attenzione: mettere fuori legge partiti molto votati spinge i loro militanti nella resistenza clandestina (+Rischio Rivolta).
+                  In qualità di Capo del Regime (<strong>${game.dictatorshipName}</strong>) puoi <strong>mettere fuori legge e sciogliere gli altri partiti</strong>: confischerai la loro tesoreria (<strong>+€ 35k</strong> ciascuno) e <strong>tutti i loro seggi a Montecitorio passeranno al tuo Partito Unico (${p.short}: ${p.seats}/400 seggi)</strong>!
                 </p>
               </div>
               ${otherParties.length > 0 ? `
@@ -3617,23 +3627,21 @@ export function renderCoalTab() {
               ` : `<span style="color:#34d399; font-weight:900; font-size:12px;">✅ PARTITO UNICO INSTAURATO (100% Seggi a ${p.short})</span>`}
             </div>
           </div>
-
           ${dissolvedHtml}
-
           ${otherParties.length === 0 ? `
-            <div class="box" style="text-align:center; padding:24px; border-color:var(--gold);">
+            <div class="box" style="text-align:center; padding:24px; border-color:var(--gold); margin-top:12px;">
               <h4 style="color:var(--gold-lt); font-size:16px;">🦅 STATO A PARTITO UNICO (${p.name} — 400 Seggi su 400)</h4>
               <p>Tutte le opposizioni sono state messe fuori legge e sciolte dal Tribunale Speciale. Controlla il Rischio Rivolta (${game.revoltRisk}%) nella scheda Governo!</p>
             </div>
           ` : `
-            <div class="grid2">
+            <div class="grid2" style="margin-top:12px;">
               ${otherParties.map(o => {
                 const revoltHit = Math.max(2, Math.round(o.poll * 0.8));
                 return `
                   <div class="box" style="border-color:rgba(239,68,68,0.4); margin-bottom:0;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                       <div style="display:flex; align-items:center; gap:8px;">
-                        <div style="width:28px; height:28px;">${getPartySVG(o.id, o.short, o.color)}</div>
+                        <div style="width:28px; height:28px;">${getPartySVG(o)}</div>
                         <div>
                           <strong style="color:${o.color}; font-size:13.5px;">${o.name} (${o.short})</strong>
                           <div style="font-size:10.5px; color:var(--muted);">Leader: <strong>${o.leader}</strong> • ${getIdeoLabel(getPartyIdeoScore(o))}</div>
@@ -3642,7 +3650,7 @@ export function renderCoalTab() {
                       <span style="font-size:11px; padding:2px 8px; border-radius:99px; background:var(--bg-1); font-weight:800;">${o.poll.toFixed(1)}% (${o.seats} seggi)</span>
                     </div>
                     <p style="font-size:11px; margin-bottom:8px;">
-                      Stato attuale: <strong style="color:#fde047;">Opposizione Tollerata / Vigilata</strong> • Impatto messa fuori legge: <strong>+${o.seats} seggi a ${p.short}, +€ 35k confiscati, +${revoltHit}% Rischio Rivolta</strong>
+                      Impatto messa fuori legge: <strong>+${o.seats} seggi a ${p.short}, +€ 35k confiscati, +${revoltHit}% Rischio Rivolta</strong>
                     </p>
                     <button class="btn btn-r" style="width:100%; font-weight:800;" onclick="outlawPartyByRegime('${o.id}')">
                       🚫 Metti Fuori Legge ${o.short}, Arresta i Vertici & Confisca Seggi (15 ⚡)
@@ -3656,106 +3664,239 @@ export function renderCoalTab() {
         return;
       }
 
-      const coalMembers = (!isInd && p.coalId !== 'none') ? game.parties.filter(x => x.coalId === p.coalId).sort((a,b)=>b.poll-a.poll) : [p];
-      const coalPollSum = coalMembers.reduce((s,x)=>s+(x.poll||0), 0);
-      const coalSeatsSum = coalMembers.reduce((s,x)=>s+(x.seats||0), 0);
-      const coalLead = (!isInd && p.coalId !== 'none') ? getCoalLeaderParty(p.coalId) : p;
-      const isCoalLeader = (!isInd && p.coalId !== 'none' && isPlayerCoalitionMajoritySecretary(p.coalId));
-      const canInviteIntoCoalition = (!isInd && !isMember && (p.coalId === 'none' || isPlayerCoalitionMajoritySecretary(p.coalId)));
-      const existingCoalIds = Array.from(new Set(game.parties.map(x => x.coalId))).filter(cid => cid && cid !== 'none' && cid !== p.coalId);
+      // Costruisci le coalizioni attive
+      const coalMap = new Map();
+      (game.parties || []).forEach(pt => {
+        if (!pt || pt.isDissolved) return;
+        if (pt.coalId && pt.coalId !== 'none') {
+          if (!coalMap.has(pt.coalId)) coalMap.set(pt.coalId, []);
+          coalMap.get(pt.coalId).push(pt);
+        }
+      });
+      const coalitions = [...coalMap.entries()].map(([cid, members]) => {
+        const sortedMembers = [...members].sort((a, b) => (b.poll || 0) - (a.poll || 0));
+        const totalPoll = sortedMembers.reduce((s, x) => s + (Number(x.poll) || 0), 0);
+        const totalSeats = sortedMembers.reduce((s, x) => s + (Number(x.seats) || 0), 0);
+        const lead = getCoalLeaderParty(cid) || sortedMembers[0];
+        const isOwn = Boolean(!isInd && p.coalId && p.coalId !== 'none' && cid === p.coalId);
+        return { cid, name: getCoalName(cid), members: sortedMembers, totalPoll, totalSeats, lead, isOwn };
+      }).sort((a, b) => {
+        if (a.isOwn !== b.isOwn) return a.isOwn ? -1 : 1;
+        return b.totalPoll - a.totalPoll;
+      });
 
-      const inspTarget = game.parties.find(x => x.id === game.selectedDossierPartyId) || otherParties[0] || game.parties[0];
-      const inspCmp = computeCompat(p, inspTarget);
+      const autonomousParties = (game.parties || [])
+        .filter(pt => pt && !pt.isDissolved && (!pt.coalId || pt.coalId === 'none') && Number(pt.poll || 0) >= 0.05)
+        .sort((a, b) => (b.poll || 0) - (a.poll || 0));
 
-      box.innerHTML = `
-        <!-- PUNTO 5 & 6 (v6.2): PANNELLO COMPLETO DI GESTIONE DELLA COALIZIONE & TAVOLO DEI POLI -->
-        <div class="box" style="border-color:var(--gold-bd); margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-            <div>
-              <h4 style="color:var(--gold-lt); margin-bottom:3px;">
-                🤝 Gestione Coalizione & Alleanze: <strong style="color:#fff;">${isSuperPartesPres ? 'Presidente della Repubblica (neutrale)' : (isInd ? 'Indipendente / Non Coalizzato' : curCoalName)}</strong>
-              </h4>
-              <p>
-                ${isSuperPartesPres
-                  ? 'Come Presidente della Repubblica neutrale mantieni imparzialità costituzionale verso tutti i gruppi parlamentari. <strong>Tocca qualsiasi partito o politico per consultarne la Scheda Completa!</strong>'
-                  : (isInd
-                    ? 'Come personalità Indipendente puoi dialogare con tutti i partiti, mediare tra i poli o iscriverti a una forza politica. <strong>Tocca qualsiasi icona di partito o nome di politico per aprirne la Scheda Completa!</strong>'
-                    : `Membri del tuo Polo: <strong>${coalMembers.map(m=>m.short).join(' • ')}</strong> — Consenso Totale: <strong style="color:#34d399;">${coalPollSum.toFixed(1)}%</strong> (<strong>${coalSeatsSum} seggi</strong> su 400) • Leader Coalizione: <strong>${coalLead ? polLink(coalLead.leader) + ' (' + coalLead.short + ')' : polLink(p.leader)}</strong>.`)}
-              </p>
-            </div>
-            ${!isInd && !game.isImprisoned && !game.isRetired ? (() => {
-              if (isMember) {
-                return `
-                  <span class="badge" style="background:rgba(245,158,11,0.12); color:#fde047; font-size:11px; padding:6px 10px; border-radius:6px; border:1px solid rgba(245,158,11,0.4);">
-                    🔒 Alleanze Nazionali riservate al Segretario di ${p.short} (${polLink(p.leader)})
-                  </span>`;
-              }
-              const cLeader = p.coalId !== 'none' ? getCoalLeaderParty(p.coalId) : null;
-              const isLeader = !cLeader || cLeader.id === p.id;
-              return `
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                ${isLeader ? `
-                  <input type="text" id="customCoalInput" value="${curCoalName}" placeholder="Nome coalizione..." style="width:185px; padding:6px 10px; font-size:12px;" />
-                  <button class="btn btn-w" onclick="renamePlayerCoalition()">✏️ ${p.coalId==='none'?'Fonda Polo':'Rinomina Polo'}</button>
-                ` : `
-                  <span class="badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted); font-size:11px; padding:6px 10px; border-radius:6px; border:1px solid var(--bd);">
-                    🔒 Capofila: <strong>${cLeader ? cLeader.name : 'Alleato'}</strong> (${cLeader ? cLeader.poll.toFixed(1) : ''}%) — Solo il capofila può rinominare
-                  </span>
-                `}
-                ${p.coalId !== 'none' ? `<button class="btn btn-r" onclick="leaveCurrentCoalition()">🚪 Esci dal Polo</button>` : ''}
-              </div>`;
-            })() : ''}
-          </div>
+      const canInviteIntoCoalition = (!isInd && !isMember && !game.isImprisoned && !game.isRetired && (p.coalId === 'none' || isPlayerCoalitionMajoritySecretary(p.coalId)));
 
-          ${!isInd && !game.isImprisoned ? `
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid var(--bd);">
-              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                <span style="font-size:11px; color:var(--muted); font-weight:700;">Membri attuali del tuo Polo:</span>
-                ${coalMembers.map(m => `
-                  <span style="display:inline-flex; align-items:center; gap:5px; background:var(--bg-1); border:1px solid ${m.color}; padding:3px 8px; border-radius:99px; font-size:11px;">
-                    <span style="cursor:pointer; font-weight:800; color:${m.color};" onclick="openPartyInspectorModal('${m.id}')">${m.short} (${m.poll.toFixed(1)}% • ${m.seats}s) 🔍</span>
-                    ${!isMember && isCoalLeader && m.id !== p.id ? `<button class="btn btn-r" style="padding:1px 6px; font-size:9.5px;" onclick="expelCoalitionMember('${m.id}')">✖ Espelli</button>` : ''}
-                  </span>
-                `).join('')}
+      // Se la coalizione selezionata non esiste più, torna all'elenco
+      if (_selectedCoalitionId && !coalMap.has(_selectedCoalitionId)) {
+        _selectedCoalitionId = null;
+      }
+
+      // VISTA 2: DETTAGLIO COALIZIONE A TUTTO SCHERMO
+      if (_selectedCoalitionId) {
+        const coal = coalitions.find(c => c.cid === _selectedCoalitionId);
+        if (coal) {
+          const isMyCoal = coal.isOwn;
+          const isCoalLeader = isMyCoal && isPlayerCoalitionMajoritySecretary(coal.cid);
+          const leadColor = coal.lead ? readablePartyColor(coal.lead.color) : 'var(--gold-lt)';
+
+          box.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <button type="button" class="btn" onclick="selectCoalitionView(null)">← Tutte le coalizioni</button>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                ${isMyCoal ? `<span style="font-size:11px; font-weight:800; color:#fde68a; background:rgba(234,179,8,0.16); border:1px solid var(--gold); padding:3px 9px; border-radius:99px;">⭐ La tua coalizione</span>` : ''}
+                <span style="font-size:12px; font-weight:800; color:#34d399; background:var(--bg-1); border:1px solid var(--bd); padding:4px 10px; border-radius:8px;">${coal.totalPoll.toFixed(1)}% · ${coal.totalSeats}/400 seggi</span>
               </div>
-              ${!isMember && existingCoalIds.length > 0 ? `
-                <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-                  <span style="font-size:11px; color:var(--muted);">Chiedi ingresso in:</span>
-                  ${existingCoalIds.map(cid => `<button class="btn" style="padding:4px 8px; font-size:10.5px;" onclick="requestJoinExistingCoalition('${cid}')">➡️ Entra in ${getCoalName(cid)} (20 ⚡)</button>`).join('')}
+            </div>
+
+            <div class="box" style="border-color:${isMyCoal ? 'var(--gold)' : 'var(--bd)'}; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <h3 style="margin:0 0 4px 0; color:${isMyCoal ? 'var(--gold-lt)' : '#f8fafc'}; font-size:18px;">${coal.name}</h3>
+                  <div style="font-size:12px; color:var(--muted);">
+                    Partito capofila: <strong style="color:${leadColor};">${coal.lead ? `${coal.lead.name} (${coal.lead.short})` : 'N/D'}</strong>
+                    ${coal.lead ? ` · Leader: ${polLink(coal.lead.leader)}` : ''}
+                    · <strong>${coal.members.length} partiti membri</strong>
+                  </div>
                 </div>
-              ` : ''}
+                ${!isInd && !game.isImprisoned && !game.isRetired ? (() => {
+                  if (isMember) {
+                    return `<span style="font-size:11px; color:#fde047; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); padding:5px 10px; border-radius:6px;">🔒 Gestione alleanze riservata al Segretario di ${p.short} (${polLink(p.leader)})</span>`;
+                  }
+                  if (isMyCoal) {
+                    return `
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        ${isCoalLeader ? `
+                          <input type="text" id="customCoalInput" value="${coal.name}" placeholder="Nome coalizione..." style="width:185px; padding:6px 10px; font-size:12px;" />
+                          <button class="btn btn-w" onclick="renamePlayerCoalition()">✏️ Rinomina</button>
+                        ` : `<span style="font-size:11px; color:var(--muted);">Capofila: <strong>${coal.lead?.short || 'Alleato'}</strong></span>`}
+                        <button class="btn btn-r" onclick="leaveCurrentCoalition()">🚪 Esci dalla coalizione</button>
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                      <button class="btn btn-m" onclick="requestJoinExistingCoalition('${coal.cid}')">➡️ Chiedi adesione a ${coal.name} (20 ⚡)</button>
+                    </div>
+                  `;
+                })() : ''}
+              </div>
+            </div>
+
+            <div class="grid2">
+              ${coal.members.map(m => {
+                const isMine = !isInd && m.id === p.id;
+                const isLeadMember = coal.lead && m.id === coal.lead.id;
+                const cmp = !isMine ? computeCompat(p, m) : null;
+                const betrayal = (!isInd && !isMine) ? getBetrayal(p.id, m.id) : null;
+                const isFrozen = Boolean(betrayal && betrayal.days > 0);
+                const hasVeto = Boolean(cmp && cmp.hasVeto);
+                const canImproveRel = Boolean(!isInd && !isMine && !game.isImprisoned && !game.isRetired && !isFrozen && !hasVeto);
+                let improveBlockReason = '';
+                if (game.isImprisoned) improveBlockReason = 'Bloccato: detenuto';
+                else if (game.isRetired) improveBlockReason = 'Bloccato: ritirato dalla politica';
+                else if (isFrozen) improveBlockReason = `Relazioni congelate (${betrayal.days}g residui)`;
+                else if (hasVeto) improveBlockReason = 'Bloccato da veto attivo';
+
+                const relPct = cmp ? Math.max(0, Math.min(100, Math.round(cmp.rel))) : 100;
+                const relCol = relPct >= 62 ? '#10b981' : (relPct >= 42 ? '#f59e0b' : '#ef4444');
+                const mCol = readablePartyColor(m.color);
+
+                return `
+                  <div class="coal-v12-member-card ${isMine ? 'is-mine' : ''}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                      <div style="display:flex; align-items:center; gap:9px; min-width:0; cursor:pointer;" onclick="openPartyInspectorModal('${m.id}')">
+                        <div style="width:32px; height:32px; flex-shrink:0;">${getPartySVG(m)}</div>
+                        <div style="min-width:0;">
+                          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <strong style="color:${mCol}; font-size:13.5px;">${m.name} (${m.short})</strong>
+                            ${isLeadMember ? `<span style="font-size:10px; font-weight:800; color:#fde68a; background:rgba(234,179,8,0.16); border:1px solid rgba(234,179,8,0.5); padding:1px 6px; border-radius:99px;">👑 Capofila</span>` : ''}
+                            ${isMine ? `<span style="font-size:10px; font-weight:800; color:#34d399;">[TU]</span>` : ''}
+                          </div>
+                          <div style="font-size:11px; color:var(--muted);">Leader: <strong>${polLink(m.leader)}</strong> · ${getIdeoLabel(getPartyIdeoScore(m))}</div>
+                        </div>
+                      </div>
+                      <span style="font-size:12px; padding:3px 9px; border-radius:99px; background:var(--bg-1); font-weight:900; white-space:nowrap;">${Number(m.poll || 0).toFixed(1)}% · ${m.seats || 0}s</span>
+                    </div>
+
+                    ${!isMine && !isInd && cmp ? `
+                      <div style="margin-bottom:8px;">
+                        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
+                          <span>Rapporto con ${p.short}: <strong style="color:${relCol};">${relPct}%</strong> (Affinità: ${cmp.progScore}%)</span>
+                          <span>${isFrozen ? '<strong style="color:#f87171;">❄️ Relazioni congelate</strong>' : (hasVeto ? '<strong style="color:#f87171;">⛔ Veto attivo</strong>' : '<span style="color:#34d399;">✅ Nessun veto</span>')}</span>
+                        </div>
+                        <div class="coal-v12-rel-bar"><div class="coal-v12-rel-fill" style="width:${relPct}%; background:${relCol};"></div></div>
+                      </div>
+
+                      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" class="btn btn-m" style="padding:5px 9px; font-size:11px;" ${canImproveRel ? '' : 'disabled'} onclick="diploAct('${m.id}','summit')">
+                          🤝 Migliora relazioni (12 ⚡)
+                        </button>
+                        ${!canImproveRel && improveBlockReason ? `<span style="font-size:10.5px; color:#fca5a5;">${improveBlockReason}</span>` : ''}
+                        ${!isMember && hasVeto && cmp.progScore >= 48 && !game.isImprisoned ? `<button type="button" class="btn btn-w" style="padding:5px 9px; font-size:11px;" onclick="diploAct('${m.id}','liftVeto')">🕊️ Patto di disgelo (20 ⚡)</button>` : ''}
+                        ${!game.isImprisoned ? `<button type="button" class="btn" style="padding:5px 9px; font-size:11px;" onclick="diploAct('${m.id}','attack')">⚔️ Attacca (10 ⚡)</button>` : ''}
+                        <button type="button" class="btn" style="padding:5px 9px; font-size:11px;" onclick="openPartyInspectorModal('${m.id}')">🔍 Dossier</button>
+                        ${!isMember && isMyCoal && isCoalLeader && !game.isImprisoned ? `<button type="button" class="btn btn-r" style="padding:5px 9px; font-size:11px;" onclick="expelCoalitionMember('${m.id}')">✖ Espelli</button>` : ''}
+                      </div>
+                    ` : `
+                      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" class="btn" style="padding:5px 9px; font-size:11px;" onclick="openPartyInspectorModal('${m.id}')">🔍 Dossier partito</button>
+                        ${isSuperPartesPres ? `<button type="button" class="btn" style="padding:5px 9px; font-size:11px;" onclick="diploAct('${m.id}','summit')">🤝 Colloquio istituzionale (12 ⚡)</button>` : ''}
+                      </div>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          return;
+        }
+      }
+
+      // VISTA 1: ELENCO DELLE COALIZIONI (CENTRATO SULLE COALIZIONI)
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div style="font-size:12px; color:var(--muted);">
+            Clicca su una coalizione per aprire la schermata completa con partiti membri, rapporti e azioni.
+          </div>
+          ${!isInd && !isMember && p.coalId === 'none' && !game.isImprisoned && !game.isRetired ? `
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="customCoalInput" value="" placeholder="Nome nuova coalizione..." style="width:185px; padding:5px 9px; font-size:11.5px;" />
+              <button class="btn btn-w" style="font-size:11.5px;" onclick="renamePlayerCoalition()">✨ Fonda nuova coalizione</button>
             </div>
           ` : ''}
         </div>
 
-        <!-- CONFRONTO PROGRAMMATICO SUI 14 DOSSIER E RAPPORTI COL PARTITO SELEZIONATO (PUNTO 6) -->
-        ${inspTarget ? `
-          <div class="box" style="border-color:${inspTarget.color}; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-              <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openPartyInspectorModal('${inspTarget.id}')">
-                <div style="width:36px; height:36px;">${getPartySVG(inspTarget.id, inspTarget.short, inspTarget.color)}</div>
-                <div>
-                  <h4 style="color:${inspTarget.color}; margin:0;">🔍 Confronto Programmatico & Struttura: ${inspTarget.name} (${inspTarget.short})</h4>
-                  <div style="font-size:11px; color:var(--muted);">Segretario: <strong>${polLink(inspTarget.leader)} (${inspTarget.leaderAge}a)</strong> • Capocorrente: <strong>${polLink(inspTarget.wingLeader || 'N/D')}</strong> • Compatibilità Globale: <strong style="color:${inspCmp.total>=60?'#34d399':'#fde047'};">${inspCmp.total}%</strong></div>
-                </div>
-              </div>
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <select onchange="game.selectedDossierPartyId=this.value;renderCoalTab()" style="width:210px; font-size:11.5px; padding:5px 8px;">
-                  ${game.parties.map(pt => `<option value="${pt.id}" ${pt.id===inspTarget.id?'selected':''}>${pt.name} (${pt.short} — ${pt.poll.toFixed(1)}%)</option>`).join('')}
-                </select>
-                <button class="btn btn-w" style="font-size:11px;" onclick="openPartyInspectorModal('${inspTarget.id}')">🏛️ Apri Scheda Completa & Correnti di ${inspTarget.short}</button>
-              </div>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(185px, 1fr)); gap:5px; font-size:10.5px;">
-              ${DOSSIERS.map(d => {
-                const myV = p.stances[d.key] ?? 2;
-                const thV = inspTarget.stances[d.key] ?? 2;
-                const diff = Math.abs(myV - thV);
-                const col = diff === 0 ? '#34d399' : (diff === 1 ? '#fde047' : '#f87171');
+        ${coalitions.length === 0 ? `
+          <div class="box" style="text-align:center; padding:20px;">
+            <p style="margin:0; color:var(--muted);">Nessuna coalizione attiva in questo momento. I partiti corrono autonomamente.</p>
+          </div>
+        ` : `
+          <div class="coal-v12-grid">
+            ${coalitions.map(c => {
+              const leadCol = c.lead ? readablePartyColor(c.lead.color) : 'var(--gold-lt)';
+              return `
+                <button type="button" class="coal-v12-card ${c.isOwn ? 'is-own' : ''}" onclick="selectCoalitionView('${c.cid}')">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+                    <div>
+                      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                        <strong style="font-size:15.5px; color:${c.isOwn ? 'var(--gold-lt)' : '#f8fafc'};">${c.name}</strong>
+                        ${c.isOwn ? `<span style="font-size:10px; font-weight:800; color:#fde68a; background:rgba(234,179,8,0.18); border:1px solid var(--gold); padding:1px 7px; border-radius:99px;">⭐ La tua coalizione</span>` : ''}
+                      </div>
+                      <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+                        Capofila: <strong style="color:${leadCol};">${c.lead ? c.lead.short : 'N/D'}</strong>${c.lead ? ` (${cleanPolDisplayName(c.lead.leader)})` : ''} · ${c.members.length} partiti
+                      </div>
+                    </div>
+                    <div style="text-align:right; flex-shrink:0;">
+                      <div style="font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:900; color:#34d399;">${c.totalPoll.toFixed(1)}%</div>
+                      <div style="font-size:10.5px; color:var(--muted);">${c.totalSeats} seggi</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                    ${c.members.map(m => `
+                      <span style="display:inline-flex; align-items:center; gap:4px; background:rgba(2,6,23,0.65); border:1px solid ${m.color}88; padding:2px 7px; border-radius:99px; font-size:11px;">
+                        <span style="width:14px; height:14px; display:inline-block;">${getPartySVG(m)}</span>
+                        <strong style="color:${readablePartyColor(m.color)};">${m.short}</strong>
+                        <span style="color:var(--muted); font-size:10px;">${Number(m.poll || 0).toFixed(1)}%</span>
+                      </span>
+                    `).join('')}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `}
+
+        ${autonomousParties.length > 0 ? `
+          <div class="box" style="margin-bottom:0;">
+            <h4 style="color:var(--gold-lt); margin:0 0 8px 0; font-size:13px;">Partiti autonomi (fuori dalle coalizioni) · ${autonomousParties.length}</h4>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:8px;">
+              ${autonomousParties.map(o => {
+                const isMine = !isInd && o.id === p.id;
+                const cmp = !isMine && !isInd ? computeCompat(p, o) : null;
+                const betrayal = (!isInd && !isMine) ? getBetrayal(p.id, o.id) : null;
+                const isFrozen = Boolean(betrayal && betrayal.days > 0);
+                const canInvite = Boolean(canInviteIntoCoalition && !isMine && cmp && !cmp.hasVeto && !isFrozen && cmp.total >= 52);
+                const canImprove = Boolean(!isInd && !isMine && !game.isImprisoned && !game.isRetired && cmp && !cmp.hasVeto && !isFrozen);
                 return `
-                  <div style="background:var(--bg-1); border:1px solid var(--bd); border-left:3px solid ${col}; padding:4px 7px; border-radius:5px;">
-                    <div style="font-weight:800; color:#fff;">${d.title}</div>
-                    <div style="color:var(--muted);">Tu: <strong>${STANCE_LABELS[myV].short}</strong> vs ${inspTarget.short}: <strong style="color:${col};">${STANCE_LABELS[thV].short}</strong></div>
+                  <div style="background:var(--bg-1); border:1px solid ${isMine ? 'var(--gold)' : 'var(--bd)'}; border-radius:8px; padding:8px 10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+                      <span style="display:flex; align-items:center; gap:6px; cursor:pointer; min-width:0;" onclick="openPartyInspectorModal('${o.id}')">
+                        <span style="width:20px; height:20px; flex-shrink:0;">${getPartySVG(o)}</span>
+                        <strong style="color:${readablePartyColor(o.color)}; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${o.name} (${o.short})</strong>
+                      </span>
+                      <span style="font-size:11px; font-weight:800; white-space:nowrap;">${Number(o.poll || 0).toFixed(1)}%</span>
+                    </div>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                      <button type="button" class="btn" style="padding:3px 7px; font-size:10.5px;" onclick="openPartyInspectorModal('${o.id}')">🔍 Dossier</button>
+                      ${!isMine && !isInd ? `<button type="button" class="btn btn-m" style="padding:3px 7px; font-size:10.5px;" ${canImprove ? '' : 'disabled'} onclick="diploAct('${o.id}','summit')">🤝 Relazioni (12 ⚡)</button>` : ''}
+                      ${canInvite ? `<button type="button" class="btn btn-w" style="padding:3px 7px; font-size:10.5px;" onclick="diploAct('${o.id}','invite')">➕ Invita nel Polo (22 ⚡)</button>` : ''}
+                      ${!isMine && !isInd && !isMember && cmp?.hasVeto && cmp.progScore >= 48 && !game.isImprisoned ? `<button type="button" class="btn btn-w" style="padding:3px 7px; font-size:10.5px;" onclick="diploAct('${o.id}','liftVeto')">🕊️ Disgelo</button>` : ''}
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -3764,60 +3905,6 @@ export function renderCoalTab() {
         ` : ''}
 
         ${dissolvedHtml}
-
-        <div class="grid2">
-          ${otherParties.map(o => {
-            const cmp = computeCompat(p, o);
-            const same = (!isInd && o.coalId === p.coalId && p.coalId !== 'none');
-            const oCoalName = getCoalName(o.coalId);
-            return `
-              <div class="box" style="border-color:${same?'var(--gold)':'var(--bd)'}; margin-bottom:0;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openPartyInspectorModal('${o.id}')">
-                    <div style="width:30px; height:30px;">${getPartySVG(o.id, o.short, o.color)}</div>
-                    <div>
-                      <strong style="color:${o.color}; font-size:13.5px; text-decoration:underline; text-decoration-color:rgba(255,255,255,0.25);">${o.name} (${o.short}) 🔍</strong>
-                      <div style="font-size:10.5px; color:var(--muted);">Leader: <strong>${polLink(o.leader)}</strong> • ${getIdeoLabel(getPartyIdeoScore(o))}</div>
-                    </div>
-                  </div>
-                  <span style="font-size:11px; padding:2px 8px; border-radius:99px; background:var(--bg-1); font-weight:800;">${o.poll.toFixed(1)}% (${o.seats} seggi)</span>
-                </div>
-                <div style="font-size:11px; color:var(--muted); margin-bottom:6px; display:flex; justify-content:space-between; flex-wrap:wrap;">
-                  <span>Polo: <strong style="color:var(--txt);">${oCoalName}</strong></span>
-                  <span>Affinità Programma: <strong style="color:${cmp.progScore>=60?'#34d399':(cmp.progScore<44?'#f87171':'#fde047')};">${cmp.progScore}%</strong> • Relazione: <strong>${cmp.rel}%</strong></span>
-                </div>
-                <div style="margin-bottom:8px;">
-                  <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;">
-                    <span>Compatibilità Globale: <strong style="color:${cmp.total>=62?'#34d399':(cmp.total>=45?'#fde047':'#f87171')}">${cmp.total}%</strong></span>
-                    <span>${cmp.hasVeto ? '<strong style="color:#f87171;">⛔ VETO ATTIVO</strong>' : '<span style="color:#34d399;">✅ Nessun Veto</span>'}</span>
-                  </div>
-                  <div class="p-bar"><div class="p-fill" style="width:${cmp.total}%; background:${cmp.total>=62?'#10b981':(cmp.total>=45?'#f59e0b':'#ef4444')}"></div></div>
-                </div>
-                ${game.isImprisoned ? `<div style="font-size:10.5px; color:#f87171;">🔒 Diplomazia bloccata (Detenuto a Rebibbia)</div>` : (isSuperPartesPres ? `
-                  <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                    <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="openPartyInspectorModal('${o.id}')">🔍 Struttura & Correnti</button>
-                    <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','summit')">🤝 Colloquio Istituzionale (12 ⚡)</button>
-                  </div>
-                ` : `
-                  <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                    <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="openPartyInspectorModal('${o.id}')">🔍 Struttura & Correnti</button>
-                    <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','summit')">🤝 Vertice (12 ⚡)</button>
-                    <button class="btn" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','attack')">⚔️ Attacca (10 ⚡)</button>
-                    ${!isMember && cmp.hasVeto && cmp.progScore >= 48 ? `<button class="btn btn-m" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','liftVeto')">🕊️ Patto di Disgelo (20 ⚡)</button>` : ''}
-                    ${isInd ? `<button class="btn btn-w" style="padding:5px 8px; font-size:11px;" onclick="joinPartyAsMember('${o.id}')">📥 Iscriviti (${o.short})</button>` : (canInviteIntoCoalition && !same && !cmp.hasVeto && cmp.total >= 52 ? `<button class="btn btn-m" style="padding:5px 8px; font-size:11px;" onclick="diploAct('${o.id}','invite')">➕ Patto di Coalizione (22 ⚡)</button>` : '')}
-                    ${!isMember && same && isCoalLeader ? `<button class="btn btn-r" style="padding:5px 8px; font-size:11px;" onclick="expelCoalitionMember('${o.id}')">✖ Espelli dal Polo</button>` : ''}
-                  </div>
-                `)}
-              </div>
-            `;
-          }).join('')}
-        </div>
-        ${!isInd && !isSuperPartesPres && !game.isImprisoned && !game.isRetired ? `
-          <div class="box" style="margin-top:12px; margin-bottom:0; border-color:var(--bd);">
-            <strong style="color:var(--gold-lt); font-size:12px;">Passaggio personale ad altro partito:</strong>
-            <span style="font-size:11.5px; color:var(--muted);"> clicca su qualsiasi partito sopra (o cercalo nella barra in alto) per aprirne la Scheda completa e usare <em>Entra come Capocorrente (30 Cap. politico)</em>.</span>
-          </div>
-        ` : ''}
       `;
     }
 
