@@ -6739,6 +6739,79 @@ export function updatePendingDecisionUI() {
       });
     }
 
+/* SCHEDA REFERENDARIA FAC-SIMILE: solo presentazione della cabina di voto referendaria.
+   Riusa le azioni SÌ/NO già create dal motore (stessi onclick), cambia solo testo e aspetto. */
+function rfEscape(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function rfStripDecor(s) {
+  return String(s ?? '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/^[^A-Za-z\u00c0-\u00ff0-9\u2019']+/, '')
+    .trim();
+}
+function rfLowerFirst(s) {
+  const t = String(s ?? '');
+  if (t.length > 1 && t[1] === t[1].toUpperCase() && /[A-Z]/.test(t[1])) return t; // sigle (NATO, IRPEF)
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+function buildReferendumFacsimileText(ref) {
+  const meta = buildReferendumShortMeta(ref, game.lawStates);
+  let subject = 'Referendum popolare';
+  let question = meta.question;
+  if (ref?.kind === 'constitutional') {
+    const name = rfStripDecor(String(ref.title || '').split(':').slice(1).join(':')) || 'nuova forma di Stato';
+    subject = `Legge costituzionale \u2014 Forma di Stato: ${name}`;
+    question = `Approvate il testo della legge costituzionale concernente il passaggio dell\u2019ordinamento della Repubblica a \u00ab${name}\u00bb?`;
+  } else if (ref?.kind === 'treaty' && ref.treatyType === 'eu') {
+    subject = 'Trattato sull\u2019Unione Europea \u2014 Partecipazione dell\u2019Italia all\u2019Unione e all\u2019euro: Recesso';
+  } else if (ref?.kind === 'treaty' && ref.treatyType === 'nato') {
+    subject = 'Trattato del Nord Atlantico \u2014 Partecipazione dell\u2019Italia alla NATO: Recesso';
+  } else if (ref?.lawId) {
+    const law = HOT_LAWS.find(l => l.id === ref.lawId);
+    const lawTitle = law ? String(law.title).replace(/^\d+\.\s*/, '') : '';
+    const target = rfStripDecor(ref.targetLabel);
+    subject = lawTitle ? (target ? `${lawTitle}: ${target}` : lawTitle) : (target || subject);
+  }
+  if (ref?.kind !== 'constitutional' && /^[A-Za-z\u00c0-\u00ff]+(?:are|ere|ire)\s/i.test(question)) {
+    question = `Volete voi ${rfLowerFirst(question)}`;
+  }
+  if (!/[?]$/.test(question)) question += '?';
+  return { subject, question };
+}
+function rfMarkSVG(word) {
+  return `<svg viewBox="0 0 100 112" aria-hidden="true" focusable="false">
+    <text x="50" y="94" text-anchor="middle" textLength="${word.length > 1 ? 84 : 50}" lengthAdjust="spacingAndGlyphs"
+      font-family="'Bodoni 72', 'Bodoni MT', Didot, 'Times New Roman', serif" font-size="104" font-weight="400"
+      fill="#ffffff" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">${word}</text>
+  </svg>`;
+}
+function renderReferendumFacsimile(ref, actBox) {
+  const bEl = document.getElementById('mBody');
+  const btns = Array.from(actBox.querySelectorAll('.m-btn'));
+  if (!bEl || btns.length !== 2) return;
+  const { subject, question } = buildReferendumFacsimileText(ref);
+  bEl.innerHTML = `<div class="rf-sheet">
+    <div class="rf-box rf-head">Referendum popolare</div>
+    <div class="rf-box rf-subject">${rfEscape(subject)}</div>
+    <div class="rf-box rf-question">${rfEscape(question)}</div>
+  </div>`;
+  actBox.classList.remove('rf-voted');
+  [['SI', 'S\u00cc'], ['NO', 'NO']].forEach(([word, spoken], i) => {
+    const b = btns[i];
+    const origFn = b.onclick;
+    b.classList.add('rf-mark');
+    b.innerHTML = rfMarkSVG(word);
+    b.setAttribute('aria-label', `Vota ${spoken}`);
+    b.onclick = (ev) => {
+      if (actBox.classList.contains('rf-voted')) return;
+      actBox.classList.add('rf-voted');
+      b.classList.add('is-marked');
+      setTimeout(() => { if (typeof origFn === 'function') origFn.call(b, ev); }, 240);
+    };
+  });
+}
+
 export function openModal(title, bodyHtml, actions, opts = {}) {
       const kind = opts?.kind || (opts?.pendingDecision ? 'decision' : 'info');
       const eventKey = opts?.eventKey || opts?.pendingDecision?.key || null;
@@ -6876,8 +6949,18 @@ export function openModal(title, bodyHtml, actions, opts = {}) {
         }
       }
 
+      // Cabina di voto referendaria: scheda fac-simile
+      const isRefFacsimile = Boolean(surface === 'ballot'
+        && actBox && actBox.classList.contains('ballot-yn-grid')
+        && opts?.pendingDecision?.reopenType === 'referendum_vote');
+      if (bg) bg.dataset.facsimile = isRefFacsimile ? '1' : '';
+      if (actBox && !isRefFacsimile) actBox.classList.remove('rf-voted');
+      if (isRefFacsimile) renderReferendumFacsimile(opts.pendingDecision.payload?.ref, actBox);
+
       // Banner e Footer polimorfici
-      if (bannerEl) {
+      if (bannerEl && isRefFacsimile) {
+        bannerEl.innerHTML = '';
+      } else if (bannerEl) {
         const dateStr = fmtDate(game.date);
         if (surface === 'paper') {
           bannerEl.innerHTML = `<div class="gu-banner">
