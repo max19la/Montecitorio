@@ -417,8 +417,8 @@ export function startGame() {
           }
         }
       } else {
-        const name = document.getElementById('inName').value.trim() || "Marco Valeri";
-        const age = parseInt(document.getElementById('inAge').value) || 44;
+        const name = document.getElementById('inName').value.trim() || "Mario Rossi";
+        const age = parseInt(document.getElementById('inAge').value) || 18;
         const gender = document.getElementById('inGender').value;
         const region = document.getElementById('inRegion').value;
         const rawRole = document.getElementById('inStartRole').value;
