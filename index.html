@@ -769,6 +769,7 @@
       font-size: 12px;
       text-align: center;
       letter-spacing: 0.3px;
+      text-transform: uppercase;
       z-index: 2150;
     }
     #campRibbon {
@@ -3350,6 +3351,148 @@
       color: #334155;
       letter-spacing: 0.4px;
     }
+
+    /* SCHEDA REFERENDARIA FAC-SIMILE (voto del cittadino): statica, niente blur né animazioni continue */
+    #modalBg[data-facsimile="1"] {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    #modalBg[data-facsimile="1"] .modal-w {
+      max-width: 1080px !important;
+      width: min(1080px, 96vw) !important;
+      padding: 26px 40px 30px !important;
+      position: relative;
+      background-color: #c8c9c3 !important;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(160, 218, 96, 0.55) 0 1px, transparent 1px 6px),
+        repeating-linear-gradient(-45deg, rgba(160, 218, 96, 0.55) 0 1px, transparent 1px 6px) !important;
+      border: 14px solid #9fd85e !important;
+      outline: none !important;
+      border-radius: 0 !important;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85) !important;
+      color: #111 !important;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+    #modalBg[data-facsimile="1"] .m-surface-banner,
+    #modalBg[data-facsimile="1"] .m-surface-footer,
+    #modalBg[data-facsimile="1"] #mTag,
+    #modalBg[data-facsimile="1"] #mTitle { display: none !important; }
+    #modalBg[data-facsimile="1"] .m-hdr {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      z-index: 2;
+    }
+    #modalBg[data-facsimile="1"] #mCloseBtn {
+      background: rgba(255, 255, 255, 0.85);
+      color: #111;
+      border: 1px solid #333;
+    }
+    #modalBg[data-facsimile="1"] #mBody {
+      background: transparent !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      color: #111 !important;
+    }
+    .rf-sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      color: #111;
+    }
+    .rf-box {
+      background: #ffffff;
+      border: 1px solid #3a3a3a;
+      box-sizing: border-box;
+    }
+    .rf-head {
+      width: auto;
+      max-width: 92%;
+      padding: 14px 38px 12px;
+      text-align: center;
+      white-space: nowrap;
+      font-size: clamp(18px, 2.1vw, 26px);
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      transform: scaleY(1.12);
+      transform-origin: center;
+    }
+    .rf-subject {
+      width: 74%;
+      margin-top: 30px;
+      padding: 12px 22px;
+      text-align: center;
+      font-size: clamp(15px, 1.7vw, 20px);
+      letter-spacing: 0.02em;
+      line-height: 1.35;
+    }
+    .rf-question {
+      width: 90%;
+      margin-top: 44px;
+      padding: 18px 20px;
+      text-align: center;
+      font-size: clamp(18px, 2.1vw, 25px);
+      letter-spacing: 0.025em;
+      line-height: 1.45;
+    }
+    #modalBg[data-facsimile="1"] #mChoices.ballot-yn-grid {
+      display: flex !important;
+      flex-direction: row !important;
+      justify-content: center;
+      align-items: center;
+      gap: 0 22%;
+      margin-top: 34px !important;
+      grid-template-columns: none !important;
+    }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark {
+      position: relative;
+      width: 104px;
+      height: 116px;
+      min-height: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      border: 3px solid #111 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform: none;
+      transition: transform 120ms ease !important;
+    }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark::before { content: none !important; display: none !important; }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark:hover {
+      transform: scale(1.04);
+      background: #ffffff !important;
+      border-color: #111 !important;
+      box-shadow: none !important;
+    }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark:active { transform: scale(0.98); }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+    .rf-mark svg { width: 88%; height: 88%; display: block; }
+    /* Croce a matita sopra il riquadro (hover leggera, piena quando si vota) */
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark::after {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      pointer-events: none;
+      background:
+        linear-gradient(45deg, transparent calc(50% - 2.5px), rgba(30, 30, 40, 0.92) calc(50% - 2.5px), rgba(30, 30, 40, 0.92) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
+        linear-gradient(-45deg, transparent calc(50% - 2.5px), rgba(30, 30, 40, 0.92) calc(50% - 2.5px), rgba(30, 30, 40, 0.92) calc(50% + 2.5px), transparent calc(50% + 2.5px));
+      opacity: 0;
+      transition: opacity 140ms ease;
+    }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark:hover::after { opacity: 0.22; }
+    #modalBg[data-facsimile="1"] .m-btn.rf-mark.is-marked::after { opacity: 1; }
+    #modalBg[data-facsimile="1"] #mChoices.rf-voted .m-btn.rf-mark { pointer-events: none; }
 
     .ref-ballot-active {
       background: linear-gradient(160deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 14, 26, 0.98) 100%) !important;
