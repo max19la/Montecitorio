@@ -486,6 +486,9 @@ export function getPartySVG(id, short="IND", color="#f8fafc", emblemType=0, cust
       const gRef = typeof game !== 'undefined' ? game : (typeof globalThis !== 'undefined' ? globalThis.game : null);
       const pObj = gRef?.parties?.find(x => x.id === id) || null;
       const cfg = customLogo || pObj?.customLogoCfg || pObj?.logoConfig;
+      if (!cfg && PARTY_REAL_LOGO_URLS[id]) {
+        return `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#ffffff;border-radius:50%;overflow:hidden;"><img src="${PARTY_REAL_LOGO_URLS[id]}" alt="" loading="lazy" style="width:92%;height:92%;object-fit:contain;display:block;" onerror="this.style.display='none'"/></span>`;
+      }
       if (L[id] && !cfg) {
         return L[id];
       }
