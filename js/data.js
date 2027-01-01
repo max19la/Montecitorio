@@ -500,7 +500,7 @@ export function getPartySVG(id, short="IND", color="#f8fafc", emblemType=0, cust
         const imgStyle = id === 'lega'
           ? 'width:118%;height:118%;object-fit:contain;display:block;transform:translateY(15%);clip-path:inset(0 0 37% 0);'
           : id === 'fn'
-          ? 'width:115%;height:115%;object-fit:contain;display:block;transform:translateY(10%);clip-path:inset(0 0 26% 0);'
+          ? 'width:128%;height:128%;object-fit:contain;display:block;transform:translateY(13%);clip-path:inset(0 0 29% 0);'
           : wideLogo
           ? 'width:96%;height:auto;object-fit:contain;display:block;'
           : logoScale
