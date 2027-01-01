@@ -495,8 +495,8 @@ export function getPartySVG(id, short="IND", color="#f8fafc", emblemType=0, cust
         if (id === 'fi') {
           return `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;"><circle cx="50" cy="50" r="49" fill="#ffffff"/><image href="${PARTY_REAL_LOGO_URLS[id]}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/><rect x="24" y="81" width="52" height="13" fill="#ffffff"/><text x="50" y="91.5" text-anchor="middle" fill="#0057a8" font-size="11" font-weight="900" letter-spacing="1">LIBERTÀ</text></svg>`;
         }
-        const logoScale = { cpi: 150, itx: 105, nm: 100, fnv: 68 }[id];
-        const wideLogo = ['azione','piueu','pap'].includes(id);
+        const logoScale = { cpi: 150, nm: 100, fnv: 78, pld: 110, pd: 87 }[id];
+        const wideLogo = ['azione','piueu','pap','itx'].includes(id);
         const imgStyle = id === 'lega'
           ? 'width:118%;height:118%;object-fit:contain;display:block;transform:translateY(15%);clip-path:inset(0 0 37% 0);'
           : id === 'fn'
