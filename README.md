@@ -2,6 +2,9 @@
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
+## 🛠️ Modus operandi
+Massimiliano gioca, elenca i problemi punto per punto e decide nome versione e merge. Il codice lo scrive Gemini in Antigravity con **Orchestrator in un solo prompt**: **Neon alto pianifica, Helium alto esegue**; se Neon fallisce entra **Carbon medio planner, sempre Helium alto executor**. Kairo tiene continuità, design, prompt completi e verifica indipendente del repository. Branch `versione/<nome>`, PR verso `main`, merge solo dopo prova e ok di Massimiliano. Modelli Claude esclusi: crediti esauriti a metà lavoro.
+
 ## ✨ Novità principali della Versione 1.12 (Stabilità, Quirinale e Categoria Partiti)
 - **Motore & Simulazione (Gruppi A–G)**:
   - **Consultazioni e rinuncia al mandato (A)**: chiusura atomica di `pendingDecision` alla rinuncia in trattativa o formazione ministri, guardia anti-loop sui governi tecnici, persistenza al reload e migrazione sblocco salvataggi `1.11.2`.

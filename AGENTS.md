@@ -20,9 +20,14 @@ Ogni sessione di lavoro è un ciclo chiuso:
 
 - **Massimiliano**: gioca, osserva, elenca i punti. Decide il nome della
   versione. Approva e fa il merge della pull request.
-- **Agente AI (Carbon in modalità Orchestrator)**: riceve l'elenco, genera il
-  piano d'azione punto per punto, lo esegue (direttamente o tramite executor),
-  revisiona il risultato e apre la pull request.
+- **Agente AI (Orchestrator, un solo prompt)**: riceve l'elenco in un unico
+  prompt con specifica completa; il planner pianifica e passa internamente
+  all'executor senza conferme intermedie. Squadra titolare: **Neon alto
+  planner, Helium alto executor** (Helium High è il default ottimizzato:
+  stessa intelligenza di Hydrogen al massimo con oltre il 40% di token in
+  meno). Se Neon fallisce o progetta male, entra dalla panchina **Carbon
+  medio planner, sempre Helium alto executor**. I modelli Claude non si
+  usano: i crediti finiscono a metà lavoro (provato il 1° gennaio 2027).
 - **Kairo**: verifica lo stato del repository prima della sessione e lo
   rilegge dopo il merge per confermare che sia cambiato solo ciò che l'elenco
   chiedeva. Non scrive codice.
@@ -31,7 +36,8 @@ Ogni sessione di lavoro è un ciclo chiuso:
 
 - Lavora sempre su un branch dedicato chiamato `versione/<nome-versione>`,
   mai direttamente su `main`.
-- Genera prima il piano d'azione punto per punto, poi eseguilo.
+- Piano ed esecuzione avvengono nello stesso prompt Orchestrator: niente
+  prompt separato di solo piano, niente "non eseguire nulla".
 - Tocca solo ciò che serve per i punti dell'elenco. Nessuna modifica fuori
   elenco, nessun refactoring non richiesto, nessuna "miglioria" spontanea.
 - Aggiorna il nome della versione dove compare nel progetto (titolo in
