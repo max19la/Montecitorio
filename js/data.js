@@ -11,7 +11,7 @@ export const PARTY_REAL_LOGO_URLS = {
   fdi: 'https://thumb.wikimedia.org/wikipedia/it/thumb/c/c8/Fratelli_d%27Italia_%282017%29.svg/250px-Fratelli_d%27Italia_%282017%29.svg.png',
   pd: 'https://thumb.wikimedia.org/wikipedia/it/thumb/4/4a/Logo_Partito_Democratico.svg/250px-Logo_Partito_Democratico.svg.png',
   m5s: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/M5S_logo_2050.svg/250px-M5S_logo_2050.svg.png',
-  fi: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Logo_Forza_Italia.svg/250px-Logo_Forza_Italia.svg.png',
+  fi: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Forza_Italia_Berlusconi_PPE.png/250px-Forza_Italia_Berlusconi_PPE.png',
   lega: 'https://thumb.wikimedia.org/wikipedia/it/thumb/0/0c/LEGA_Salvini_Premier.png/250px-LEGA_Salvini_Premier.png',
   avs: 'https://thumb.wikimedia.org/wikipedia/en/thumb/0/07/Logo_of_the_Greens_and_Left_Alliance.svg/250px-Logo_of_the_Greens_and_Left_Alliance.svg.png',
   fn: 'https://thumb.wikimedia.org/wikipedia/it/thumb/a/ab/Futuro-Nazionale-logo.svg/250px-Futuro-Nazionale-logo.svg.png',
@@ -492,8 +492,13 @@ export function getPartySVG(id, short="IND", color="#f8fafc", emblemType=0, cust
       const pObj = gRef?.parties?.find(x => x.id === id) || null;
       const cfg = customLogo || pObj?.customLogoCfg || pObj?.logoConfig;
       if (!cfg && PARTY_REAL_LOGO_URLS[id]) {
+        if (id === 'fi') {
+          return `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;"><circle cx="50" cy="50" r="49" fill="#ffffff"/><image href="${PARTY_REAL_LOGO_URLS[id]}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/><rect x="24" y="81" width="52" height="13" fill="#ffffff"/><text x="50" y="91.5" text-anchor="middle" fill="#0057a8" font-size="11" font-weight="900" letter-spacing="1">LIBERTÀ</text></svg>`;
+        }
         const imgStyle = id === 'lega'
           ? 'width:118%;height:118%;object-fit:contain;display:block;transform:translateY(15%);clip-path:inset(0 0 37% 0);'
+          : id === 'fn'
+          ? 'width:115%;height:115%;object-fit:contain;display:block;transform:translateY(10%);clip-path:inset(0 0 26% 0);'
           : 'width:92%;height:92%;object-fit:contain;display:block;';
         return `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#ffffff;border-radius:50%;overflow:hidden;"><img src="${PARTY_REAL_LOGO_URLS[id]}" alt="" loading="lazy" style="${imgStyle}" onerror="this.style.display='none'"/></span>`;
       }
