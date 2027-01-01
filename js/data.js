@@ -495,10 +495,13 @@ export function getPartySVG(id, short="IND", color="#f8fafc", emblemType=0, cust
         if (id === 'fi') {
           return `<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;"><circle cx="50" cy="50" r="49" fill="#ffffff"/><image href="${PARTY_REAL_LOGO_URLS[id]}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/><rect x="24" y="81" width="52" height="13" fill="#ffffff"/><text x="50" y="91.5" text-anchor="middle" fill="#0057a8" font-size="11" font-weight="900" letter-spacing="1">LIBERTÀ</text></svg>`;
         }
+        const logoScale = { cpi: 150, itx: 150, azione: 170, piueu: 170, pap: 160, nm: 135, fnv: 82 }[id];
         const imgStyle = id === 'lega'
           ? 'width:118%;height:118%;object-fit:contain;display:block;transform:translateY(15%);clip-path:inset(0 0 37% 0);'
           : id === 'fn'
           ? 'width:115%;height:115%;object-fit:contain;display:block;transform:translateY(10%);clip-path:inset(0 0 26% 0);'
+          : logoScale
+          ? `width:${logoScale}%;height:${logoScale}%;object-fit:contain;display:block;max-width:none;`
           : 'width:92%;height:92%;object-fit:contain;display:block;';
         return `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#ffffff;border-radius:50%;overflow:hidden;"><img src="${PARTY_REAL_LOGO_URLS[id]}" alt="" loading="lazy" style="${imgStyle}" onerror="this.style.display='none'"/></span>`;
       }
