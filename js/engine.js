@@ -169,7 +169,8 @@ import {
   recordPoliticianPartyChange,
   MAX_PERSONAL_FUNDS_K,
   applyFundsDelta,
-  enforceFundsCap
+  enforceFundsCap,
+  notifyGame
 } from './state.js';
 
 // Safe UI bridge delegators
@@ -565,15 +566,15 @@ export function openCustomPartyCreationModal(mode = 'found', parentParty = null,
 
 function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
   if (game.isRetired) {
-    alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi fondare nuovi partiti!");
+    notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi fondare nuovi partiti!");
     return;
   }
   if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-    alert("❌ IncompatibilitÀ costituzionale:\nIl Capo dello Stato è figura super partes e non può fondare o dirigere partiti politici durante il mandato al Quirinale!");
+    notifyGame("❌ IncompatibilitÀ costituzionale:\nIl Capo dello Stato è figura super partes e non può fondare o dirigere partiti politici durante il mandato al Quirinale!");
     return;
   }
   if (game.funds < 80 || game.ap < 35) {
-    alert("Servono € 80k e 35 ⚡ per fondare un nuovo partito nazionale!");
+    notifyGame("Servono € 80k e 35 ⚡ per fondare un nuovo partito nazionale!");
     return;
   }
   if (!useTurnAction('ind_found_party', 'Fondazione Partito')) return;
@@ -662,7 +663,7 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
 
 function finishPartySplitWithCustomLogo(parentParty, pName, pShort, logoCfg, customStances) {
   if (game.ap < 40) {
-    alert("Servono 40 ⚡!");
+    notifyGame("Servono 40 ⚡!");
     return;
   }
   if (!useTurnAction('party_split', 'Guida una Scissione')) return;
@@ -1574,7 +1575,7 @@ export function resolvePlayerPartyExtinctionChoice(partyId, choice, heirPartyId 
         } else if ((game.ap || 0) >= 45) {
           game.ap = Math.max(0, game.ap - 45);
         } else {
-          alert('Risorse insufficienti per il salvataggio d\'emergenza!');
+          notifyGame('Risorse insufficienti per il salvataggio d\'emergenza!');
           return false;
         }
         party.playerRescueUsedCount = (Number(party.playerRescueUsedCount) || 0) + 1;
@@ -2294,7 +2295,7 @@ export function dailyReputationStep() {
 
 export function nextTurns(days) {
       if (game.isDead) {
-        alert("La tua parabola politica e storica si è conclusa con la tua scomparsa terrena.");
+        notifyGame("La tua parabola politica e storica si è conclusa con la tua scomparsa terrena.");
         return;
       }
       // Invariante 1.9.9.1: non avanzare mai la data se esiste una decisione pendente o una finestra modale aperta
@@ -3484,7 +3485,7 @@ export function openPartyCongressModal(party, reason) {
         btn.className = 'm-btn';
         btn.innerHTML = `<strong>🗳️ ${o.l}</strong><span>${o.d}</span>`;
         btn.onclick = () => {
-          if (game.ap < o.costAP || game.funds < o.costMoney) { alert("Risorse insufficienti per questa mozione!"); return; }
+          if (game.ap < o.costAP || game.funds < o.costMoney) { notifyGame("Risorse insufficienti per questa mozione!"); return; }
           game.ap -= o.costAP; applyFundsDelta(-o.costMoney, { source: "Mozione congressuale", feedFn: addFeed });
           
           let myVoteShare;
@@ -6542,12 +6543,12 @@ function evaluateRareAiStepDownForQuirinale(candidatePool, college, enrichCandid
 export function quirinaleCampaignAction() {
       if (game.isImprisoned || game.isRetired || game.inExile) return;
       if (!isEligibleForPresident('player_leader_pol')) {
-        alert('❌ Art. 84 Cost.: per promuovere colloqui verso il Quirinale occorre avere almeno 50 anni e godere dei diritti civili e politici.');
+        notifyGame('❌ Art. 84 Cost.: per promuovere colloqui verso il Quirinale occorre avere almeno 50 anni e godere dei diritti civili e politici.');
         return;
       }
-      if (game.ap < 18) { alert('Servono 18 ⚡ per svolgere i colloqui istituzionali coi capigruppo e i delegati regionali!'); return; }
+      if (game.ap < 18) { notifyGame('Servono 18 ⚡ per svolgere i colloqui istituzionali coi capigruppo e i delegati regionali!'); return; }
       if ((game.quirinalePlayerCampaignBoost || 0) >= 9.0) {
-        alert('ℹ️ Hai già completato il giro massimo di colloqui istituzionali per questa elezione del Quirinale.');
+        notifyGame('ℹ️ Hai già completato il giro massimo di colloqui istituzionali per questa elezione del Quirinale.');
         return;
       }
       const executeCampaign = () => {
@@ -6605,7 +6606,7 @@ export function quirinaleCampaignAction() {
     /* DIRETTIVE 2 & 3 (1.9.9.3): ELEZIONE DEL PRESIDENTE DELLA REPUBBLICA (ARTT. 83–85 COST.) — 458 GRANDI ELETTORI, REPUTAZIONE ISTITUZIONALE E RIELEGGIBILITÀ */
 export function openQuirinaleBallotModal(ballotNum = 1) {
       if (game.inExile) {
-        alert("❌ Sei in esilio ALL'ESTERO:\nUn latitante in esilio non può candidarsi al Quirinale né partecipare al voto dei Grandi Elettori!");
+        notifyGame("❌ Sei in esilio ALL'ESTERO:\nUn latitante in esilio non può candidarsi al Quirinale né partecipare al voto dei Grandi Elettori!");
         return;
       }
       const player = getP();
@@ -8249,16 +8250,16 @@ export function proposeSelfForChamberSpeaker(chamberType = 'chamber', mode = 'am
       if (game.isImprisoned || game.isRetired || game.inExile) return;
       const p = getP();
       if (!p || p.id === 'ind' || (p.seats || 0) <= 0) {
-        alert('❌ Art. 63 Cost.: per presiedere Camera o Senato occorre far parte di un gruppo parlamentare con seggi.');
+        notifyGame('❌ Art. 63 Cost.: per presiedere Camera o Senato occorre far parte di un gruppo parlamentare con seggi.');
         return;
       }
       const isSen = chamberType === 'senate';
       if (isSen && game.leader.age < 40) {
-        alert('❌ Art. 58 Cost.: per la Presidenza del Senato occorrono almeno 40 anni di età.');
+        notifyGame('❌ Art. 58 Cost.: per la Presidenza del Senato occorrono almeno 40 anni di età.');
         return;
       }
       if (mode === 'ambition') {
-        if (game.ap < 18) { alert('Servono 18 ⚡ per promuovere la tua candidatura di garanzia tra i gruppi!'); return; }
+        if (game.ap < 18) { notifyGame('Servono 18 ⚡ per promuovere la tua candidatura di garanzia tra i gruppi!'); return; }
         if (!useTurnAction(`speaker_ambition_${chamberType}`, `Candidatura Presidenza ${isSen ? 'Senato' : 'Camera'}`)) return;
         game.ap -= 18;
         game.speakerAmbition = { chamber: chamberType, turn: game.turn };
@@ -8268,24 +8269,24 @@ export function proposeSelfForChamberSpeaker(chamberType = 'chamber', mode = 'am
       }
       // Richiesta attiva a legislatura in corso da parte di un Capocorrente di maggioranza
       if (!p.inGov) {
-        alert('❌ Il tuo partito è all’Opposizione: puoi registrare la tua candidatura di garanzia per la prossima legislatura, non convocare un voto di maggioranza oggi.');
+        notifyGame('❌ Il tuo partito è all’Opposizione: puoi registrare la tua candidatura di garanzia per la prossima legislatura, non convocare un voto di maggioranza oggi.');
         return;
       }
       if (getPoliticianReputation(game.leader) < 35) {
-        alert('❌ Reputazione insufficiente: sotto 35/100 le alte cariche istituzionali sono precluse (attuale: ' + getPoliticianReputation(game.leader) + '/100).');
+        notifyGame('❌ Reputazione insufficiente: sotto 35/100 le alte cariche istituzionali sono precluse (attuale: ' + getPoliticianReputation(game.leader) + '/100).');
         return;
       }
       if ((game.leader.internalSupport || 0) < 38 || getPoliticianReputation(game.leader) < 55) {
-        alert('❌ Per chiedere ai capigruppo un voto d’Aula sulla tua Presidenza servono Forza Corrente ≥ 38% e Reputazione ≥ 55/100.');
+        notifyGame('❌ Per chiedere ai capigruppo un voto d’Aula sulla tua Presidenza servono Forza Corrente ≥ 38% e Reputazione ≥ 55/100.');
         return;
       }
       const plPol = ensurePlayerInPoliticians();
       const conflict = getPersonCurrentOffice(plPol, chamberType, false);
       if (conflict) {
-        alert(`⛔ Cumulo delle cariche vietato: ricopri già "${conflict}". Dimettiti prima da quell'incarico se vuoi correre per la Presidenza d'Aula.`);
+        notifyGame(`⛔ Cumulo delle cariche vietato: ricopri già "${conflict}". Dimettiti prima da quell'incarico se vuoi correre per la Presidenza d'Aula.`);
         return;
       }
-      if (game.ap < 25) { alert('Servono 25 ⚡ per chiedere il voto dei gruppi di maggioranza!'); return; }
+      if (game.ap < 25) { notifyGame('Servono 25 ⚡ per chiedere il voto dei gruppi di maggioranza!'); return; }
       if (!useTurnAction(`speaker_bid_now_${chamberType}`, `Proposta Presidenza ${isSen ? 'Senato' : 'Camera'}`)) return;
       game.ap -= 25;
 
@@ -8333,13 +8334,13 @@ export function setDraftOfficeSlot(slotKey, polId) {
       const pol = POLITICIANS.find(x => x.id === polId);
       if (!pol) return;
       if (slotKey !== 'senate' && slotKey !== 'chamber' && isExcludedAsRecentExPremierFromCabinet(pol, pol.name, draftPMName)) {
-        alert(`⛔ Incompatibilità politica (1.9.7.1): ${pol.name} è il Premier uscente e non può assumere un Ministero nel governo immediatamente successivo.`);
+        notifyGame(`⛔ Incompatibilità politica (1.9.7.1): ${pol.name} è il Premier uscente e non può assumere un Ministero nel governo immediatamente successivo.`);
         renderManualGovModalContent();
         return;
       }
       const conflict = getPersonCurrentOffice(pol, slotKey, true);
       if (conflict) {
-        alert(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Ogni personalità può avere una sola carica istituzionale!`);
+        notifyGame(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Ogni personalità può avere una sola carica istituzionale!`);
         renderManualGovModalContent();
         return;
       }
@@ -8816,7 +8817,7 @@ export function autoFormGovAI(govParties, pmName, coalKey, opts = {}) {
 export function prisonAction(mode) {
       if (!game.isImprisoned) return;
       if (mode === 'memoir') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('prison_memoir', 'Memoriale da Rebibbia')) return;
         game.ap -= 20;
         adjustPlayerReputation(1, 'Direttiva ministeriale');
@@ -8824,16 +8825,16 @@ export function prisonAction(mode) {
         game.prisonDaysLeft = Math.max(0, game.prisonDaysLeft - 120);
         addFeed(`📖 <strong>Memoriale da Rebibbia:</strong> Il libro scritto in cella da <strong>${game.leader.name}</strong> riaccende il dibattito nel Paese (+2 Reputazione, -120 giorni di pena per buona condotta).`);
       } else if (mode === 'appeal') {
-        if (game.ap < 30 || game.funds < 25) { alert("Servono € 25k e 30 ⚡ per il collegio difensivo in Cassazione/CEDU!"); return; }
+        if (game.ap < 30 || game.funds < 25) { notifyGame("Servono € 25k e 30 ⚡ per il collegio difensivo in Cassazione/CEDU!"); return; }
         if (!useTurnAction('prison_appeal', 'Ricorso in Cassazione/CEDU')) return;
         game.ap -= 30;
         applyFundsDelta(-25, { source: "Ricorso Cassazione/CEDU", feedFn: addFeed });
         game.prisonDaysLeft = Math.max(0, game.prisonDaysLeft - 365);
         addFeed(`⚖️ <strong>Sentenza di revisione:</strong> Il collegio difensivo ottiene uno sconto di pena di 1 anno per <strong>${game.leader.name}</strong>!`);
       } else if (mode === 'pardon') {
-        if (game.ap < 40) { alert("Servono 40 ⚡!"); return; }
+        if (game.ap < 40) { notifyGame("Servono 40 ⚡!"); return; }
         if (game.prisonDaysLeft > 730 && game.president.trust < 65) {
-          alert(`Il Quirinale respinge l'istanza: devi aver ridotto la pena residua sotto i 2 anni (730 giorni, attuali: ${game.prisonDaysLeft}g) o avere almeno il 65% di Fiducia al Colle!`);
+          notifyGame(`Il Quirinale respinge l'istanza: devi aver ridotto la pena residua sotto i 2 anni (730 giorni, attuali: ${game.prisonDaysLeft}g) o avere almeno il 65% di Fiducia al Colle!`);
           return;
         }
         if (!useTurnAction('prison_pardon', 'Istanza di Grazia')) return;
@@ -8843,7 +8844,7 @@ export function prisonAction(mode) {
         game.prisonReason = null;
         addFeed(`🕊️ <strong>Grazia presidenziale del Quirinale:</strong> Il Presidente ${game.president.name} firma il decreto di Grazia per <strong>${game.leader.name}</strong>! Torni in libertà come Indipendente.`, 'ok');
       } else if (mode === 'escape') {
-        if (game.ap < 45 || game.funds < 45) { alert("Servono € 45k e 45 ⚡ per organizzare un piano di evasione clandestina!"); return; }
+        if (game.ap < 45 || game.funds < 45) { notifyGame("Servono € 45k e 45 ⚡ per organizzare un piano di evasione clandestina!"); return; }
         if (!useTurnAction('prison_escape', 'Piano di Evasione')) return;
         game.ap -= 45;
         applyFundsDelta(-45, { source: "Piano di evasione", feedFn: addFeed });
@@ -8869,43 +8870,43 @@ export function prisonAction(mode) {
     }
 
 export function indAction(type) {
-      if (game.isImprisoned) { alert("Sei detenuto a Rebibbia! Devi prima uscire dal carcere."); return; }
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isImprisoned) { notifyGame("Sei detenuto a Rebibbia! Devi prima uscire dal carcere."); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (type === 'found_party' && game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ IncompatibilitÀ costituzionale:\nIl Capo dello Stato è figura super partes e non può fondare partiti politici durante il mandato al Quirinale! Rassegna prima le dimissioni dal Colle.");
+        notifyGame("❌ IncompatibilitÀ costituzionale:\nIl Capo dello Stato è figura super partes e non può fondare partiti politici durante il mandato al Quirinale! Rassegna prima le dimissioni dal Colle.");
         return;
       }
       if (type === 'saggio') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('ind_saggio', 'Pubblica Saggio Programmatico')) return;
         game.ap -= 20; adjustPlayerReputation(1, 'Saggio programmatico');
         addFeed(`📘 Il nuovo libro-manifesto di <strong>${game.leader.name}</strong> è in libreria (+1 Reputazione).`);
       } else if (type === 'cernobbio') {
-        if (game.ap < 25) { alert("Servono 25 ⚡!"); return; }
+        if (game.ap < 25) { notifyGame("Servono 25 ⚡!"); return; }
         if (!useTurnAction('ind_cernobbio', 'Relazione al Forum di Cernobbio')) return;
         game.ap -= 25; const _cernRes = applyFundsDelta(40, { source: "Forum di Cernobbio", notifyOnCap: true, feedFn: addFeed }); adjustPlayerReputation(2, 'Forum di Cernobbio');
         addFeed(`🎙️ Intervento al Forum Ambrosetti di Cernobbio di <strong>${game.leader.name}</strong> (+2 Reputazione${_cernRes.applied > 0 ? `, +€ ${_cernRes.applied}k` : ""})${_cernRes.overflow > 0 ? ` — tetto € 500k raggiunto` : ""}.`);
       } else if (type === 'found_party') {
-        if (game.funds < 80 || game.ap < 35) { alert("Servono € 80k e 35 ⚡ per fondare un nuovo partito nazionale!"); return; }
+        if (game.funds < 80 || game.ap < 35) { notifyGame("Servono € 80k e 35 ⚡ per fondare un nuovo partito nazionale!"); return; }
         if (hasUsedTurnAction('ind_found_party')) {
-          alert(`⏳ Hai già svolto Fondazione Partito oggi (${fmtDate(game.date)})!\nFai avanzare il calendario di almeno +1 Giorno prima di ripetere la stessa azione.`);
+          notifyGame(`⏳ Hai già svolto Fondazione Partito oggi (${fmtDate(game.date)})!\nFai avanzare il calendario di almeno +1 Giorno prima di ripetere la stessa azione.`);
           return;
         }
         openCustomPartyCreationModal('found');
         return;
-      } else alert("Risorse insufficienti!");
+      } else notifyGame("Risorse insufficienti!");
       updateAllUI();
     }
 
 export function internalPartyAction(mode) {
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato è super partes e non partecipa alla vita interna di correnti o partiti!");
+        notifyGame("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato è super partes e non partecipa alla vita interna di correnti o partiti!");
         return;
       }
       const p = getP();
       if (mode === 'build_faction') {
-        if (game.funds < 25 || game.ap < 20) { alert("Servono € 25k e 20 ⚡!"); return; }
+        if (game.funds < 25 || game.ap < 20) { notifyGame("Servono € 25k e 20 ⚡!"); return; }
         if (!useTurnAction('party_build_faction', 'Raduna i Circoli della Tua Corrente')) return;
         applyFundsDelta(-25, { source: "Assemblea corrente", feedFn: addFeed }); game.ap -= 20;
         game.leader.internalSupport = Math.min(95, game.leader.internalSupport + 8);
@@ -8914,7 +8915,7 @@ export function internalPartyAction(mode) {
       } else if (mode === 'challenge_congress') {
         const resolvedCand = resolveValidCongressChallenger(p);
         if (!resolvedCand || normPolName(resolvedCand.opponentName) === normPolName(game.leader.name)) {
-          alert(`🏛️ Nessuna sfida congressuale disponibile:\nNon è presente alcun candidato alternativo valido contro cui convocare un congresso in ${p.short}.`);
+          notifyGame(`🏛️ Nessuna sfida congressuale disponibile:\nNon è presente alcun candidato alternativo valido contro cui convocare un congresso in ${p.short}.`);
           return;
         }
         const curY = game.date.getFullYear();
@@ -8922,28 +8923,28 @@ export function internalPartyAction(mode) {
         const turnsSinceLastCong = game.turn - (game.lastCongressTurn || -365);
         const isCrisis = ((p.leaderTrust || 75) <= 42 || game.leader.internalSupport >= 68);
         if (curY < nextCongY && !isCrisis) {
-          alert(`⏳ Congresso ordinario non ancora convocabile (Art. 12 Statuto):`);
+          notifyGame(`⏳ Congresso ordinario non ancora convocabile (Art. 12 Statuto):`);
           return;
         }
         if (turnsSinceLastCong < 180) {
-          alert(`⏳ Hai già celebrato un Congresso di recente in ${p.short}! Devono trascorrere almeno 180 giorni tra due assisi congressuali (ancora ${180 - turnsSinceLastCong} giorni).`);
+          notifyGame(`⏳ Hai già celebrato un Congresso di recente in ${p.short}! Devono trascorrere almeno 180 giorni tra due assisi congressuali (ancora ${180 - turnsSinceLastCong} giorni).`);
           return;
         }
-        if (game.ap < 35) { alert("Servono 35 ⚡ per raccogliere le firme dei delegati e convocare il Congresso!"); return; }
+        if (game.ap < 35) { notifyGame("Servono 35 ⚡ per raccogliere le firme dei delegati e convocare il Congresso!"); return; }
         if (!useTurnAction('party_challenge_congress', 'Convocazione Congresso')) return;
         game.ap -= 35;
         openPartyCongressModal(p, `Raccolta firme promossa da ${game.leader.name} per sfidare la segreteria di ${resolvedCand.opponentName}`);
       } else if (mode === 'pacify') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('party_pacify', 'Patto Interno coi Capicorrente')) return;
         game.ap -= 20;
         p.cohesion = Math.min(100, (p.cohesion || 75) + 10);
         p.leaderTrust = Math.min(95, (p.leaderTrust || 75) + 8);
         addFeed(`🕊️ Accordo unitario in direzione nazionale di <strong>${p.short}</strong> (+10% Coesione, +8% Fiducia Base).`);
       } else if (mode === 'split') {
-        if (game.ap < 40) { alert("Servono 40 ⚡!"); return; }
+        if (game.ap < 40) { notifyGame("Servono 40 ⚡!"); return; }
         if (hasUsedTurnAction('party_split')) {
-          alert(`⏳ Hai già svolto Guida una Scissione oggi (${fmtDate(game.date)})!\nFai avanzare il calendario di almeno +1 Giorno prima di ripetere la stessa azione.`);
+          notifyGame(`⏳ Hai già svolto Guida una Scissione oggi (${fmtDate(game.date)})!\nFai avanzare il calendario di almeno +1 Giorno prima di ripetere la stessa azione.`);
           return;
         }
         openCustomPartyCreationModal('split', p);
@@ -8979,18 +8980,18 @@ export function internalPartyAction(mode) {
 
 export function joinPartyAsMember(targetId) {
       if (game.isRetired) {
-        alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi tesserarti in un partito!");
+        notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi tesserarti in un partito!");
         return;
       }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ IncompatibilitÀ costituzionale (Artt. 84 e 87 Cost.):");
+        notifyGame("❌ IncompatibilitÀ costituzionale (Artt. 84 e 87 Cost.):");
         return;
       }
       if (game.inExile) {
-        alert("❌ Sei in esilio ALL'ESTERO:\nNon puoi tesserarti in un partito italiano mentre sei ricercato o rifugiato all'estero! Richiedi prima l'amnistia o la riabilitazione al Quirinale.");
+        notifyGame("❌ Sei in esilio ALL'ESTERO:\nNon puoi tesserarti in un partito italiano mentre sei ricercato o rifugiato all'estero! Richiedi prima l'amnistia o la riabilitazione al Quirinale.");
         return;
       }
-      if (game.ap < 30) { alert("Servono 30 ⚡!"); return; }
+      if (game.ap < 30) { notifyGame("Servono 30 ⚡!"); return; }
       const target = game.parties.find(x => x.id === targetId);
       if (!target) return;
 
@@ -9000,12 +9001,12 @@ export function joinPartyAsMember(targetId) {
       const ideoDist = Math.abs(myIdeo - targetIdeo);
       const joinRep = getPoliticianReputation(game.leader);
       if (joinRep < 25) {
-        alert(`❌ Isolamento politico:\nCon Reputazione ${joinRep}/100 (sotto 25) nessun partito accetta il tuo tesseramento al momento.`);
+        notifyGame(`❌ Isolamento politico:\nCon Reputazione ${joinRep}/100 (sotto 25) nessun partito accetta il tuo tesseramento al momento.`);
         return;
       }
       const maxJoinDist = joinRep < 35 ? 0.90 : (joinRep < 55 ? 1.40 : 1.85);
       if (ideoDist > maxJoinDist) {
-        alert(`❌ TESSERAMENTO RESPINTO DALLA DIREZIONE NAZIONALE DI ${target.short.toUpperCase()}:\n` +
+        notifyGame(`❌ TESSERAMENTO RESPINTO DALLA DIREZIONE NAZIONALE DI ${target.short.toUpperCase()}:\n` +
               `La tua collocazione politica personale (${getIdeoLabel(myIdeo)}) è incompatibile con lo statuto di ${target.name} (${getIdeoLabel(targetIdeo)})!\n` +
               `Distanza ideologica eccessiva (${ideoDist.toFixed(1)} pt). Rivedi le tue posizioni o rivolgiti a una forza politica affine.`);
         return;
@@ -9130,18 +9131,18 @@ export function openPersonalPartyFateModal(oldParty, destParty) {
 
 
 export function campAct(t) {
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato è garante super partes e non partecipa a comizi o duelli TV di parte!");
+        notifyGame("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato è garante super partes e non partecipa a comizi o duelli TV di parte!");
         return;
       }
       const p = getP();
       if (t==='duello') {
-        if (game.funds < 40 || game.ap < 25) { alert("Fondi o Capitale Politico insufficienti!"); return; }
+        if (game.funds < 40 || game.ap < 25) { notifyGame("Fondi o Capitale Politico insufficienti!"); return; }
         if (!useTurnAction('camp_duello', 'Confronto Finale su Rai 1')) return;
         applyFundsDelta(-40, { source: "Confronto TV", feedFn: addFeed }); game.ap-=25; shiftBloc(p.id,game.commStrategy.targetBloc1,6); shiftBloc(p.id,game.commStrategy.targetBloc2,6); addFeed(`📺 Duello TV su Rai 1 vinto da ${game.leader.name}!`);
       } else if (t==='piazza') {
-        if (game.funds < 65 || game.ap < 30) { alert("Fondi o Capitale Politico insufficienti!"); return; }
+        if (game.funds < 65 || game.ap < 30) { notifyGame("Fondi o Capitale Politico insufficienti!"); return; }
         if (!useTurnAction('camp_piazza', 'Chiusura a Piazza San Giovanni')) return;
         applyFundsDelta(-65, { source: "Chiusura in piazza", feedFn: addFeed }); game.ap-=30; BLOCS.forEach(b=>shiftBloc(p.id,b.id,3.5,true)); recalcPolls(true); addFeed(`🇮🇹 Piazza San Giovanni gremita per ${p.name}!`);
       }
@@ -9149,19 +9150,19 @@ export function campAct(t) {
     }
 
 export function orgAct(t) {
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (t === 'funds' && game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato non effettua raccolte fondi di partito!");
+        notifyGame("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato non effettua raccolte fondi di partito!");
         return;
       }
       const p = getP();
       if (t==='funds') {
-        if (game.funds >= MAX_PERSONAL_FUNDS_K) { alert("Hai già raggiunto il tetto massimo di € 500.000 (€ 500k): nuovi introiti verrebbero assorbiti dalle spese correnti."); return; }
-        if (game.ap < 25) { alert("Capitale Politico insufficiente!"); return; }
+        if (game.funds >= MAX_PERSONAL_FUNDS_K) { notifyGame("Hai già raggiunto il tetto massimo di € 500.000 (€ 500k): nuovi introiti verrebbero assorbiti dalle spese correnti."); return; }
+        if (game.ap < 25) { notifyGame("Capitale Politico insufficiente!"); return; }
         if (!useTurnAction('org_funds', 'Tesseramento / Donazioni')) return;
         game.ap-=25; const _fRes = applyFundsDelta(95, { source: "Tesseramento / Donazioni", notifyOnCap: true, feedFn: addFeed }); addFeed(`💶 Raccolti +€ ${_fRes.applied}k per la struttura politica${_fRes.overflow > 0 ? " (tetto € 500k raggiunto)" : ""}.`);
       } else if (t==='cred') {
-        if (game.ap < 30) { alert("Capitale Politico insufficiente!"); return; }
+        if (game.ap < 30) { notifyGame("Capitale Politico insufficiente!"); return; }
         if (!useTurnAction('org_cred', 'Conferenza Programmatica')) return;
         game.ap-=30;
         adjustPlayerReputation(1, 'Conferenza programmatica');
@@ -9176,9 +9177,9 @@ export function orgAct(t) {
 
 export function launchIdeologicalConstituent() {
       const p = getP();
-      if (game.partyRole !== 'secretary') { alert("Solo il Segretario Nazionale può convocare una Costituente Ideologica!"); return; }
-      if (game.leader.internalSupport < 70) { alert(`Serve almeno il 70% di Forza Corrente per imporre una Rifondazione Ideologica (hai il ${game.leader.internalSupport}%)!`); return; }
-      if (game.ap < 45) { alert("Servono 45 ⚡!"); return; }
+      if (game.partyRole !== 'secretary') { notifyGame("Solo il Segretario Nazionale può convocare una Costituente Ideologica!"); return; }
+      if (game.leader.internalSupport < 70) { notifyGame(`Serve almeno il 70% di Forza Corrente per imporre una Rifondazione Ideologica (hai il ${game.leader.internalSupport}%)!`); return; }
+      if (game.ap < 45) { notifyGame("Servono 45 ⚡!"); return; }
       if (!useTurnAction('constituent', 'Costituente di Rifondazione Ideologica')) return;
       game.ap -= 45;
       p.baseStances = { ...p.stances };
@@ -9196,7 +9197,7 @@ export function setStance(key, idx) {
       const p = getP();
       // Punto 13: Il programma ufficiale può essere modificato solo dal Segretario Nazionale!
       if (game.partyRole === 'member') {
-        alert(`❌ PREROGATIVA STATUTARIA DI ${p.short}:\n` +
+        notifyGame(`❌ PREROGATIVA STATUTARIA DI ${p.short}:\n` +
               `Come semplice membro/militante non hai il potere statutario di modificare la linea del Programma Elettorale!\n` +
               `Questa funzione appartiene esclusivamente al Segretario Nazionale (${p.leader}).\n` +
               `Puoi sfidare il Segretario al prossimo Congresso Nazionale o promuovere una scissione per fondare un tuo movimento.`);
@@ -9204,7 +9205,7 @@ export function setStance(key, idx) {
       }
       const cost = 12;
       if (p.stances[key] === idx) return;
-      if (game.ap < cost) { alert(`Servono ${cost} ⚡ di Capitale Politico!`); return; }
+      if (game.ap < cost) { notifyGame(`Servono ${cost} ⚡ di Capitale Politico!`); return; }
       if (!useTurnAction('stance_' + key, `Modifica Dossier ${key.toUpperCase()}`)) return;
       game.ap -= cost;
 
@@ -9262,18 +9263,18 @@ export function setStance(key, idx) {
     }
 
 export function toggleFlag(key) {
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato non gestisce programmi elettorali di partito!");
+        notifyGame("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato non gestisce programmi elettorali di partito!");
         return;
       }
       if (game.partyRole === 'member') {
-        alert("❌ Prerogativa del segretario:\nSolo il Segretario Nazionale può modificare i 3 Temi Bandiera ufficiali del partito!");
+        notifyGame("❌ Prerogativa del segretario:\nSolo il Segretario Nazionale può modificare i 3 Temi Bandiera ufficiali del partito!");
         return;
       }
       if (game.flagshipIssues.has(key)) game.flagshipIssues.delete(key);
       else {
-        if (game.flagshipIssues.size >= 3) { alert("Massimo 3 Promesse Bandiera contemporaneamente!"); return; }
+        if (game.flagshipIssues.size >= 3) { notifyGame("Massimo 3 Promesse Bandiera contemporaneamente!"); return; }
         game.flagshipIssues.add(key);
       }
       const p = getP();
@@ -9290,18 +9291,18 @@ export function toggleFlag(key) {
 
 export function campaignReferendumAction(side) {
       if (!game.activeReferendum) return;
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato indice i referendum con decreto ma rimane rigorosamente neutrale nella campagna referendaria!");
+        notifyGame("❌ NeutralitÀ del quirinale:\nIl Capo dello Stato indice i referendum con decreto ma rimane rigorosamente neutrale nella campagna referendaria!");
         return;
       }
       const used = game.activeReferendum.ralliesUsed || 0;
       const maxR = game.activeReferendum.maxRallies || 3;
       if (used >= maxR) {
-        alert(`🛑 Hai già tenuto il massimo di ${maxR} grandi mobilitazioni nazionali in questa campagna referendaria! Ora attendi il verdetto delle urne.`);
+        notifyGame(`🛑 Hai già tenuto il massimo di ${maxR} grandi mobilitazioni nazionali in questa campagna referendaria! Ora attendi il verdetto delle urne.`);
         return;
       }
-      if (game.ap < 18) { alert("Servono 18 ⚡ per organizzare una mobilitazione referendaria nazionale!"); return; }
+      if (game.ap < 18) { notifyGame("Servono 18 ⚡ per organizzare una mobilitazione referendaria nazionale!"); return; }
       if (!useTurnAction('ref_campaign_act', 'Mobilitazione Campagna Referendaria')) return;
       game.ap -= 18;
       game.activeReferendum.ralliesUsed = used + 1;
@@ -9322,7 +9323,7 @@ export function imposeHotLawByDecree(lawId, targetIdx) {
       if (game.isImprisoned) return;
       const law = HOT_LAWS.find(l => l.id === lawId);
       if (!law) return;
-      if (game.ap < 15) { alert("Servono 15 ⚡!"); return; }
+      if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
       if (!useTurnAction('decree_law_' + lawId, `Decreto su ${law.title}`)) return;
       game.ap -= 15;
       const opt = law.options.find(o => o.idx === targetIdx);
@@ -9338,10 +9339,10 @@ export function imposeHotLawByDecree(lawId, targetIdx) {
 
     /* PUNTI 3 & 4 (v6.2.1): COERENZA PROGRAMMATICA OBBLIGATORIA SUI DDL E MORATORIA LEGISLATIVA DI 180 GIORNI */
 export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = false) {
-      if (game.isImprisoned) { alert("Sei detenuto a Rebibbia!"); return; }
+      if (game.isImprisoned) { notifyGame("Sei detenuto a Rebibbia!"); return; }
       // PUNTO 9 (1.8): Il Presidente della Repubblica è garante neutrale e non propone DDL di parte
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato rappresenti la Nazione e sei super partes!\nNon puoi presentare DDL di parte in Parlamento; puoi esercitare la Pressione istituzionale o rinviare le leggi prive di copertura alle Camere.");
+        notifyGame("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato rappresenti la Nazione e sei super partes!\nNon puoi presentare DDL di parte in Parlamento; puoi esercitare la Pressione istituzionale o rinviare le leggi prive di copertura alle Camere.");
         return;
       }
       const law = HOT_LAWS.find(l => l.id === lawId);
@@ -9349,7 +9350,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
 
       const lawCdLeft = Math.max(0, (game.lawCooldowns[lawId] || 0) - game.turn);
       if (lawCdLeft > 0) {
-        alert(`⏳ Moratoria Legislativa in vigore su "${law.title}"!`);
+        notifyGame(`⏳ Moratoria Legislativa in vigore su "${law.title}"!`);
         return;
       }
 
@@ -9362,7 +9363,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
 
       // Punti 14 & 15: Prerogativa parlamentare - servono seggi o carica esecutiva!
       if (p.seats === 0 && game.currentPM !== game.leader.name && !getPlayerMinistry()) {
-        alert("❌ PREROGATIVA COSTITUZIONALE:\n" +
+        notifyGame("❌ PREROGATIVA COSTITUZIONALE:\n" +
               "Non hai parlamentari a Montecitorio o al Senato (0 seggi) e non fai parte dell'Esecutivo!\n" +
               "Non puoi presentare direttamente Disegni di Legge (DDL) in Aula.\n\n" +
               "Strumenti civici a tua disposizione:\n" +
@@ -9400,7 +9401,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
         return;
       }
 
-      if (game.ap < 25) { alert("Servono 25 ⚡ di Capitale Politico per calendarizzare e mettere ai voti il DDL a Montecitorio!"); return; }
+      if (game.ap < 25) { notifyGame("Servono 25 ⚡ di Capitale Politico per calendarizzare e mettere ai voti il DDL a Montecitorio!"); return; }
       if (!useTurnAction('ddl_' + lawId, `DDL su ${law.title}`)) return;
       game.ap -= 25;
 
@@ -9530,20 +9531,20 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
 
     /* PUNTO 4 (v6.2) & PUNTI 13, 16, 18 (1.9): INDIZIONE DEL REFERENDUM POPOLARE FUNZIONANTE AL 100% (30G, O 15G IN ASSEMBLEARISMO) */
 export function launchHotLawReferendum(lawId, targetIdx) {
-      if (game.isImprisoned) { alert("Sei detenuto a Rebibbia!"); return; }
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isImprisoned) { notifyGame("Sei detenuto a Rebibbia!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non raccoglie firme per referendum di parte, ma li indice con decreto una volta convalidati dalla Cassazione!");
+        notifyGame("❌ Prerogativa costituzionale:\nIl Capo dello Stato non raccoglie firme per referendum di parte, ma li indice con decreto una volta convalidati dalla Cassazione!");
         return;
       }
       const p = getP();
       if (game.activeReferendum) {
-        alert(`⏳ C'è già una Campagna Referendaria nazionale in corso su "${game.activeReferendum.title}" (urne tra ${game.activeReferendum.daysLeft} giorni)! Attendi lo scrutinio prima di depositare un nuovo quesito.`);
+        notifyGame(`⏳ C'è già una Campagna Referendaria nazionale in corso su "${game.activeReferendum.title}" (urne tra ${game.activeReferendum.daysLeft} giorni)! Attendi lo scrutinio prima di depositare un nuovo quesito.`);
         return;
       }
       const cdLeft = Math.max(0, (game.referendumCooldowns[lawId] || 0) - game.turn);
       if (cdLeft > 0) {
-        alert(`⛔ Non puoi indire un nuovo referendum su questo stesso tema subito dopo averne celebrato uno! Per legge costituzionale devono trascorrere almeno 365 giorni (ancora ${cdLeft} giorni).`);
+        notifyGame(`⛔ Non puoi indire un nuovo referendum su questo stesso tema subito dopo averne celebrato uno! Per legge costituzionale devono trascorrere almeno 365 giorni (ancora ${cdLeft} giorni).`);
         return;
       }
       const law = HOT_LAWS.find(l => l.id === lawId);
@@ -9555,7 +9556,7 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       const maxRallies = isDirectDemo ? 4 : 3;
 
       if (game.ap < reqAP || game.funds < reqFunds) {
-        alert(`Servono € ${reqFunds}k e ${reqAP} ⚡ per raccogliere le firme autenticate e aprire i ${campDays} giorni di Campagna Referendaria!`);
+        notifyGame(`Servono € ${reqFunds}k e ${reqAP} ⚡ per raccogliere le firme autenticate e aprire i ${campDays} giorni di Campagna Referendaria!`);
         return;
       }
       const opt = law.options.find(o => o.idx === targetIdx);
@@ -9652,22 +9653,22 @@ export function launchHotLawReferendum(lawId, targetIdx) {
 export function requestJoinExistingCoalition(targetCoalId) {
       if (game.isImprisoned || game.isRetired || game.partyRole === 'independent' || (game.president.isPlayer && game.stateForm !== 'presidenziale')) return;
       if (game.partyRole !== 'secretary') {
-        alert(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi decidere le alleanze nazionali del partito! Questa scelta spetta al Segretario (${getP().leader}).`);
+        notifyGame(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi decidere le alleanze nazionali del partito! Questa scelta spetta al Segretario (${getP().leader}).`);
         return;
       }
-      if (game.ap < 20) { alert("Servono 20 ⚡ per negoziare l'ingresso al tavolo della coalizione!"); return; }
+      if (game.ap < 20) { notifyGame("Servono 20 ⚡ per negoziare l'ingresso al tavolo della coalizione!"); return; }
       const p = getP();
       if (isClosedRegionalParty(p)) {
-        alert(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+        notifyGame(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
         return;
       }
       if (getPoliticianReputation(game.leader) < 35) {
-        alert(`❌ Isolamento politico:\nCon Reputazione ${getPoliticianReputation(game.leader)}/100 (sotto 35) le coalizioni diffidano e bloccano le trattative d'ingresso.`);
+        notifyGame(`❌ Isolamento politico:\nCon Reputazione ${getPoliticianReputation(game.leader)}/100 (sotto 35) le coalizioni diffidano e bloccano le trattative d'ingresso.`);
         return;
       }
       const vote = checkCoalitionAdmissionVote(targetCoalId, p);
       if (!vote.approved) {
-        alert(`⛔ Richiesta d'ingresso in ${getCoalName(targetCoalId)} respinta!\nMotivo: ${vote.reason}`);
+        notifyGame(`⛔ Richiesta d'ingresso in ${getCoalName(targetCoalId)} respinta!\nMotivo: ${vote.reason}`);
         return;
       }
       if (!useTurnAction('join_coal_' + targetCoalId, `Ingresso in ${getCoalName(targetCoalId)}`)) return;
@@ -9682,7 +9683,7 @@ export function expelCoalitionMember(allyId) {
       const p = getP();
       if (!isPlayerCoalitionMajoritySecretary(p.coalId)) {
         const cLead = getCoalLeaderParty(p.coalId);
-        alert(`❌ PREROGATIVA DEL SEGRETARIO DEL PARTITO DI MAGGIORANZA:\nSolo il Segretario del partito capofila della coalizione (${cLead ? `${cLead.leader} — ${cLead.short}` : 'capofila'}) può espellere un alleato!`);
+        notifyGame(`❌ PREROGATIVA DEL SEGRETARIO DEL PARTITO DI MAGGIORANZA:\nSolo il Segretario del partito capofila della coalizione (${cLead ? `${cLead.leader} — ${cLead.short}` : 'capofila'}) può espellere un alleato!`);
         return;
       }
       const ally = game.parties.find(x => x.id === allyId);
@@ -9708,7 +9709,7 @@ export function expelCoalitionMember(allyId) {
 
 export function outlawPartyByRegime(targetId) {
       if (!game.isDictatorship) return;
-      if (game.ap < 15) { alert("Servono 15 ⚡ per firmare il Decreto di Scioglimento e Messa Fuorilegge!"); return; }
+      if (game.ap < 15) { notifyGame("Servono 15 ⚡ per firmare il Decreto di Scioglimento e Messa Fuorilegge!"); return; }
       const target = game.parties.find(x => x.id === targetId);
       if (!target) return;
       game.ap -= 15;
@@ -9727,7 +9728,7 @@ export function outlawPartyByRegime(targetId) {
 
 export function outlawAllOppositionParties() {
       if (!game.isDictatorship) return;
-      if (game.ap < 40) { alert("Servono 40 ⚡ per promulgare il Decreto sul Partito Unico!"); return; }
+      if (game.ap < 40) { notifyGame("Servono 40 ⚡ per promulgare il Decreto sul Partito Unico!"); return; }
       const p = getP();
       const others = game.parties.filter(x => x.id !== p.id);
       if (others.length === 0) return;
@@ -9749,7 +9750,7 @@ export function outlawAllOppositionParties() {
 function openFoundPlayerCoalitionModal(chosenName) {
       const p = getP();
       if (isClosedRegionalParty(p)) {
-        alert(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+        notifyGame(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
         return;
       }
       const cleanName = (chosenName && chosenName.trim() && chosenName.trim().toLowerCase() !== 'non coalizzati')
@@ -9775,13 +9776,13 @@ function openFoundPlayerCoalitionModal(chosenName) {
       const actions = eligiblePartners.slice(0, 8).map(({ o, cmp }) => ({
         label: `🤝 Co-fonda con ${o.name} (${o.short}, ${o.poll.toFixed(1)}% • Compatibilità ${cmp.score}%) — 22 ⚡`,
         fn: () => {
-          if (game.ap < 22) { alert('Servono 22 ⚡ per fondare una nuova coalizione!'); return; }
+          if (game.ap < 22) { notifyGame('Servono 22 ⚡ per fondare una nuova coalizione!'); return; }
           if (o.coalId !== 'none') {
             const curLead = getCoalLeaderParty(o.coalId);
             const curRel = curLead ? getPairRel(o.id, curLead.id) : 60;
             const myRel = getPairRel(o.id, p.id);
             if (curRel > myRel + 8 && (game.allySatisfaction[o.id] || 70) >= 50) {
-              alert(`❌ ${o.leader} rifiuta: ${o.short} è ancora fedele a "${getCoalName(o.coalId)}". Intensifica prima i vertici bilaterali.`);
+              notifyGame(`❌ ${o.leader} rifiuta: ${o.short} è ancora fedele a "${getCoalName(o.coalId)}". Intensifica prima i vertici bilaterali.`);
               return;
             }
           }
@@ -9821,7 +9822,7 @@ function openFoundPlayerCoalitionModal(chosenName) {
 export function renamePlayerCoalition() {
       if (game.isRetired || (game.president.isPlayer && game.stateForm !== 'presidenziale')) return;
       if (game.partyRole !== 'secretary') {
-        alert("❌ Prerogativa del segretario:\nSolo il Segretario Nazionale del partito capofila può fondare o rinominare una coalizione!");
+        notifyGame("❌ Prerogativa del segretario:\nSolo il Segretario Nazionale del partito capofila può fondare o rinominare una coalizione!");
         return;
       }
       const p = getP();
@@ -9852,7 +9853,7 @@ export function renamePlayerCoalition() {
 export function leaveCurrentCoalition() {
       if (game.isRetired || (game.president.isPlayer && game.stateForm !== 'presidenziale')) return;
       if (game.partyRole !== 'secretary') {
-        alert(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi rompere le alleanze nazionali del partito! Questa decisione spetta al Segretario (${getP().leader}).`);
+        notifyGame(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi rompere le alleanze nazionali del partito! Questa decisione spetta al Segretario (${getP().leader}).`);
         return;
       }
       const p = getP();
@@ -9866,25 +9867,25 @@ export function leaveCurrentCoalition() {
 export function diploAct(targetId, mode) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ costituzionale del quirinale:\nIl Capo dello Stato è super partes e non stringe alleanze né attacca i partiti politici!");
+        notifyGame("❌ NeutralitÀ costituzionale del quirinale:\nIl Capo dello Stato è super partes e non stringe alleanze né attacca i partiti politici!");
         return;
       }
       if ((mode === 'invite' || mode === 'liftVeto') && game.partyRole === 'member') {
-        alert(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente puoi tenere incontri o dibattiti, ma i patti di coalizione e la rimozione dei veti spettano al Segretario (${getP().leader})!`);
+        notifyGame(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente puoi tenere incontri o dibattiti, ma i patti di coalizione e la rimozione dei veti spettano al Segretario (${getP().leader})!`);
         return;
       }
       const p = getP();
       const o = game.parties.find(x => x.id === targetId);
       if (!o) return;
       if (mode === 'summit') {
-        if (game.ap < 12) { alert("Servono 12 ⚡!"); return; }
+        if (game.ap < 12) { notifyGame("Servono 12 ⚡!"); return; }
         if (!useTurnAction(`diplo_summit_${targetId}`, `Vertice con ${o.short}`)) return;
         game.ap -= 12;
         adjPairRel(p.id, o.id, 12);
         recalcDynamicVetoes();
         addFeed(`🤝 Vertice bilaterale tra ${game.leader.name} e ${o.leader} (${o.short}): +12 relazione bilaterale.`);
       } else if (mode === 'liftVeto') {
-        if (game.ap < 20) { alert("Servono 20 ⚡ per siglare il Patto di Disgelo!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡ per siglare il Patto di Disgelo!"); return; }
         if (!useTurnAction(`diplo_lift_${targetId}`, `Patto di Disgelo con ${o.short}`)) return;
         game.ap -= 20;
         p.vetoes = (p.vetoes || []).filter(v => v !== o.id);
@@ -9894,7 +9895,7 @@ export function diploAct(targetId, mode) {
         adjPairRel(p.id, o.id, 18);
         addFeed(`🕊️ <strong>Patto di disgelo storico:</strong> Grazie alla convergenza programmatica, <strong>${p.short}</strong> e <strong>${o.short}</strong> rimuovono i veti incrociati!`);
       } else if (mode === 'attack') {
-        if (game.ap < 10) { alert("Servono 10 ⚡!"); return; }
+        if (game.ap < 10) { notifyGame("Servono 10 ⚡!"); return; }
         if (!useTurnAction(`diplo_attack_${targetId}`, `Attacco politico a ${o.short}`)) return;
         game.ap -= 10;
         adjPairRel(p.id, o.id, -15);
@@ -9903,22 +9904,22 @@ export function diploAct(targetId, mode) {
         addFeed(`⚔️ Duro scontro politico tra ${game.leader.name} e ${o.leader} (${o.short}): cala il feeling ma si compatta la base.`);
       } else if (mode === 'invite') {
         if (isClosedRegionalParty(p) || isClosedRegionalParty(o)) {
-          alert(`❌ Partito regionale chiuso:\n${isClosedRegionalParty(o) ? o.short : p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+          notifyGame(`❌ Partito regionale chiuso:\n${isClosedRegionalParty(o) ? o.short : p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
           return;
         }
         if (p.coalId !== 'none' && !isPlayerCoalitionMajoritySecretary(p.coalId)) {
           const cLead = getCoalLeaderParty(p.coalId);
-          alert(`❌ PREROGATIVA DEL PARTITO CAPOFILA:\nGli inviti a entrare in "${getCoalName(p.coalId)}" spettano esclusivamente al Segretario del partito di maggioranza della coalizione (${cLead ? `${cLead.leader}, ${cLead.short}` : 'capofila'}).`);
+          notifyGame(`❌ PREROGATIVA DEL PARTITO CAPOFILA:\nGli inviti a entrare in "${getCoalName(p.coalId)}" spettano esclusivamente al Segretario del partito di maggioranza della coalizione (${cLead ? `${cLead.leader}, ${cLead.short}` : 'capofila'}).`);
           return;
         }
-        if (game.ap < 22) { alert("Servono 22 ⚡!"); return; }
+        if (game.ap < 22) { notifyGame("Servono 22 ⚡!"); return; }
         const comp = computeCompat(p, o);
         if (comp.vetoed) {
-          alert(`❌ Invito respinto: Tra ${p.short} e ${o.short} vige un veto insormontabile! Sigla prima un Patto di Disgelo.`);
+          notifyGame(`❌ Invito respinto: Tra ${p.short} e ${o.short} vige un veto insormontabile! Sigla prima un Patto di Disgelo.`);
           return;
         }
         if (comp.score < 48) {
-          alert(`❌ Invito respinto: L'affinità programmatica tra ${p.short} e ${o.short} è insufficiente (${comp.score}%). Serve almeno il 48% di convergenza sui dossier chiave per federarsi.`);
+          notifyGame(`❌ Invito respinto: L'affinità programmatica tra ${p.short} e ${o.short} è insufficiente (${comp.score}%). Serve almeno il 48% di convergenza sui dossier chiave per federarsi.`);
           return;
         }
         if (o.coalId !== 'none') {
@@ -9926,7 +9927,7 @@ export function diploAct(targetId, mode) {
           const curRel = curLead ? getPairRel(o.id, curLead.id) : 60;
           const myRel = getPairRel(o.id, p.id);
           if (curRel > myRel + 8 && (game.allySatisfaction[o.id] || 70) >= 50) {
-            alert(`❌ Invito respinto: ${o.leader} rifiuta l'invito: ${o.short} è fedele all'alleanza "${getCoalName(o.coalId)}" (Relazione con alleati: ${curRel} vs con te: ${myRel}). Riduci la compatibilità dei loro vertici o intensifica i contatti bilaterali prima di riprovare.`);
+            notifyGame(`❌ Invito respinto: ${o.leader} rifiuta l'invito: ${o.short} è fedele all'alleanza "${getCoalName(o.coalId)}" (Relazione con alleati: ${curRel} vs con te: ${myRel}). Riduci la compatibilità dei loro vertici o intensifica i contatti bilaterali prima di riprovare.`);
             return;
           }
         }
@@ -9966,7 +9967,7 @@ export function playerMinistryAction(mode) {
       if (!myMin || game.isImprisoned) return;
       const p = getP();
       if (mode === 'directive') {
-        if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡!"); return; }
         if (!useTurnAction('min_directive', 'Direttiva Ministeriale')) return;
         game.ap -= 18;
         adjustPlayerReputation(1, 'Direttiva ministeriale');
@@ -9977,7 +9978,7 @@ export function playerMinistryAction(mode) {
         }
         addFeed(`💼 <strong>Direttiva del ${myMin.ministry.name.toUpperCase()}:</strong> Il Ministro <strong>${game.leader.name}</strong> firma un decreto attuativo di grande impatto (+1 Reputazione)!`, 'ok');
       } else if (mode === 'funds') {
-        if (game.ap < 20 || game.funds < 25) { alert("Servono € 25k e 20 ⚡!"); return; }
+        if (game.ap < 20 || game.funds < 25) { notifyGame("Servono € 25k e 20 ⚡!"); return; }
         if (!useTurnAction('min_funds', 'Sblocco Cantieri del Ministero')) return;
         game.ap -= 20;
         applyFundsDelta(-25, { source: "Cantieri ministero", feedFn: addFeed });
@@ -9986,7 +9987,7 @@ export function playerMinistryAction(mode) {
         game.govStability = Math.min(100, game.govStability + 4);
         addFeed(`🏗️ <strong>Piano D'INVESTIMENTO del ${myMin.ministry.name.toUpperCase()}:</strong> Il Ministro <strong>${game.leader.name}</strong> sblocca i cantieri del dicastero (+0.08% PIL, +4% Stabilità)!`, 'ok');
       } else if (mode === 'media') {
-        if (game.ap < 14) { alert("Servono 14 ⚡!"); return; }
+        if (game.ap < 14) { notifyGame("Servono 14 ⚡!"); return; }
         if (!useTurnAction('min_media', 'Conferenza Stampa al Ministero')) return;
         game.ap -= 14;
         if (p.id !== 'ind') p.credibility = Math.min(100, (p.credibility || 75) + 4);
@@ -10005,27 +10006,27 @@ export function callSpeakerElectionVote(chamberType) {
       const pol = POLITICIANS.find(x => x.id === selEl.value);
       if (!pol) return;
       if (!isPoliticianActive(pol)) {
-        alert(`${pol.name} non è più in attività politica e non può essere eletto.`);
+        notifyGame(`${pol.name} non è più in attività politica e non può essere eletto.`);
         renderMinTab();
         return;
       }
 
       const curSpeaker = chamberType === 'senate' ? game.senateSpeaker : game.chamberSpeaker;
       if (curSpeaker && curSpeaker.id === pol.id) {
-        alert(`${pol.name} ricopre già questa carica!`);
+        notifyGame(`${pol.name} ricopre già questa carica!`);
         return;
       }
 
       // Punto 2 v6.2: Controllo rigoroso contro il cumulo delle cariche!
       const conflict = getPersonCurrentOffice(pol, chamberType, false);
       if (conflict) {
-        alert(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Scegli una personalità libera da altri incarichi istituzionali o ministeriali!`);
+        notifyGame(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Scegli una personalità libera da altri incarichi istituzionali o ministeriali!`);
         renderMinTab();
         return;
       }
 
       const cost = game.isDictatorship ? 15 : 25;
-      if (game.ap < cost) { alert(`Servono ${cost} ⚡ per convocare l'Aula ed eleggere il nuovo Presidente!`); return; }
+      if (game.ap < cost) { notifyGame(`Servono ${cost} ⚡ per convocare l'Aula ed eleggere il nuovo Presidente!`); return; }
       if (!useTurnAction('speaker_vote_' + chamberType, `Voto Presidente ${chamberType==='senate'?'Senato':'Camera'}`)) return;
       game.ap -= cost;
 
@@ -10097,19 +10098,19 @@ export function assignMin(minId, polId) {
       // PUNTO 2 (1.8.1): Prerogativa esclusiva del Presidente del Consiglio
       const isPlayerPM = (game.currentPM === game.leader.name || game.currentPM === `${game.leader.name} (Tecnico)`);
       if (!isPlayerPM) {
-        alert("❌ Prerogativa costituzionale esclusiva:\nSolo il Presidente del governo può proporre la nomina e il rimpasto dei Ministri del governo!");
+        notifyGame("❌ Prerogativa costituzionale esclusiva:\nSolo il Presidente del governo può proporre la nomina e il rimpasto dei Ministri del governo!");
         return;
       }
       if (game.isRetired) {
-        alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi nominare ministri!");
+        notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi nominare ministri!");
         return;
       }
-      if (game.ap < 12) { alert("Servono 12 ⚡ per un rimpasto ministeriale!"); return; }
+      if (game.ap < 12) { notifyGame("Servono 12 ⚡ per un rimpasto ministeriale!"); return; }
       const pol = POLITICIANS.find(x => x.id === polId);
       const mInfo = MINISTRIES.find(m => m.id === minId);
       if (!pol || !mInfo) return;
       if (!isPoliticianActive(pol)) {
-        alert(`${pol.name} non è più in attività politica e non può essere nominato Ministro.`);
+        notifyGame(`${pol.name} non è più in attività politica e non può essere nominato Ministro.`);
         renderMinTab();
         return;
       }
@@ -10117,7 +10118,7 @@ export function assignMin(minId, polId) {
       // Punto 2 v6.2: Controllo rigoroso contro il cumulo delle cariche!
       const conflict = getPersonCurrentOffice(pol, minId, false);
       if (conflict) {
-        alert(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Ogni personalità può avere una sola carica istituzionale o ministeriale!`);
+        notifyGame(`⛔ Cumulo delle cariche vietato! ${pol.name} ricopre già l'incarico di "${conflict}". Ogni personalità può avere una sola carica istituzionale o ministeriale!`);
         renderMinTab();
         return;
       }
@@ -10125,7 +10126,7 @@ export function assignMin(minId, polId) {
       // Verifica che il candidato appartenga davvero alla maggioranza di governo o sia un tecnico
       const candParty = game.parties.find(x => x.id === pol.partyId);
       if (pol.partyId !== 'tech' && (!candParty || !candParty.inGov)) {
-        alert("Nella realtà costituzionale non puoi nominare Ministro un esponente di un partito che siede all'Opposizione!");
+        notifyGame("Nella realtà costituzionale non puoi nominare Ministro un esponente di un partito che siede all'Opposizione!");
         return;
       }
 
@@ -10133,7 +10134,7 @@ export function assignMin(minId, polId) {
 
       if (!game.isDictatorship && game.stateForm !== 'presidenziale' && (minId === 'mef' || minId === 'esteri' || minId === 'giustizia') && pol.comp < 68 && game.president.trust < 70 && !game.president.isPlayer) {
         game.president.trust = Math.max(15, game.president.trust - 10);
-        alert(`⚠️ AltolÀ del quirinale: Il Capo dello Stato ${game.president.name} oppone rilievi costituzionali sulla nomina di ${pol.name} a ${mInfo.name}!`);
+        notifyGame(`⚠️ AltolÀ del quirinale: Il Capo dello Stato ${game.president.name} oppone rilievi costituzionali sulla nomina di ${pol.name} a ${mInfo.name}!`);
         addFeed(`🏛️ <strong>Rilievo del Quirinale:</strong> Il Capo dello Stato blocca la nomina di ${pol.name} a ${mInfo.name}!`, 'cr');
         updateAllUI();
         return;
@@ -10179,17 +10180,17 @@ export function updateBudgetPreview() {
 export function executeGovDecree(decreeId) {
       if (game.isImprisoned) return;
       const p = getP();
-      if (!p.inGov) { alert("Solo il Governo in carica può emanare Decreti-Legge da Palazzo Chigi!"); return; }
+      if (!p.inGov) { notifyGame("Solo il Governo in carica può emanare Decreti-Legge da Palazzo Chigi!"); return; }
       const dec = EXEC_DECREES.find(x => x.id === decreeId);
       if (!dec) return;
       if (game.ap < dec.costAP) {
-        alert(`Servono ${dec.costAP} ⚡ di Capitale Politico per varare questo Decreto-Legge in governo!`);
+        notifyGame(`Servono ${dec.costAP} ⚡ di Capitale Politico per varare questo Decreto-Legge in governo!`);
         return;
       }
       const curDef = computeStructuralDeficit(game.budget, game.defenseSpendGDP, game.fiscalAdjustment);
       const decImpact = Number(dec.deficitImpact) || 0;
       if (!game.isDictatorship && decImpact > 0 && (curDef + decImpact) > 6.5) {
-        alert(`⚖️ Rilievo della ragioneria generale E del quirinale:`);
+        notifyGame(`⚖️ Rilievo della ragioneria generale E del quirinale:`);
         return;
       }
       if (!useTurnAction('exec_dec_' + decreeId, dec.title)) return;
@@ -10225,22 +10226,22 @@ export function executeGovDecree(decreeId) {
 export function proposeConstitutionalReform(targetFormId) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale (Artt. 87 e 138 Cost.):\nIl Capo dello Stato è garante della Costituzione vigente e non ha iniziativa di revisione costituzionale in Parlamento!");
+        notifyGame("❌ Prerogativa costituzionale (Artt. 87 e 138 Cost.):\nIl Capo dello Stato è garante della Costituzione vigente e non ha iniziativa di revisione costituzionale in Parlamento!");
         return;
       }
       const pCheck = getP();
       if (!game.isDictatorship && pCheck.seats === 0 && normPolName(game.currentPM) !== normPolName(game.leader.name) && !getPlayerMinistry()) {
-        alert("❌ Prerogativa parlamentare (Artt. 71 e 138 Cost.):\nPer depositare un Disegno di Legge Costituzionale in Parlamento occorre disporre di rappresentanza parlamentare o far parte del Governo!");
+        notifyGame("❌ Prerogativa parlamentare (Artt. 71 e 138 Cost.):\nPer depositare un Disegno di Legge Costituzionale in Parlamento occorre disporre di rappresentanza parlamentare o far parte del Governo!");
         return;
       }
       if (!game.isDictatorship && game.partyRole === 'member' && normPolName(game.currentPM) !== normPolName(game.leader.name) && !getPlayerMinistry()) {
-        alert(`❌ Disciplina dei gruppi parlamentari:\nCome Capocorrente senza incarichi di Governo non puoi depositare unilateralmente una Riforma Costituzionale dell'Ordinamento dello Stato senza il mandato del Segretario (${pCheck.leader})!`);
+        notifyGame(`❌ Disciplina dei gruppi parlamentari:\nCome Capocorrente senza incarichi di Governo non puoi depositare unilateralmente una Riforma Costituzionale dell'Ordinamento dello Stato senza il mandato del Segretario (${pCheck.leader})!`);
         return;
       }
       const sf = STATE_FORMS.find(s => s.id === targetFormId);
       if (!sf) return;
       const cost = game.isDictatorship ? 25 : 35;
-      if (game.ap < cost) { alert(`Servono ${cost} ⚡ per avviare la Riforma dell'Ordinamento dello Stato!`); return; }
+      if (game.ap < cost) { notifyGame(`Servono ${cost} ⚡ per avviare la Riforma dell'Ordinamento dello Stato!`); return; }
       if (!useTurnAction('const_ref_' + targetFormId, `Riforma Costituzionale (${sf.name})`)) return;
       game.ap -= cost;
 
@@ -10442,18 +10443,18 @@ export function applyStateFormChange(sfOrId, opts = {}) {
 export function prepareCoupAction(type) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Alto tradimento escluso:\nIl Capo dello Stato è Comandante delle Forze Armate e custode della Costituzione: non può preparare operazioni eversive!");
+        notifyGame("❌ Alto tradimento escluso:\nIl Capo dello Stato è Comandante delle Forze Armate e custode della Costituzione: non può preparare operazioni eversive!");
         return;
       }
       if (type === 'security') {
-        if (game.ap < 22 || game.funds < 45) { alert("Servono € 45k e 22 ⚡ per infiltrare i vertici degli apparati di sicurezza!"); return; }
+        if (game.ap < 22 || game.funds < 45) { notifyGame("Servono € 45k e 22 ⚡ per infiltrare i vertici degli apparati di sicurezza!"); return; }
         if (!useTurnAction('coup_prep_sec', 'Infiltra Apparati Sicurezza')) return;
         game.ap -= 22;
         applyFundsDelta(-45, { source: "Infiltrazione apparati", feedFn: addFeed });
         game.militaryLoyalty = Math.min(95, game.militaryLoyalty + 12);
         addFeed(`🪖 <strong>Dossier riservato:</strong> Contatti segreti con alti gradi delle Forze Armate portano la fedeltà degli apparati al ${game.militaryLoyalty}%.`);
       } else {
-        if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡!"); return; }
         if (!useTurnAction('coup_prep_mil', 'Mobilitazione Piazze & Milizie')) return;
         game.ap -= 18;
         game.militaryLoyalty = Math.min(95, game.militaryLoyalty + 7);
@@ -10463,13 +10464,13 @@ export function prepareCoupAction(type) {
     }
 
 export function attemptCoupDetat(chance) {
-      if (game.isImprisoned) { alert("Sei detenuto nel Carcere di Rebibbia! Non puoi tentare un colpo di Stato dalla cella."); return; }
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isImprisoned) { notifyGame("Sei detenuto nel Carcere di Rebibbia! Non puoi tentare un colpo di Stato dalla cella."); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Garante supremo della costituzione:\nIl Capo dello Stato non tenta colpi di Stato!");
+        notifyGame("❌ Garante supremo della costituzione:\nIl Capo dello Stato non tenta colpi di Stato!");
         return;
       }
-      if (game.ap < 45) { alert("Servono 45 ⚡ per lanciare un Colpo di Stato!"); return; }
+      if (game.ap < 45) { notifyGame("Servono 45 ⚡ per lanciare un Colpo di Stato!"); return; }
       game.ap -= 45;
 
       const p = getP();
@@ -10597,7 +10598,7 @@ export function openFailedCoupTrialModal(whyFailed) {
 export function regimeAction(mode) {
       const p = getP();
       if (mode === 'welfare') {
-        if (game.ap < 25 || game.funds < 60) { alert("Servono € 60k e 25 ⚡!"); return; }
+        if (game.ap < 25 || game.funds < 60) { notifyGame("Servono € 60k e 25 ⚡!"); return; }
         if (!useTurnAction('regime_welfare', 'Decreto Sociale del Regime')) return;
         game.ap -= 25;
         applyFundsDelta(-60, { source: "Decreto sociale regime", feedFn: addFeed });
@@ -10606,7 +10607,7 @@ export function regimeAction(mode) {
         game.revoltRisk = Math.max(0, game.revoltRisk - 14);
         addFeed(`🍞 <strong>Decreto popolare del regime:</strong> Sussidi straordinari e calmieri sui prezzi aumentano il consenso (+2.2%) e riducono il rischio rivolta al ${game.revoltRisk}%.`);
       } else if (mode === 'propaganda') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('regime_propaganda', 'Propaganda a Reti Unificate')) return;
         game.ap -= 20;
         applyPersistentPollDelta(game, p.id, 1.2);
@@ -10614,7 +10615,7 @@ export function regimeAction(mode) {
         game.revoltRisk = Math.max(0, game.revoltRisk - 10);
         addFeed(`📺 <strong>Propaganda a reti unificate:</strong> Le celebrazioni nazionali riducono il rischio insurrezione (-10%).`);
       } else if (mode === 'purge') {
-        if (game.ap < 22) { alert("Servono 22 ⚡!"); return; }
+        if (game.ap < 22) { notifyGame("Servono 22 ⚡!"); return; }
         if (!useTurnAction('regime_purge', 'Polizia Segreta & Coprifuoco')) return;
         game.ap -= 22;
         game.militaryLoyalty = Math.min(100, game.militaryLoyalty + 12);
@@ -10623,7 +10624,7 @@ export function regimeAction(mode) {
         recalcPolls(true);
         addFeed(`🕵️ <strong>Stato D'ASSEDIO E polizia segreta:</strong> Repressi i nuclei clandestini (-18% rischio rivolta, +12% fedeltà militare), ma cala la simpatia popolare.`);
       } else if (mode === 'restoreDemo') {
-        if (game.ap < 30) { alert("Servono 30 ⚡!"); return; }
+        if (game.ap < 30) { notifyGame("Servono 30 ⚡!"); return; }
         if (!useTurnAction('regime_restore', 'Ripristino Democrazia')) return;
         game.ap -= 30;
         game.isDictatorship = false;
@@ -10637,7 +10638,7 @@ export function regimeAction(mode) {
 
 export function passBudget() {
       if (game.isImprisoned) return;
-      if (game.ap < 30) { alert("Servono 30 ⚡!"); return; }
+      if (game.ap < 30) { notifyGame("Servono 30 ⚡!"); return; }
       if (!useTurnAction('pass_budget', 'Approva Legge di Bilancio')) return;
       game.ap -= 30;
       // L'approvazione della Legge di Bilancio assorbe metà degli scostamenti una-tantum nella nuova manovra strutturale
@@ -10668,7 +10669,7 @@ export function passBudget() {
 
 export function govVerifica() {
       if (game.isImprisoned) return;
-      if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+      if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
       if (!useTurnAction('gov_verifica', 'Verifica di Maggioranza')) return;
       game.ap -= 20;
       game.govStability = Math.min(100, game.govStability + 15);
@@ -10687,14 +10688,14 @@ export function govVerifica() {
 export function openCrisis() {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non apre crisi politiche di parte! Usa le prerogative del Quirinale nella scheda Emiciclo & Quirinale.");
+        notifyGame("❌ Prerogativa costituzionale:\nIl Capo dello Stato non apre crisi politiche di parte! Usa le prerogative del Quirinale nella scheda Emiciclo & Quirinale.");
         return;
       }
       const p = getP();
       const isPlayerPM = normPolName(game.currentPM) === normPolName(game.leader.name);
 
       if (!isPlayerPM && game.partyRole === 'member') {
-        alert(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi ritirare unilateralmente la delegazione di ${p.short} dal Governo! Questa decisione appartiene al Segretario Nazionale (${p.leader}) o al Premier.`);
+        notifyGame(`❌ Prerogativa del segretario nazionale:\nCome Capocorrente non puoi ritirare unilateralmente la delegazione di ${p.short} dal Governo! Questa decisione appartiene al Segretario Nazionale (${p.leader}) o al Premier.`);
         return;
       }
 
@@ -10703,7 +10704,7 @@ export function openCrisis() {
         if (game.president.isPlayer || isPlayerPM) {
           openManualGovernmentFormationModal(game.parties.filter(x => x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId, { isReshuffle: true });
         } else {
-          alert("🦅 Separazione dei poteri (Repubblica Presidenziale):\nNel Presidenzialismo solo il Capo dello Stato eletto dal popolo può nominare o rimpastare i Ministri del governo!");
+          notifyGame("🦅 Separazione dei poteri (Repubblica Presidenziale):\nNel Presidenzialismo solo il Capo dello Stato eletto dal popolo può nominare o rimpastare i Ministri del governo!");
         }
         return;
       }
@@ -10837,15 +10838,15 @@ export function openCrisis() {
 export function oppHearing() {
       if (game.isImprisoned) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non partecipa al Question Time d'opposizione contro il Governo!");
+        notifyGame("❌ Prerogativa costituzionale:\nIl Capo dello Stato non partecipa al Question Time d'opposizione contro il Governo!");
         return;
       }
       const p = getP();
       if (p.seats === 0) {
-        alert("❌ Nessun seggio in parlamento:\nNon hai deputati a Montecitorio (0 seggi)!\nIl Question Time e le interrogazioni a risposta immediata sono riservate ai parlamentari eletti.\nUsa i comizi territoriali e i social media per fare opposizione civica.");
+        notifyGame("❌ Nessun seggio in parlamento:\nNon hai deputati a Montecitorio (0 seggi)!\nIl Question Time e le interrogazioni a risposta immediata sono riservate ai parlamentari eletti.\nUsa i comizi territoriali e i social media per fare opposizione civica.");
         return;
       }
-      if (game.ap < 15) { alert("Servono 15 ⚡!"); return; }
+      if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
       if (!useTurnAction('opp_hearing', 'Question Time a Montecitorio')) return;
       game.ap -= 15;
       game.govStability = Math.max(5, game.govStability - 7);
@@ -10866,15 +10867,15 @@ export function oppHearing() {
 export function oppFilibuster() {
       if (game.isImprisoned) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non può condurre ostruzionismo parlamentare contro i decreti del Governo!");
+        notifyGame("❌ Prerogativa costituzionale:\nIl Capo dello Stato non può condurre ostruzionismo parlamentare contro i decreti del Governo!");
         return;
       }
       const p = getP();
       if (p.seats === 0) {
-        alert("❌ Nessun seggio in parlamento:\nNon hai deputati nelle Commissioni parlamentari (0 seggi)!\nL'ostruzionismo tecnico richiede di depositare sub-emendamenti d'Aula da parte di eletti.");
+        notifyGame("❌ Nessun seggio in parlamento:\nNon hai deputati nelle Commissioni parlamentari (0 seggi)!\nL'ostruzionismo tecnico richiede di depositare sub-emendamenti d'Aula da parte di eletti.");
         return;
       }
-      if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+      if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
       if (!useTurnAction('opp_filibuster', 'Ostruzionismo in Commissione Bilancio')) return;
       game.ap -= 20;
       game.govStability = Math.max(5, game.govStability - 11);
@@ -10896,18 +10897,18 @@ export function tableSfiducia() {
 
       // PUNTO 9 (1.8): Il Presidente della Repubblica è garante neutrale super partes e non può sfiduciare il Governo!
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato rappresenti l'unità nazionale e sei super partes!\nNon puoi presentare mozioni di sfiducia parlamentari contro il Governo.");
+        notifyGame("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato rappresenti l'unità nazionale e sei super partes!\nNon puoi presentare mozioni di sfiducia parlamentari contro il Governo.");
         return;
       }
 
       // PUNTO 21 (1.7): Nella Repubblica Presidenziale vige la separazione dei poteri: il Parlamento NON può sfiduciare il Presidente eletto dal popolo!
       if (game.stateForm === 'presidenziale') {
-        alert("🦅 Separazione costituzionale dei poteri (Repubblica Presidenziale):");
+        notifyGame("🦅 Separazione costituzionale dei poteri (Repubblica Presidenziale):");
         return;
       }
 
       if (p.seats === 0) {
-        alert("❌ Prerogativa costituzionale:\nNon hai deputati a Montecitorio (0 seggi)!\n, la mozione di sfiducia deve essere sottoscritta da almeno un decimo dei componenti della Camera (almeno 40 deputati). Non può essere presentata da forze extra-parlamentari.");
+        notifyGame("❌ Prerogativa costituzionale:\nNon hai deputati a Montecitorio (0 seggi)!\n, la mozione di sfiducia deve essere sottoscritta da almeno un decimo dei componenti della Camera (almeno 40 deputati). Non può essere presentata da forze extra-parlamentari.");
         return;
       }
 
@@ -10921,17 +10922,17 @@ export function tableSfiducia() {
       const reqSignatories = game.stateForm === 'assembleare' ? 25 : 40;
       const signatories = Math.max(p.seats, altSeats);
       if (signatories < reqSignatories) {
-        alert(`❌ Quorum di firme insufficiente:\nL'ordinamento vigente richiede che la mozione di sfiducia sia firmata da almeno ${reqSignatories} deputati su 400!\nIl tuo gruppo e gli alleati compatibili d'opposizione raccolgono solo ${signatories}/${reqSignatories} firme. Costruisci prima intese parlamentari con altri gruppi d'opposizione!`);
+        notifyGame(`❌ Quorum di firme insufficiente:\nL'ordinamento vigente richiede che la mozione di sfiducia sia firmata da almeno ${reqSignatories} deputati su 400!\nIl tuo gruppo e gli alleati compatibili d'opposizione raccolgono solo ${signatories}/${reqSignatories} firme. Costruisci prima intese parlamentari con altri gruppi d'opposizione!`);
         return;
       }
 
       // PUNTO 21 (1.7): Nel Cancellierato vige la SFIDUCIA COSTRUTTIVA (Art. 67 Grundgesetz): ammissibile solo se l'opposizione ha >= 201 seggi per eleggere contestualmente il nuovo Cancelliere!
       if (game.stateForm === 'cancellierato' && altSeats < 201) {
-        alert(`⚖️ Sfiducia costruttiva inammissibile (Ordinamento del Cancellierato):`);
+        notifyGame(`⚖️ Sfiducia costruttiva inammissibile (Ordinamento del Cancellierato):`);
         return;
       }
 
-      if (game.ap < 30) { alert("Servono 30 ⚡!"); return; }
+      if (game.ap < 30) { notifyGame("Servono 30 ⚡!"); return; }
       if (!useTurnAction('table_sfiducia', 'Mozione di Sfiducia al Governo')) return;
       game.ap -= 30;
       const oppSeats = game.parties.filter(x => !x.inGov).reduce((s,x)=>s+x.seats, 0);
@@ -11045,14 +11046,14 @@ export function changeForeignRel(powerId, delta) {
 export function foreignAction(powerId, mode) {
       const p = getP();
       if ((!p.inGov && !game.isDictatorship) || game.isImprisoned) {
-        alert("Solo chi è al Governo può gestire i rapporti diplomatici ufficiali della Repubblica Italiana!");
+        notifyGame("Solo chi è al Governo può gestire i rapporti diplomatici ufficiali della Repubblica Italiana!");
         return;
       }
       const fp = FOREIGN_POWERS.find(x => x.id === powerId);
       if (!fp) return;
 
       if (mode === 'summit') {
-        if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡!"); return; }
         if (!useTurnAction(`for_summit_${powerId}`, `Vertice con ${fp.country}`)) return;
         game.ap -= 18;
         changeForeignRel(powerId, +14);
@@ -11061,14 +11062,14 @@ export function foreignAction(powerId, mode) {
         if (powerId === 'eu_com' || powerId === 'usa') game.spread = Math.max(60, game.spread - 8);
         addFeed(`✈️ <strong>Vertice diplomatico con ${fp.flag} ${fp.leader.toUpperCase()}:</strong> Il Governo rafforza l'asse con ${fp.country} (+14). Reazione irritata di <strong>${rivalNames || 'cancellerie rivali'}</strong>, le cui relazioni con Roma calano!`);
       } else if (mode === 'trade') {
-        if (game.ap < 15) { alert("Servono 15 ⚡!"); return; }
+        if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
         if (!useTurnAction(`for_trade_${powerId}`, `Accordo con ${fp.country}`)) return;
         game.ap -= 15;
         changeForeignRel(powerId, +9);
         game.gdp = Math.min(3.5, +(game.gdp + 0.08).toFixed(2));
         addFeed(`🚢 <strong>Partnership commerciale ed energetica con ${fp.flag} ${fp.country}:</strong> Cresce il PIL (+0.08%), ma si raffreddano i rapporti coi blocchi geopolitici rivali.`);
       } else if (mode === 'sanction') {
-        if (game.ap < 14) { alert("Servono 14 ⚡!"); return; }
+        if (game.ap < 14) { notifyGame("Servono 14 ⚡!"); return; }
         if (!useTurnAction(`for_sanction_${powerId}`, `Sanzioni a ${fp.country}`)) return;
         game.ap -= 14;
         changeForeignRel(powerId, -16);
@@ -11081,11 +11082,11 @@ export function foreignAction(powerId, mode) {
 export function euAction(mode) {
       const p = getP();
       if ((!p.inGov && !game.isDictatorship) || game.isImprisoned) {
-        alert("Solo il Governo in carica può negoziare il PNRR o porre il veto al Consiglio Europeo!");
+        notifyGame("Solo il Governo in carica può negoziare il PNRR o porre il veto al Consiglio Europeo!");
         return;
       }
       if (mode === 'pnrr') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('eu_pnrr', 'Sblocca Rata PNRR')) return;
         game.ap -= 20;
         changeForeignRel('eu_com', +10);
@@ -11094,7 +11095,7 @@ export function euAction(mode) {
         game.gdp = Math.min(3.5, +(game.gdp + 0.12).toFixed(2));
         addFeed(`💶 <strong>Intesa con Bruxelles:</strong> Sbloccata la nuova rata del PNRR (+0.12% PIL, -14 pt Spread).`);
       } else if (mode === 'veto') {
-        if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡!"); return; }
         if (!useTurnAction('eu_veto', 'Veto Italiano a Bruxelles')) return;
         game.ap -= 18;
         changeForeignRel('eu_com', -14);
@@ -11111,11 +11112,11 @@ export function euAction(mode) {
 export function natoAction(mode) {
       const p = getP();
       if ((!p.inGov && !game.isDictatorship) || game.isImprisoned) {
-        alert("Solo il Governo in carica può modificare il bilancio della Difesa NATO!");
+        notifyGame("Solo il Governo in carica può modificare il bilancio della Difesa NATO!");
         return;
       }
       if (mode === 'boost2pct') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('nato_boost', 'Spesa Difesa NATO')) return;
         game.ap -= 20;
         game.defenseSpendGDP = +(Math.min(3.0, game.defenseSpendGDP + 0.35)).toFixed(2);
@@ -11124,7 +11125,7 @@ export function natoAction(mode) {
         changeForeignRel('ukraine', +10);
         addFeed(`🪖 <strong>VERTICE NATO:</strong> L'Italia porta la spesa per la Difesa al <strong>${game.defenseSpendGDP}% del PIL</strong>. Plauso di Washington e Zelensky, dura nota di Mosca!`);
       } else if (mode === 'cutSpend') {
-        if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡!"); return; }
         if (!useTurnAction('nato_cut', 'Taglio Spese Militari NATO')) return;
         game.ap -= 18;
         game.defenseSpendGDP = +(Math.max(0.9, game.defenseSpendGDP - 0.30)).toFixed(2);
@@ -11140,30 +11141,30 @@ export function natoAction(mode) {
 
 export function launchExitReferendum(type) {
       const p = getP();
-      if (game.isRetired) { alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
+      if (game.isRetired) { notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva!"); return; }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato non può promuovere unilateralmente la denuncia dei Trattati Internazionali!");
+        notifyGame("❌ Prerogativa costituzionale:\nIl Capo dello Stato non può promuovere unilateralmente la denuncia dei Trattati Internazionali!");
         return;
       }
       if ((!p.inGov && !game.isDictatorship) || game.isImprisoned) {
-        alert("Solo il Governo in carica può attivare la procedura di denuncia dei Trattati UE/NATO!");
+        notifyGame("Solo il Governo in carica può attivare la procedura di denuncia dei Trattati UE/NATO!");
         return;
       }
       if (type === 'eu' || type === 'nato') {
         if (game.activeReferendum) {
-          alert(`⏳ C'è già una Campagna Referendaria in corso (${game.activeReferendum.title})! Attendi la chiusura delle urne tra ${game.activeReferendum.daysLeft} giorni.`);
+          notifyGame(`⏳ C'è già una Campagna Referendaria in corso (${game.activeReferendum.title})! Attendi la chiusura delle urne tra ${game.activeReferendum.daysLeft} giorni.`);
           return;
         }
         const cdKey = 'treaty_' + type;
         const cdLeft = Math.max(0, (game.referendumCooldowns[cdKey] || 0) - game.turn);
         if (cdLeft > 0) {
-          alert(`⛔ Su questo Trattato Internazionale si è già tenuto un referendum di recente! Attendi ${cdLeft} giorni.`);
+          notifyGame(`⛔ Su questo Trattato Internazionale si è già tenuto un referendum di recente! Attendi ${cdLeft} giorni.`);
           return;
         }
       }
       const reqAP = game.stateForm === 'assembleare' ? 20 : 35;
       const campDays = game.stateForm === 'assembleare' ? 15 : 30;
-      if (game.ap < reqAP) { alert(`Servono ${reqAP} ⚡ per indire un Referendum sui Trattati Internazionali!`); return; }
+      if (game.ap < reqAP) { notifyGame(`Servono ${reqAP} ⚡ per indire un Referendum sui Trattati Internazionali!`); return; }
       if (!useTurnAction('treaty_ref_' + type, 'Referendum Trattati Internazionali')) return;
       game.ap -= reqAP;
 
@@ -11272,19 +11273,19 @@ export function launchExitReferendum(type) {
 export function investReg(regId, type) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ NeutralitÀ costituzionale del quirinale:\nIl Capo dello Stato non tiene comizi elettorali né inaugura sedi di partito nelle Regioni!");
+        notifyGame("❌ NeutralitÀ costituzionale del quirinale:\nIl Capo dello Stato non tiene comizi elettorali né inaugura sedi di partito nelle Regioni!");
         return;
       }
       const cdLeft = Math.max(0, (game.regCooldowns[regId] || 0) - game.turn);
       if (cdLeft > 0) {
-        alert(`⏳ Hai già svolto un'iniziativa organizzativa in ${regId} questa settimana! Potrai intervenire di nuovo in questa regione tra ${cdLeft} giorni.`);
+        notifyGame(`⏳ Hai già svolto un'iniziativa organizzativa in ${regId} questa settimana! Potrai intervenire di nuovo in questa regione tra ${cdLeft} giorni.`);
         return;
       }
       if (!game.regOrg[regId] || typeof game.regOrg[regId] !== 'object') game.regOrg[regId] = {};
       const curOrg = game.regOrg[regId][game.playerPartyId] || 50;
 
       if (type === 'comizio') {
-        if (game.ap < 22 || game.funds < 15) { alert("Servono € 15k e 22 ⚡ per organizzare un Comizio Regionale!"); return; }
+        if (game.ap < 22 || game.funds < 15) { notifyGame("Servono € 15k e 22 ⚡ per organizzare un Comizio Regionale!"); return; }
         if (!useTurnAction('reg_act_' + regId, `Iniziativa in ${regId}`)) return;
         game.ap -= 22;
         applyFundsDelta(-15, { source: "Comizio regionale", feedFn: addFeed });
@@ -11295,7 +11296,7 @@ export function investReg(regId, type) {
         if (p.id !== 'ind') p.orgStrength = Math.min(100, +(p.orgStrength + 0.25).toFixed(2));
         addFeed(`🎤 Comizio regionale di ${game.leader.name} in <strong>${regId}</strong> (+${gain} Radicamento territoriale; prossimo evento in regione tra 7 giorni).`);
       } else {
-        if (game.funds < 55 || game.ap < 25) { alert("Servono € 55k e 25 ⚡ per inaugurare nuove Sedi Provinciali!"); return; }
+        if (game.funds < 55 || game.ap < 25) { notifyGame("Servono € 55k e 25 ⚡ per inaugurare nuove Sedi Provinciali!"); return; }
         if (!useTurnAction('reg_act_' + regId, `Apertura Sedi in ${regId}`)) return;
         applyFundsDelta(-55, { source: "Sedi provinciali", feedFn: addFeed });
         game.ap -= 25;
@@ -11978,7 +11979,7 @@ export function openRegionalElectionModal(regId, isEarly = false) {
         btn.innerHTML = `<strong>${st.l}</strong><span>${st.d}</span>`;
         btn.onclick = () => {
           if (game.ap < st.costAP || game.funds < st.costFunds) {
-            alert(`Risorse insufficienti! Servono ${st.costAP} ⚡ e € ${st.costFunds}k.`);
+            notifyGame(`Risorse insufficienti! Servono ${st.costAP} ⚡ e € ${st.costFunds}k.`);
             return;
           }
           game.ap -= st.costAP;
@@ -12148,7 +12149,7 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
 export function regionalGovAction(regId, mode) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIl Capo dello Stato rappresenta l'unità nazionale e non interferisce nelle giunte regionali né designa candidati alle elezioni regionali!");
+        notifyGame("❌ Prerogativa costituzionale:\nIl Capo dello Stato rappresenta l'unità nazionale e non interferisce nelle giunte regionali né designa candidati alle elezioni regionali!");
         return;
       }
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
@@ -12156,7 +12157,7 @@ export function regionalGovAction(regId, mode) {
       const p = getP();
 
       if (mode === 'pact') {
-        if (game.ap < 16) { alert("Servono 16 ⚡ per siglare un Patto Istituzionale col Governatore!"); return; }
+        if (game.ap < 16) { notifyGame("Servono 16 ⚡ per siglare un Patto Istituzionale col Governatore!"); return; }
         if (!useTurnAction(`reg_pact_${regId}`, `Patto Istituzionale in ${regId}`)) return;
         game.ap -= 16;
         gov.approval = Math.min(88, (gov.approval || 55) + 5);
@@ -12166,7 +12167,7 @@ export function regionalGovAction(regId, mode) {
         game.govStability = Math.min(100, game.govStability + 2);
         addFeed(`🤝 <strong>Intesa STATO-REGIONE in ${regId.toUpperCase()}:</strong> Accordo su sanità e infrastrutture col Governatore <strong>${gov.name}</strong> (+5% Gradimento Governatore, +3 Radicamento in ${regId}).`, 'ok');
       } else if (mode === 'challenge_gov') {
-        if (game.ap < 18) { alert("Servono 18 ⚡ per lanciare un'offensiva politica contro la Giunta Regionale!"); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡ per lanciare un'offensiva politica contro la Giunta Regionale!"); return; }
         if (!useTurnAction(`reg_chal_${regId}`, `Inchiesta Politica sulla Giunta ${regId}`)) return;
         game.ap -= 18;
         gov.approval = Math.max(18, (gov.approval || 55) - 7);
@@ -12184,11 +12185,11 @@ export function regionalGovAction(regId, mode) {
 
 export function proposeRegionalCandidateModal(regId) {
       if (game.isRetired) {
-        alert("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi proporre candidature!");
+        notifyGame("❌ ModalitÀ spettatore:\nSei ritirato dalla vita politica attiva e non puoi proporre candidature!");
         return;
       }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        alert("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato sei super partes e non puoi designare o proporre candidati alla Presidenza di Regione!");
+        notifyGame("❌ Prerogativa costituzionale:\nIn qualità di Capo dello Stato sei super partes e non puoi designare o proporre candidati alla Presidenza di Regione!");
         return;
       }
       const gov = game.governors?.[regId] || INITIAL_GOVERNORS[regId];
@@ -12216,7 +12217,7 @@ export function proposeRegionalCandidateModal(regId) {
           const msg = block.code === 'other_region_governor'
             ? `Sei già Presidente della Regione ${block.regId}: non puoi candidarti in un'altra Regione (${regId}) mentre sei in carica.`
             : `Ricopri già la carica incompatibile di ${block.officeLabel} e non puoi candidarti in ${regId}.`;
-          alert(`⛔ Candidatura non ammessa in ${regId.toUpperCase()}:\n${msg}`);
+          notifyGame(`⛔ Candidatura non ammessa in ${regId.toUpperCase()}:\n${msg}`);
           return;
         }
         if (!isCandidateEligibleForGovernorship(game.leader.name, regId, { allowResignablePrompt: Boolean(block?.canResignBeforeRunning) })) {
@@ -12230,7 +12231,7 @@ export function proposeRegionalCandidateModal(regId) {
         const isNative = (game.leader.region === regId);
         const minPrest = isNative ? 38 : 48;
         if (getPoliticianReputation(game.leader) < Math.max(48, minPrest - 15)) {
-          alert(`❌ Reputazione insufficiente:\nPer correre da Indipendente in ${regId} serve almeno ${Math.max(48, minPrest - 15)}/100 di Reputazione (attuale: ${getPoliticianReputation(game.leader)}/100).`);
+          notifyGame(`❌ Reputazione insufficiente:\nPer correre da Indipendente in ${regId} serve almeno ${Math.max(48, minPrest - 15)}/100 di Reputazione (attuale: ${getPoliticianReputation(game.leader)}/100).`);
           return;
         }
         const plPol = ensurePlayerInPoliticians();
@@ -12284,7 +12285,7 @@ export function proposeRegionalCandidateModal(regId) {
           const msg = block.code === 'other_region_governor'
             ? `Sei già Presidente della Regione ${block.regId}: non puoi candidarti alla guida di un'altra Regione (${regId}) mentre sei in carica.`
             : `Ricopri già la carica incompatibile di ${block.officeLabel} e non puoi candidarti alla Presidenza della Regione ${regId}.`;
-          alert(`⛔ Candidatura non ammessa in ${regId.toUpperCase()}:\n${msg}`);
+          notifyGame(`⛔ Candidatura non ammessa in ${regId.toUpperCase()}:\n${msg}`);
           return;
         }
         if (!isCandidateEligibleForGovernorship(game.leader.name, regId, { allowResignablePrompt: Boolean(block?.canResignBeforeRunning) })) {
@@ -12503,7 +12504,7 @@ export function proposeRegionalCandidateModal(regId) {
     // =========================================================================
 
 export function quirinaleAudienceAction() {
-      if (game.ap < 15) { alert("Servono 15 ⚡!"); return; }
+      if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
       if (!useTurnAction('quirinale_audience', 'Udienza al Quirinale')) return;
       game.ap -= 15;
       game.president.trust = Math.min(100, game.president.trust + 8);
@@ -12515,7 +12516,7 @@ export function quirinaleAudienceAction() {
 export function quirinalePlayerAction(mode) {
       if (!game.president.isPlayer || game.isImprisoned) return;
       if (mode === 'moral_suasion') {
-        if (game.ap < 15) { alert("Servono 15 ⚡!"); return; }
+        if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
         if (!useTurnAction('q_moral', 'Monito del Quirinale')) return;
         game.ap -= 15;
         adjustPlayerReputation(2, 'Monito del Capo dello Stato');
@@ -12523,7 +12524,7 @@ export function quirinalePlayerAction(mode) {
         game.spread = Math.max(60, game.spread - 6);
         addFeed(`👑 <strong>Monito del presidente della Repubblica:</strong> Dal Quirinale il Presidente <strong>${game.leader.name}</strong> richiama le forze politiche alla coesione nazionale (+2 Reputazione, +8% Stabilità, -6 pt Spread)!`, 'ok');
       } else if (mode === 'remand') {
-        if (game.ap < 20) { alert("Servono 20 ⚡!"); return; }
+        if (game.ap < 20) { notifyGame("Servono 20 ⚡!"); return; }
         if (!useTurnAction('q_remand', 'Rinvio Legge')) return;
         game.ap -= 20;
         game.president.trust = Math.min(100, game.president.trust + 8);
@@ -12532,7 +12533,7 @@ export function quirinalePlayerAction(mode) {
       } else if (mode === 'consult') {
         // PUNTO 17 (1.9): Nella Repubblica Parlamentare il Presidente della Repubblica NON può ordinare rimpasti arbitrari quando il Governo gode della piena fiducia!
         if (game.stateForm === 'presidenziale') {
-          if (game.ap < 25) { alert("Servono 25 ⚡!"); return; }
+          if (game.ap < 25) { notifyGame("Servono 25 ⚡!"); return; }
           if (!useTurnAction('q_consult', 'Rimpasto Gabinetto Presidenziale')) return;
           game.ap -= 25;
           openManualGovernmentFormationModal(game.parties.filter(x => x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId);
@@ -12540,12 +12541,12 @@ export function quirinalePlayerAction(mode) {
         }
         const govSeatsNow = game.parties.filter(pt => pt.inGov).reduce((s, pt) => s + pt.seats, 0);
         if (govSeatsNow >= 201 && game.govStability > 38) {
-          alert(`❌ LIMITE COSTITUZIONALE DEL QUIRINALE (Artt. 92 e 94 Cost.):\n` +
+          notifyGame(`❌ LIMITE COSTITUZIONALE DEL QUIRINALE (Artt. 92 e 94 Cost.):\n` +
                 `Nella Repubblica Parlamentare il Presidente della Repubblica NON può imporre un rimpasto ministeriale a un Governo che gode della piena fiducia delle Camere (${govSeatsNow}/400 seggi, Stabilità: ${game.govStability}%)!\n\n` +
                 `Il Capo dello Stato può rinviare il Governo alle Camere per una verifica di fiducia solo quando l'Esecutivo entra in crisi politica (Stabilità <= 38% o perdita della maggioranza di 201 seggi).`);
           return;
         }
-        if (game.ap < 25) { alert("Servono 25 ⚡!"); return; }
+        if (game.ap < 25) { notifyGame("Servono 25 ⚡!"); return; }
         if (!useTurnAction('q_consult', 'Rinvio Governo alle Camere per Verifica')) return;
         game.ap -= 25;
         const survived = govSeatsNow >= 201 && Math.random() < (0.35 + game.govStability * 0.01);
@@ -12578,16 +12579,16 @@ export function quirinalePlayerAction(mode) {
         updateAllUI();
         return;
       } else if (mode === 'dissolve') {
-        if (game.ap < 35) { alert("Servono 35 ⚡!"); return; }
+        if (game.ap < 35) { notifyGame("Servono 35 ⚡!"); return; }
         // Punto 2: Limiti costituzionali Art. 88 Cost.
         if (isSemestreBianco()) {
-          alert("❌ IMPEDIMENTO COSTITUZIONALE (Art. 88 comma 2 Cost.):\n" +
+          notifyGame("❌ IMPEDIMENTO COSTITUZIONALE (Art. 88 comma 2 Cost.):\n" +
                 "Il Presidente della Repubblica non può sciogliere le Camere negli ultimi 6 mesi del suo mandato presidenziale (Semestre Bianco), salvo che essi coincidano in tutto o in parte con gli ultimi 6 mesi della legislatura!");
           return;
         }
         const govSeats = game.parties.filter(p => p.inGov).reduce((s,p) => s + p.seats, 0);
         if (govSeats >= 201 && game.govStability > 40) {
-          alert(`❌ PREROGATIVA COSTITUZIONALE:\n` +
+          notifyGame(`❌ PREROGATIVA COSTITUZIONALE:\n` +
                 `Il Governo in carica gode del sostegno di una maggioranza parlamentare solida (${govSeats} seggi su 400, Stabilità: ${game.govStability}%).\n` +
                 `Il Presidente della Repubblica non può sciogliere arbitrariamente un Parlamento che esprime un Esecutivo con la piena fiducia delle Camere!\n` +
                 `Lo scioglimento anticipato è un potere di garanzia che presuppone una paralisi parlamentare o una crisi insanabile.`);
@@ -12605,21 +12606,21 @@ export function quirinalePlayerAction(mode) {
 export function exileAction(mode) {
       if (!game.inExile) return;
       if (mode === 'broadcast') {
-        if (game.ap < 15) { alert("Servono 15 ⚡!"); return; }
+        if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
         if (!useTurnAction('exile_broadcast', 'Comizio Clandestino')) return;
         game.ap -= 15;
         adjustPlayerReputation(1, 'Comunicato dall'esilio');
         if (game.isDictatorship) game.revoltRisk = Math.min(98, game.revoltRisk + 8);
         addFeed(`📻 <strong>Comunicato clandestino DALL'ESTERO:</strong> Da <strong>${game.exileHost || 'esilio estero'}</strong>, <strong>${game.leader.name}</strong> trasmette un discorso a reti unificate via web (+1 Reputazione${game.isDictatorship? ', +8% Rischio Rivolta in Italia': ''})!`, 'ok');
       } else if (mode === 'diaspora') {
-        if (game.funds >= MAX_PERSONAL_FUNDS_K) { alert("Hai già raggiunto il tetto massimo di € 500.000 (€ 500k): nuovi introiti verrebbero assorbiti dalle spese correnti."); return; }
-        if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
+        if (game.funds >= MAX_PERSONAL_FUNDS_K) { notifyGame("Hai già raggiunto il tetto massimo di € 500.000 (€ 500k): nuovi introiti verrebbero assorbiti dalle spese correnti."); return; }
+        if (game.ap < 18) { notifyGame("Servono 18 ⚡!"); return; }
         if (!useTurnAction('exile_diaspora', 'Raccolta Fondi Diaspora')) return;
         game.ap -= 18;
         const _dRes = applyFundsDelta(40, { source: "Raccolta diaspora", notifyOnCap: true, feedFn: addFeed });
         addFeed(`💰 <strong>Sostegno della diaspora:</strong> Entrano <strong>€ ${_dRes.applied}k</strong> nelle casse della tua causa${_dRes.overflow > 0 ? " (tetto € 500k raggiunto)" : ""}!`, 'ok');
       } else if (mode === 'diplomacy') {
-        if (game.ap < 22) { alert("Servono 22 ⚡!"); return; }
+        if (game.ap < 22) { notifyGame("Servono 22 ⚡!"); return; }
         if (!useTurnAction('exile_diplomacy', 'Udienza Diplomatica')) return;
         game.ap -= 22;
         adjustPlayerReputation(2, 'Udienza diplomatica dall'esilio');
@@ -12627,9 +12628,9 @@ export function exileAction(mode) {
         if (game.foreignRels[host]) game.foreignRels[host] = Math.min(100, game.foreignRels[host] + 12);
         addFeed(`🏛️ <strong>Incontro al vertice internazionale:</strong> I vertici governativi di <strong>${game.exileHost || 'Paese Ospitante'}</strong> ti accolgono con gli onori di leader d’opposizione (+2 Reputazione, +12 Relazione diplomatica)!`);
       } else if (mode === 'amnesty') {
-        if (game.ap < 35) { alert("Servono 35 ⚡!"); return; }
+        if (game.ap < 35) { notifyGame("Servono 35 ⚡!"); return; }
         if (game.president.trust < 60 && getPoliticianReputation(game.leader) < 60) {
-          alert(`❌ Istanza D'AMNISTIA non accolta:\nServono almeno il 60% di Fiducia al Colle (attuale: ${game.president.trust}%) o 60/100 di Reputazione (attuale: ${getPoliticianReputation(game.leader)}/100) per la riabilitazione.`);
+          notifyGame(`❌ Istanza D'AMNISTIA non accolta:\nServono almeno il 60% di Fiducia al Colle (attuale: ${game.president.trust}%) o 60/100 di Reputazione (attuale: ${getPoliticianReputation(game.leader)}/100) per la riabilitazione.`);
           return;
         }
         if (!useTurnAction('exile_amnesty', 'Istanza di Amnistia al Quirinale')) return;
@@ -13162,12 +13163,12 @@ export function openResignationModal() {
 export function toggleVicePremierAction(polId) {
   const isPlayerPM = (game.currentPM === game.leader.name) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
   if (!isPlayerPM) {
-    alert("❌ Prerogativa del Premier:\nSolo chi guida il governo può conferire o revocare la funzione di Vicepresidente del governo.");
+    notifyGame("❌ Prerogativa del Premier:\nSolo chi guida il governo può conferire o revocare la funzione di Vicepresidente del governo.");
     return;
   }
   const isMinister = Object.values(game.cabinet).some(p => p && p.id === polId);
   if (!isMinister) {
-    alert("❌ Carica accessoria:\nPer regolamento costituzionale, un Vicepremier deve essere prima di tutto titolare di un Ministero!");
+    notifyGame("❌ Carica accessoria:\nPer regolamento costituzionale, un Vicepremier deve essere prima di tutto titolare di un Ministero!");
     return;
   }
   const pol = POLITICIANS.find(p => p.id === polId);
@@ -13566,16 +13567,16 @@ export function requestAlliedDelegationAdjustment() {
   if (game.isImprisoned || game.isRetired || game.inExile) return;
   const p = getP();
   if (!p || !p.inGov || game.partyRole !== 'secretary') {
-    alert('❌ Azione riservata al Segretario Nazionale di un partito della Maggioranza.');
+    notifyGame('❌ Azione riservata al Segretario Nazionale di un partito della Maggioranza.');
     return;
   }
   if (normPolName(game.currentPM) === normPolName(game.leader?.name)) {
-    alert('ℹ️ Come Premier puoi già modificare Ministri e Vicepremier direttamente in questa schermata.');
+    notifyGame('ℹ️ Come Premier puoi già modificare Ministri e Vicepremier direttamente in questa schermata.');
     return;
   }
   const cdLeft = 180 - (game.turn - (game.lastDelegationCheckTurn || -365));
   if (cdLeft > 0) {
-    alert(`⏳ Hai già aperto una verifica di delegazione di recente (attendi ancora ${cdLeft} giorni).`);
+    notifyGame(`⏳ Hai già aperto una verifica di delegazione di recente (attendi ancora ${cdLeft} giorni).`);
     return;
   }
   // Cerca un Ministro/Vicepremier del partito che non è il giocatore (priorità a Vicepremier o wingLeader)
@@ -13586,10 +13587,10 @@ export function requestAlliedDelegationAdjustment() {
     || partyMins.find(x => p.wingLeader && normPolName(x.holder.name) === normPolName(p.wingLeader))
     || partyMins[0];
   if (!targetEntry) {
-    alert('ℹ️ Nessun altro esponente del tuo partito occupa attualmente un dicastero o la Vicepresidenza da ridiscutere.');
+    notifyGame('ℹ️ Nessun altro esponente del tuo partito occupa attualmente un dicastero o la Vicepresidenza da ridiscutere.');
     return;
   }
-  if (game.ap < 20) { alert('Servono 20 ⚡ per convocare il vertice di maggioranza sulla delegazione!'); return; }
+  if (game.ap < 20) { notifyGame('Servono 20 ⚡ per convocare il vertice di maggioranza sulla delegazione!'); return; }
   if (!useTurnAction('allied_delegation_check', 'Verifica delegazione governo')) return;
   game.ap -= 20;
   game.lastDelegationCheckTurn = game.turn;

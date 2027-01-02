@@ -217,10 +217,25 @@ export function getCoalName(cId) {
 export function hasUsedTurnAction(key) {
       return Array.isArray(game.turnActionsUsed) && game.turnActionsUsed.includes(key);
     }
+export function notifyGame(message, opts = {}) {
+      const msg = String(message ?? '');
+      if (typeof globalThis !== 'undefined' && typeof globalThis.showGameNotice === 'function') {
+        globalThis.showGameNotice(msg, opts);
+        return;
+      }
+      if (!Array.isArray(game._lastNotices)) game._lastNotices = [];
+      game._lastNotices.push({
+        text: msg,
+        tone: opts.tone || 'info',
+        turn: game.turn
+      });
+      if (game._lastNotices.length > 20) game._lastNotices.splice(0, game._lastNotices.length - 20);
+    }
+
 export function useTurnAction(key, label = "questa azione") {
       if (!Array.isArray(game.turnActionsUsed)) game.turnActionsUsed = [];
       if (game.turnActionsUsed.includes(key)) {
-        alert(`⏳ Hai già svolto ${label} oggi (${fmtDate(game.date)})!\nFai avanzare il calendario di almeno +1 Giorno con la pulsantiera del tempo prima di ripetere la stessa azione.`);
+        notifyGame(`⏳ Hai già svolto ${label} oggi (${fmtDate(game.date)})!\nFai avanzare il calendario di almeno +1 Giorno con la pulsantiera del tempo prima di ripetere la stessa azione.`);
         return false;
       }
       game.turnActionsUsed.push(key);

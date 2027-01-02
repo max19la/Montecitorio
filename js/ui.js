@@ -4138,7 +4138,7 @@ export function openMinisterReplaceModal(minId) {
             fn: () => {
               const sel = document.getElementById('modalReplaceMinSelect');
               const polId = sel ? sel.value : '';
-              if (!polId) { alert('Seleziona un candidato prima di confermare.'); return; }
+              if (!polId) { showGameNotice('Seleziona un candidato prima di confermare.', { tone: 'warn', title: 'Candidato richiesto' }); return; }
               closeModal();
               renderMinTab._lastSig = '';
               if (typeof window.assignMin === 'function') window.assignMin(m.id, polId);
@@ -7393,6 +7393,7 @@ export function initGlobalSearchEngine() {
       closePartyInspectorModal();
       return;
     }
+    if (document.getElementById('gameNoticeDialog')?.open) return;
     if (document.getElementById('modalBg')?.classList.contains('open')) {
       dismissActiveModal();
       return;
@@ -7421,5 +7422,120 @@ export function setMobileZone(zone, btnEl) {
       document.body.classList.add('mob-view-' + zone);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+// =========================================================================
+// AVVISI INTERNI CON <dialog> NATIVO (1.14 — GRUPPO 8)
+// =========================================================================
+const _noticeQueue = [];
+let _noticeDialogBound = false;
+
+function _inferNoticeMeta(rawMessage, opts = {}) {
+  const full = String(rawMessage ?? '').trim();
+  let tone = opts.tone || 'info';
+  if (!opts.tone) {
+    if (/^[❌⛔🚫]/u.test(full)) tone = 'error';
+    else if (/^[⚠⏳]/u.test(full)) tone = 'warn';
+    else if (/^[✅]/u.test(full)) tone = 'ok';
+  }
+  const tagMap = { error: 'BLOCCO', warn: 'ATTENZIONE', ok: 'CONFERMA', info: 'AVVISO' };
+  const tag = opts.tag || tagMap[tone] || 'AVVISO';
+  const lines = full.split(/\n+/);
+  let title = opts.title || '';
+  let body = full;
+  if (!title) {
+    if (lines.length > 1 && lines[0].trim().length <= 72) {
+      title = lines[0].trim().replace(/:$/, '');
+      body = lines.slice(1).join('\n').trim() || title;
+    } else if (/insufficienti|servono\s+/i.test(full)) {
+      title = 'Risorse insufficienti';
+    } else if (tone === 'error') {
+      title = 'Azione non consentita';
+    } else if (tone === 'warn') {
+      title = 'Attenzione';
+    } else if (tone === 'ok') {
+      title = 'Operazione completata';
+    } else {
+      title = 'Avviso';
+    }
+  }
+  return { tone, tag, title, body, raw: full };
+}
+
+function _renderNextNoticeFromQueue() {
+  if (typeof document === 'undefined') return;
+  const dlg = document.getElementById('gameNoticeDialog');
+  if (!dlg) return;
+  const next = _noticeQueue.shift();
+  if (!next) return;
+  dlg.setAttribute('data-tone', next.tone);
+  const tagEl = document.getElementById('gameNoticeTag');
+  const titleEl = document.getElementById('gameNoticeTitle');
+  const bodyEl = document.getElementById('gameNoticeBody');
+  const qEl = document.getElementById('gameNoticeQueueMeta');
+  if (tagEl) tagEl.textContent = next.tag;
+  if (titleEl) titleEl.textContent = next.title;
+  if (bodyEl) bodyEl.textContent = next.body;
+  if (qEl) {
+    if (_noticeQueue.length > 0) {
+      qEl.textContent = `+${_noticeQueue.length} altr${_noticeQueue.length === 1 ? 'o avviso' : 'i avvisi'}`;
+      qEl.hidden = false;
+    } else {
+      qEl.textContent = '';
+      qEl.hidden = true;
+    }
+  }
+  if (!dlg.open) {
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    const okBtn = document.getElementById('gameNoticeOkBtn');
+    if (okBtn && typeof okBtn.focus === 'function') okBtn.focus();
+  }
+}
+
+function _bindGameNoticeDialogOnce(dlg) {
+  if (!dlg || _noticeDialogBound) return;
+  _noticeDialogBound = true;
+  const closeFn = () => {
+    if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+    else {
+      dlg.removeAttribute('open');
+      if (_noticeQueue.length > 0) _renderNextNoticeFromQueue();
+    }
+  };
+  document.getElementById('gameNoticeOkBtn')?.addEventListener('click', closeFn);
+  document.getElementById('gameNoticeCloseX')?.addEventListener('click', closeFn);
+  dlg.addEventListener('click', (ev) => {
+    if (ev.target === dlg) closeFn();
+  });
+  dlg.addEventListener('close', () => {
+    if (_noticeQueue.length > 0) _renderNextNoticeFromQueue();
+  });
+}
+
+export function showGameNotice(rawMessage, opts = {}) {
+  const meta = _inferNoticeMeta(rawMessage, opts);
+  if (!Array.isArray(game._lastNotices)) game._lastNotices = [];
+  game._lastNotices.push({ text: meta.raw, tone: meta.tone, title: meta.title, turn: game.turn });
+  if (game._lastNotices.length > 20) game._lastNotices.splice(0, game._lastNotices.length - 20);
+  if (typeof document === 'undefined') return;
+  const dlg = document.getElementById('gameNoticeDialog');
+  if (!dlg) return;
+  _bindGameNoticeDialogOnce(dlg);
+  _noticeQueue.push(meta);
+  if (dlg.open) {
+    const qEl = document.getElementById('gameNoticeQueueMeta');
+    if (qEl) {
+      qEl.textContent = `+${_noticeQueue.length} altr${_noticeQueue.length === 1 ? 'o avviso' : 'i avvisi'}`;
+      qEl.hidden = false;
+    }
+    return;
+  }
+  _renderNextNoticeFromQueue();
+}
+
+if (typeof globalThis !== 'undefined') {
+  globalThis.showGameNotice = showGameNotice;
+}
+
 
 

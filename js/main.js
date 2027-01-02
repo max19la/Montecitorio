@@ -760,6 +760,7 @@ targetScope.resumePseudoLive = UI.resumePseudoLive;
 targetScope.setPseudoLiveSpeed = UI.setPseudoLiveSpeed;
 targetScope.getEffectiveSchedulerState = UI.getEffectiveSchedulerState;
 targetScope.isAnyBlockingModalOpen = UI.isAnyBlockingModalOpen;
+targetScope.showGameNotice = UI.showGameNotice;
 targetScope.getPseudoLivePerfStats = UI.getPseudoLivePerfStats;
 targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
