@@ -1746,6 +1746,84 @@ export function syncAllPoliticianCareersWithCurrentState() {
       }
     }
 
+export function syncCabinetWithSupportingParties(opts = {}) {
+  const resignedMinisters = [];
+  if (!game.cabinet) return { resignedMinisters, replacedCount: 0, remainingSeats: 0 };
+  if (!game.isDictatorship && !game.campaignActive) {
+    (game.parties || []).forEach(pt => {
+      if (pt && pt.inGov && (pt.seats || 0) <= 0) pt.inGov = false;
+    });
+  }
+  const supportingParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const govPartyIdSet = new Set(supportingParties.map(pt => pt.id));
+  const usedNames = new Set();
+  if (game.president?.name) usedNames.add(normPolName(game.president.name));
+  if (game.currentPM) usedNames.add(normPolName(game.currentPM));
+  if (game.senateSpeaker?.name) usedNames.add(normPolName(game.senateSpeaker.name));
+  if (game.chamberSpeaker?.name) usedNames.add(normPolName(game.chamberSpeaker.name));
+  const govNames = new Set(Object.values(game.governors || {}).map(g => normPolName(g?.name)).filter(Boolean));
+  const isOkSub = (p) => {
+    if (!p || !isPoliticianActive(p, { excludePlayer: true })) return false;
+    const pn = normPolName(p.name);
+    if (!pn || usedNames.has(pn) || govNames.has(pn)) return false;
+    if (isExcludedAsRecentExPremierFromCabinet(p, p.name, null)) return false;
+    return true;
+  };
+  let replacedCount = 0;
+  // Pre-pass: riserva i nomi dei ministri che restano in carica così nessun rimpiazzo può creare doppie cariche
+  for (const m of MINISTRIES) {
+    const holder = game.cabinet[m.id];
+    if (!holder) continue;
+    const hEffPid = getEffectivePoliticianPartyId(holder);
+    const allowed = hEffPid === 'tech' || hEffPid === 'ind' || govPartyIdSet.has(hEffPid);
+    if (allowed) {
+      usedNames.add(normPolName(holder.name));
+    }
+  }
+  for (const m of MINISTRIES) {
+    const holder = game.cabinet[m.id];
+    if (!holder) continue;
+    const hEffPid = getEffectivePoliticianPartyId(holder);
+    const allowed = hEffPid === 'tech' || hEffPid === 'ind' || govPartyIdSet.has(hEffPid);
+    if (allowed) continue;
+    resignedMinisters.push({ ministryId: m.id, ministryName: m.name.split(' (')[0], name: holder.name, partyId: hEffPid });
+    if (!opts.silentHistory) {
+      recordPoliticianHistory(holder.name, opts.reason || 'Dimissioni da Ministro per uscita del partito dalla maggioranza', 'Ex Ministro');
+    }
+    const pureTechOnly = game.isTechnicalGov && game.techGovMode === 'pure_tech';
+    let sub = null;
+    if (!pureTechOnly && govPartyIdSet.size > 0) {
+      sub = POLITICIANS.find(p => govPartyIdSet.has(getEffectivePoliticianPartyId(p)) && p.pref === m.id && isOkSub(p))
+         || POLITICIANS.find(p => govPartyIdSet.has(getEffectivePoliticianPartyId(p)) && isOkSub(p));
+    }
+    if (!sub) {
+      sub = POLITICIANS.find(p => getEffectivePoliticianPartyId(p) === 'tech' && isOkSub(p));
+    }
+    if (!sub && typeof opts.fallbackGenerator === 'function') {
+      sub = opts.fallbackGenerator();
+    }
+    if (sub) {
+      game.cabinet[m.id] = sub;
+      usedNames.add(normPolName(sub.name));
+      replacedCount++;
+    } else {
+      delete game.cabinet[m.id];
+    }
+  }
+  if (Array.isArray(game.vicePremiers)) {
+    const activeCabIds = new Set(Object.values(game.cabinet).filter(Boolean).map(cm => cm.id));
+    game.vicePremiers = game.vicePremiers.filter(vid => {
+      if (!activeCabIds.has(vid)) return false;
+      const vp = Object.values(game.cabinet).find(cm => cm && cm.id === vid);
+      if (!vp) return false;
+      const vPid = getEffectivePoliticianPartyId(vp);
+      return vPid === 'tech' || vPid === 'ind' || govPartyIdSet.has(vPid);
+    });
+  }
+  const remainingSeats = supportingParties.reduce((s, pt) => s + (pt.seats || 0), 0);
+  return { resignedMinisters, replacedCount, remainingSeats };
+}
+
     /* PUNTO 1, 3, 7, 10, 22, 23, 28 & PUNTO 14, 16 (1.8.1): GARANZIA ANTI-DOPPIE CARICHE, ESCLUSIONE RITIRATI ED EX-PRESIDENTI */
 export function enforceSingleOfficeRule() {
       const seenNames = new Set();
@@ -1850,26 +1928,48 @@ export function enforceSingleOfficeRule() {
           .filter(n => n && !partySecretaryNames.has(n))
       );
 
-      // 5. I 15 Ministeri del Governo: nessuno può essere contemporaneamente Presidente della Repubblica, Premier, Presidente di Camera/Senato, Governatore, doppio Ministro, ex Premier del governo precedente o deceduto/ritirato!
+      // 5. I 15 Ministeri del Governo: nessuno può essere contemporaneamente Presidente della Repubblica, Premier, Presidente di Camera/Senato, Governatore, doppio Ministro, ex Premier del governo precedente, deceduto/ritirato o appartenente a un partito fuori dalla maggioranza (salvo tecnici/indipendenti)!
       if (game.cabinet) {
-        const govPartyIds = (game.parties || []).filter(pt => pt.inGov).map(pt => pt.id);
+        if (!game.isDictatorship && !game.campaignActive) {
+          (game.parties || []).forEach(pt => {
+            if (pt && pt.inGov && (pt.seats || 0) <= 0) pt.inGov = false;
+          });
+        }
+        const govPartyIds = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0).map(pt => pt.id);
+        const govPartyIdSet = new Set(govPartyIds);
         for (const m of MINISTRIES) {
           const holder = game.cabinet[m.id];
           const hName = norm(holder?.name);
-          if (!holder || !hName || seenNames.has(hName) || activeGovernorNames.has(hName) || isHolderDeadOrRetired(holder) || isExcludedAsRecentExPremierFromCabinet(holder, holder?.name, null)) {
-            const targetPartyId = (game.isTechnicalGov && game.techGovMode === 'pure_tech') ? 'tech' : (holder?.partyId || govPartyIds[0] || 'tech');
+          const hEffPid = holder ? getEffectivePoliticianPartyId(holder) : null;
+          const isNonGovPartyMin = Boolean(holder && hEffPid && hEffPid !== 'tech' && hEffPid !== 'ind' && !govPartyIdSet.has(hEffPid));
+          if (!holder || !hName || isNonGovPartyMin || seenNames.has(hName) || activeGovernorNames.has(hName) || isHolderDeadOrRetired(holder) || isExcludedAsRecentExPremierFromCabinet(holder, holder?.name, null)) {
+            const targetPartyId = (game.isTechnicalGov && game.techGovMode === 'pure_tech')
+              ? 'tech'
+              : (isNonGovPartyMin ? (govPartyIds[0] || 'tech') : (govPartyIdSet.has(holder?.partyId) ? holder.partyId : (govPartyIds[0] || 'tech')));
             const isOkMinRep = (p) => isPoliticianActive(p, { excludePlayer: true }) && !seenNames.has(norm(p.name)) && !activeGovernorNames.has(norm(p.name)) && !isExcludedAsRecentExPremierFromCabinet(p, p.name, null);
             let replacement = POLITICIANS.find(p => getEffectivePoliticianPartyId(p) === targetPartyId && isOkMinRep(p) && p.pref === m.id)
                            || POLITICIANS.find(p => getEffectivePoliticianPartyId(p) === targetPartyId && isOkMinRep(p))
-                           || POLITICIANS.find(p => govPartyIds.includes(getEffectivePoliticianPartyId(p)) && isOkMinRep(p))
+                           || POLITICIANS.find(p => govPartyIdSet.has(getEffectivePoliticianPartyId(p)) && isOkMinRep(p))
                            || POLITICIANS.find(p => getEffectivePoliticianPartyId(p) === 'tech' && isOkMinRep(p));
             if (replacement) {
               game.cabinet[m.id] = replacement;
               seenNames.add(norm(replacement.name));
+            } else if (isNonGovPartyMin) {
+              delete game.cabinet[m.id];
             }
           } else {
             seenNames.add(hName);
           }
+        }
+        if (Array.isArray(game.vicePremiers)) {
+          const activeCabIds = new Set(Object.values(game.cabinet).filter(Boolean).map(cm => cm.id));
+          game.vicePremiers = game.vicePremiers.filter(vid => {
+            if (!activeCabIds.has(vid)) return false;
+            const vp = Object.values(game.cabinet).find(cm => cm && cm.id === vid);
+            if (!vp) return false;
+            const vPid = getEffectivePoliticianPartyId(vp);
+            return vPid === 'tech' || vPid === 'ind' || govPartyIdSet.has(vPid);
+          });
         }
       }
 

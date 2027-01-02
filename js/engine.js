@@ -75,6 +75,7 @@ import {
   getPlayerMinistry,
   getPlayerGovernorship,
   getPersonCurrentOffice,
+  syncCabinetWithSupportingParties,
   enforceSingleOfficeRule,
   vacateOfficesForPresident,
   getQuirinaleCandidacyBlockingOffices,
@@ -1321,8 +1322,10 @@ export function checkIdeologicalCoherenceAndConsequences(p) {
               p.coalId = 'none';
               setBetrayal(p.id, coalLead.id, 1095, `Svolta ideologica incompatibile di ${p.short} ed espulsione da ${oldCoalName}`);
               if (p.inGov) {
-                p.inGov = false;
-                game.govStability = Math.max(0, game.govStability - 30);
+                handlePartyExitFromGovernment(p, {
+                  reason: `Espulsione di ${p.short} da ${oldCoalName}`,
+                  stabilityHit: 30
+                });
               }
               addFeed(`🚨 <strong>Espulsione dalla coalizione (${oldCoalName.toUpperCase()}):</strong> <strong>${coalLead.leader} (${coalLead.short})</strong> espelle per rottura programmatica <strong>${p.name}</strong> (compatibilità scesa al ${progCompat}%) ed espelle ${p.short} dalla coalizione!`, 'cr');
               setTicker(`Rottura nel ${oldCoalName.toUpperCase()}: ${coalLead.leader} espelle ${p.short} per deriva ideologica!`);
@@ -1331,7 +1334,12 @@ export function checkIdeologicalCoherenceAndConsequences(p) {
               allies.forEach(al => {
                 if (Math.abs(getPartyIdeoScore(p) - getPartyIdeoScore(al)) > 1.25) {
                   al.coalId = 'none';
-                  if (al.inGov) { al.inGov = false; game.govStability = Math.max(0, game.govStability - 20); }
+                  if (al.inGov) {
+                    handlePartyExitFromGovernment(al, {
+                      reason: `Rottura programmatica di ${al.short} in ${oldCoalName}`,
+                      stabilityHit: 20
+                    });
+                  }
                   setBetrayal(p.id, al.id, 1095, `Rottura programmatica in ${oldCoalName}`);
                 }
               });
@@ -1894,6 +1902,10 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {
       if (aiPmNeedsCrisis) {
         game.govStability = Math.min(game.govStability, 10);
       }
+      syncCabinetWithSupportingParties({
+        reason: `Scioglimento di ${deadParty.short}`,
+        fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
+      });
       invalidatePoliticianCache();
       recalcPolls(true);
     }
@@ -1920,7 +1932,13 @@ export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
       const oldCoalParties = game.parties.filter(x => x.coalId === oldParty.coalId && x.seats > 0);
       const newLeadParty = [...oldCoalParties].sort((a,b)=>b.seats-a.seats)[0] || oldParty;
       const curP = getP();
-      if (curP && curP.id !== 'ind' && curP.coalId !== oldParty.coalId) curP.inGov = false;
+      if (curP && curP.id !== 'ind' && curP.coalId !== oldParty.coalId) {
+        handlePartyExitFromGovernment(curP, {
+          reason: `Abbandono di ${oldParty?.short || 'partito'} da parte del Premier`,
+          stabilityHit: 18,
+          silentFeed: true
+        });
+      }
       game.govStability = 15;
       game.currentPM = newLeadParty.leader;
       game.isTechnicalGov = false;
@@ -4426,6 +4444,38 @@ export function checkCoalitionRenameOrLeadershipShift(coalId, prevLeadId = null)
   return refreshAllCoalitionNames({ structural: true, silent: false });
 }
 
+export function handlePartyExitFromGovernment(exitingParty, opts = {}) {
+  if (!exitingParty) return { resignedMinisters: [], replacedCount: 0, remainingSeats: 0, crisisTriggered: false };
+  exitingParty.inGov = false;
+  const reason = opts.reason || `Uscita di ${exitingParty.short} dalla maggioranza di governo`;
+  const syncRes = syncCabinetWithSupportingParties({
+    reason: `Dimissioni da Ministro per uscita di ${exitingParty.short} dal governo`,
+    fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
+  });
+  const remGovParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const remSeats = remGovParties.reduce((s, pt) => s + (pt.seats || 0), 0);
+  const pmNorm = normPolName(game.currentPM);
+  const pmPol = pmNorm ? POLITICIANS.find(x => normPolName(x.name) === pmNorm) : null;
+  const pmFromExitingParty = Boolean(!game.isTechnicalGov && pmPol && getEffectivePoliticianPartyId(pmPol) === exitingParty.id);
+  const isPresOrDict = game.stateForm === 'presidenziale' || game.isDictatorship;
+  const crisisTriggered = !isPresOrDict && (remSeats < 201 || pmFromExitingParty);
+  const resignedCount = syncRes.resignedMinisters.length;
+
+  if (crisisTriggered) {
+    game.govStability = 0;
+    if (!opts.silentFeed && resignedCount > 0) {
+      addFeed(`🚪 <strong>Dimissioni ministeriali (${exitingParty.short}):</strong> ${syncRes.resignedMinisters.map(r => r.name).join(', ')} lasciano il Governo (${remSeats}/400 seggi residui): si apre la crisi di governo.`, 'cr');
+    }
+  } else {
+    const hit = Number.isFinite(Number(opts.stabilityHit)) ? Number(opts.stabilityHit) : 18;
+    game.govStability = Math.max(15, (game.govStability || 50) - hit);
+    if (!opts.silentFeed && resignedCount > 0) {
+      addFeed(`🔄 <strong>Rimpasto dopo l'uscita di ${exitingParty.short}:</strong> Si dimettono ${resignedCount} ministr${resignedCount === 1 ? 'o' : 'i'} (${syncRes.resignedMinisters.map(r => r.name).join(', ')}); la maggioranza conserva ${remSeats}/400 seggi e li sostituisce.`, 'cr');
+    }
+  }
+  return { ...syncRes, remainingSeats: remSeats, crisisTriggered, pmFromExitingParty };
+}
+
 export function executePartyCoalitionExit(party, reasonText = 'Divergenza politica', opts = {}) {
   if (!party || !party.coalId || party.coalId === 'none') return false;
   const oldCoalId = party.coalId;
@@ -4440,9 +4490,10 @@ export function executePartyCoalitionExit(party, reasonText = 'Divergenza politi
 
   if (party.inGov && !game.isTechnicalGov) {
     applyPersistentPollDelta(game, party.id, -0.35);
-    party.inGov = false;
-    const remSeats = game.parties.filter(pt => pt.inGov).reduce((s, pt) => s + pt.seats, 0);
-    game.govStability = remSeats < 201 ? 0 : Math.max(15, game.govStability - 18);
+    handlePartyExitFromGovernment(party, {
+      reason: `Uscita di ${party.short} da ${oldCoalName} (${reasonText})`,
+      stabilityHit: 18
+    });
   } else {
     applyPersistentPollDelta(game, party.id, 0.25);
     if (oldLead && oldLead.id !== party.id) {
@@ -5065,7 +5116,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
             }
           }
         } else {
-          // Scissione IA da partito di governo: eventuali ministri defezionati lasciano il dicastero e vengono rimpiazzati dal partito madre
+          // Scissione IA da partito di governo: eventuali ministri defezionati lasciano il dicastero e vengono rimpiazzati dal partito madre o dalla maggioranza
           carriedMins.forEach(({ ministryId }) => {
             const sub = POLITICIANS.find(x =>
               isPoliticianActive(x, { excludePlayer: true }) &&
@@ -5076,6 +5127,10 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
             if (sub) game.cabinet[ministryId] = sub;
           });
           newParty.inGov = false;
+          syncCabinetWithSupportingParties({
+            reason: `Scissione di ${newParty.short} da ${parentParty.short}`,
+            fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
+          });
         }
       }
 
@@ -9373,8 +9428,10 @@ export function expelCoalitionMember(allyId) {
       if (!game.coalitionCooldowns) game.coalitionCooldowns = {};
       game.coalitionCooldowns[ally.id] = game.turn + 180;
       if (ally.inGov && p.inGov) {
-        ally.inGov = false;
-        game.govStability = Math.max(10, game.govStability - 18);
+        handlePartyExitFromGovernment(ally, {
+          reason: `Espulsione di ${ally.short} da ${cName}`,
+          stabilityHit: 18
+        });
       }
       setBetrayal(p.id, ally.id, 730, `Espulsione di ${ally.short} da ${cName} decisa da ${game.leader.name}`);
       addFeed(`🚨 <strong>Espulsione dal polo:</strong> ${game.leader.name} espelle <strong>${ally.name} (${ally.short})</strong> da <strong>${cName}</strong>!`, 'cr');
@@ -10377,14 +10434,18 @@ export function openCrisis() {
       // PUNTO 21 (1.7): Nel Premierato Elettivo vige la clausola "Simul Stabunt, Simul Cadent" (niente ribaltoni né governi tecnici!)
       if (game.stateForm === 'premierato') {
         if (!isPlayerPM) {
-          // Un alleato minore si sfila: se la maggioranza perde i 201 seggi scatta Simul Stabunt, Simul Cadent
-          p.inGov = false;
-          const remSeats = game.parties.filter(x => x.inGov).reduce((s, x) => s + x.seats, 0);
+          // Un alleato minore si sfila: dimissioni ministri e verifica soglia 201 (Simul Stabunt, Simul Cadent)
+          const exitRes = handlePartyExitFromGovernment(p, {
+            reason: `Ritiro della fiducia di ${p.short} nel premierato`,
+            stabilityHit: 15,
+            silentFeed: true
+          });
+          const remSeats = exitRes.remainingSeats;
           if (remSeats < 201) {
             startElectoralCampaign(`Rottura della coalizione eletta (${p.short} ritira la fiducia) — Simul Stabunt, Simul Cadent!`);
           } else {
-            game.govStability = Math.max(25, game.govStability - 15);
-            addFeed(`🚪 <strong>${p.short} Esce dalla maggioranza:</strong> Il Premier eletto ${game.currentPM} conserva comunque ${remSeats} seggi e prosegue la legislatura!`, 'cr');
+            game.govStability = Math.max(25, game.govStability);
+            addFeed(`🚪 <strong>${p.short} Esce dalla maggioranza:</strong> I ministri di ${p.short} si dimettono; il Premier eletto ${game.currentPM} conserva comunque ${remSeats} seggi e prosegue la legislatura!`, 'cr');
           }
           updateAllUI();
           return;
@@ -10421,16 +10482,10 @@ export function openCrisis() {
         if (leadGov && !wasTech) {
           setBetrayal(p.id, leadGov.id, 365, `Ritiro della delegazione di ${p.short} dal Governo ${outgoingPM}`);
         }
-        // Sostituisci i ministri del partito uscito (controllando il partito effettivo post-scissione)
-        Object.keys(game.cabinet || {}).forEach(mId => {
-          if (game.cabinet[mId] && getEffectivePoliticianPartyId(game.cabinet[mId]) === p.id) {
-            const sub = POLITICIANS.find(x => isPoliticianActive(x, { excludePlayer: true }) && (wasTech ? getEffectivePoliticianPartyId(x) === 'tech' : remGovParties.some(gp => gp.id === getEffectivePoliticianPartyId(x))) && !getPersonCurrentOffice(x.name) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
-            if (sub) game.cabinet[mId] = sub;
-          }
-        });
-        game.vicePremiers = (game.vicePremiers || []).filter(vid => {
-          const vp = POLITICIANS.find(x => x.id === vid);
-          return !vp || getEffectivePoliticianPartyId(vp) !== p.id;
+        // Sostituisci o dimetti tutti i ministri del partito uscito (controllando il partito effettivo post-scissione, con fallback tecnico garantito)
+        syncCabinetWithSupportingParties({
+          reason: `Ritiro della delegazione di ${p.short} dal Governo ${outgoingPM}`,
+          fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
         });
 
         if (remSeats >= 201) {

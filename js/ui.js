@@ -4133,7 +4133,7 @@ export function renderMinTab() {
       // Memoizzazione leggera per evitare ridisegni inutili a ogni giorno pseudo-live (scroll/hover intatti)
       const cabSig = MINISTRIES.map(m => {
         const c = game.cabinet[m.id];
-        return c ? `${c.id}:${c.partyId}:${c.comp}:${isVicePremier(c.id) ? 1 : 0}` : 'vac';
+        return c ? `${c.id}:${getEffectivePoliticianPartyId(c)}:${c.comp}:${isVicePremier(c.id) ? 1 : 0}` : 'vac';
       }).join('|');
       const govAlign5 = getCurrentGovernmentAlignment5();
       const govSig = [
@@ -4211,7 +4211,7 @@ export function renderMinTab() {
           </div>
           ${(canReplaceMinisters || canRequestDelegation) ? `
             <div class="gov-v11-support-actions">
-              ${canReplaceMinisters ? `<button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">Rimpasto</button>` : ''}
+              ${canReplaceMinisters ? `<button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">Rimpasto</button>` : ''}
               ${canRequestDelegation ? `<button class="btn" style="font-size:11.5px;" onclick="requestAlliedDelegationAdjustment()">Verifica delegazione (20 ⚡)</button>` : ''}
             </div>
           ` : ''}
