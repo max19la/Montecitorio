@@ -2278,7 +2278,7 @@ export function renderMyPartyTab() {
       const p = getP();
       const isInd = isPlayerIndLike(p);
       if (isInd) {
-        box.innerHTML = `<div class="box"><p>Attualmente sei Indipendente. Usa <strong>Affiliati a un partito</strong> o <strong>Fonda un partito</strong> nella categoria Partiti.</p></div>`;
+        box.innerHTML = `<div class="box"><p>Stato: <strong>Indipendente</strong></p></div>`;
         return;
       }
       const coalName = getCoalName(p.coalId);
@@ -2417,7 +2417,7 @@ export function renderCongressTab(targetEl = null) {
       const p = getP();
       const isInd = isPlayerIndLike(p);
       if (isInd) {
-        box.innerHTML = `<div class="box"><p>I congressi di partito sono disponibili solo quando fai parte di un partito politico.</p></div>`;
+        box.innerHTML = `<div class="box"><p>Nessun partito attivo.</p></div>`;
         return;
       }
       const isSec = (game.partyRole === 'secretary');
@@ -2492,7 +2492,7 @@ export function renderCongressTab(targetEl = null) {
                 `;
               }).join('')}
             </div>
-          ` : `<p style="font-size:12px;">Nessun candidato governatore designato per ${p.short}. Apri <strong>Regioni</strong> per designare i candidati.</p>`}
+          ` : `<p style="font-size:12px;">Nessun candidato governatore designato per ${p.short}.</p>`}
         </div>
       `;
     }
@@ -2588,10 +2588,7 @@ export function renderFoundPartyTab() {
       box.innerHTML = `
         <div class="box" style="border-color:var(--party-border); max-width:760px; margin:0 auto;">
           <h4 style="color:var(--gold-lt); margin-bottom:8px;">Costituente per la Fondazione di un Nuovo Partito Politico</h4>
-          <p style="margin-bottom:12px;">
-            Fonda una nuova forza politica nazionale con nome, sigla, collocazione ideologica e simbolo personalizzato tramite il <strong>Logo Builder</strong>.
-            Il nuovo partito parte dallo <strong>0.4%</strong> nei sondaggi nazionali con <strong>18 dirigenti</strong>, <strong>3 correnti interne</strong> e <strong>52 settimane</strong> di tutela iniziale.
-          </p>
+          
           <table class="dossier-table" style="margin-bottom:14px;">
             <tr><th>Tesoreria richiesta</th><td>€ 80k — Disponibili: <strong style="color:${hasFunds?'#34d399':'#f87171'};">€ ${Math.round(game.funds)}k</strong></td></tr>
             <tr><th>Capitale Politico richiesto</th><td>35 — Disponibili: <strong style="color:${hasAp?'#34d399':'#f87171'};">${Math.round(game.ap)}</strong></td></tr>
@@ -2599,13 +2596,13 @@ export function renderFoundPartyTab() {
           </table>
           ${isSuperPartesPres ? `
             <div class="box" style="border-color:var(--gold); background:rgba(212,175,55,0.12); margin-bottom:10px;">
-              <p style="margin-bottom:8px;"><strong>Incompatibilità costituzionale:</strong> come Presidente della Repubblica neutrale non puoi fondare partiti politici durante il settennato al Quirinale.</p>
+              <p style="margin-bottom:8px;">Non disponibile durante il mandato al Quirinale.</p>
               <button type="button" class="btn btn-r" onclick="openResignationModal()">Rassegna Dimissioni dal Quirinale</button>
             </div>
           ` : (game.isImprisoned ? `
-            <p style="color:#fca5a5;">Sei detenuto a Rebibbia: torna in libertà dalla schermata <strong>Azioni</strong> prima di fondare un partito.</p>
+            <p style="color:#fca5a5;">Stato: detenuto (${game.prisonDaysLeft}g residui).</p>
           ` : (game.isRetired ? `
-            <p style="color:#fcd34d;">Sei in Modalità Spettatore: rientra in politica dalla <strong>Scheda personale</strong>.</p>
+            <p style="color:#fcd34d;">Stato: ritirato dalla politica attiva.</p>
           ` : `
             <button type="button" class="btn-gold" onclick="indAction('found_party')">Avvia Costituente e Logo Builder (€ 80k · 35 Cap. politico)</button>
           `))}
@@ -2684,8 +2681,7 @@ export function renderJoinPartyTab() {
               <h4 style="color:var(--gold-lt); margin-bottom:3px;">Affiliazione a un Partito Politico</h4>
               <p style="margin:0;">
                 Orientamento personale: <strong>${getIdeoLabel(myIdeo)} (${myIdeo.toFixed(2)}/4.0)</strong> ·
-                Elenco filtrato ai soli partiti che al momento accetterebbero la tua adesione (distanza ideologica <strong>≤ 1.85</strong> · costo <strong>30 Cap. politico</strong>, ingresso come Capocorrente al 42%).
-                ${isSuperPartesPres ? ' <strong style="color:var(--gold-lt);">Come Presidente della Repubblica neutrale non puoi tesserarti senza prima dimetterti.</strong>' : ''}
+                Costo tesseramento: <strong>30 Cap. pol.</strong>${isSuperPartesPres ? ' · Non disponibile al Quirinale' : ''}
               </p>
             </div>
             <input type="search" value="${_joinPartyFilterQuery.replace(/"/g,'&quot;')}" placeholder="Filtra partiti per nome o area..." oninput="filterJoinPartyList(this.value)" style="max-width:260px; padding:6px 11px; font-size:12px;" />
@@ -3014,7 +3010,7 @@ export function renderActionsTab() {
         box.innerHTML = `
           <div class="box" style="border-color:#f59e0b; max-width:640px; margin:0 auto; text-align:center;">
             <h4 style="color:#fcd34d;">Modalità Spettatore Attiva</h4>
-            <p style="margin-bottom:12px;">Le azioni politiche personali sono sospese finché resti ritirato a vita privata.</p>
+            <p style="margin-bottom:12px;">Azioni sospese.</p>
             <button type="button" class="btn btn-m" onclick="togglePoliticalRetirement()">Rientra nella Vita Politica Attiva</button>
           </div>
         `;
@@ -3375,7 +3371,7 @@ export function renderProgTab(targetEl = null) {
         ${isSuperPartesPres ? `
           <div class="box" style="border:1.5px solid var(--gold); background:rgba(212,175,55,0.12); margin-bottom:12px;">
             <strong style="color:var(--gold-lt); font-size:12.5px;">👑 Garante neutrale della Costituzione (Quirinale)</strong>
-            <p style="font-size:11.5px; margin:2px 0 0 0;">Il Presidente della Repubblica non adotta programmi elettorali di parte né fissa temi bandiera di partito. I 14 Dossier qui sotto mostrano a titolo consultivo il tuo orientamento culturale originario.</p>
+            
           </div>
         ` : ''}
         ${isMember ? `
@@ -3383,7 +3379,7 @@ export function renderProgTab(targetEl = null) {
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div>
                 <strong style="color:#fde047; font-size:12.5px;">🔒 Programma Ufficiale di ${p.short} Riservato al Segretario (${polLink(p.leader)})</strong>
-                <p style="font-size:11.5px; margin:2px 0 0 0;">Come <strong>Capocorrente</strong> (Forza Corrente: <strong>${game.leader.internalSupport}%</strong> • Linea Personale: <strong>${getIdeoLabel(game.leader.personalIdeo)}</strong>) non puoi modificare lo Statuto senza mandato congressuale. Rafforza la tua corrente nella scheda <em>Carriera & Correnti</em> e vinci il Congresso Nazionale per conquistare la Segreteria e sbloccare i 14 Dossier ufficiali (oppure guida una Scissione sulla tua piattaforma).</p>
+                <p style="font-size:11.5px; margin:2px 0 0 0;">Forza Corrente: <strong>${game.leader.internalSupport}%</strong> • Linea: <strong>${getIdeoLabel(game.leader.personalIdeo)}</strong> · Sola lettura</p>
               </div>
               <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tCareer')">🗳️ Prepara Sfida Congressuale →</button>
             </div>
@@ -3395,10 +3391,7 @@ export function renderProgTab(targetEl = null) {
             <div>
               <h4 style="color:var(--gold-lt);">🧭 Bussola Ideologica del Programma: ${getIdeoLabel(curIdeo)} (Indice: ${curIdeo} / 4.0)</h4>
               <p>
-                ${isInd ? 'Come Indipendente puoi definire liberamente il tuo manifesto personale.' : `
-                  Identità Storica di <strong>${p.short}</strong>: <strong>${getIdeoLabel(p.baseIdeo ?? curIdeo)} (${p.baseIdeo ?? curIdeo})</strong> •
-                  Scostamento dallo Statuto: <strong style="color:${drift>0.9?'#ef4444':(drift>0.45?'#fde047':'#34d399')};">${drift}</strong> (Oltre 1.35 o sotto 35% Fiducia scatta la <strong>Sfiducia al Segretario</strong> e l'espulsione dalla coalizione!)
-                `}
+                ${isInd ? `Orientamento: <strong>${getIdeoLabel(game.leader.personalIdeo)}</strong>` : `Identità <strong>${p.short}</strong>: <strong>${getIdeoLabel(p.baseIdeo ?? curIdeo)}</strong> • Scostamento: <strong style="color:${drift>0.9?'#ef4444':(drift>0.45?'#fde047':'#34d399')};">${drift}</strong> • Fiducia base: <strong>${p.leaderTrust || 78}%</strong>`}
               </p>
             </div>
             ${!isInd && drift >= 0.45 ? `
@@ -3536,11 +3529,7 @@ export function renderLawsTab() {
               <h4 style="color:${game.isDictatorship?'#fca5a5':'var(--gold-lt)'};">
                 ${game.isDictatorship ? '🦅 Decreti di regime sui 22 temi civili' : '⚖️ I 22 temi civili ed economici'}
               </h4>
-              <p>
-                ${game.isDictatorship
-                  ? 'Puoi imporre qualsiasi riforma per decreto immediato (15 ⚡). Le scelte impopolari aumentano il rischio rivolta.'
-                  : 'Puoi cambiare ogni legge in Parlamento con un <strong>DDL (25 ⚡)</strong> oppure lanciare un <strong>referendum (€ 45k · 30 ⚡ · campagna di 30 giorni)</strong>.'}
-              </p>
+              
             </div>
             <div style="background:var(--bg-1); border:1px solid var(--bd); padding:6px 12px; border-radius:8px; font-size:11.5px;">
               Leggi modificate in partita: <strong style="color:#34d399;">${changedCount} / ${HOT_LAWS.length}</strong>
@@ -3699,9 +3688,7 @@ export function renderCoalTab() {
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div>
                 <h4 style="color:#fca5a5;">🦅 Tribunale Speciale del Regime — Messa Fuorilegge dei Partiti d'Opposizione</h4>
-                <p>
-                  In qualità di Capo del Regime (<strong>${game.dictatorshipName}</strong>) puoi <strong>mettere fuori legge e sciogliere gli altri partiti</strong>: confischerai la loro tesoreria (<strong>+€ 35k</strong> ciascuno) e <strong>tutti i loro seggi a Montecitorio passeranno al tuo Partito Unico (${p.short}: ${p.seats}/400 seggi)</strong>!
-                </p>
+                <p>Regime: <strong>${game.dictatorshipName}</strong> · Seggi ${p.short}: <strong>${p.seats}/400</strong></p>
               </div>
               ${otherParties.length > 0 ? `
                 <button class="btn btn-r" style="font-weight:900; padding:8px 14px;" onclick="outlawAllOppositionParties()">
@@ -3714,7 +3701,7 @@ export function renderCoalTab() {
           ${otherParties.length === 0 ? `
             <div class="box" style="text-align:center; padding:24px; border-color:var(--gold); margin-top:12px;">
               <h4 style="color:var(--gold-lt); font-size:16px;">🦅 STATO A PARTITO UNICO (${p.name} — 400 Seggi su 400)</h4>
-              <p>Tutte le opposizioni sono state messe fuori legge e sciolte dal Tribunale Speciale. Controlla il Rischio Rivolta (${game.revoltRisk}%) nella scheda Governo!</p>
+              <p>Opposizioni sciolte · Rischio Rivolta: <strong>${game.revoltRisk}%</strong></p>
             </div>
           ` : `
             <div class="grid2" style="margin-top:12px;">
@@ -3904,7 +3891,7 @@ export function renderCoalTab() {
       box.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div style="font-size:12px; color:var(--muted);">
-            Clicca su una coalizione per aprire la schermata completa con partiti membri, rapporti e azioni.
+            
           </div>
           ${!isInd && !isMember && p.coalId === 'none' && !game.isImprisoned && !game.isRetired ? `
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -4371,9 +4358,7 @@ export function renderGovTab() {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <h4 style="color:#fca5a5;">🦅 CONSIGLIO SUPREMO DEL REGIME — ${game.dictatorshipName || 'DITTATURA IN VIGORE'}</h4>
-              <p>
-                Stai governando con pieni poteri extra-costituzionali. Se il <strong>Consenso Popolare (${p.poll.toFixed(1)}%)</strong> è basso, il <strong>Rischio Rivolta (${game.revoltRisk}%)</strong> sale ogni settimana fino al rovesciamento del regime e al tuo arresto! Puoi mettere fuori legge i partiti nella scheda <em>Partiti & Coalizioni</em>.
-              </p>
+              <p>Consenso: <strong>${p.poll.toFixed(1)}%</strong> · Rischio Rivolta: <strong>${game.revoltRisk}%</strong></p>
             </div>
             <span style="padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; background:rgba(0,0,0,0.5); color:#fde047; border:1px solid #ef4444;">
               🔥 Rischio Rivolta: ${game.revoltRisk}% • 🪖 Fedeltà Forze Armate: ${game.militaryLoyalty}%
@@ -4402,8 +4387,7 @@ export function renderGovTab() {
             </div>
             ${isSuperPartesPres ? `
               <div style="font-size:12px; color:var(--txt); line-height:1.5; background:rgba(212,175,55,0.08); border:1px solid var(--gold-bd); padding:10px; border-radius:8px;">
-                👑 <strong>Ruolo del Quirinale sul bilancio:</strong> autorizzi la manovra e ne verifichi le coperture, restando fuori dall’indirizzo politico.<br>
-                Usa la scheda <em>🪑 Emiciclo &amp; Quirinale</em> per esercitare <strong>Pressione istituzionale</strong> (-6 pt Spread), <strong>Rinvio</strong> o <strong>Verifica di Fiducia</strong> se la stabilità scende in crisi (&le; 38%).
+                👑 <strong>Quirinale:</strong> verifica coperture e stabilità (${game.govStability}%).
               </div>
             ` : ((effectivePartyInGov || isPlayerActualPM) && !game.isImprisoned ? `
               <div class="fld">
@@ -4429,14 +4413,12 @@ export function renderGovTab() {
                 ` : ''}
               </div>
             ` : `
-              <p style="margin-bottom:10px;">${game.isImprisoned ? '🔒 Sei detenuto a Rebibbia: non puoi partecipare alle sessioni di bilancio.' : `Sei all'Opposizione rispetto al Governo <strong>${polLink(game.currentPM)}</strong>. Usa gli strumenti parlamentari per incalzare l'Esecutivo:`}</p>
+              <p style="margin-bottom:10px;">${game.isImprisoned ? '🔒 Sei detenuto a Rebibbia: non puoi partecipare alle sessioni di bilancio.' : `All'opposizione del Governo <strong>${polLink(game.currentPM)}</strong> (stabilità ${game.govStability}%).`}</p>
               ${!game.isImprisoned && !game.isRetired ? `
                 <div style="display:flex; flex-direction:column; gap:7px;">
                   <button class="btn" onclick="oppHearing()">🔍 Question Time & Interrogazione a Montecitorio (15 ⚡)</button>
                   <button class="btn" onclick="oppFilibuster()">🧱 Ostruzionismo in Commissione Bilancio (20 ⚡)</button>
-                  <div style="font-size:11px; color:var(--muted); padding:2px 2px 0;">
-                    La mozione di sfiducia si deposita dalla schermata <strong style="color:#cbd5e1; cursor:pointer; text-decoration:underline;" onclick="showTab('tParl')">Parlamento → Attività parlamentare</strong>.
-                  </div>
+                  
                 </div>
               ` : ''}
             `)}
@@ -4489,7 +4471,7 @@ export function renderGovTab() {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <h4 style="color:var(--gold-lt); margin:0;">🏛️ Decreti-Legge d'Urgenza & Piani Strategici di Palazzo Chigi</h4>
-              <p>Azioni esecutive ripetibili del Consiglio dei Ministri per intervenire su economia, salari, sanità, sicurezza e infrastrutture. Per riformare i diritti civili, penali e fiscali usa anche la scheda <strong>⚖️ Temi Caldi & Referendum</strong>.</p>
+              
             </div>
             <button class="btn btn-w" style="font-size:11px;" onclick="showTab('tLaws')">⚖️ Vai ai 22 Temi Caldi & Referendum →</button>
           </div>
@@ -4599,9 +4581,7 @@ export function renderCoupTab() {
                 Lealtà Costituzionale FF.AA.: ${100 - Math.max(0, game.militaryLoyalty - 30)}%
               </span>
             </div>
-            <p style="margin-bottom:0; line-height:1.5;">
-              In qualità di <strong>Presidente della Repubblica</strong> hai il comando delle Forze Armate, presiedi il Consiglio Supremo di Difesa e sei il <strong>Garante Supremo dell'Ordine Costituzionale Repubblicano</strong> contro qualsiasi tentativo eversivo.
-            </p>
+            
           </div>
         ` : `
           <div class="box" style="border-color:#ef4444; background:linear-gradient(145deg, rgba(127,29,29,0.22), rgba(8,13,24,0.92)); margin-bottom:0;">
@@ -4611,10 +4591,7 @@ export function renderCoupTab() {
                 Probabilità Successo: ${coupChance}%
               </span>
             </div>
-            <p style="margin-bottom:10px;">
-              Tenta di prendere illegalmente il controllo dello Stato instaurando una Dittatura. Il successo dipende dal <strong>Consenso (${p.poll.toFixed(1)}%)</strong>, dall'<strong>Ideologia del Partito</strong> (${isExtremist ? '<strong style="color:#34d399;">Estremista: +30% appoggio radicale</strong>' : (isModerate ? '<strong style="color:#f87171;">Moderato/Centrista: -38% nessun seguito eversivo!</strong>' : 'Radicale moderato: -10%')}) e dalla <strong>Fedeltà Militare (${game.militaryLoyalty}%)</strong>.<br>
-              <strong style="color:#fca5a5;">Conseguenze in caso di fallimento:</strong> il tuo partito verrà messo fuori legge e sciolto per eversione, e <strong>${game.leader.name}</strong> verrà arrestato e rinchiuso a Rebibbia.
-            </p>
+            <p style="margin-bottom:10px;">Consenso: <strong>${p.poll.toFixed(1)}%</strong> · Area: <strong>${isExtremist ? 'Estremista' : (isModerate ? 'Moderata' : 'Radicale')}</strong> · Fedeltà militare: <strong>${game.militaryLoyalty}%</strong></p>
             ${game.isImprisoned ? `
               <div style="font-size:12px; color:#fca5a5; background:rgba(0,0,0,0.4); padding:9px; border-radius:7px; border:1px solid #ef4444;">
                 ⛓️ Sei attualmente detenuto a Rebibbia (${game.prisonDaysLeft} giorni residui). Non puoi organizzare un golpe dalla cella.
@@ -4671,8 +4648,8 @@ export function renderForeignTab() {
             ${game.isImprisoned
               ? 'Sei attualmente detenuto nel Carcere di Rebibbia: non hai alcun potere diplomatico.'
               : (isSuperPartesPres
-                ? `In qualità di <strong>Presidente della Repubblica</strong> accrediti i rappresentanti diplomatici e ratifichi i trattati internazionali previa autorizzazione delle Camere, mentre la conduzione operativa della politica estera e dei vertici intergovernativi spetta al Governo <strong>${game.currentPM}</strong> e al Ministro degli Esteri.`
-                : `Attualmente siedi all'<strong>Opposizione</strong> (il Governo è guidato da <strong>${game.currentPM}</strong>). Nella realtà istituzionale, <strong>solo chi è al Governo può gestire la Politica Estera dello Stato</strong>, firmare trattati internazionali, decidere il budget militare NATO o negoziare il PNRR con Bruxelles! Entra al Governo per sbloccare la diplomazia di Stato.`)}
+                ? `Politica estera gestita dal Governo <strong>${game.currentPM}</strong>.`
+                : `All'opposizione · Governo in carica: <strong>${game.currentPM}</strong>.`)}
           </p>
         </div>
       ` : '';
@@ -4687,11 +4664,7 @@ export function renderForeignTab() {
               <h4 style="color:#93c5fd;">🇪🇺 Commissione Europea & BCE (Bruxelles / Francoforte)</h4>
               ${euBadge}
             </div>
-            <p style="margin-bottom:10px;">
-              ${game.inEU
-                ? 'L’appartenenza all’UE garantisce lo scudo anti-spread della BCE e le rate del PNRR, ma impone i vincoli del Patto di Stabilità. Il Governo può negoziare flessibilità, porre il veto o indire il Referendum per l’uscita dall’UE (Italexit).'
-                : 'L’Italia è uscita dall’Unione Europea e ha ripristinato la Nuova Lira e la sovranità monetaria nazionale: piena libertà fiscale e doganale, ma fine dei fondi PNRR.'}
-            </p>
+            
             ${canManageForeign ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 ${game.inEU ? `
@@ -4710,11 +4683,7 @@ export function renderForeignTab() {
               <h4 style="color:#7dd3fc;">🛡️ Alleanza Atlantica (NATO — Comando Alleato & Basi)</h4>
               ${natoBadge}
             </div>
-            <p style="margin-bottom:10px;">
-              ${game.inNATO
-                ? 'L’Italia ospita basi strategiche (Sigonella, Aviano, Napoli). Aumentare le spese militari al 2% del PIL rafforza il legame con Washington e Kiev; ridurle o indire il Referendum per uscire dalla NATO sposta il Paese verso Russia e BRICS.'
-                : 'L’Italia ha denunciato il Patto Atlantico assumendo uno status di neutralità non-allineata: rapporti privilegiati con Mosca e Pechino, ma gelo con Washington.'}
-            </p>
+            
             ${canManageForeign ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 ${game.inNATO ? `
@@ -4733,9 +4702,7 @@ export function renderForeignTab() {
         <div class="box">
           <div style="margin-bottom:10px;">
             <h4 style="color:var(--gold-lt);">🌍 Scacchiere Geopolitico & Relazioni coi Leader delle Potenze Mondiali (Vasi Comunicanti)</h4>
-            <p>
-              Le relazioni diplomatiche sono <strong>interdipendenti</strong>: se il Governo aumenta la relazione con <strong>Vladimir Putin (Russia)</strong>, per forza di cose calerà quella con <strong>Volodymyr Zelensky (Ucraina)</strong>, con l'<strong>Unione Europea</strong> e con gli <strong>Stati Uniti</strong> (e viceversa).
-            </p>
+            
           </div>
 
           <div class="grid2">
@@ -6359,7 +6326,7 @@ export function openPoliticianCardModal(polId) {
         <div class="box" style="margin-bottom:0; flex:1;">
           <h4 style="color:var(--party-readable); margin-bottom:4px; font-size:12px;">📖 Profilo Biografico</h4>
           <p style="font-size:11.5px; line-height:1.48; margin-bottom:0;">
-            ${target.bio || `${target.name} è una figura di spicco nel panorama politico nazionale, attivo nei dibattiti parlamentari e nelle scelte strategiche dell'area di riferimento.`}
+            ${target.bio || `${target.name}, ${getPoliticianAge(target)} anni — ${curOffice}.`}
           </p>
         </div>
       </div>
@@ -6544,7 +6511,7 @@ export function openPartyInspectorModal(partyId) {
           <!-- RELAZIONI BILATERALI DI QUESTO PARTITO CON GLI ALTRI PARTITI -->
           <div class="box" style="margin-bottom:0;">
             <h4 style="color:var(--gold-lt); margin-bottom:6px;">🤝 Rapporti di ${target.short} con gli Altri Partiti</h4>
-            <p style="font-size:11px; margin-bottom:8px;">${target.bio || `Forza politica dell'area ${target.area}.`}</p>
+            ${target.bio ? `<p style="font-size:11px; margin-bottom:8px;">${target.bio}</p>` : ''}
             <div style="display:flex; flex-direction:column; gap:5px;">
               ${otherMajor.map(o => {
                 const c = computeCompat(target, o);
