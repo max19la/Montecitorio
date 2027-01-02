@@ -3290,6 +3290,34 @@ export function loadGame() {
       }
     }
 
+    // Migrazione 1.13 (Gruppo 9): aggiorna affiliazione reale dei governatori ancora in carica (Bucci, Proietti, Rocca indipendenti; Kompatscher SVP fuori coalizioni nazionali) senza sovrascrivere eventuali nuovi eletti
+    if (game.governors && typeof game.governors === 'object') {
+      const indFixMap = {
+        Liguria: { polId: 'bucci_m', indArea: 'right', supportedByShorts: ['FdI', 'Lega', 'FI', 'NM'] },
+        Umbria: { polId: 'proietti_s', indArea: 'left', supportedByShorts: ['PD', 'M5S', 'AVS'] },
+        Lazio: { polId: 'rocca_f', indArea: 'right', supportedByShorts: ['FdI', 'Lega', 'FI', 'NM'] }
+      };
+      for (const [rId, cfg] of Object.entries(indFixMap)) {
+        const g = game.governors[rId];
+        if (g && g.polId === cfg.polId && !g.isIndependent && g.partyId !== 'ind') {
+          g.partyId = 'ind';
+          g.isIndependent = true;
+          g.indArea = cfg.indArea;
+          g.coalId = 'none';
+          if (!Array.isArray(g.supportedByShorts) || g.supportedByShorts.length === 0) {
+            g.supportedByShorts = [...cfg.supportedByShorts];
+          }
+          const pol = POLITICIANS.find(x => x.id === cfg.polId);
+          if (pol) { pol.partyId = 'ind'; pol.indArea = cfg.indArea; }
+          if (game.politicianPartyMap) game.politicianPartyMap[cfg.polId] = 'ind';
+        }
+      }
+      const taaGov = game.governors['Trentino-Alto Adige'];
+      if (taaGov && taaGov.polId === 'kompatscher' && taaGov.partyId === 'svp') {
+        taaGov.coalId = 'none';
+      }
+    }
+
     // Migrazione 1.13 (Gruppo 7): inizializza campi dinamici del gradimento governatori senza sovrascrivere i valori salvati
     if (game.governors && typeof game.governors === 'object') {
       Object.values(game.governors).forEach(gov => {
