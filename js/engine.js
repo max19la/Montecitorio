@@ -8212,7 +8212,7 @@ export function openPlayerSpeakerOfferModal(offer) {
               const spObj = { id: plPol.id, name: game.leader.name, age: game.leader.age, partyId: game.playerPartyId || 'ind' };
               if (isSen) game.senateSpeaker = spObj;
               else game.chamberSpeaker = spObj;
-              adjustPlayerReputation(3, 'Elezione alla Presidenza d'Aula');
+              adjustPlayerReputation(3, 'Elezione alla Presidenza d\'Aula');
               game.speakerAmbition = null;
               recordPoliticianHistory(game.leader.name, `Eletto ${chamberTitle}`, shortRole);
               enforceSingleOfficeRule();
@@ -8315,7 +8315,7 @@ export function proposeSelfForChamberSpeaker(chamberType = 'chamber', mode = 'am
           const spObj = { id: plPol.id, name: game.leader.name, age: game.leader.age, partyId: p.id };
           if (isSen) game.senateSpeaker = spObj;
           else game.chamberSpeaker = spObj;
-          adjustPlayerReputation(3, 'Elezione alla Presidenza d'Aula');
+          adjustPlayerReputation(3, 'Elezione alla Presidenza d\'Aula');
           recordPoliticianHistory(game.leader.name, `Eletto ${isSen ? 'Presidente del Senato' : 'Presidente della Camera'} con ${yesVotes} voti`, isSen ? 'Presidente del Senato' : 'Presidente della Camera');
           enforceSingleOfficeRule();
           addFeed(`🏛️ <strong>Fumata bianca in aula (${yesVotes} voti):</strong> La maggioranza accoglie la tua candidatura di corrente ed elegge <strong>${game.leader.name} (${p.short})</strong> nuovo <strong>${isSen? 'Presidente del Senato': 'Presidente della Camera'}</strong>!`, 'ok');
@@ -9502,7 +9502,7 @@ export function proposeHotLawParliament(lawId, targetIdx, forceAgainstParty = fa
         // Punto 3 (v6.2.1): Moratoria legislativa di 180 giorni dopo l'approvazione di una legge per impedire cambi continui avanti e indietro!
         game.lawCooldowns[law.id] = game.turn + 180;
         if (opt.eff) opt.eff(game);
-        adjustPlayerReputation(3, 'Approvazione legge d'iniziativa');
+        adjustPlayerReputation(3, 'Approvazione legge d\'iniziativa');
         recalcPolls(true);
         addFeed(`🏛️ <strong>Riforma approvata dal Parlamento (${yesVotes} SÌ - ${noVotes} NO):</strong> Cambia la legge italiana su <em>"${law.title}"</em> → <strong>${opt.status}</strong>! (Moratoria legislativa: 180 giorni)`, 'ok');
       } else {
@@ -12609,7 +12609,7 @@ export function exileAction(mode) {
         if (game.ap < 15) { notifyGame("Servono 15 ⚡!"); return; }
         if (!useTurnAction('exile_broadcast', 'Comizio Clandestino')) return;
         game.ap -= 15;
-        adjustPlayerReputation(1, 'Comunicato dall'esilio');
+        adjustPlayerReputation(1, 'Comunicato dall\'esilio');
         if (game.isDictatorship) game.revoltRisk = Math.min(98, game.revoltRisk + 8);
         addFeed(`📻 <strong>Comunicato clandestino DALL'ESTERO:</strong> Da <strong>${game.exileHost || 'esilio estero'}</strong>, <strong>${game.leader.name}</strong> trasmette un discorso a reti unificate via web (+1 Reputazione${game.isDictatorship? ', +8% Rischio Rivolta in Italia': ''})!`, 'ok');
       } else if (mode === 'diaspora') {
@@ -12623,7 +12623,7 @@ export function exileAction(mode) {
         if (game.ap < 22) { notifyGame("Servono 22 ⚡!"); return; }
         if (!useTurnAction('exile_diplomacy', 'Udienza Diplomatica')) return;
         game.ap -= 22;
-        adjustPlayerReputation(2, 'Udienza diplomatica dall'esilio');
+        adjustPlayerReputation(2, 'Udienza diplomatica dall\'esilio');
         const host = (game.exileHost || '').includes('Russia') ? 'russia' : ((game.exileHost || '').includes('Pechino') ? 'china' : 'usa');
         if (game.foreignRels[host]) game.foreignRels[host] = Math.min(100, game.foreignRels[host] + 12);
         addFeed(`🏛️ <strong>Incontro al vertice internazionale:</strong> I vertici governativi di <strong>${game.exileHost || 'Paese Ospitante'}</strong> ti accolgono con gli onori di leader d’opposizione (+2 Reputazione, +12 Relazione diplomatica)!`);

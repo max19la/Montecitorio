@@ -3231,7 +3231,7 @@ function _legacyRenderCareerTabUnused() {
         </div>
 
         <div class="box" style="margin-bottom:10px;">
-          <h4>${isSuperPartesPres ? '⚖️ Incompatibilità con l'iscrizione ai partiti' : '🔄 Passaggio a un Altro Partito & Effetto sui Partiti Personali'}</h4>
+          <h4>${isSuperPartesPres ? '⚖️ Incompatibilità con l\'iscrizione ai partiti' : '🔄 Passaggio a un Altro Partito & Effetto sui Partiti Personali'}</h4>
           <p>${isSuperPartesPres
             ? 'Finché ricopri l’ufficio di <strong>Presidente della Repubblica neutrale</strong> non puoi tesserarti o assumere ruoli di corrente nei partiti politici. Puoi comunque cliccare su qualsiasi partito qui sotto per ispezionarne struttura, segreteria, correnti e programma.'
             : 'Quando entri in un altro partito, entri come <strong>Capocorrente interno</strong> e devi vincere il Congresso per diventarne Segretario. Se lasci un partito che dipendeva dalla tua leadership (es. <em>Renzi lascia Italia Viva per il PD</em>), potrai scegliere se <strong>sciogliere il tuo vecchio partito facendolo confluire</strong> nel nuovo (+seggi e +forza corrente) o lasciarlo trasformare/crollare! E se sei Presidente del Consiglio e cambi casacca, si aprirà immediatamente la <strong>Crisi di Governo al Quirinale</strong>!'}</p>
