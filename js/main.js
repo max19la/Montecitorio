@@ -191,6 +191,9 @@ export function startGame() {
       resetBasePoliticians();
       invalidatePoliticianCache();
       game.turn = 1;
+      game.searchHistory = [];
+      try { if (typeof localStorage !== 'undefined') localStorage.removeItem('montecitorio_search_history_v1'); } catch (_) {}
+      if (typeof UI.clearGlobalSearch === 'function') UI.clearGlobalSearch();
       game.date = new Date(2026, 10, 3);
       game.timeSpeed = 1;
       game.timeUserRunning = false;

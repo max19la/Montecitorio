@@ -6120,9 +6120,24 @@ export function closePoliticianModal() {
 
 export function openPoliticianCardModal(polId) {
   let target = null;
-  const isPlayer = (polId === 'player_leader_pol' || polId === 'player' || polId === game.leader.name);
+  let isPlayer = (polId === 'player_leader_pol' || polId === 'player' || polId === game.leader.name || (polId && normPolName(polId) === normPolName(game.leader?.name)));
   if (!isPlayer && isNonPersonLabel(cleanPolDisplayName(polId))) {
-    return;
+    return false;
+  }
+  if (!isPlayer) {
+    target = getPoliticianById(polId);
+    if (!target) {
+      const norm = normPolName(polId);
+      if (norm) {
+        target = POLITICIANS.find(p => p && normPolName(p.name) === norm) || null;
+      }
+    }
+    if (!target) {
+      if (typeof window !== 'undefined' && typeof window.showGameNotice === 'function') {
+        window.showGameNotice('Politico non presente in questa partita: nessun dossier disponibile.');
+      }
+      return false;
+    }
   }
   if (isPlayer) {
     const pPol = ensurePlayerInPoliticians();
@@ -6145,46 +6160,6 @@ export function openPoliticianCardModal(polId) {
       history: mergedHistory
     };
   } else {
-    target = getPoliticianById(polId);
-    if (!target) {
-      const foundParty = game.parties.find(p => p.leader === polId || p.wingLeader === polId);
-      const resolvedFallbackAge = getPoliticianAge(polId);
-      if (foundParty) {
-        target = {
-          id: polId,
-          name: polId,
-          age: resolvedFallbackAge,
-          gender: 'M',
-          region: 'Italia',
-          partyId: foundParty.id,
-          role: foundParty.leader === polId ? 'Segretario Nazionale' : 'Capocorrente',
-          pref: 'mef',
-          comp: 80,
-          reputation: 60,
-          loyalty: 85,
-          compass: { economic: 0.0, social: 0.0, ideoScore: foundParty.ideoScore || 2.0 },
-          bio: `Figura di vertice di ${foundParty.name}.`,
-          history: foundParty.leader === polId ? [`Segretario Nazionale ${foundParty.short} (Dal ${game.date?.getFullYear?.() || 2026})`] : []
-        };
-      } else {
-        target = {
-          id: polId,
-          name: polId,
-          age: resolvedFallbackAge,
-          gender: 'M',
-          region: 'Italia',
-          partyId: 'ind',
-          role: 'Personalità Istituzionale',
-          pref: 'governo',
-          comp: 75,
-          reputation: 56,
-          loyalty: 75,
-          compass: { economic: 0.0, social: 0.0, ideoScore: 2.0 },
-          bio: 'Personalità del panorama politico e istituzionale italiano.',
-          history: []
-        };
-      }
-    }
     // Punto 1 & Punto 4 (1.7.1) + 1.9.4: Fonte unica dell'età tramite getPoliticianAge
     if (target) {
       target.age = getPoliticianAge(target);
@@ -6345,6 +6320,7 @@ export function openPoliticianCardModal(polId) {
   const bg = document.getElementById('politicianModalBg');
   if (bg) bg.classList.add('open');
   onBlockingModalOpened();
+  return true;
 }
 
 
@@ -7182,34 +7158,48 @@ function _normSearch(str) {
     .trim();
 }
 
-const GLOBAL_SEARCH_HISTORY_KEY = 'montecitorio_search_history_v1';
+function _searchEntityExists(kind, id) {
+  if (!kind || !id) return false;
+  if (kind === 'party') {
+    return Array.isArray(game.parties) && game.parties.some(pt => pt && pt.id === id);
+  }
+  if (kind === 'pol') {
+    if (id === 'player_leader_pol') return Boolean(game.leader && game.leader.name);
+    return POLITICIANS.some(pol => pol && pol.id === id);
+  }
+  return false;
+}
 
 function _getGlobalSearchHistory() {
-  try {
-    const raw = localStorage.getItem(GLOBAL_SEARCH_HISTORY_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
-  } catch (_) {
-    return [];
+  const raw = Array.isArray(game.searchHistory) ? game.searchHistory : [];
+  const filtered = raw.filter(item => item && _searchEntityExists(item.kind, item.id)).slice(0, 5);
+  if (!Array.isArray(game.searchHistory) || filtered.length !== raw.length) {
+    game.searchHistory = filtered;
   }
+  return filtered;
 }
 
 export function recordGlobalSearchHistory(kind, id, label) {
-  if (!kind || !id) return;
+  if (!_searchEntityExists(kind, id)) return;
   const cleanLabel = String(label || id).trim();
   const prev = _getGlobalSearchHistory().filter(item => !(item && item.kind === kind && item.id === id));
-  const next = [{ kind, id, label: cleanLabel }, ...prev].slice(0, 3);
-  try {
-    localStorage.setItem(GLOBAL_SEARCH_HISTORY_KEY, JSON.stringify(next));
-  } catch (_) {}
+  game.searchHistory = [{ kind, id, label: cleanLabel }, ...prev].slice(0, 5);
 }
 
 export function openGlobalSearchItem(kind, id, label) {
+  if (!_searchEntityExists(kind, id)) {
+    game.searchHistory = _getGlobalSearchHistory().filter(item => !(item && item.kind === kind && item.id === id));
+    renderGlobalSearchHistoryDropdown();
+    if (typeof window !== 'undefined' && typeof window.showGameNotice === 'function') {
+      window.showGameNotice('Elemento non presente in questa partita.');
+    }
+    return false;
+  }
   recordGlobalSearchHistory(kind, id, label);
   clearGlobalSearch();
   if (kind === 'party') openPartyInspectorModal(id);
-  else if (kind === 'pol') openPoliticianCardModal(id);
+  else if (kind === 'pol') return openPoliticianCardModal(id);
+  return true;
 }
 
 function renderGlobalSearchHistoryDropdown() {
@@ -7286,7 +7276,7 @@ export function onGlobalSearchInput(rawVal) {
     });
 
   const polMatches = POLITICIANS
-    .filter(pol => pol && pol.name && _normSearch(pol.name).includes(q))
+    .filter(pol => pol && pol.name && !isNonPersonLabel(pol.name) && _normSearch(pol.name).includes(q))
     .sort((a, b) => {
       const na = _normSearch(a.name);
       const nb = _normSearch(b.name);

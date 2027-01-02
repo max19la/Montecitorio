@@ -50,6 +50,7 @@ export const game = {
       politicianRoleMap:{},
       politicianPartyMap:{},
       politicianPartyHistoryMap:{},
+      searchHistory:[],
       governors: JSON.parse(JSON.stringify(INITIAL_GOVERNORS)),
       regionalElectionCooldowns:{},
       playerPartyId:'fdi',
@@ -2952,6 +2953,18 @@ export function loadGame() {
       game.governors = JSON.parse(JSON.stringify(INITIAL_GOVERNORS));
     }
     if (!game.regionalElectionCooldowns) game.regionalElectionCooldowns = {};
+
+    // Migrazione 1.14 (Gruppo 7): cronologia ricerche legata alla partita corrente, ripulita da ID assenti
+    if (!Array.isArray(game.searchHistory)) {
+      game.searchHistory = [];
+    } else {
+      game.searchHistory = game.searchHistory.filter(item => {
+        if (!item || !item.kind || !item.id) return false;
+        if (item.kind === 'party') return Array.isArray(game.parties) && game.parties.some(pt => pt && pt.id === item.id);
+        if (item.kind === 'pol') return item.id === 'player_leader_pol' || POLITICIANS.some(pol => pol && pol.id === item.id);
+        return false;
+      }).slice(0, 5);
+    }
 
     // Ricollega i ministri clonati in game.cabinet alle istanze vive di POLITICIANS
     if (game.cabinet) {
