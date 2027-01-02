@@ -4103,6 +4103,83 @@ export function computeStancesCompass2D(stances) {
   return { economic, social, ideoScore };
 }
 
+export function computeCompassProfile(polOrIdOrName) {
+  const pol = (typeof polOrIdOrName === 'object' && polOrIdOrName)
+    ? polOrIdOrName
+    : (isPlayerPolitician(polOrIdOrName) ? ensurePlayerInPoliticians() : getPoliticianById(polOrIdOrName));
+  if (!pol) {
+    return { age: 40, ageFactor: 0.78, statusTier: 0, statusLabel: 'Sconosciuto', statusWeight: 0, notorietyFactor: 0, mobility: 0.78, repCostMult: 0 };
+  }
+  const isPl = isPlayerPolitician(pol);
+  const pNorm = normPolName(pol.name);
+  const age = getPoliticianAge(pol);
+
+  let ageFactor = 1.0;
+  if (age <= 25) ageFactor = 1.0;
+  else if (age <= 39) ageFactor = 1.0 - ((age - 25) / 14) * 0.22;
+  else if (age <= 54) ageFactor = 0.78 - ((age - 39) / 15) * 0.22;
+  else if (age <= 69) ageFactor = 0.56 - ((age - 54) / 15) * 0.20;
+  else ageFactor = Math.max(0.22, 0.36 - (age - 70) * 0.008);
+
+  const rawHist = [];
+  if (isPl && Array.isArray(game.leader?.history)) rawHist.push(...game.leader.history);
+  if (Array.isArray(pol.history)) rawHist.push(...pol.history);
+  if (pol.id && Array.isArray(game.politicianHistoryMap?.[pol.id])) rawHist.push(...game.politicianHistoryMap[pol.id]);
+  const histJoined = rawHist.join(' | ');
+  const roleStr = `${pol.role || ''} | ${histJoined}`;
+  const isFounder = Boolean((game.parties || []).some(pt => pt?.founderLeader && normPolName(pt.founderLeader) === pNorm));
+  const isCurPres = Boolean(pNorm && normPolName(game.president?.name) === pNorm);
+  const isCurPM = Boolean(pNorm && normPolName(game.currentPM) === pNorm);
+  const isCurSpeaker = Boolean(pNorm && (normPolName(game.senateSpeaker?.name) === pNorm || normPolName(game.chamberSpeaker?.name) === pNorm));
+  const isCurMin = Boolean(pNorm && Object.values(game.cabinet || {}).some(m => m && normPolName(m.name) === pNorm));
+  const isCurGov = Boolean(pNorm && Object.values(game.governors || {}).some(g => g && normPolName(g.name) === pNorm));
+  const isCurSec = Boolean(pNorm && (game.parties || []).some(pt => pt?.leader && normPolName(pt.leader) === pNorm));
+  const isCurWing = Boolean(pNorm && (game.parties || []).some(pt => pt?.wingLeader && normPolName(pt.wingLeader) === pNorm));
+  const effPid = isPl ? (game.partyRole === 'independent' ? 'ind' : game.playerPartyId) : getEffectivePoliticianPartyId(pol);
+
+  let statusTier = 0;
+  let statusWeight = 0;
+  let statusLabel = 'Sconosciuto';
+  if (isCurPres || isCurPM || isCurSpeaker || pol.isStatesperson ||
+      /Presidente della Repubblica|Presidente del Consiglio|\bPremier\b|Presidente del Senato|Presidente della Camera/i.test(roleStr)) {
+    statusTier = 4;
+    statusWeight = 0.42;
+    statusLabel = 'Alta carica / Statista';
+  } else if (isCurMin || isCurGov || isCurSec || isFounder ||
+      /\bMinistr[oa]\b|Presidente della Regione|Governatore|Segretari[oa] Nazionale/i.test(roleStr)) {
+    statusTier = 3;
+    statusWeight = 0.30;
+    statusLabel = 'Ex/attuale Ministro, Governatore o Segretario';
+  } else if (isCurWing || rawHist.length >= 2 ||
+      /\bDeputat[oa]\b|\bSenat(?:ore|rice)\b|Parlamentar|Capocorrente|Capogruppo|Dirigente/i.test(roleStr)) {
+    statusTier = 2;
+    statusWeight = 0.18;
+    statusLabel = 'Parlamentare / Dirigente affermato';
+  } else if (rawHist.length >= 1 || (effPid && effPid !== 'ind' && effPid !== 'tech')) {
+    statusTier = 1;
+    statusWeight = 0.06;
+    statusLabel = 'Esponente / Tesserato';
+  }
+
+  const rawRep = isPl
+    ? (game.leader?.reputation ?? game.leader?.prestige ?? 50)
+    : (pol.reputation ?? pol.prestige ?? pol.clout ?? 50);
+  const notorietyFactor = Math.max(0, (Number(rawRep) - 52) / 48) * 0.14;
+  const mobility = Math.max(0.16, Math.min(1.0, +(ageFactor * (1 - statusWeight) - notorietyFactor).toFixed(3)));
+  const repCostMult = statusWeight >= 0.30 ? 1.0 : (statusWeight >= 0.18 ? 0.55 : 0);
+
+  return {
+    age,
+    ageFactor: +ageFactor.toFixed(3),
+    statusTier,
+    statusLabel,
+    statusWeight,
+    notorietyFactor: +notorietyFactor.toFixed(3),
+    mobility,
+    repCostMult
+  };
+}
+
 export function shiftPoliticianCompass(polOrIdOrName, rawDEcon, rawDSoc, reasonLabel = '', opts = {}) {
   const pol = (typeof polOrIdOrName === 'object' && polOrIdOrName)
     ? polOrIdOrName
@@ -4110,18 +4187,21 @@ export function shiftPoliticianCompass(polOrIdOrName, rawDEcon, rawDSoc, reasonL
   if (!pol) return null;
   ensurePoliticianCompassState(pol);
 
-  const maxStep = Number.isFinite(Number(opts.maxStep)) ? Number(opts.maxStep) : 0.18;
+  if (opts.passiveDrift === true) return pol.compass;
+  const cleanReason = String(reasonLabel || '').trim();
+  if (!cleanReason && !opts.allowUnlabeled) return pol.compass;
+
+  const rawMax = Number.isFinite(Number(opts.maxStep)) ? Number(opts.maxStep) : 0.15;
+  const maxStep = Math.max(0.01, Math.min(0.28, rawMax));
   const clDE = Math.max(-maxStep, Math.min(maxStep, Number(rawDEcon) || 0));
   const clDS = Math.max(-maxStep, Math.min(maxStep, Number(rawDSoc) || 0));
   if (Math.abs(clDE) < 0.0005 && Math.abs(clDS) < 0.0005) return pol.compass;
 
-  const age = getPoliticianAge(pol);
-  const isFounder = Boolean((game.parties || []).some(pt => pt.founderLeader && normPolName(pt.founderLeader) === normPolName(pol.name)));
-  const highHistory = Boolean((Array.isArray(pol.history) && pol.history.length >= 3) || pol.isStatesperson);
-  const inertia = Math.max(0.52, Math.min(1.0, 1.0 - Math.max(0, age - 38) * 0.006 - (isFounder ? 0.08 : 0) - (highHistory ? 0.06 : 0)));
+  const profile = computeCompassProfile(pol);
+  const mobility = profile.mobility;
 
   const dampAxis = (cur, anc, rawD) => {
-    let d = rawD * inertia;
+    let d = rawD * mobility;
     const distFromAnc = Math.abs(cur - anc);
     if ((cur - anc) * d > 0 && distFromAnc > 0.85) {
       d *= 1 / (1 + (distFromAnc - 0.85) * 0.75);
@@ -4145,28 +4225,56 @@ export function shiftPoliticianCompass(polOrIdOrName, rawDEcon, rawDSoc, reasonL
   pol.ideo = [newE, newS, newI];
 
   const ancPlasticity = Number.isFinite(Number(opts.anchorPlasticity)) ? Number(opts.anchorPlasticity) : 0.32;
-  if (ancPlasticity > 0) {
-    pol.anchorCompass.economic = Math.max(-2.0, Math.min(2.0, +(pol.anchorCompass.economic + ancPlasticity * effDE).toFixed(3)));
-    pol.anchorCompass.social = Math.max(-2.0, Math.min(2.0, +(pol.anchorCompass.social + ancPlasticity * effDS).toFixed(3)));
+  const effAncPlast = ancPlasticity * Math.max(0.25, mobility);
+  if (effAncPlast > 0) {
+    pol.anchorCompass.economic = Math.max(-2.0, Math.min(2.0, +(pol.anchorCompass.economic + effAncPlast * effDE).toFixed(3)));
+    pol.anchorCompass.social = Math.max(-2.0, Math.min(2.0, +(pol.anchorCompass.social + effAncPlast * effDS).toFixed(3)));
   }
 
   pol.indArea = classifyIndependentCompassArea(newI, pol.indArea || null);
 
-  if (reasonLabel && (Math.abs(effDE) + Math.abs(effDS)) >= 0.012) {
+  let repDelta = 0;
+  const baseE = Number(pol.baseCompass?.economic) || 0;
+  const baseS = Number(pol.baseCompass?.social) || 0;
+  const distBefore = Math.hypot(curE - baseE, curS - baseS);
+  const distAfter = Math.hypot(newE - baseE, newS - baseS);
+  const stepDist = Math.hypot(effDE, effDS);
+  const signFlip = (Math.abs(baseE) >= 0.45 && curE * newE < 0) || (Math.abs(baseS) >= 0.45 && curS * newS < 0);
+  if (profile.repCostMult > 0 && !opts.noRepCost && (opts.isMajorVolteFace || signFlip || (distAfter > distBefore + 0.025 && stepDist >= 0.025))) {
+    repDelta = opts.isMajorVolteFace
+      ? -Math.min(6, Math.max(2, Math.round(4 * profile.repCostMult)))
+      : -Math.min(4, Math.max(1, Math.round(stepDist * 14 * profile.repCostMult)));
+    if (isPlayerPolitician(pol) && game.leader) {
+      if (typeof game.leader.reputation === 'number') {
+        const nextRep = Math.max(0, Math.min(100, Math.round(game.leader.reputation + repDelta)));
+        game.leader.reputation = nextRep;
+        game.leader._reputationExact = Math.max(0, Math.min(100, (game.leader._reputationExact ?? nextRep) + repDelta));
+        pol.reputation = nextRep;
+      } else if (typeof game.leader.prestige === 'number') {
+        game.leader.prestige = Math.max(0, Math.min(100, Math.round(game.leader.prestige + repDelta)));
+      }
+    } else if (typeof pol.reputation === 'number') {
+      pol.reputation = Math.max(0, Math.min(100, Math.round(pol.reputation + repDelta)));
+    }
+  }
+
+  if (cleanReason && (Math.abs(effDE) + Math.abs(effDS)) >= 0.008) {
     if (!Array.isArray(pol.compassLog)) pol.compassLog = [];
     const top = pol.compassLog[0];
-    if (top && top.label === reasonLabel && Math.abs((game.turn || 0) - (top.turn || 0)) <= 60) {
+    if (top && top.label === cleanReason && Math.abs((game.turn || 0) - (top.turn || 0)) <= 60) {
       top.turn = game.turn || 0;
       top.dateStr = fmtDate(game.date);
       top.dEcon = +(top.dEcon + effDE).toFixed(2);
       top.dSoc = +(top.dSoc + effDS).toFixed(2);
+      if (repDelta) top.repDelta = (top.repDelta || 0) + repDelta;
     } else {
       pol.compassLog.unshift({
         turn: game.turn || 0,
         dateStr: fmtDate(game.date),
-        label: reasonLabel,
+        label: cleanReason,
         dEcon: +effDE.toFixed(2),
-        dSoc: +effDS.toFixed(2)
+        dSoc: +effDS.toFixed(2),
+        ...(repDelta ? { repDelta } : {})
       });
       if (pol.compassLog.length > 8) pol.compassLog.length = 8;
     }
