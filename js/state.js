@@ -55,6 +55,7 @@ export const game = {
       playerPartyId:'fdi',
       partyRole:'secretary', // 'secretary' | 'member' | 'independent'
       funds:450,
+      _fundsCapNotified:false,
       ap:100,
       govStability:76,
       spread:126,
@@ -2925,6 +2926,9 @@ export function loadGame() {
       game.leader.birthDay = 1;
     }
 
+    // Migrazione 1.14 (Gruppo 6): applica il tetto € 500.000 ai salvataggi esistenti
+    enforceFundsCap({ silent: true });
+
     // Ripristina la carriera dinamica, il ruolo e il partito dei politici salvati (PUNTI 1 & 16)
     if (game.politicianHistoryMap) {
       for (const [polId, hist] of Object.entries(game.politicianHistoryMap)) {
@@ -5742,3 +5746,67 @@ export function formatReferendumRibbon(ref, lawStates = null) {
   const yesPct = Math.round(Number(ref.yesPct ?? 50));
   return `Referendum: ${meta.question} · SÌ = ${meta.yesOutcome} · NO = ${meta.noOutcome} · Urne tra ${daysTxt} · SÌ ${yesPct}%`;
 }
+
+// =========================================================================
+// TETTO PATRIMONIALE PERSONALE € 500.000 (1.14 — GRUPPO 6)
+// =========================================================================
+export const MAX_PERSONAL_FUNDS_K = 500;
+
+export function enforceFundsCap(opts = {}) {
+  const raw = Number(game.funds);
+  const before = Number.isFinite(raw) ? raw : 0;
+  const rounded = Math.round(before);
+  const overflow = Math.max(0, rounded - MAX_PERSONAL_FUNDS_K);
+  game.funds = Math.max(0, Math.min(MAX_PERSONAL_FUNDS_K, rounded));
+  if (game.funds < MAX_PERSONAL_FUNDS_K - 20) {
+    game._fundsCapNotified = false;
+  }
+  if (!opts.silent && overflow > 0) {
+    const feed = opts.feedFn || (typeof globalThis !== 'undefined' ? globalThis.addFeed : null);
+    if (typeof feed === 'function' && !game._fundsCapNotified) {
+      game._fundsCapNotified = true;
+      feed(`💶 <strong>Tetto patrimoniale di € 500.000 raggiunto:</strong> eccedenza di <strong>€ ${overflow}k</strong> assorbita da spese correnti e tenore di vita.`);
+    }
+  }
+  return {
+    before,
+    after: game.funds,
+    overflow,
+    hitCap: overflow > 0 || game.funds >= MAX_PERSONAL_FUNDS_K
+  };
+}
+
+export function applyFundsDelta(deltaK, opts = {}) {
+  const beforeRaw = Number(game.funds);
+  const before = Number.isFinite(beforeRaw) ? beforeRaw : 0;
+  const delta = Number(deltaK) || 0;
+  const rawNext = before + delta;
+  const roundedNext = Math.round(rawNext);
+  const after = Math.max(0, Math.min(MAX_PERSONAL_FUNDS_K, roundedNext));
+  const overflow = delta > 0 ? Math.max(0, roundedNext - MAX_PERSONAL_FUNDS_K) : 0;
+  game.funds = after;
+
+  if (after < MAX_PERSONAL_FUNDS_K - 20) {
+    game._fundsCapNotified = false;
+  }
+
+  if (delta > 0 && overflow > 0) {
+    const shouldNotify = Boolean(opts.notifyOnCap) || !game._fundsCapNotified;
+    if (shouldNotify && !opts.silent) {
+      game._fundsCapNotified = true;
+      const feed = opts.feedFn || (typeof globalThis !== 'undefined' ? globalThis.addFeed : null);
+      if (typeof feed === 'function') {
+        const src = opts.source ? ` (${opts.source})` : '';
+        feed(`💶 <strong>Tetto patrimoniale di € 500.000 raggiunto${src}:</strong> eccedenza di <strong>€ ${overflow}k</strong> assorbita da spese correnti e tenore di vita.`);
+      }
+    }
+  }
+
+  return {
+    before,
+    after,
+    applied: after - before,
+    overflow
+  };
+}
+

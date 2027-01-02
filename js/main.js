@@ -227,7 +227,8 @@ export function startGame() {
         endDateStr: null,
         endReason: null
       }];
-      game.funds = 450;
+      game.funds = Math.min(State.MAX_PERSONAL_FUNDS_K, 450);
+      game._fundsCapNotified = false;
       game.ap = 100;
       game.govStability = 76;
       game.spread = 126;
@@ -497,7 +498,7 @@ export function startGame() {
           game.parties.push(customP);
           game.playerPartyId = 'custom';
           game.partyRole = 'secretary';
-          game.funds = 120;
+          game.funds = Math.min(State.MAX_PERSONAL_FUNDS_K, 120);
           const initCF = buildLeaderCompass(defVal);
           const initRepF = computeInitialReputation({ isUnknown: true, role: 'founder' });
           game.leader = {

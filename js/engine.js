@@ -166,7 +166,10 @@ import {
   getReputationTier,
   adjustPlayerReputation,
   markPlayerPoliticalActivity,
-  recordPoliticianPartyChange
+  recordPoliticianPartyChange,
+  MAX_PERSONAL_FUNDS_K,
+  applyFundsDelta,
+  enforceFundsCap
 } from './state.js';
 
 // Safe UI bridge delegators
@@ -574,7 +577,7 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
     return;
   }
   if (!useTurnAction('ind_found_party', 'Fondazione Partito')) return;
-  game.funds -= 80;
+  applyFundsDelta(-80, { source: "Fondazione partito", feedFn: addFeed });
   game.ap -= 35;
   const newId = 'founded_' + game.turn;
   const areaStr = getIdeoLabel(game.leader.personalIdeo).replace(/^[^\s]+\s/, '');
@@ -1567,7 +1570,7 @@ export function resolvePlayerPartyExtinctionChoice(partyId, choice, heirPartyId 
 
       if (choice === 'rescue') {
         if ((game.funds || 0) >= 120) {
-          game.funds = Math.max(0, game.funds - 120);
+          applyFundsDelta(-120, { source: "Salvataggio emergenza", feedFn: addFeed });
         } else if ((game.ap || 0) >= 45) {
           game.ap = Math.max(0, game.ap - 45);
         } else {
@@ -3482,7 +3485,7 @@ export function openPartyCongressModal(party, reason) {
         btn.innerHTML = `<strong>🗳️ ${o.l}</strong><span>${o.d}</span>`;
         btn.onclick = () => {
           if (game.ap < o.costAP || game.funds < o.costMoney) { alert("Risorse insufficienti per questa mozione!"); return; }
-          game.ap -= o.costAP; game.funds -= o.costMoney;
+          game.ap -= o.costAP; applyFundsDelta(-o.costMoney, { source: "Mozione congressuale", feedFn: addFeed });
           
           let myVoteShare;
           if (isSec) {
@@ -3896,7 +3899,7 @@ export function weeklyCommStep() {
       const fedDailyBonus = Math.min(5, fedGovRegs);
       const dailyInc = ((game.partyRole === 'independent' || game.president.isPlayer) ? 2 : Math.max(2, Math.round((14 + p.poll * 1.4) / 7))) + fedDailyBonus;
       const dailySpend = (game.partyRole === 'independent' || game.president.isPlayer) ? 0 : Math.round((s.weeklyBudget || 0) / 7);
-      game.funds = Math.max(0, Math.round(game.funds + dailyInc - dailySpend));
+      applyFundsDelta(dailyInc - dailySpend, { source: "Bilancio giornaliero", notifyOnCap: false, feedFn: addFeed });
       game.ap = Math.min(100, game.ap + 3); // +3 ⚡ al giorno (+21 ⚡ a settimana)
       if (game.partyRole !== 'independent' && !game.president.isPlayer && game.funds > 0 && s.weeklyBudget > 0 && p.id !== 'ind') {
         const satDamp = computeMediaScaleFactor(p);
@@ -5904,7 +5907,7 @@ export function triggerWorldEvent(forcedEventId = null) {
       const makeEventHelpers = (ev) => ({
         ctx,
         rep: (d, label) => adjustPlayerReputation(d, label || ev.title),
-        funds: (d) => { game.funds = Math.max(0, Math.round((game.funds || 0) + (Number(d) || 0))); },
+        funds: (d, label) => applyFundsDelta(d, { source: label || ev.title, notifyOnCap: d > 0, feedFn: addFeed }),
         poll: (d) => { if (ctx.hasParty && game.playerPartyId !== 'ind') applyPersistentPollDelta(game, game.playerPartyId, d); },
         bloc: (blocId, d) => { if (ctx.hasParty && game.playerPartyId !== 'ind') shiftBloc(game.playerPartyId, blocId, d, true); },
         ally: (d) => { if (ctx.inGov) adjAllySat(d); },
@@ -8824,7 +8827,7 @@ export function prisonAction(mode) {
         if (game.ap < 30 || game.funds < 25) { alert("Servono € 25k e 30 ⚡ per il collegio difensivo in Cassazione/CEDU!"); return; }
         if (!useTurnAction('prison_appeal', 'Ricorso in Cassazione/CEDU')) return;
         game.ap -= 30;
-        game.funds -= 25;
+        applyFundsDelta(-25, { source: "Ricorso Cassazione/CEDU", feedFn: addFeed });
         game.prisonDaysLeft = Math.max(0, game.prisonDaysLeft - 365);
         addFeed(`⚖️ <strong>Sentenza di revisione:</strong> Il collegio difensivo ottiene uno sconto di pena di 1 anno per <strong>${game.leader.name}</strong>!`);
       } else if (mode === 'pardon') {
@@ -8843,7 +8846,7 @@ export function prisonAction(mode) {
         if (game.ap < 45 || game.funds < 45) { alert("Servono € 45k e 45 ⚡ per organizzare un piano di evasione clandestina!"); return; }
         if (!useTurnAction('prison_escape', 'Piano di Evasione')) return;
         game.ap -= 45;
-        game.funds -= 45;
+        applyFundsDelta(-45, { source: "Piano di evasione", feedFn: addFeed });
         if (Math.random() < 0.45) {
           game.isImprisoned = false;
           game.prisonDaysLeft = 0;
@@ -8880,8 +8883,8 @@ export function indAction(type) {
       } else if (type === 'cernobbio') {
         if (game.ap < 25) { alert("Servono 25 ⚡!"); return; }
         if (!useTurnAction('ind_cernobbio', 'Relazione al Forum di Cernobbio')) return;
-        game.ap -= 25; game.funds += 40; adjustPlayerReputation(2, 'Forum di Cernobbio');
-        addFeed(`🎙️ Intervento al Forum Ambrosetti di Cernobbio di <strong>${game.leader.name}</strong> (+2 Reputazione, +€ 40k).`);
+        game.ap -= 25; const _cernRes = applyFundsDelta(40, { source: "Forum di Cernobbio", notifyOnCap: true, feedFn: addFeed }); adjustPlayerReputation(2, 'Forum di Cernobbio');
+        addFeed(`🎙️ Intervento al Forum Ambrosetti di Cernobbio di <strong>${game.leader.name}</strong> (+2 Reputazione${_cernRes.applied > 0 ? `, +€ ${_cernRes.applied}k` : ""})${_cernRes.overflow > 0 ? ` — tetto € 500k raggiunto` : ""}.`);
       } else if (type === 'found_party') {
         if (game.funds < 80 || game.ap < 35) { alert("Servono € 80k e 35 ⚡ per fondare un nuovo partito nazionale!"); return; }
         if (hasUsedTurnAction('ind_found_party')) {
@@ -8904,7 +8907,7 @@ export function internalPartyAction(mode) {
       if (mode === 'build_faction') {
         if (game.funds < 25 || game.ap < 20) { alert("Servono € 25k e 20 ⚡!"); return; }
         if (!useTurnAction('party_build_faction', 'Raduna i Circoli della Tua Corrente')) return;
-        game.funds -= 25; game.ap -= 20;
+        applyFundsDelta(-25, { source: "Assemblea corrente", feedFn: addFeed }); game.ap -= 20;
         game.leader.internalSupport = Math.min(95, game.leader.internalSupport + 8);
         if (game.partyRole === 'member') p.leaderTrust = Math.max(25, (p.leaderTrust || 75) - 6);
         addFeed(`🤝 Assemblea nazionale della tua corrente in <strong>${p.short}</strong>: il tuo peso interno sale al <strong>${game.leader.internalSupport}%</strong>!`);
@@ -9136,11 +9139,11 @@ export function campAct(t) {
       if (t==='duello') {
         if (game.funds < 40 || game.ap < 25) { alert("Fondi o Capitale Politico insufficienti!"); return; }
         if (!useTurnAction('camp_duello', 'Confronto Finale su Rai 1')) return;
-        game.funds-=40; game.ap-=25; shiftBloc(p.id,game.commStrategy.targetBloc1,6); shiftBloc(p.id,game.commStrategy.targetBloc2,6); addFeed(`📺 Duello TV su Rai 1 vinto da ${game.leader.name}!`);
+        applyFundsDelta(-40, { source: "Confronto TV", feedFn: addFeed }); game.ap-=25; shiftBloc(p.id,game.commStrategy.targetBloc1,6); shiftBloc(p.id,game.commStrategy.targetBloc2,6); addFeed(`📺 Duello TV su Rai 1 vinto da ${game.leader.name}!`);
       } else if (t==='piazza') {
         if (game.funds < 65 || game.ap < 30) { alert("Fondi o Capitale Politico insufficienti!"); return; }
         if (!useTurnAction('camp_piazza', 'Chiusura a Piazza San Giovanni')) return;
-        game.funds-=65; game.ap-=30; BLOCS.forEach(b=>shiftBloc(p.id,b.id,3.5,true)); recalcPolls(true); addFeed(`🇮🇹 Piazza San Giovanni gremita per ${p.name}!`);
+        applyFundsDelta(-65, { source: "Chiusura in piazza", feedFn: addFeed }); game.ap-=30; BLOCS.forEach(b=>shiftBloc(p.id,b.id,3.5,true)); recalcPolls(true); addFeed(`🇮🇹 Piazza San Giovanni gremita per ${p.name}!`);
       }
       updateAllUI();
     }
@@ -9153,9 +9156,10 @@ export function orgAct(t) {
       }
       const p = getP();
       if (t==='funds') {
+        if (game.funds >= MAX_PERSONAL_FUNDS_K) { alert("Hai già raggiunto il tetto massimo di € 500.000 (€ 500k): nuovi introiti verrebbero assorbiti dalle spese correnti."); return; }
         if (game.ap < 25) { alert("Capitale Politico insufficiente!"); return; }
         if (!useTurnAction('org_funds', 'Tesseramento / Donazioni')) return;
-        game.ap-=25; game.funds+=95; addFeed(`💶 Raccolti +€ 95k per la struttura politica.`);
+        game.ap-=25; const _fRes = applyFundsDelta(95, { source: "Tesseramento / Donazioni", notifyOnCap: true, feedFn: addFeed }); addFeed(`💶 Raccolti +€ ${_fRes.applied}k per la struttura politica${_fRes.overflow > 0 ? " (tetto € 500k raggiunto)" : ""}.`);
       } else if (t==='cred') {
         if (game.ap < 30) { alert("Capitale Politico insufficiente!"); return; }
         if (!useTurnAction('org_cred', 'Conferenza Programmatica')) return;
@@ -9558,7 +9562,7 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       if (!opt) return;
       if (!useTurnAction('launch_ref', 'Indizione Referendum Popolare')) return;
       game.ap -= reqAP;
-      game.funds -= reqFunds;
+      applyFundsDelta(-reqFunds, { source: "Referendum popolare", feedFn: addFeed });
 
       const targetStance = opt.targetStance ?? 2;
       let weightedSupport = 0;
@@ -9710,7 +9714,7 @@ export function outlawPartyByRegime(targetId) {
       game.ap -= 15;
       const p = getP();
       const revoltHit = Math.max(2, Math.round(target.poll * 0.8));
-      game.funds += 35;
+      applyFundsDelta(35, { source: "Confisca beni partito", notifyOnCap: true, feedFn: addFeed });
       game.revoltRisk = Math.min(100, game.revoltRisk + revoltHit);
       game.outlawedParties.push({ id: target.id, name: target.name, short: target.short, leader: target.leader });
       const gainedSeats = target.seats;
@@ -9731,7 +9735,7 @@ export function outlawAllOppositionParties() {
       let totalRevolt = 0;
       others.forEach(target => {
         totalRevolt += Math.round(target.poll * 0.55);
-        game.funds += 15;
+        applyFundsDelta(15, { source: "Confisca beni partito", notifyOnCap: true, feedFn: addFeed });
         game.outlawedParties.push({ id: target.id, name: target.name, short: target.short, leader: target.leader });
         dissolveParty(target, `Messo fuori legge col Decreto sul Partito Unico di ${game.leader.name}`, p);
       });
@@ -9976,7 +9980,7 @@ export function playerMinistryAction(mode) {
         if (game.ap < 20 || game.funds < 25) { alert("Servono € 25k e 20 ⚡!"); return; }
         if (!useTurnAction('min_funds', 'Sblocco Cantieri del Ministero')) return;
         game.ap -= 20;
-        game.funds -= 25;
+        applyFundsDelta(-25, { source: "Cantieri ministero", feedFn: addFeed });
         if (game.leader._ministryTracker) game.leader._ministryTracker.actionsCount++;
         game.gdp = Math.min(3.5, +(game.gdp + 0.08).toFixed(2));
         game.govStability = Math.min(100, game.govStability + 4);
@@ -10445,7 +10449,7 @@ export function prepareCoupAction(type) {
         if (game.ap < 22 || game.funds < 45) { alert("Servono € 45k e 22 ⚡ per infiltrare i vertici degli apparati di sicurezza!"); return; }
         if (!useTurnAction('coup_prep_sec', 'Infiltra Apparati Sicurezza')) return;
         game.ap -= 22;
-        game.funds -= 45;
+        applyFundsDelta(-45, { source: "Infiltrazione apparati", feedFn: addFeed });
         game.militaryLoyalty = Math.min(95, game.militaryLoyalty + 12);
         addFeed(`🪖 <strong>Dossier riservato:</strong> Contatti segreti con alti gradi delle Forze Armate portano la fedeltà degli apparati al ${game.militaryLoyalty}%.`);
       } else {
@@ -10533,7 +10537,7 @@ export function openFailedCoupTrialModal(whyFailed) {
       }
       game.partyRole = 'independent';
       game.playerPartyId = 'ind';
-      game.funds = Math.min(game.funds, 35); // Confisca dei fondi del partito eversivo!
+      game.funds = Math.min(game.funds, 35); enforceFundsCap({ silent: true }); // Confisca dei fondi del partito eversivo!
       recalcPolls(true);
 
       openModal("⚖️ Corte D'ASSISE di roma — partito messo fuori legge & processo per alto tradimento",
@@ -10596,7 +10600,7 @@ export function regimeAction(mode) {
         if (game.ap < 25 || game.funds < 60) { alert("Servono € 60k e 25 ⚡!"); return; }
         if (!useTurnAction('regime_welfare', 'Decreto Sociale del Regime')) return;
         game.ap -= 25;
-        game.funds -= 60;
+        applyFundsDelta(-60, { source: "Decreto sociale regime", feedFn: addFeed });
         applyPersistentPollDelta(game, p.id, 2.2);
         recalcPolls(true);
         game.revoltRisk = Math.max(0, game.revoltRisk - 14);
@@ -11283,7 +11287,7 @@ export function investReg(regId, type) {
         if (game.ap < 22 || game.funds < 15) { alert("Servono € 15k e 22 ⚡ per organizzare un Comizio Regionale!"); return; }
         if (!useTurnAction('reg_act_' + regId, `Iniziativa in ${regId}`)) return;
         game.ap -= 22;
-        game.funds -= 15;
+        applyFundsDelta(-15, { source: "Comizio regionale", feedFn: addFeed });
         const gain = curOrg >= 72 ? 2 : 3;
         game.regOrg[regId][game.playerPartyId] = Math.min(100, curOrg + gain);
         game.regCooldowns[regId] = game.turn + 7;
@@ -11293,7 +11297,7 @@ export function investReg(regId, type) {
       } else {
         if (game.funds < 55 || game.ap < 25) { alert("Servono € 55k e 25 ⚡ per inaugurare nuove Sedi Provinciali!"); return; }
         if (!useTurnAction('reg_act_' + regId, `Apertura Sedi in ${regId}`)) return;
-        game.funds -= 55;
+        applyFundsDelta(-55, { source: "Sedi provinciali", feedFn: addFeed });
         game.ap -= 25;
         const gain = curOrg >= 72 ? 3 : 5;
         game.regOrg[regId][game.playerPartyId] = Math.min(100, curOrg + gain);
@@ -11978,7 +11982,7 @@ export function openRegionalElectionModal(regId, isEarly = false) {
             return;
           }
           game.ap -= st.costAP;
-          game.funds -= st.costFunds;
+          applyFundsDelta(-st.costFunds, { source: "Iniziativa regionale", feedFn: addFeed });
           if (st.reputationGain) adjustPlayerReputation(st.reputationGain, `Iniziativa regionale in ${regId}`);
           if (st.orgGain && game.regOrg[regId] && p.id !== 'ind') {
             game.regOrg[regId][game.playerPartyId] = Math.min(100, (game.regOrg[regId][game.playerPartyId] || 50) + st.orgGain);
@@ -12608,11 +12612,12 @@ export function exileAction(mode) {
         if (game.isDictatorship) game.revoltRisk = Math.min(98, game.revoltRisk + 8);
         addFeed(`📻 <strong>Comunicato clandestino DALL'ESTERO:</strong> Da <strong>${game.exileHost || 'esilio estero'}</strong>, <strong>${game.leader.name}</strong> trasmette un discorso a reti unificate via web (+1 Reputazione${game.isDictatorship? ', +8% Rischio Rivolta in Italia': ''})!`, 'ok');
       } else if (mode === 'diaspora') {
+        if (game.funds >= MAX_PERSONAL_FUNDS_K) { alert("Hai già raggiunto il tetto massimo di € 500.000 (€ 500k): nuovi introiti verrebbero assorbiti dalle spese correnti."); return; }
         if (game.ap < 18) { alert("Servono 18 ⚡!"); return; }
         if (!useTurnAction('exile_diaspora', 'Raccolta Fondi Diaspora')) return;
         game.ap -= 18;
-        game.funds += 40;
-        addFeed(`💰 <strong>Sostegno della diaspora:</strong> Grande raccolta fondi tra gli emigrati e gli esuli politici: entrano <strong>€ 40k</strong> nelle casse della tua causa!`, 'ok');
+        const _dRes = applyFundsDelta(40, { source: "Raccolta diaspora", notifyOnCap: true, feedFn: addFeed });
+        addFeed(`💰 <strong>Sostegno della diaspora:</strong> Entrano <strong>€ ${_dRes.applied}k</strong> nelle casse della tua causa${_dRes.overflow > 0 ? " (tetto € 500k raggiunto)" : ""}!`, 'ok');
       } else if (mode === 'diplomacy') {
         if (game.ap < 22) { alert("Servono 22 ⚡!"); return; }
         if (!useTurnAction('exile_diplomacy', 'Udienza Diplomatica')) return;

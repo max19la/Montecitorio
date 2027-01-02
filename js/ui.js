@@ -103,7 +103,8 @@ import {
   classifyPersonAlignment5,
   getPoliticianReputation,
   getReputationTier,
-  getPoliticianPartyHistory
+  getPoliticianPartyHistory,
+  MAX_PERSONAL_FUNDS_K
 } from './state.js';
 
 import {
@@ -1461,9 +1462,9 @@ export function explainKPI(key) {
         },
         funds: {
           title: "💶 Tesoreria di Partito (Flusso Giornaliero)",
-          val: `€ ${game.funds}k`,
-          desc: "Le risorse finanziarie disponibili nelle casse della tua struttura politica, aggiornate ogni giorno.",
-          how: "• <strong>Entrate Giornaliere:</strong> Ogni giorno ricevi quote di tesseramento e contributi proporzionali al tuo consenso nei sondaggi (+€ 2k..8k/giorno), più il bottone <em>Tesseramento / Donazioni</em> (+€ 95k).<br>• <strong>Uscite:</strong> Investimento quotidiano Media TV/Social, apertura Circoli Regionali (€ 55k), raccolta firme Referendum (€ 45k)."
+          val: `€ ${game.funds}k / € ${MAX_PERSONAL_FUNDS_K}k`,
+          desc: "Le risorse finanziarie disponibili, aggiornate ogni giorno con tetto massimo a € 500.000.",
+          how: "• <strong>Tetto Massimo:</strong> € 500.000 (€ 500k). Eventuali introiti eccedenti vengono assorbiti da spese correnti e tenore di vita.<br>• <strong>Entrate Giornaliere:</strong> Quote e contributi (+€ 2k..8k/giorno), più <em>Tesseramento / Donazioni</em> (+€ 95k).<br>• <strong>Uscite:</strong> Investimento Media TV/Social, Sedi Regionali (€ 55k), raccolta firme Referendum (€ 45k)."
         },
         ap: {
           title: "⚡ Capitale Politico (Punti Azione — Ricarica Giornaliera)",
@@ -2519,8 +2520,9 @@ export function renderTreasuryTab() {
               <span style="font-size:10.5px; text-transform:uppercase; color:var(--muted); font-weight:800;">Disponibilità Attuale</span>
               <button type="button" class="btn" style="padding:1px 6px; font-size:10px;" onclick="explainKPI('funds')">ⓘ</button>
             </div>
-            <div style="font-size:24px; font-weight:900; color:#34d399; font-family:'JetBrains Mono',monospace; margin-top:4px;">€ ${Math.round(game.funds)}k</div>
+            <div style="font-size:24px; font-weight:900; color:#34d399; font-family:'JetBrains Mono',monospace; margin-top:4px;">€ ${Math.round(game.funds)}k <span style="font-size:12px; color:var(--muted); font-weight:700;">/ € ${MAX_PERSONAL_FUNDS_K}k</span></div>
             <div style="font-size:11px; color:var(--muted);">${isInd ? 'Cassa personale disponibile' : `Cassa nazionale di ${p.name}`}</div>
+            ${game.funds >= MAX_PERSONAL_FUNDS_K ? `<div style="font-size:10.5px; color:#fbbf24; margin-top:4px; font-weight:700;">Tetto di € 500.000 raggiunto: gli introiti eccedenti sono assorbiti dalle spese.</div>` : ''}
           </div>
 
           <div class="box" style="margin-bottom:0;">
