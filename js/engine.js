@@ -11383,6 +11383,54 @@ export function getRegionalCandidatesForElection(regId) {
         for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
         return h >>> 0;
       };
+      // Gruppo 6 (1.13): Equilibrio autoregolante (banda obiettivo 1-4/20), max 1 indipendente per elezione e convergenza partiti d'area
+      const otherIndCount = Object.entries(game.governors || {}).filter(([rid, g]) => rid !== regId && isIndependentGovernor(g)).length;
+      const homeo = otherIndCount === 0
+        ? { openProb: 0.90, contestedProb: 0.78, scoreBonus: 6.5, coalConvProb: 0.42 }
+        : (otherIndCount === 1
+          ? { openProb: 0.72, contestedProb: 0.56, scoreBonus: 2.5, coalConvProb: 0.28 }
+          : (otherIndCount === 2
+            ? { openProb: 0.50, contestedProb: 0.38, scoreBonus: 0.0, coalConvProb: 0.16 }
+            : (otherIndCount === 3
+              ? { openProb: 0.30, contestedProb: 0.20, scoreBonus: -4.0, coalConvProb: 0.0 }
+              : { openProb: 0.10, contestedProb: 0.04, scoreBonus: otherIndCount >= 5 ? -13.0 : -8.5, coalConvProb: 0.0 })));
+      const regElecHash = hashRegElec(`${regId}:${gov?.nextElectionYear || game.date.getFullYear()}`);
+
+      const canPartySupportInd = (pt, polObj, cIdeo) => {
+        if (!pt || pt.id === 'ind' || pt.id === game.playerPartyId || isClosedRegionalParty(pt)) return false;
+        const pIdeo = getPartyIdeoScore(pt);
+        if (Math.abs(pIdeo - cIdeo) > 0.62) return false;
+        // Verifica passato politico del candidato (originPartyId / history / bio)
+        if (polObj?.originPartyId && polObj.originPartyId !== 'ind' && polObj.originPartyId !== 'tech') {
+          const origPt = game.parties.find(x => x.id === polObj.originPartyId);
+          if (origPt && (Math.abs(getPartyIdeoScore(origPt) - pIdeo) > 0.95 || computeCompat(origPt, pt).vetoed)) return false;
+        }
+        const pastText = `${Array.isArray(polObj?.history) ? polObj.history.join(' ') : ''} ${polObj?.bio || ''}`.toLowerCase();
+        if (pastText.trim()) {
+          for (const otherPt of (game.parties || [])) {
+            if (!otherPt || otherPt.id === 'ind' || otherPt.id === pt.id || otherPt.id === 'tech') continue;
+            const oName = String(otherPt.name || '').toLowerCase();
+            if (oName.length >= 6 && pastText.includes(oName)) {
+              if (Math.abs(getPartyIdeoScore(otherPt) - pIdeo) > 1.15 || computeCompat(otherPt, pt).vetoed) return false;
+            }
+          }
+        }
+        return true;
+      };
+
+      const arePartiesCompatibleForIndConvergence = (partyGroup) => {
+        for (let i = 0; i < partyGroup.length; i++) {
+          for (let j = i + 1; j < partyGroup.length; j++) {
+            const pA = partyGroup[i];
+            const pB = partyGroup[j];
+            if (computeCompat(pA, pB).vetoed) return false;
+            if (getPairRel(pA.id, pB.id) < 42) return false;
+            if (Math.abs(getPartyIdeoScore(pA) - getPartyIdeoScore(pB)) > 0.95) return false;
+          }
+        }
+        return true;
+      };
+
       const buildIndependentCandEntry = (polObj, isPlCand, isIncCand, isNatCand) => {
         const cIdeo = getPoliticianCurrentCompass(polObj).ideoScore;
         const indMeta = getIndependentIdeologyMeta(polObj, { prevArea: isIncCand ? (gov?.indArea || null) : null });
@@ -11393,23 +11441,55 @@ export function getRegionalCandidatesForElection(regId) {
         const prest = isPlCand ? (game.leader?.prestige || 65) : (polObj.clout || polObj.prestige || 76);
         const comp = isPlCand ? Math.max(76, game.leader?.prestige || 75) : (polObj.comp || 78);
 
-        // Sostegno esterno opzionale di micro-partiti non coalizzati affini (senza assorbimento partitico)
+        // Convergenza partiti d'area sull'unico candidato indipendente (micro-partiti e, se banda lo consente, eventuale coalizione/lista compatibile)
         const supportedByShorts = [];
+        const supportedPartyObjs = [];
         let supportedPollSum = 0;
-        if (prest >= 78) {
+        const convFactor = 0.78 + ((regElecHash % 9) / 100); // 0.78..0.86
+
+        if (prest >= 74) {
           for (let i = list.length - 1; i >= 0; i--) {
+            if (list.filter(x => !x.isIndependent).length <= 1) break;
             const c = list[i];
             if (c.isIndependent || c.coalId !== 'none') continue;
             const pt = game.parties.find(x => x.id === c.partyId);
-            if (!pt || pt.id === game.playerPartyId || pt.id === gov?.partyId) continue;
-            if (regShare(pt) >= 9.0) continue;
-            if (Math.abs(getPartyIdeoScore(pt) - cIdeo) <= 0.42) {
-              supportedByShorts.push(pt.short);
-              supportedPollSum += regShare(pt);
-              list.splice(i, 1);
-            }
+            if (!pt || (!isIncCand && pt.id === gov?.partyId)) continue;
+            if (regShare(pt) >= 10.0) continue;
+            if (!canPartySupportInd(pt, polObj, cIdeo)) continue;
+            if (!arePartiesCompatibleForIndConvergence([...supportedPartyObjs, pt])) continue;
+            supportedPartyObjs.push(pt);
+            supportedByShorts.push(pt.short);
+            supportedPollSum += regShare(pt) * convFactor;
+            list.splice(i, 1);
           }
         }
+
+        // Eventuale convergenza di una lista/coalizione d'area quando gli indipendenti in carica sono sotto/dentro la banda (<= 2)
+        if (!isPlCand && homeo.coalConvProb > 0 && prest >= 74 && (((regElecHash >>> 12) % 100) / 100) < homeo.coalConvProb) {
+          const coalCandIdx = list.findIndex(c => {
+            if (c.isIndependent) return false;
+            if (!isIncCand && gov && !isIndependentGovernor(gov) && c.partyId === gov.partyId) return false;
+            if (c.coalId === 'none') return false;
+            const members = game.parties.filter(pt => pt.coalId === c.coalId);
+            if (members.length === 0 || members.some(pt => pt.id === game.playerPartyId || isClosedRegionalParty(pt))) return false;
+            const wSum = members.reduce((s, pt) => s + Math.max(0.1, regShare(pt)), 0);
+            const coalIdeo = wSum > 0 ? members.reduce((s, pt) => s + getPartyIdeoScore(pt) * Math.max(0.1, regShare(pt)), 0) / wSum : 2.0;
+            if (Math.abs(coalIdeo - cIdeo) > 0.62) return false;
+            if (!members.every(pt => canPartySupportInd(pt, polObj, cIdeo))) return false;
+            return arePartiesCompatibleForIndConvergence([...supportedPartyObjs, ...members]);
+          });
+          if (coalCandIdx !== -1 && list.filter(x => !x.isIndependent).length >= 2) {
+            const cCoal = list[coalCandIdx];
+            const members = game.parties.filter(pt => pt.coalId === cCoal.coalId);
+            members.forEach(pt => {
+              if (!supportedByShorts.includes(pt.short)) supportedByShorts.push(pt.short);
+              supportedPartyObjs.push(pt);
+            });
+            supportedPollSum += members.reduce((s, pt) => s + regShare(pt), 0) * convFactor;
+            list.splice(coalCandIdx, 1);
+          }
+        }
+
         const coreCivic = 6.2 + Math.max(0, prest - 58) * 0.36 + Math.max(0, comp - 70) * 0.16;
         let spaceMult = 1.0;
         let polarFit = 0;
@@ -11429,8 +11509,8 @@ export function getRegionalCandidatesForElection(regId) {
         const openOrCrisisBonus = (incumbentTermLimitReached ? 4.8 : 0) + ((gov?.approval ?? 55) < 46 ? (46 - (gov?.approval ?? 55)) * 0.38 : 0) + specialRegBonus;
         const incIndBonus = isIncCand ? (13.5 + ((gov?.approval ?? 55) - 50) * 0.32) : 0;
         const strongPartyIncPenalty = (!incumbentTermLimitReached && !isIncCand && gov && !isIndependentGovernor(gov) && (gov.approval ?? 55) >= 52) ? 5.5 : 0;
-        const supportShare = 0.72 * supportedPollSum;
-        const rawTarget = Math.max(3.0, (coreCivic * spaceMult) + nativeMod + polarFit + openOrCrisisBonus + incIndBonus + supportShare - strongPartyIncPenalty);
+        const homeoBonus = isPlCand ? 0 : homeo.scoreBonus;
+        const rawTarget = Math.max(3.0, (coreCivic * spaceMult) + nativeMod + polarFit + openOrCrisisBonus + incIndBonus + supportedPollSum + homeoBonus - strongPartyIncPenalty);
 
         // Direttiva F.2 (1.12): voto disgiunto e attrazione civica a somma conservata dalle coalizioni/liste ideologicamente prossime
         const partyCands = list.filter(c => !c.isIndependent && (c.baseShare || 0) > 1.0);
@@ -11488,28 +11568,32 @@ export function getRegionalCandidatesForElection(regId) {
         };
       };
 
+      // Strettamente al massimo 1 candidato indipendente per elezione (priorità: giocatore > uscente IA > nuovo civico IA)
+      let independentAdded = false;
+
       // 1) Giocatore indipendente autocandidato
-      if (gov?.customCandidate?.partyId === 'ind' && isCandidateEligibleForGovernorship(gov.customCandidate, regId) && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
+      if (!independentAdded && gov?.customCandidate?.partyId === 'ind' && isCandidateEligibleForGovernorship(gov.customCandidate, regId) && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
         const plPol = isPlayerPolitician(gov.customCandidate.name) ? ensurePlayerInPoliticians() : (getPoliticianById(gov.customCandidate.polId) || { id: gov.customCandidate.polId, name: gov.customCandidate.name, region: regId });
         const isInc = Boolean(gov && !incumbentTermLimitReached && norm(gov.name) === norm(gov.customCandidate.name));
         list.push(buildIndependentCandEntry(plPol, isPlayerPolitician(plPol), isInc, Boolean(gov.customCandidate.isNative || plPol.region === regId)));
+        independentAdded = true;
       }
 
       // 2) Governatore uscente indipendente IA al 1° mandato
-      let hasAiInd = false;
-      if (gov && isIndependentGovernor(gov) && !incumbentTermLimitReached && !list.some(c => norm(c.name) === norm(gov.name))) {
+      if (!independentAdded && gov && isIndependentGovernor(gov) && !incumbentTermLimitReached && !list.some(c => norm(c.name) === norm(gov.name))) {
         const incPol = getPoliticianById(gov.polId) || getPoliticianById(gov.name);
         if (incPol && isPoliticianActive(incPol, { excludePlayer: true }) && isCandidateEligibleForGovernorship(incPol, regId)) {
           list.push(buildIndependentCandEntry(incPol, false, true, incPol.region === regId));
-          hasAiInd = true;
+          independentAdded = true;
         }
       }
 
-      // 3) Candidato civico indipendente IA (Direttiva F.1: prob. 48%, sale a 75% in crisi, fine 2° mandato o regioni autonome/speciali)
-      if (!hasAiInd) {
-        const h = hashRegElec(`${regId}:${gov?.nextElectionYear || game.date.getFullYear()}`);
+      // 3) Candidato civico indipendente IA regolato omeostaticamente (target 1-4 regioni su 20)
+      if (!independentAdded) {
+        const h = regElecHash;
         const isSpecialOrAuton = ["Valle d'Aosta", "Sardegna", "Friuli-Venezia Giulia", "Sicilia"].includes(regId);
-        const prob = ((gov?.approval ?? 55) <= 42 || incumbentTermLimitReached || isSpecialOrAuton) ? 0.75 : 0.48;
+        const isOpenRace = ((gov?.approval ?? 55) <= 44 || incumbentTermLimitReached || isSpecialOrAuton);
+        const prob = isOpenRace ? homeo.openProb : homeo.contestedProb;
         if ((h % 100) / 100 < prob) {
           const areaRoll = ((h >>> 8) % 100) / 100;
           let desiredArea = 'center';
@@ -11538,7 +11622,7 @@ export function getRegionalCandidatesForElection(regId) {
               : (desiredArea === 'right'
                 ? +(2.46 + ((h % 45) / 100)).toFixed(2)
                 : +(1.85 + ((h % 31) / 100)).toFixed(2));
-            const highProfileProb = ((polIdx >= 0.45 && desiredArea === domPole) || incumbentTermLimitReached) ? 0.46 : 0.32;
+            const highProfileProb = (otherIndCount <= 1 || (polIdx >= 0.45 && desiredArea === domPole) || incumbentTermLimitReached) ? 0.50 : 0.30;
             const isHighProfile = (((h >>> 16) % 100) / 100) < highProfileProb;
             aiIndPol = generateNewPolitician('ind', { pushToRoster: true, region: regId, minAge: 42, maxAge: 66, targetIdeo });
             aiIndPol.clout = isHighProfile ? (85 + (h % 10)) : (74 + (h % 9));
@@ -11548,10 +11632,19 @@ export function getRegionalCandidatesForElection(regId) {
             invalidatePoliticianCache();
           }
           list.push(buildIndependentCandEntry(aiIndPol, false, false, true));
+          independentAdded = true;
         }
       }
 
-      return list.sort((a, b) => b.baseShare - a.baseShare);
+      // Garanzia finale: al massimo 1 candidato indipendente per elezione
+      let seenInd = false;
+      const finalList = list.filter(c => {
+        if (!c.isIndependent) return true;
+        if (seenInd) return false;
+        seenInd = true;
+        return true;
+      });
+      return finalList.sort((a, b) => b.baseShare - a.baseShare);
     }
 
 export function openRegionalElectionModal(regId, isEarly = false) {
