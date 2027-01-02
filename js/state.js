@@ -3,7 +3,7 @@
 // Stato della Partita, Variabili Reattive, Accessor e Persistenza
 // =========================================================================
 
-import { FALLBACK_REGIONS, POLITICIANS, BASE_POLITICIAN_IDS, MINISTRIES, DOSSIERS, DOSSIER_COMPASS_WEIGHTS, HISTORICAL_PREMIER_PREGAME_COUNTS, HISTORICAL_PREMIER_ID_ALIASES, INITIAL_PARTIES, INITIAL_GOVERNORS, PRES_CANDIDATES, getDefaultFlagshipIssuesForParty, COALITION_NAME_POOLS, COALITION_BAND_ORDER, getCoalitionNameBand, getCoalitionIdeoBand, generateSpecificCoalitionName } from './data.js';
+import { FALLBACK_REGIONS, POLITICIANS, BASE_POLITICIAN_IDS, MINISTRIES, DOSSIERS, DOSSIER_COMPASS_WEIGHTS, HISTORICAL_PREMIER_PREGAME_COUNTS, HISTORICAL_PREMIER_ID_ALIASES, INITIAL_PARTIES, INITIAL_GOVERNORS, PRES_CANDIDATES, getDefaultFlagshipIssuesForParty, COALITION_NAME_POOLS, COALITION_BAND_ORDER, getCoalitionNameBand, getCoalitionIdeoBand, generateSpecificCoalitionName, validateCoalitionNameColors } from './data.js';
 
 const POL_SUFFIX_RE = /\s*\((?:Tecnico|Governo Tecnico|Indip\.|Bis|Commissario Straordinario|Reggente Supplenza[^)]*)\)/gi;
 export function cleanPolDisplayName(s) {
@@ -3250,7 +3250,7 @@ export function loadGame() {
         if (ev.broadName && !used.has(ev.broadName.toLowerCase())) {
           coal.name = ev.broadName;
           used.add(ev.broadName.toLowerCase());
-        } else if (coal.name === 'Centrodestra' || coal.name === 'Centrosinistra' || used.has(String(coal.name || '').toLowerCase())) {
+        } else if (coal.name === 'Centrodestra' || coal.name === 'Centrosinistra' || used.has(String(coal.name || '').toLowerCase()) || !validateCoalitionNameColors(coal.name, mems)) {
           coal.name = generateSpecificCoalitionName(mems, [...used], ev.weightedIdeo, { isTransversal: ev.isTransversal, deterministic: true });
           used.add(coal.name.toLowerCase());
         } else {

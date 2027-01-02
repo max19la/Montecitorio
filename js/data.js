@@ -3168,15 +3168,15 @@ export const COALITION_NAME_POOLS = {
     "Fronte Anticapitalista",
     "Polo della Sinistra di Classe",
     "Unità Comunista e Popolare",
-    "Blocco Rosso Antagonista",
+    "Blocco Popolare Antagonista",
     "Fronte del Lavoro e della Pace",
     "Coordinamento della Sinistra Radicale"
   ],
   sinistra: [
     "Alleanza Progressista",
     "Unione della Sinistra",
-    "Fronte Popolare Ecologista",
-    "Patto Rosso-Verde",
+    "Fronte Popolare e Civico",
+    "Patto Progressista e Sociale",
     "Cantiere Progressista",
     "Alleanza del Lavoro e dei Diritti"
   ],
@@ -3189,11 +3189,14 @@ export const COALITION_NAME_POOLS = {
     "Coalizione Democratica"
   ],
   centro: [
+    "Terzo Polo",
+    "Polo Liberal-Democratico",
+    "Polo Liberista",
     "Polo Riformista",
     "Alleanza Liberaldemocratica",
+    "Unione Liberale Europea",
     "Patto Repubblicano",
     "Terzo Polo Riformatore",
-    "Unione Liberale Europea",
     "Cantiere Riformista"
   ],
   centrodestra: [
@@ -3254,9 +3257,79 @@ export const REGIONAL_SPLIT_NAMES = {
   ]
 };
 
+export function getPartyColorCategory(party) {
+  const raw = String(party?.color || '').trim();
+  const m = raw.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return 'neutro';
+  let hex = m[1];
+  if (hex.length === 3) hex = hex.split('').map(ch => ch + ch).join('');
+  const r = parseInt(hex.slice(0, 2), 16) / 255;
+  const g = parseInt(hex.slice(2, 4), 16) / 255;
+  const b = parseInt(hex.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (s < 0.25 || (s < 0.35 && l > 0.78)) return 'neutro';
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (max === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+  if (h < 18 || h >= 342) return 'rosso';
+  if (h < 42) return 'arancione';
+  if (h < 70) return 'giallo';
+  if (h < 165) return 'verde';
+  if (h < 205) return 'azzurro';
+  if (h < 255) return 'blu';
+  if (h < 305) return 'viola';
+  return 'rosa';
+}
+
+const COALITION_COLOR_PATTERNS = [
+  ['rosso', /\bross[oaie]\b|\bgialloross[oaie]?\b|\brossoverd[ei]?\b|\brosso-verd[ei]\b/i],
+  ['verde', /\bverd[ei]\b|\bgialloverd[ei]?\b|\brossoverd[ei]?\b|\brosso-verd[ei]\b|\bblu-verd[ei]\b/i],
+  ['giallo', /\bgiall[oaie]\b|\bgialloross[oaie]?\b|\bgialloverd[ei]?\b/i],
+  ['blu', /\bblu\b|\bblu-verd[ei]\b/i],
+  ['azzurro', /\bazzurr[oaie]\b/i],
+  ['viola', /\bviola\b/i],
+  ['arancione', /\barancion[ei]\b/i],
+  ['rosa', /\brosa\b/i],
+  ['nero', /\bner[oaie]\b/i],
+  ['bianco', /\bbianc(?:o|a|hi|he)\b/i]
+];
+
+export function validateCoalitionNameColors(name, memberParties = []) {
+  const txt = String(name || '').trim();
+  if (!txt) return true;
+  const cited = [];
+  for (const [colKey, re] of COALITION_COLOR_PATTERNS) {
+    if (re.test(txt)) cited.push(colKey);
+  }
+  if (cited.length === 0) return true;
+  const realColors = new Set(
+    (Array.isArray(memberParties) ? memberParties : [])
+      .map(pt => getPartyColorCategory(pt))
+      .filter(c => c && c !== 'neutro')
+  );
+  if (realColors.size === 0) return false;
+  return cited.every(c => realColors.has(c));
+}
+
+const TWO_PARTY_COLOR_COALITION_NAMES = [
+  { colors: ['rosso', 'verde'], name: 'Patto Rosso-Verde', band: 'sinistra' },
+  { colors: ['giallo', 'rosso'], name: 'Alleanza Giallorossa', band: 'centrosinistra' },
+  { colors: ['giallo', 'verde'], name: 'Patto Gialloverde', band: 'trasversale' },
+  { colors: ['blu', 'verde'], name: 'Intesa Blu-Verde', band: 'centrodestra' }
+];
+
 export function getCoalitionNameBand(coalName) {
   const norm = String(coalName || '').trim().toLowerCase();
   if (!norm) return null;
+  for (const entry of TWO_PARTY_COLOR_COALITION_NAMES) {
+    const low = entry.name.toLowerCase();
+    if (norm === low || norm.startsWith(low + ' (')) return entry.band;
+  }
   for (const [band, pool] of Object.entries(COALITION_NAME_POOLS)) {
     if (pool.some(n => norm === n.toLowerCase() || norm.startsWith(n.toLowerCase() + ' ('))) {
       return band;
@@ -3276,9 +3349,9 @@ export function getCoalitionIdeoBand(ideo) {
 }
 
 export function generateSpecificCoalitionName(memberParties = [], existingNames = [], weightedIdeoScore = null, opts = {}) {
+  const list = Array.isArray(memberParties) ? memberParties.filter(Boolean) : [];
   let ideo = (weightedIdeoScore !== null && weightedIdeoScore !== undefined) ? Number(weightedIdeoScore) : NaN;
   if (!Number.isFinite(ideo)) {
-    const list = Array.isArray(memberParties) ? memberParties.filter(Boolean) : [];
     let sumW = 0;
     let sumI = 0;
     for (const pt of list) {
@@ -3296,24 +3369,62 @@ export function generateSpecificCoalitionName(memberParties = [], existingNames 
   usedSet.add('centrodestra');
   usedSet.add('centrosinistra');
 
-  const pool = COALITION_NAME_POOLS[band] || COALITION_NAME_POOLS.centro;
-  const available = pool.filter(name => !usedSet.has(name.toLowerCase()));
+  // Solo per coalizioni di esattamente 2 partiti con colori reali e distinti (mai neutri) ammettiamo il nome bicolore verificato
+  if (list.length === 2) {
+    const c1 = getPartyColorCategory(list[0]);
+    const c2 = getPartyColorCategory(list[1]);
+    if (c1 !== 'neutro' && c2 !== 'neutro' && c1 !== c2) {
+      const pairKey = [c1, c2].sort().join('|');
+      const colorMatch = TWO_PARTY_COLOR_COALITION_NAMES.find(entry => entry.colors.join('|') === pairKey);
+      if (colorMatch && !usedSet.has(colorMatch.name.toLowerCase()) && validateCoalitionNameColors(colorMatch.name, list)) {
+        const useColorName = opts.deterministic ? (colorMatch.band === band) : (Math.random() < 0.55);
+        if (useColorName) return colorMatch.name;
+      }
+    }
+  }
+
+  const basePool = COALITION_NAME_POOLS[band] || COALITION_NAME_POOLS.centro;
+  const pool = basePool.filter(name => validateCoalitionNameColors(name, list));
+  const safePool = pool.length > 0 ? pool : COALITION_NAME_POOLS.centro.filter(name => validateCoalitionNameColors(name, list));
+
+  // Per il centro a trazione liberale/liberista privilegiamo denominazioni coerenti
+  if (band === 'centro' && list.length > 0) {
+    const avgTax = list.reduce((s, pt) => s + (Number(pt.stances?.tax) || 2), 0) / list.length;
+    if (avgTax >= 2.6) {
+      const liberalPriority = ["Polo Liberista", "Polo Liberal-Democratico", "Terzo Polo"].filter(n => !usedSet.has(n.toLowerCase()) && validateCoalitionNameColors(n, list));
+      if (liberalPriority.length > 0) {
+        return opts.deterministic ? liberalPriority[0] : liberalPriority[Math.floor(Math.random() * liberalPriority.length)];
+      }
+    }
+  }
+
+  const available = safePool.filter(name => !usedSet.has(name.toLowerCase()));
   if (available.length > 0) {
     return opts.deterministic ? available[0] : available[Math.floor(Math.random() * available.length)];
   }
 
-  const sorted = [...(memberParties || [])].filter(Boolean).sort((a, b) => (Number(b.poll) || 0) - (Number(a.poll) || 0));
+  const sorted = [...list].sort((a, b) => (Number(b.poll) || 0) - (Number(a.poll) || 0));
   const s1 = sorted[0]?.short || 'A';
   const s2 = sorted[1]?.short || 'B';
-  for (const base of pool) {
+  for (const base of safePool) {
     const candidate = `${base} — Area ${s1}`;
-    if (!usedSet.has(candidate.toLowerCase())) return candidate;
+    if (!usedSet.has(candidate.toLowerCase()) && validateCoalitionNameColors(candidate, list)) return candidate;
   }
-  for (const base of pool) {
+  for (const base of safePool) {
     const candidate = `${base} (${s1}-${s2})`;
-    if (!usedSet.has(candidate.toLowerCase())) return candidate;
+    if (!usedSet.has(candidate.toLowerCase()) && validateCoalitionNameColors(candidate, list)) return candidate;
   }
-  return `${pool[0]} (${s1}-${s2})`;
+  const fallbackMap = {
+    centrodestra: 'Unione di Centrodestra',
+    destra: 'Polo Conservatore',
+    estrema_destra: 'Fronte Sovranista Nazionale',
+    centrosinistra: 'Campo Democratico',
+    sinistra: 'Alleanza Progressista',
+    estrema_sinistra: 'Fronte Anticapitalista',
+    centro: 'Terzo Polo'
+  };
+  const fallback = fallbackMap[band] || 'Alleanza Civica';
+  return validateCoalitionNameColors(fallback, list) ? fallback : 'Alleanza Civica';
 }
 
 export function generateRealisticCoalitionName(memberParties = [], existingNames = [], weightedIdeoScore = null, opts = {}) {

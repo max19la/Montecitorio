@@ -31,6 +31,7 @@ import {
   COALITION_BAND_ORDER,
   REGIONAL_SPLIT_NAMES,
   getCoalitionNameBand,
+  validateCoalitionNameColors,
   getCoalitionIdeoBand,
   getPartyMaxNationalPoll,
   getAlignmentMeta,
@@ -4415,9 +4416,10 @@ export function refreshAllCoalitionNames({ structural = false, silent = false } 
         }
       }
       const leadExited = Boolean(prevLeadId && !members.some(m => m.id === prevLeadId));
-      if (dupCollision || transversalMismatch || leftTransversal || (structural && (bandTooFar || (leadExited && !curBand)))) {
+      const colorMismatch = !validateCoalitionNameColors(oldName, members);
+      if (colorMismatch || dupCollision || transversalMismatch || leftTransversal || (structural && (bandTooFar || (leadExited && !curBand)))) {
         targetName = generateSpecificCoalitionName(members, [...usedLower, oldName], ev.weightedIdeo, { isTransversal: ev.isTransversal });
-        changeReason = ev.isTransversal ? 'transversal' : 'realignment';
+        changeReason = colorMismatch ? 'color_mismatch' : (ev.isTransversal ? 'transversal' : 'realignment');
       }
     }
 
