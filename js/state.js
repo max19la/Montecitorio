@@ -295,7 +295,8 @@ export function ensurePlayerInPoliticians() {
         game.leader.age = realMatch.age;
         realMatch.partyId = targetPartyId;
         game.politicianPartyMap[realMatch.id] = targetPartyId;
-        realMatch.comp = Math.max(75, Math.min(99, Math.round(game.leader.prestige || realMatch.comp || 85)));
+        realMatch.comp = Math.max(70, Math.min(99, Math.round(realMatch.comp || (55 + getPoliticianReputation(realMatch) * 0.45))));
+        realMatch.reputation = getPoliticianReputation(game.leader);
         if (Array.isArray(realMatch.history) && realMatch.history.length > 0) {
           game.leader.history = [...realMatch.history];
         }
@@ -336,6 +337,7 @@ export function ensurePlayerInPoliticians() {
         ? { economic: Number(game.leader.anchorCompass.economic), social: Number(game.leader.anchorCompass.social) || 0 }
         : { economic: leaderInitCompass.economic, social: leaderInitCompass.social };
 
+      const plRepNow = getPoliticianReputation(game.leader);
       let existing = POLITICIANS.find(x => x.id === 'player_leader_pol');
       if (!existing) {
         existing = {
@@ -351,15 +353,15 @@ export function ensurePlayerInPoliticians() {
           isPlayer: true,
           isDeceased: Boolean(game.isDead),
           isRetiredPol: Boolean(game.isRetired),
-          comp: Math.max(76, Math.min(96, Math.round(game.leader.prestige))),
-          clout: Math.max(75, Math.round(game.leader.prestige)),
+          comp: Math.max(60, Math.min(96, Math.round(52 + plRepNow * 0.45))),
+          reputation: plRepNow,
           compass: { ...leaderInitCompass },
           baseCompass: { ...leaderBaseCompass },
           anchorCompass: { ...leaderAnchorCompass },
           ideo: [leaderInitCompass.economic, leaderInitCompass.social, leaderInitCompass.ideoScore],
           compassLog: Array.isArray(game.leader?.compassLog) ? [...game.leader.compassLog] : [],
           indArea: game.leader?.indArea || classifyIndependentCompassArea(leaderInitCompass.ideoScore),
-          history: Array.isArray(game.leader.history) ? [...game.leader.history] : [`Dirigente Politico (Dal ${game?.date ? game.date.getFullYear() : 2026})`]
+          history: Array.isArray(game.leader.history) ? [...game.leader.history] : []
         };
         POLITICIANS.unshift(existing);
       } else {
@@ -374,7 +376,8 @@ export function ensurePlayerInPoliticians() {
         existing.isPlayer = true;
         existing.isDeceased = Boolean(game.isDead);
         existing.isRetiredPol = Boolean(game.isRetired);
-        existing.comp = Math.max(75, Math.min(98, Math.round(game.leader.prestige || 82)));
+        existing.comp = Math.max(60, Math.min(98, Math.round(52 + plRepNow * 0.45)));
+        existing.reputation = plRepNow;
         if (nameChanged || !existing.compass || !Number.isFinite(Number(existing.compass.economic))) {
           existing.compass = { ...leaderInitCompass };
         }
@@ -2032,11 +2035,12 @@ export function enforceSingleOfficeRule() {
 export function getP() {
       if (game.partyRole === 'independent' || game.playerPartyId === 'ind' || game.partyRole === 'president_rep') {
         const indMeta = getIndependentIdeologyMeta('player_leader_pol');
+        const plRep = getPoliticianReputation(game.leader);
         return {
           id:'ind', name:`${indMeta.fullLabel} (${game.leader.name})`, short:indMeta.shortBadge, leader:game.leader.name,
-          area:indMeta.fullLabel, coalId:'none', color:'#f8fafc', poll:+(game.leader.prestige * 0.05).toFixed(1),
+          area:indMeta.fullLabel, coalId:'none', color:'#f8fafc', poll:+(plRep * 0.05).toFixed(1),
           seats:0, inGov:(game.currentPM === game.leader.name || !!getPlayerMinistry()),
-          credibility:game.leader.prestige, cohesion:100, orgStrength:35, stances:game.personalStances, baseStances:game.personalStances, vetoes:[]
+          credibility:plRep, cohesion:100, orgStrength:35, stances:game.personalStances, baseStances:game.personalStances, vetoes:[]
         };
       }
       const partyList = (game.parties && game.parties.length > 0) ? game.parties : INITIAL_PARTIES;
@@ -2432,7 +2436,7 @@ export function cleanupOrphanPartyReferences() {
 export function computeLeadershipSuitabilityScore(pol, party = null, role = 'secretary') {
   if (!pol) return -999;
   const age = getPoliticianAge(pol);
-  const skillBase = (Number(pol.clout) || 72) * 0.55 + (Number(pol.comp) || 74) * 0.45;
+  const skillBase = getPoliticianReputation(pol) * 0.55 + (Number(pol.comp) || 74) * 0.45;
   const enteredTurn = Number.isFinite(Number(pol.enteredPoliticsTurn)) ? Number(pol.enteredPoliticsTurn) : -1825;
   const tenureYears = Math.max(0, Math.min(24, (game.turn - enteredTurn) / 365));
   const seniorityBonus = +(Math.min(10, tenureYears * 0.65)).toFixed(2);
@@ -2464,7 +2468,7 @@ export function selectBestPartyLeaderCandidate(partyId, opts = {}) {
     const age = getPoliticianAge(pol);
     if (age < 30 || age > 76) return false;
     if (age < minStdAge) {
-      return Boolean(pol.isProdigy === true || ((Number(pol.clout) || 0) >= 88 && (Number(pol.comp) || 0) >= 88));
+      return Boolean(pol.isProdigy === true || (getPoliticianReputation(pol) >= 72 && (Number(pol.comp) || 0) >= 88));
     }
     return true;
   };
@@ -2580,7 +2584,8 @@ export function saveGame() {
         (p.baseCompass && p.compass && (p.compass.economic !== p.baseCompass.economic || p.compass.social !== p.baseCompass.social)) ||
         (p.anchorCompass && p.baseCompass && (p.anchorCompass.economic !== p.baseCompass.economic || p.anchorCompass.social !== p.baseCompass.social))
       );
-      if (p.isRetiredPol || p.isDeceased || p.isStatesperson || p.retiredYear || p.deceasedYear || (p.ageAtDeath != null && Number.isFinite(Number(p.ageAtDeath)) && Number(p.ageAtDeath) > 0) || compassChanged) {
+      const repChanged = Number.isFinite(Number(p.reputation));
+      if (p.isRetiredPol || p.isDeceased || p.isStatesperson || p.retiredYear || p.deceasedYear || (p.ageAtDeath != null && Number.isFinite(Number(p.ageAtDeath)) && Number(p.ageAtDeath) > 0) || compassChanged || repChanged) {
         basePoliticianLifecycle[p.id] = {
           isRetiredPol: !!p.isRetiredPol,
           isDeceased: !!p.isDeceased,
@@ -2594,6 +2599,7 @@ export function saveGame() {
           birthYear: p.birthYear,
           birthMonth: p.birthMonth,
           birthDay: p.birthDay,
+          reputation: Number.isFinite(Number(p.reputation)) ? Math.max(0, Math.min(100, Math.round(Number(p.reputation)))) : null,
           compass: p.compass ? { economic: p.compass.economic, social: p.compass.social, ideoScore: p.compass.ideoScore } : null,
           baseCompass: p.baseCompass ? { economic: p.baseCompass.economic, social: p.baseCompass.social, ideoScore: p.baseCompass.ideoScore } : null,
           anchorCompass: p.anchorCompass ? { economic: p.anchorCompass.economic, social: p.anchorCompass.social } : null,
@@ -2732,6 +2738,9 @@ export function loadGame() {
             pol.anchorCompass = { economic: pol.compass.economic, social: pol.compass.social };
           }
           if (lc.indArea) pol.indArea = lc.indArea;
+          if (lc.reputation != null && Number.isFinite(Number(lc.reputation))) {
+            pol.reputation = Math.max(0, Math.min(100, Math.round(Number(lc.reputation))));
+          }
           if (Array.isArray(lc.compassLog)) {
             pol.compassLog = lc.compassLog.slice(0, 8);
           }
@@ -3353,6 +3362,34 @@ export function loadGame() {
     game.timeSpeed = (rawSpeed === 1 || rawSpeed === 2 || rawSpeed === 3 || rawSpeed === 4) ? rawSpeed : 1;
     game.timeUserRunning = false;
 
+    // Migrazione 1.14 (Gruppo 2): Reputazione unica 0-100 per giocatore e politici (rimuove leader.prestige)
+    if (game.leader && typeof game.leader === 'object') {
+      if (!Number.isFinite(Number(game.leader.reputation))) {
+        const legacyP = Number(game.leader.prestige);
+        game.leader.reputation = Number.isFinite(legacyP)
+          ? Math.max(0, Math.min(98, Math.round(legacyP)))
+          : computeInitialReputation(game.leader);
+      } else {
+        game.leader.reputation = Math.max(0, Math.min(100, Math.round(Number(game.leader.reputation))));
+      }
+      if (!Number.isFinite(Number(game.leader._reputationExact))) game.leader._reputationExact = game.leader.reputation;
+      if (!Number.isFinite(Number(game.leader.lastPlayerActionTurn))) game.leader.lastPlayerActionTurn = game.turn || 0;
+      if (!Number.isFinite(Number(game.leader.lastPartyChangeTurn))) game.leader.lastPartyChangeTurn = 0;
+      if (!Array.isArray(game.leader.reputationLog)) game.leader.reputationLog = [];
+      if (!Number.isFinite(Number(game.leader._stableGovDays))) game.leader._stableGovDays = 0;
+      if (typeof game.leader._govHadCrisisInLeg !== 'boolean') game.leader._govHadCrisisInLeg = false;
+      if (game.leader._ministryTracker === undefined) game.leader._ministryTracker = null;
+      delete game.leader.prestige;
+    }
+    POLITICIANS.forEach(pol => {
+      if (!pol) return;
+      if (!Number.isFinite(Number(pol.reputation))) {
+        pol.reputation = isPlayerPolitician(pol) ? getPoliticianReputation(game.leader) : computeInitialReputation(pol);
+      } else {
+        pol.reputation = Math.max(0, Math.min(100, Math.round(Number(pol.reputation))));
+      }
+    });
+
     enforceSingleOfficeRule();
     reconcilePlayerPartyLeadership();
     syncDerivedAgesInState(true);
@@ -3842,11 +3879,12 @@ export function getPlayerOfficesList() {
   return offices;
 }
 
-export function resignPlayerOffice(officeType) {
+export function resignPlayerOffice(officeType, opts = {}) {
   const norm = normPolName;
   const leaderName = game.leader.name;
   const lNorm = norm(leaderName);
   let resigned = false;
+  let resignedKind = null;
 
   // PUNTO 15 (1.9): MAI assegnare stringhe fittizie come "In Consultazione (Quirinale)" a game.currentPM!
   if (officeType === 'all' || officeType === 'pm') {
@@ -4017,6 +4055,18 @@ export function resignPlayerOffice(officeType) {
     }
   }
 
+  if (resigned && !opts?.strongReason) {
+    const isTop = (officeType === 'all' || officeType === 'pm' || officeType === 'president');
+    const isMid = (officeType === 'minister' || officeType === 'governor');
+    const isEarly = (game.turn || 0) <= 180;
+    const pen = isTop ? (isEarly ? -8 : -6) : (isMid ? (isEarly ? -7 : -5) : (isEarly ? -6 : -4));
+    if (officeType === 'all' || officeType === 'pm') {
+      game.leader._stableGovDays = 0;
+      game.leader._govHadCrisisInLeg = true;
+    }
+    adjustPlayerReputation(pen, 'Dimissioni volontarie senza motivo forte');
+  }
+
   enforceSingleOfficeRule();
   syncAllPoliticianCareersWithCurrentState();
   return resigned;
@@ -4103,6 +4153,113 @@ export function computeStancesCompass2D(stances) {
   return { economic, social, ideoScore };
 }
 
+// =========================================================================
+// REPUTAZIONE UNICA 0–100 (Gruppo 2 — 1.14)
+// =========================================================================
+export function computeInitialReputation(polOrOpts = {}) {
+  const obj = (polOrOpts && typeof polOrOpts === 'object') ? polOrOpts : {};
+  if (obj.isUnknown === true) {
+    if (obj.role === 'secretary') return 54;
+    if (obj.role === 'member') return 50;
+    if (obj.role === 'founder') return 50;
+    return 48;
+  }
+  const roleStr = `${obj.role || ''} ${Array.isArray(obj.history) ? obj.history.join(' | ') : ''}`;
+  const isPres = Boolean(obj.isPresidentRep || (normPolName(obj.name) && normPolName(obj.name) === normPolName(game.president?.name)));
+  const isTopOffice = /Presidente della Repubblica|Presidente del Consiglio|\bPremier\b|Presidente del Senato|Presidente della Camera/i.test(roleStr) || Boolean(obj.isStatesperson);
+  const isHighOffice = /\bMinistr[oa]\b|Presidente della Regione|Governatore|Segretari[oa] Nazionale|Leader\b/i.test(roleStr);
+  const histLen = Array.isArray(obj.history) ? obj.history.length : 0;
+  const hasPartyWithSeats = Boolean(obj.partyId && obj.partyId !== 'ind' && obj.partyId !== 'tech');
+  const isKnown = Boolean(isPres || isTopOffice || isHighOffice || histLen > 0 || (obj.role && obj.role.trim().length > 0 && obj.partyId !== 'ind'));
+  if (!isKnown) {
+    return 48;
+  }
+  let score = 55;
+  if (isPres) score += 5;
+  if (isTopOffice) score += 4;
+  else if (isHighOffice) score += 3;
+  else if (hasPartyWithSeats) score += 1;
+  score += Math.min(3, Math.floor(histLen / 2));
+  const rawBase = Number(obj.clout ?? obj.prestige ?? obj.comp ?? 75);
+  if (Number.isFinite(rawBase)) {
+    score += Math.max(0, Math.min(3, Math.round((rawBase - 70) / 8)));
+  }
+  return Math.max(55, Math.min(70, Math.round(score)));
+}
+
+export function getPoliticianReputation(polOrIdOrName) {
+  if (!polOrIdOrName) return 50;
+  if (typeof polOrIdOrName === 'object') {
+    if (polOrIdOrName === game.leader || isPlayerPolitician(polOrIdOrName)) {
+      const r = Number(game.leader?.reputation ?? polOrIdOrName.reputation);
+      if (Number.isFinite(r)) return Math.max(0, Math.min(100, Math.round(r)));
+      const initR = computeInitialReputation(game.leader);
+      if (game.leader) { game.leader.reputation = initR; game.leader._reputationExact = initR; }
+      return initR;
+    }
+    if (Number.isFinite(Number(polOrIdOrName.reputation))) {
+      return Math.max(0, Math.min(100, Math.round(Number(polOrIdOrName.reputation))));
+    }
+    const initR = computeInitialReputation(polOrIdOrName);
+    polOrIdOrName.reputation = initR;
+    return initR;
+  }
+  if (polOrIdOrName === 'player_leader_pol' || isPlayerPolitician(polOrIdOrName)) {
+    return getPoliticianReputation(game.leader);
+  }
+  const found = getPoliticianById(polOrIdOrName);
+  if (found) return getPoliticianReputation(found);
+  return 50;
+}
+
+export function getReputationTier(rep = 50) {
+  const v = Number.isFinite(Number(rep)) ? Number(rep) : 50;
+  if (v >= 75) return { id: 'alta', label: 'Alta (Garanzia)', color: '#34d399', negMod: 8, quirinaleMod: 8 };
+  if (v >= 55) return { id: 'normale', label: 'Normale', color: '#e2e8f0', negMod: 0, quirinaleMod: 0 };
+  if (v >= 35) return { id: 'diffidenza', label: 'Diffidenza', color: '#fbbf24', negMod: -8, quirinaleMod: -6 };
+  return { id: 'isolamento', label: 'Isolamento', color: '#f87171', negMod: -16, quirinaleMod: -18 };
+}
+
+export function markPlayerPoliticalActivity() {
+  if (game.leader) {
+    game.leader.lastPlayerActionTurn = game.turn || 0;
+  }
+}
+
+export function adjustPlayerReputation(delta, reason = '', opts = {}) {
+  if (!game.leader) return 50;
+  const rawD = Number(delta) || 0;
+  let exact = Number.isFinite(Number(game.leader._reputationExact))
+    ? Number(game.leader._reputationExact)
+    : getPoliticianReputation(game.leader);
+  let effD = rawD;
+  if (effD > 0 && !opts.raw) {
+    if (exact >= 90) effD *= 0.35;
+    else if (exact >= 82) effD *= 0.60;
+  }
+  exact = Math.max(0, Math.min(100, +(exact + effD).toFixed(3)));
+  const rounded = Math.max(0, Math.min(100, Math.round(exact)));
+  game.leader._reputationExact = exact;
+  game.leader.reputation = rounded;
+  if (!opts.isPassiveDecay && !opts.noActivityBump) {
+    game.leader.lastPlayerActionTurn = game.turn || 0;
+  }
+  const pPol = POLITICIANS.find(x => x && (x.id === 'player_leader_pol' || isPlayerPolitician(x)));
+  if (pPol) pPol.reputation = rounded;
+  if (reason && Math.abs(rawD) >= 0.5) {
+    if (!Array.isArray(game.leader.reputationLog)) game.leader.reputationLog = [];
+    game.leader.reputationLog.unshift({
+      turn: game.turn || 0,
+      dateStr: fmtDate(game.date),
+      delta: +(effD).toFixed(1),
+      value: rounded,
+      reason: String(reason).trim()
+    });
+    if (game.leader.reputationLog.length > 15) game.leader.reputationLog.length = 15;
+  }
+  return rounded;
+}
+
 export function computeCompassProfile(polOrIdOrName) {
   const pol = (typeof polOrIdOrName === 'object' && polOrIdOrName)
     ? polOrIdOrName
@@ -4161,9 +4318,7 @@ export function computeCompassProfile(polOrIdOrName) {
     statusLabel = 'Esponente / Tesserato';
   }
 
-  const rawRep = isPl
-    ? (game.leader?.reputation ?? game.leader?.prestige ?? 50)
-    : (pol.reputation ?? pol.prestige ?? pol.clout ?? 50);
+  const rawRep = getPoliticianReputation(pol);
   const notorietyFactor = Math.max(0, (Number(rawRep) - 52) / 48) * 0.14;
   const mobility = Math.max(0.16, Math.min(1.0, +(ageFactor * (1 - statusWeight) - notorietyFactor).toFixed(3)));
   const repCostMult = statusWeight >= 0.30 ? 1.0 : (statusWeight >= 0.18 ? 0.55 : 0);
@@ -4245,14 +4400,7 @@ export function shiftPoliticianCompass(polOrIdOrName, rawDEcon, rawDSoc, reasonL
       ? -Math.min(6, Math.max(2, Math.round(4 * profile.repCostMult)))
       : -Math.min(4, Math.max(1, Math.round(stepDist * 14 * profile.repCostMult)));
     if (isPlayerPolitician(pol) && game.leader) {
-      if (typeof game.leader.reputation === 'number') {
-        const nextRep = Math.max(0, Math.min(100, Math.round(game.leader.reputation + repDelta)));
-        game.leader.reputation = nextRep;
-        game.leader._reputationExact = Math.max(0, Math.min(100, (game.leader._reputationExact ?? nextRep) + repDelta));
-        pol.reputation = nextRep;
-      } else if (typeof game.leader.prestige === 'number') {
-        game.leader.prestige = Math.max(0, Math.min(100, Math.round(game.leader.prestige + repDelta)));
-      }
+      adjustPlayerReputation(repDelta, `Svolta ideologica: ${cleanReason}`, { raw: true });
     } else if (typeof pol.reputation === 'number') {
       pol.reputation = Math.max(0, Math.min(100, Math.round(pol.reputation + repDelta)));
     }

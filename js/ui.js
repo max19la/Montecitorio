@@ -100,7 +100,9 @@ import {
   toRomanNumeral,
   toRomanNumeralStrict,
   classifyGovernmentAlignment5,
-  classifyPersonAlignment5
+  classifyPersonAlignment5,
+  getPoliticianReputation,
+  getReputationTier
 } from './state.js';
 
 import {
@@ -468,7 +470,7 @@ export function renderMapCorners() {
   const daysLeft = game.nextElectionDate instanceof Date && game.date instanceof Date
     ? Math.max(0, Math.ceil((game.nextElectionDate - game.date) / 86400000))
     : 0;
-  const presTrustOrPrest = Math.round(game.president?.isPlayer ? (game.president.trust ?? 82) : game.leader.prestige);
+  const presTrustOrPrest = Math.round(game.president?.isPlayer ? (game.president.trust ?? 82) : getPoliticianReputation(game.leader));
   const stateLabel = getStateFormLabel();
   const isPresidential = game.stateForm === 'presidenziale';
 
@@ -530,8 +532,8 @@ export function renderMapCorners() {
     pollsHtml += `
       <div class="mc-sep"></div>
       <button type="button" class="mc-row" onclick="showTab('tPersonalCard')">
-        <span class="mc-row-left"><span class="mc-label">Gradimento pers.</span></span>
-        <span class="mc-row-right" style="color:#d8b4fe;">${presTrustOrPrest}%</span>
+        <span class="mc-row-left"><span class="mc-label">Reputazione</span></span>
+        <span class="mc-row-right" style="color:#d8b4fe;">${presTrustOrPrest}/100</span>
       </button>
     `;
   }
@@ -1163,7 +1165,7 @@ export function getSortedInitialPoliticiansForSetup() {
       const diffPoll = (partyPollMap.get(b.partyId) || 0) - (partyPollMap.get(a.partyId) || 0);
       if (Math.abs(diffPoll) > 0.01) return diffPoll;
     }
-    const scoreDiff = ((Number(b.clout) || 70) + (Number(b.comp) || 70)) - ((Number(a.clout) || 70) + (Number(a.comp) || 70));
+    const scoreDiff = (getPoliticianReputation(b) + (Number(b.comp) || 70)) - (getPoliticianReputation(a) + (Number(a.comp) || 70));
     if (scoreDiff !== 0) return scoreDiff;
     return (a.name || '').localeCompare(b.name || '', 'it');
   });
@@ -1291,7 +1293,7 @@ export function applyPresetPreview() {
         <div style="font-size:11px; color:var(--muted); font-weight:700; margin-bottom:4px;">${prof.displayRoleBadge} • ${partyBadgeTxt}</div>
         <div style="font-size:11px; color:var(--muted); margin-bottom:5px;">
           Incarico attuale: <strong style="color:#fff;">${pol.role || prof.displayRoleBadge}</strong><br>
-          Competenza: <strong style="color:#34d399;">${pol.comp || 75}/100</strong> • Autorevolezza: <strong style="color:var(--gold-lt);">${pol.clout || 75}/100</strong> • Area: <strong>${getIdeoLabel(ideoVal)}</strong>
+          Competenza: <strong style="color:#34d399;">${pol.comp || 75}/100</strong> • Reputazione: <strong style="color:var(--gold-lt);">${getPoliticianReputation(pol)}/100</strong> • Area: <strong>${getIdeoLabel(ideoVal)}</strong>
         </div>
         <p style="margin:0; font-size:11.5px; color:var(--text);">${descTxt}</p>
       `;
@@ -1451,10 +1453,10 @@ export function explainKPI(key) {
           how: "• <strong>Pericolo Sfiducia (Punto 1):</strong> Se sposti il programma del partito su posizioni opposte alla sua identità storica (es. porti un partito di sinistra a destra), la Fiducia crolla! Sotto il <strong>35%</strong> la Direzione convoca un Congresso Straordinario per destituirti!"
         },
         prestige: {
-          title: "👑 Prestigio Personale e Autorevolezza Istituzionale",
-          val: `${game.leader.prestige}%`,
-          desc: "Misura la tua reputazione personale presso gli italiani, il Quirinale e le cancellerie internazionali, indipendentemente dal partito.",
-          how: "• <strong>A cosa serve:</strong> Pesa nei Congressi di partito, nei Referendum Costituzionali e permette agli <strong>Indipendenti</strong> (con Prestigio >= 72%) di essere chiamati dal Quirinale a guidare un Governo Tecnico!<br>• <strong>Come sale:</strong> Conferenze programmatiche, successi di governo, interventi a Cernobbio e libri-manifesto."
+          title: "👑 Reputazione (0–100)",
+          val: `${getPoliticianReputation(game.leader)}/100 (${getReputationTier(getPoliticianReputation(game.leader)).label})`,
+          desc: "Unico indicatore della tua credibilità politica e istituzionale presso partiti, coalizioni e Quirinale.",
+          how: "• <strong>≥ 75:</strong> candidato credibile per Quirinale e Governo Tecnico; le coalizioni ti cercano.<br>• <strong>55–74:</strong> fascia normale.<br>• <strong>35–54:</strong> partiti diffidenti, trattative più dure.<br>• <strong>&lt; 35:</strong> alte cariche quasi impossibili, rischio isolamento.<br>• Inattivo: deriva lentamente verso 50."
         },
         funds: {
           title: "💶 Tesoreria di Partito (Flusso Giornaliero)",
@@ -1623,7 +1625,7 @@ export function filterCareerPoliticiansDir(queryStr = '') {
         return pol.name.toLowerCase().includes(q)
           || (pol.region || '').toLowerCase().includes(q)
           || (pt && (pt.name.toLowerCase().includes(q) || pt.short.toLowerCase().includes(q)));
-      }).sort((a, b) => ((b.clout || b.prestige || 60) + (b.comp || 60)) - ((a.clout || a.prestige || 60) + (a.comp || 60)));
+      }).sort((a, b) => (getPoliticianReputation(b) + (b.comp || 60)) - (getPoliticianReputation(a) + (a.comp || 60)));
       const shown = filtered.slice(0, 24);
       if (!shown.length) {
         listEl.innerHTML = `<div style="grid-column:1/-1; font-size:12px; color:var(--muted); padding:10px; text-align:center;">Nessun profilo trovato per "${String(queryStr).replace(/</g,'&lt;')}".</div>`;
@@ -2553,7 +2555,7 @@ export function renderTreasuryTab() {
             ${game.isImprisoned ? `<p style="color:#fca5a5;">Detenuto a Rebibbia: raccolta fondi ordinaria sospesa.</p>` : (game.isRetired ? `<p style="color:#fcd34d;">Modalità Spettatore attiva.</p>` : `
               <div style="display:flex; flex-direction:column; gap:7px;">
                 ${!isSuperPartesPres ? `<button type="button" class="btn btn-m" onclick="orgAct('funds')">Campagna Tesseramento &amp; Donazioni (25 Cap. politico → +€ 95k)</button>` : ''}
-                <button type="button" class="btn" onclick="indAction('cernobbio')">Intervento al Forum di Cernobbio (25 Cap. politico → +€ 40k · +8% Gradimento)</button>
+                <button type="button" class="btn" onclick="indAction('cernobbio')">Intervento al Forum di Cernobbio (25 Cap. politico → +€ 40k · +2 Reputazione)</button>
                 ${game.inExile ? `<button type="button" class="btn btn-w" onclick="exileAction('diaspora')">Sostegno Economico della Diaspora (18 Cap. politico → +€ 40k)</button>` : ''}
               </div>
             `)}
@@ -2737,9 +2739,9 @@ export function renderPersonalCardTab() {
               <tr><th>Appartenenza</th><td>${isInd ? `<strong style="color:${indMetaSelf.readableColor};">${indMetaSelf.fullLabel} (${indMetaSelf.shortBadge})</strong>` : `${p.name} (${p.short})`}</td></tr>
               <tr><th>Ruolo / Carica</th><td style="color:var(--gold-lt);">${curOffice}</td></tr>
               <tr><th>Orientamento</th><td>${getIdeoLabel(game.leader.personalIdeo)} (${game.leader.personalIdeo}/4.0)</td></tr>
-              <tr><th>Gradimento Personale</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#d8b4fe;">${Math.round(game.leader.prestige)}%</strong> <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('prestige')">ⓘ</button></td></tr>
+              <tr><th>Reputazione</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#d8b4fe;">${getPoliticianReputation(game.leader)}/100</strong> <span style="font-size:11px; color:${getReputationTier(getPoliticianReputation(game.leader)).color}; margin-left:4px;">${getReputationTier(getPoliticianReputation(game.leader)).label}</span> <button type="button" class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="explainKPI('prestige')">ⓘ</button></td></tr>
               <tr><th>Capitale Politico</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#60a5fa;">${Math.round(game.ap)} / 100</strong> (+3/giorno)</td></tr>
-              <tr><th>${isInd ? 'Autorevolezza' : 'Forza Corrente'}</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#34d399;">${game.leader.internalSupport}%</strong></td></tr>
+              ${!isInd ? `<tr><th>Forza Corrente</th><td style="font-family:'JetBrains Mono',monospace;"><strong style="color:#34d399;">${game.leader.internalSupport}%</strong></td></tr>` : ''}
             </table>
 
             <div style="display:flex; gap:7px; flex-wrap:wrap;">
@@ -2770,7 +2772,7 @@ export function renderCareerHistoryTab() {
         { title: 'Segretario Nazionale', req: 'Vincere Congresso (≥ 51% delegati)', ok: game.partyRole === 'secretary', detail: `Forza corrente: ${game.leader.internalSupport}%` },
         { title: 'Presidente di Regione', req: 'Candidatura e vittoria alle elezioni regionali', ok: Boolean(getPlayerGovernorship()), detail: getPlayerGovernorship() ? `In carica (${getPlayerGovernorship().regId})` : 'Designabile in Regioni' },
         { title: 'Presidente del Senato', req: 'Età ≥ 40 anni e maggioranza', ok: game.leader.age >= 40, detail: `Età attuale: ${game.leader.age} anni` },
-        { title: 'Governo Tecnico (Indip.)', req: 'Gradimento personale ≥ 72%', ok: game.leader.prestige >= 72, detail: `Gradimento attuale: ${Math.round(game.leader.prestige)}%` },
+        { title: 'Governo Tecnico (Indip.)', req: 'Reputazione ≥ 75', ok: getPoliticianReputation(game.leader) >= 75, detail: `Reputazione attuale: ${getPoliticianReputation(game.leader)}/100` },
         { title: 'Presidente della Repubblica', req: 'Età ≥ 50 anni', ok: game.leader.age >= 50, detail: `Età attuale: ${game.leader.age} anni` }
       ];
 
@@ -2939,7 +2941,7 @@ export function renderActionsTab() {
               Detenuto per <strong>${game.prisonReason || 'Art. 283 c.p. — Tentato Colpo di Stato'}</strong>. Capitale politico disponibile: <strong>${Math.round(game.ap)} / 100</strong>.
             </p>
             <div class="grid2">
-              <button type="button" class="btn btn-m" onclick="prisonAction('memoir')">Scrivi "Memoriale Politico da Rebibbia" (20 Cap. pol. → +5% Grad., -120g)</button>
+              <button type="button" class="btn btn-m" onclick="prisonAction('memoir')">Scrivi "Memoriale Politico da Rebibbia" (20 Cap. pol. → +2 Rep., -120g)</button>
               <button type="button" class="btn" onclick="prisonAction('appeal')">Ricorso in Cassazione / CEDU (€ 25k · 30 Cap. pol. → -365g)</button>
               <button type="button" class="btn btn-w" onclick="showTab('tQuirinale')">Vai al Quirinale per chiedere la Grazia →</button>
               <button type="button" class="btn btn-r" onclick="prisonAction('escape')">Piano di Evasione &amp; Fuga all'Estero (€ 45k · 45 Cap. pol.)</button>
@@ -2955,7 +2957,7 @@ export function renderActionsTab() {
             <h4 style="color:#7dd3fc; margin-bottom:8px;">ESILIO POLITICO — ${(game.exileHost || 'ESTERO').toUpperCase()}</h4>
             <p style="margin-bottom:12px;">Capitale politico disponibile: <strong>${Math.round(game.ap)} / 100</strong>. Azioni disponibili dall'esilio:</p>
             <div class="grid2">
-              <button type="button" class="btn btn-m" onclick="exileAction('broadcast')">Comizio Clandestino &amp; Streaming Web (15 Cap. pol. → +4% Grad.)</button>
+              <button type="button" class="btn btn-m" onclick="exileAction('broadcast')">Comizio Clandestino &amp; Streaming Web (15 Cap. pol. → +1 Rep.)</button>
               <button type="button" class="btn" onclick="exileAction('diaspora')">Sostegno Economico della Diaspora (18 Cap. pol. → +€ 40k)</button>
               <button type="button" class="btn btn-w" onclick="exileAction('diplomacy')">Udienza Diplomatica Governo Ospitante (22 Cap. pol. → +12 Rel.)</button>
               <button type="button" class="btn" onclick="exileAction('amnesty')">Istanza di Riabilitazione &amp; Amnistia al Quirinale (35 Cap. pol.)</button>
@@ -2990,11 +2992,11 @@ export function renderActionsTab() {
 
         <div class="grid2" style="margin-bottom:12px;">
           <div class="box" style="margin-bottom:0;">
-            <h4 style="color:var(--gold-lt); margin-bottom:8px;">Dichiarazioni &amp; Autorevolezza</h4>
+            <h4 style="color:var(--gold-lt); margin-bottom:8px;">Dichiarazioni &amp; Iniziative</h4>
             <div style="display:flex; flex-direction:column; gap:7px;">
-              <button type="button" class="btn btn-m" onclick="indAction('saggio')">Pubblica Saggio Programmatico (20 Cap. pol. → +6% Gradimento)</button>
-              <button type="button" class="btn" onclick="indAction('cernobbio')">Intervento al Forum di Cernobbio (25 Cap. pol. → +8% Gradimento · +€ 40k)</button>
-              ${!isSuperPartesPres ? `<button type="button" class="btn" onclick="orgAct('cred')">Conferenza Programmatica Nazionale (30 Cap. pol. → +5% Grad. e Cred.)</button>` : ''}
+              <button type="button" class="btn btn-m" onclick="indAction('saggio')">Pubblica Saggio Programmatico (20 Cap. pol. → +1 Reputazione)</button>
+              <button type="button" class="btn" onclick="indAction('cernobbio')">Intervento al Forum di Cernobbio (25 Cap. pol. → +2 Reputazione · +€ 40k)</button>
+              ${!isSuperPartesPres ? `<button type="button" class="btn" onclick="orgAct('cred')">Conferenza Programmatica Nazionale (30 Cap. pol. → +1 Rep. e Cred.)</button>` : ''}
               ${game.campaignActive && !isSuperPartesPres ? `
                 <button type="button" class="btn btn-w" onclick="campAct('duello')">Confronto Finale su Rai 1 (€ 40k · 25 Cap. pol.)</button>
                 <button type="button" class="btn btn-m" onclick="campAct('piazza')">Chiusura a Piazza San Giovanni (€ 65k · 30 Cap. pol.)</button>
@@ -3066,7 +3068,7 @@ function _legacyRenderCareerTabUnused() {
               Non assumi il controllo di nessun altro personaggio: <strong>resti sempre tu (${game.leader.name})</strong>! Fai scorrere il tempo col Cronometro in alto per scontare la pena oppure usa le azioni qui sotto dalla tua cella:
             </p>
             <div class="grid2">
-              <button class="btn btn-m" onclick="prisonAction('memoir')">📖 Scrivi "Memoriale Politico da Rebibbia" (20 ⚡ → +5% Prestigio, -120 giorni pena per buona condotta)</button>
+              <button class="btn btn-m" onclick="prisonAction('memoir')">📖 Scrivi "Memoriale Politico da Rebibbia" (20 ⚡ → +2 Reputazione, -120 giorni pena per buona condotta)</button>
               <button class="btn" onclick="prisonAction('appeal')">⚖️ Ricorso in Cassazione / CEDU (€ 25k • 30 ⚡ → Riduce la condanna di 365 giorni)</button>
               <button class="btn btn-w" onclick="showTab('tQuirinale')">🕊️ Vai al Quirinale per l’istanza di Grazia →</button>
               <button class="btn btn-r" onclick="prisonAction('escape')">🚁 Piano di Evasione & Fuga Clandestina all'Estero (€ 45k • 45 ⚡ → 45% Esilio, 55% +365g Carcere Duro)</button>
@@ -3087,9 +3089,9 @@ function _legacyRenderCareerTabUnused() {
               Non puoi tesserarti nei partiti italiani né assumere incarichi ministeriali finché non ottieni l'amnistia o la riabilitazione giuridica. Usa le azioni da esule:
             </p>
             <div class="grid2">
-              <button class="btn btn-m" onclick="exileAction('broadcast')">📻 Comizio Clandestino & Streaming Web (15 ⚡ → +4% Prestigio${game.isDictatorship ? ', +8% Rivolta in Italia' : ''})</button>
+              <button class="btn btn-m" onclick="exileAction('broadcast')">📻 Comizio Clandestino & Streaming Web (15 ⚡ → +1 Reputazione${game.isDictatorship ? ', +8% Rivolta in Italia' : ''})</button>
               <button class="btn" onclick="exileAction('diaspora')">💰 Sostegno Economico della Diaspora (18 ⚡ → +€ 40k)</button>
-              <button class="btn btn-w" onclick="exileAction('diplomacy')">🏛️ Udienza Diplomatica col Governo Ospitante (22 ⚡ → +12 Relazione & +5% Prestigio)</button>
+              <button class="btn btn-w" onclick="exileAction('diplomacy')">🏛️ Udienza Diplomatica col Governo Ospitante (22 ⚡ → +12 Relazione & +2 Reputazione)</button>
               <button class="btn" style="border-color:#34d399; color:#34d399;" onclick="exileAction('amnesty')">🕊️ Istanza di Riabilitazione & Amnistia al Quirinale (35 ⚡)</button>
             </div>
           </div>
@@ -3122,8 +3124,8 @@ function _legacyRenderCareerTabUnused() {
               Status Attuale: <strong style="color:#38bdf8;">${game.isImprisoned ? `⛓️ Ex-Leader Detenuto a Rebibbia (${game.prisonDaysLeft} giorni alla libertà)` : (game.inExile ? `✈️ Esule politico a ${game.exileHost}` : (isSuperPartesPres ? `👑 Presidente della Repubblica Italiana (${getIndependentIdeologyMeta('player_leader_pol').fullLabel} · ${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isInd ? `📄 ${getIndependentIdeologyMeta('player_leader_pol').fullLabel} (${getIndependentIdeologyMeta('player_leader_pol').shortBadge})` : (isSec ? `👑 Segretario Nazionale di ${p.name} (Congresso nel ${p.nextCongYear||2028})` : `⚔️ Capocorrente interno in ${p.name} (Segretario: ${polLink(p.leader)}, Congresso nel ${p.nextCongYear||2028})`))))}</strong>
             </p>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--bg-1); padding:7px; border-radius:6px; font-size:11px; text-align:center; margin-bottom:8px;">
-              <div>Prestigio Personale<br><strong style="color:#d8b4fe; font-size:13px;">${game.leader.prestige}%</strong></div>
-              <div>${isInd ? 'Autorevolezza Colle' : 'Forza Tua Corrente'}<br><strong style="color:#34d399; font-size:13px;">${game.leader.internalSupport}%</strong></div>
+              <div>Reputazione<br><strong style="color:#d8b4fe; font-size:13px;">${getPoliticianReputation(game.leader)}/100</strong></div>
+              ${!isInd ? `<div>Forza Tua Corrente<br><strong style="color:#34d399; font-size:13px;">${game.leader.internalSupport}%</strong></div>` : ''}
               <div>${isSuperPartesPres ? 'Fiducia Quirinale' : (isInd ? 'Libertà d’Azione' : 'Fiducia della Base')}<br><strong style="color:${(p.leaderTrust||78)<45 && !isInd?'#ef4444':'#fde047'}; font-size:13px;">${game.isImprisoned ? '0% (Recluso)' : (isSuperPartesPres ? (game.president.trust ?? 82)+'%' : (isInd ? '100%' : (p.leaderTrust||78)+'%'))}</strong></div>
             </div>
 
@@ -3137,16 +3139,16 @@ function _legacyRenderCareerTabUnused() {
               </div>
             ` : (isSuperPartesPres ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Messaggio &amp; Saggio Costituzionale (20 ⚡ → +6% Prestigio)</button>
-                <button class="btn" onclick="indAction('cernobbio')">🎙️ Lectio Magistralis Istituzionale (25 ⚡ → +8% Prestigio)</button>
+                <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Messaggio &amp; Saggio Costituzionale (20 ⚡ → +1 Reputazione)</button>
+                <button class="btn" onclick="indAction('cernobbio')">🎙️ Lectio Magistralis Istituzionale (25 ⚡ → +2 Reputazione)</button>
                 <div style="width:100%; font-size:11px; color:var(--gold-lt); background:rgba(212,175,55,0.10); border:1px solid var(--gold-bd); border-radius:6px; padding:6px 9px; margin-top:2px;">
                   ⚖️ <strong>Incompatibilità Assoluta:</strong> come Presidente della Repubblica neutrale non puoi fondare o dirigere partiti politici finché siedi al Quirinale.
                 </div>
               </div>
             ` : (isInd ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Saggio Programmatico (20 ⚡ → +6% Prestigio)</button>
-                <button class="btn" onclick="indAction('cernobbio')">🎙️ Relazione al Forum di Cernobbio (25 ⚡ → +8% Prestigio & +€ 40k)</button>
+                <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Saggio Programmatico (20 ⚡ → +1 Reputazione)</button>
+                <button class="btn" onclick="indAction('cernobbio')">🎙️ Relazione al Forum di Cernobbio (25 ⚡ → +2 Reputazione & +€ 40k)</button>
                 <button class="btn btn-w" onclick="indAction('found_party')">🏛️ Fonda un Tuo Partito Politico (€ 80k • 35 ⚡ • Parte da 0.4%)</button>
               </div>
             ` : `
@@ -3277,7 +3279,7 @@ export function renderCommTab(targetEl = null) {
               </div>
               <div style="display:flex; gap:6px;">
                 <button class="btn" onclick="orgAct('funds')">💶 Tesseramento / Donazioni (25 ⚡ → +€ 95k)</button>
-                <button class="btn btn-m" onclick="orgAct('cred')">🏛️ Conferenza Programmatica (30 ⚡ → +5% Cred./Prestigio)</button>
+                <button class="btn btn-m" onclick="orgAct('cred')">🏛️ Conferenza Programmatica (30 ⚡ → +5% Cred. / +1 Rep.)</button>
               </div>
             </div>
           `}
@@ -3437,8 +3439,8 @@ export function renderLawsTab() {
       const isSuperPartesPres = Boolean(game.president.isPlayer && game.stateForm !== 'presidenziale');
       const isAssembleare = (game.stateForm === 'assembleare');
       const refBtnLabel = isAssembleare ? 'Referendum 15g (€ 20k • 15 ⚡)' : 'Referendum 30g (€ 45k • 30 ⚡)';
-      const pollShareForRef = (p && p.id !== 'ind' && game.partyRole !== 'independent' && !isSuperPartesPres) ? (p.poll || 2.0) : Math.max(1.0, (game.leader.prestige || 50) * 0.08);
-      const estRefShift = Math.max(0.4, Math.min(6.0, +(0.25 + (pollShareForRef * 0.15) + ((game.leader.prestige || 50) * 0.015)).toFixed(1)));
+      const pollShareForRef = (p && p.id !== 'ind' && game.partyRole !== 'independent' && !isSuperPartesPres) ? (p.poll || 2.0) : Math.max(1.0, getPoliticianReputation(game.leader) * 0.08);
+      const estRefShift = Math.max(0.4, Math.min(6.0, +(0.25 + (pollShareForRef * 0.15) + (getPoliticianReputation(game.leader) * 0.015)).toFixed(1)));
 
       box.innerHTML = `
         <!-- PUNTO 14 & 27 (1.8): BARRA FILTRI CATEGORIA TEMI CALDI -->
@@ -4236,7 +4238,7 @@ export function renderMinTab() {
               <span style="font-size:11px; color:var(--muted);">Azioni ministeriali</span>
             </div>
             <div class="grid3">
-              <button class="btn btn-m" onclick="playerMinistryAction('directive')">Direttiva (18 ⚡ · +5% Prestigio)</button>
+              <button class="btn btn-m" onclick="playerMinistryAction('directive')">Direttiva (18 ⚡ · +1 Reputazione)</button>
               <button class="btn btn-w" onclick="playerMinistryAction('funds')">Fondi e cantieri (€ 25k · 20 ⚡ · +0.08% PIL)</button>
               <button class="btn" onclick="playerMinistryAction('media')">Conferenza stampa (14 ⚡ · +4% Credibilità)</button>
             </div>
@@ -5975,9 +5977,9 @@ export function updateAllUI() {
 
       // 5. Quattro numeri a destra della data + variazioni verde/rosso
       const curPollVal = isInd
-        ? (game.president?.isPlayer ? (game.president.trust ?? 82) : game.leader.prestige)
+        ? (game.president?.isPlayer ? (game.president.trust ?? 82) : getPoliticianReputation(game.leader))
         : p.poll;
-      const curPrestVal = game.leader.prestige;
+      const curPrestVal = getPoliticianReputation(game.leader);
       const curFundsVal = game.funds;
       const curApVal = game.ap;
 
@@ -6011,14 +6013,14 @@ export function updateAllUI() {
       }
       ensureGameHoverTooltipBound();
       const elPrest = document.getElementById('kPrest');
-      if (elPrest) setAnimatedMetric(elPrest, 'kpi_prest', curPrestVal, v => `${Math.round(v)}%`);
+      if (elPrest) setAnimatedMetric(elPrest, 'kpi_prest', curPrestVal, v => `${Math.round(v)}`);
       const elFunds = document.getElementById('kFunds');
       if (elFunds) setAnimatedMetric(elFunds, 'kpi_funds', curFundsVal, v => `€ ${Math.round(v)}k`);
       const elAP = document.getElementById('kAP');
       if (elAP) setAnimatedMetric(elAP, 'kpi_ap', curApVal, v => `${Math.round(v)}`);
 
       renderKpiDeltaBadge('kPollDelta', _kpiTracker.delta.poll, '%', isInd ? 0 : 1);
-      renderKpiDeltaBadge('kPrestDelta', _kpiTracker.delta.prest, '%', 0);
+      renderKpiDeltaBadge('kPrestDelta', _kpiTracker.delta.prest, '', 0);
       renderKpiDeltaBadge('kFundsDelta', _kpiTracker.delta.funds, 'k', 0);
       renderKpiDeltaBadge('kApDelta', _kpiTracker.delta.ap, '', 0);
 
@@ -6123,11 +6125,11 @@ export function openPoliticianCardModal(polId) {
       role: (game.president?.isPlayer ? 'Presidente della Repubblica' : (normPolName(game.currentPM) === normPolName(game.leader.name) ? 'Presidente del Consiglio' : getPlayerPartyRoleLabel(getP()))),
       pref: pPol?.pref || 'governo',
       comp: pPol?.comp || 88,
-      clout: game.leader.prestige || pPol?.clout || 80,
+      reputation: getPoliticianReputation(game.leader),
       loyalty: pPol?.loyalty || 100,
       ideo: pPol?.ideo,
       compass: pPol?.compass || game.leader.compass || { economic: 0.0, social: 0.0, ideoScore: game.leader.personalIdeo || 2.0 },
-      bio: pPol?.bio || `Leader politico protagonista della vita parlamentare italiana. Prestigio personale: ${game.leader.prestige || 75}%, fiducia interna dei militanti: ${game.leader.internalSupport || 75}%.`,
+      bio: pPol?.bio || `Leader politico protagonista della vita parlamentare italiana. Reputazione: ${getPoliticianReputation(game.leader)}/100.`,
       history: mergedHistory
     };
   } else {
@@ -6146,7 +6148,7 @@ export function openPoliticianCardModal(polId) {
           role: foundParty.leader === polId ? 'Segretario Nazionale' : 'Capocorrente',
           pref: 'mef',
           comp: 80,
-          clout: 78,
+          reputation: 60,
           loyalty: 85,
           compass: { economic: 0.0, social: 0.0, ideoScore: foundParty.ideoScore || 2.0 },
           bio: `Figura di vertice di ${foundParty.name}.`,
@@ -6163,7 +6165,7 @@ export function openPoliticianCardModal(polId) {
           role: 'Personalità Istituzionale',
           pref: 'governo',
           comp: 75,
-          clout: 70,
+          reputation: 56,
           loyalty: 75,
           compass: { economic: 0.0, social: 0.0, ideoScore: 2.0 },
           bio: 'Personalità del panorama politico e istituzionale italiano.',
@@ -6307,7 +6309,7 @@ export function openPoliticianCardModal(polId) {
           <tr><th>Asse Valoriale</th><td>${socLabel}</td></tr>
           <tr><th>Dicastero Pref.</th><td style="text-transform:uppercase;">${(MINISTRIES.find(m => m.id === target.pref)?.name.split(' (')[0] || target.pref || 'Governo')}</td></tr>
           <tr><th>Competenza Gov.</th><td><span style="font-family:'JetBrains Mono',monospace;">${target.competence || target.comp || 75}/100</span><div class="p-bar" style="height:4px; margin-top:3px;"><div class="p-fill" style="width:${target.competence || target.comp || 75}%; background:#38bdf8;"></div></div></td></tr>
-          <tr><th>Prestigio / Clout</th><td><span style="font-family:'JetBrains Mono',monospace;">${target.prestige || target.clout || 70}/100</span><div class="p-bar" style="height:4px; margin-top:3px;"><div class="p-fill" style="width:${target.prestige || target.clout || 70}%; background:#f59e0b;"></div></div></td></tr>
+          <tr><th>Reputazione</th><td><span style="font-family:'JetBrains Mono',monospace;">${getPoliticianReputation(target)}/100</span> <span style="font-size:10.5px; color:${getReputationTier(getPoliticianReputation(target)).color};">${getReputationTier(getPoliticianReputation(target)).label}</span><div class="p-bar" style="height:4px; margin-top:3px;"><div class="p-fill" style="width:${getPoliticianReputation(target)}%; background:${getReputationTier(getPoliticianReputation(target)).color};"></div></div></td></tr>
           <tr><th>Lealtà Partito</th><td><span style="font-family:'JetBrains Mono',monospace;">${target.loyalty || 80}/100</span><div class="p-bar" style="height:4px; margin-top:3px;"><div class="p-fill" style="width:${target.loyalty || 80}%; background:#10b981;"></div></div></td></tr>
         </table>
 
@@ -6465,7 +6467,7 @@ export function openPartyInspectorModal(partyId) {
           ` : `
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn" onclick="diploAct('${target.id}','summit');openPartyInspectorModal('${target.id}')">🤝 Vertice Bilaterale con ${target.leader} (12 ⚡ → +12 Rel.)</button>
-              <button class="btn" onclick="diploAct('${target.id}','attack');openPartyInspectorModal('${target.id}')">⚔️ Attacca ${target.short} sui Media (10 ⚡ → +Prestigio)</button>
+              <button class="btn" onclick="diploAct('${target.id}','attack');openPartyInspectorModal('${target.id}')">⚔️ Attacca ${target.short} sui Media (10 ⚡ → +1 Reputazione)</button>
               ${!isMember && cmp.hasVeto && cmp.progScore >= 48 ? `<button class="btn btn-m" onclick="diploAct('${target.id}','liftVeto');openPartyInspectorModal('${target.id}')">🕊️ Patto di Disgelo: Rimuovi Veto (20 ⚡)</button>` : ''}
               ${!isInd && !isMember && !sameCoal && !cmp.hasVeto && cmp.total >= 52 ? `<button class="btn btn-m" onclick="diploAct('${target.id}','invite');openPartyInspectorModal('${target.id}')">➕ Invita ${target.short} nella Tua Coalizione (22 ⚡)</button>` : ''}
               ${!isInd && !isMember && target.coalId !== 'none' && target.coalId !== p.coalId ? `<button class="btn btn-w" onclick="closePartyInspectorModal();requestJoinExistingCoalition('${target.coalId}')">➡️ Chiedi di Entrare in ${coalName} (20 ⚡)</button>` : ''}
@@ -6697,7 +6699,7 @@ export function renderGameSelectOptions(queryStr) {
           const col = pObj ? pObj.color : indM.solidColor;
           const short = pObj ? pObj.short : indM.shortBadge;
           badgeHtml = `<span style="background:${col}26; color:${col}; border:1px solid ${col}88; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:900; flex-shrink:0;">${short}</span>`;
-          subHtml = `<div style="font-size:11px; color:var(--muted); margin-top:2px;">Età: ${gamePol.age}a • Competenza: <strong style="color:#34d399;">${gamePol.comp}/100</strong> • Autorevolezza: ${gamePol.clout || 75}</div>`;
+          subHtml = `<div style="font-size:11px; color:var(--muted); margin-top:2px;">Età: ${gamePol.age}a • Competenza: <strong style="color:#34d399;">${gamePol.comp}/100</strong> • Reputazione: ${getPoliticianReputation(gamePol)}/100</div>`;
         }
 
         return `
@@ -7291,7 +7293,7 @@ export function onGlobalSearchInput(rawVal) {
       const aStarts = na.startsWith(q) || na.split(/\s+/).some(w => w.startsWith(q)) ? 1 : 0;
       const bStarts = nb.startsWith(q) || nb.split(/\s+/).some(w => w.startsWith(q)) ? 1 : 0;
       if (bStarts !== aStarts) return bStarts - aStarts;
-      return ((b.clout || b.prestige || 70) + (b.comp || 70)) - ((a.clout || a.prestige || 70) + (a.comp || 70));
+      return (getPoliticianReputation(b) + (b.comp || 70)) - (getPoliticianReputation(a) + (a.comp || 70));
     });
 
   const shownParties = partyMatches.slice(0, 8);

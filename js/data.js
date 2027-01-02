@@ -2925,8 +2925,8 @@ export const EXEC_DECREES = [
         run:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.2,+(g.gdp+0.18).toFixed(2)); g.fiscalAdjustment=+((g.fiscalAdjustment||0)-0.15).toFixed(2); g.budget.debtToGDP=+(Math.max(60,g.budget.debtToGDP-0.45)).toFixed(2); g.spread=Math.max(68,g.spread-14); g.foreignRels.eu_com=Math.min(100,(g.foreignRels.eu_com||72)+8); shiftBloc(pid,'manager',5); shiftBloc(pid,'studenti',4); }
       },
       { id:'dec_fiducia', icon:'🏛️', title:'Questione di Fiducia sul Programma di Governo in Aula', costAP:25, costFunds:0, deficitImpact:0,
-        desc:'Compatta la maggioranza parlamentare attorno a Palazzo Chigi a saldo invariato (+12% Stabilità di Governo, +4% Prestigio Personale, ma logora la pazienza degli alleati -3%).',
-        run:(g, pid = g.playerPartyId)=>{ g.govStability=Math.min(100,g.govStability+12); g.leader.prestige=Math.min(100,g.leader.prestige+4); if(Array.isArray(g.parties)) g.parties.filter(pt=>pt.inGov && pt.id!==pid).forEach(pt=>{ g.allySatisfaction[pt.id]=Math.max(15,(g.allySatisfaction[pt.id]||75)-3); }); }
+        desc:'Compatta la maggioranza parlamentare attorno a Palazzo Chigi a saldo invariato (+12% Stabilità di Governo, +1 Reputazione, ma logora la pazienza degli alleati -3%).',
+        run:(g, pid = g.playerPartyId)=>{ g.govStability=Math.min(100,g.govStability+12); if (g.leader) { const nextR = Math.min(100, Math.round((g.leader.reputation ?? 50) + 1)); g.leader.reputation = nextR; g.leader._reputationExact = nextR; } if(Array.isArray(g.parties)) g.parties.filter(pt=>pt.inGov && pt.id!==pid).forEach(pt=>{ g.allySatisfaction[pt.id]=Math.max(15,(g.allySatisfaction[pt.id]||75)-3); }); }
       }
     ];
 
