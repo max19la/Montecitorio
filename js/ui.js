@@ -6225,7 +6225,7 @@ export function openPoliticianCardModal(polId) {
           ${target.gender === 'F' ? '👩‍💼' : '👨‍💼'}
         </div>
         <div>
-          <div style="font-size:10.5px; font-weight:800; color:var(--gold-lt); letter-spacing:0.8px;">SCHEDA POLITICA ISTITUZIONALE • ART. 51 COST.</div>
+          <div style="font-size:10.5px; font-weight:800; color:var(--gold-lt); letter-spacing:0.8px;">SCHEDA POLITICA ISTITUZIONALE</div>
           <h3 style="margin:2px 0; font-size:20px; color:#fff;">${target.name}</h3>
           <div style="font-size:11.5px; color:var(--muted);">
             <strong style="color:${partyColor};">${partyName}</strong> •

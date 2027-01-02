@@ -7302,7 +7302,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       if (mBodyEl) {
         mBodyEl.innerHTML = `
           <div style="background:rgba(226,185,59,0.12); border:1px solid var(--gold-bd); border-radius:8px; padding:9px 12px; margin-bottom:8px;">
-            <strong style="color:var(--gold-lt);">🏛️ PARLAMENTO IN SEDUTA COMUNE &amp; DELEGATI REGIONALI (ART. 83 COST.)</strong><br>
+            <strong style="color:var(--gold-lt);">🏛️ PARLAMENTO IN SEDUTA COMUNE &amp; DELEGATI REGIONALI</strong><br>
             Presieduto da <strong>${game.chamberSpeaker?.name || 'il Presidente della Camera'}</strong> · Collegio: <strong>${totalElectors} Grandi Elettori</strong> (${college.parlSeatsTotal} Parlamentari + ${college.regionalVotesTotal} Delegati Regionali).<br>
             • <strong>1°–3° Scrutinio:</strong> maggioranza dei <strong>2/3 (${getQuirinaleQuorum(1, totalElectors)} voti)</strong> · <strong>Dal 4° Scrutinio:</strong> maggioranza assoluta (<strong>${getQuirinaleQuorum(4, totalElectors)} voti</strong>).
           </div>
