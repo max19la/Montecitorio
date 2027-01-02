@@ -1,9 +1,21 @@
-# 🇮🇹 MONTECITORIO 1.12 — Simulatore Politico, Parlamentare & Regionale
+# 🇮🇹 MONTECITORIO 1.13 — Simulatore Politico, Parlamentare & Regionale
 
 Simulatore politico e istituzionale italiano interamente client-side (HTML5, CSS3 ed ES Modules nativi, senza dipendenze esterne o build step obbligatori).
 
 ## 🛠️ Modus operandi
 Massimiliano gioca, elenca i problemi punto per punto e decide nome versione e merge. Il codice lo scrive Gemini in Antigravity con **Orchestrator in un solo prompt**: **Neon alto pianifica, Helium alto esegue**; se Neon fallisce entra **Carbon medio planner, sempre Helium alto executor**. Kairo tiene continuità, design, prompt completi e verifica indipendente del repository. Branch `versione/<nome>`, PR verso `main`, merge solo dopo prova e ok di Massimiliano. Modelli Claude esclusi: crediti esauriti a metà lavoro.
+
+## ✨ Novità principali della Versione 1.13 (Istituzioni, governo e regioni — Lancio A)
+- **Supplenza Quirinale (Gruppo 1)**: la supplenza temporanea (Art. 86 Cost.) non incrementa il contatore dei mandati presidenziali, non compare nell’Albo come mandato pieno e lascia il supplente eleggibile per il 1° mandato.
+- **Coerenza ministri e sostenitori del governo (Gruppo 2)**: all’uscita di un partito dal governo i suoi ministri si dimettono subito (`syncCabinetWithSupportingParties` / `handlePartyExitFromGovernment`), aprendo crisi se `< 201` seggi o Premier uscente oppure rimpasto se `>= 201` seggi. I Presidenti di Camera e Senato restano in carica.
+- **SVP partito regionale chiuso (Gruppo 3)**: `isClosedRegionalParty` confina consenso e radicamento in Alto Adige (`0%` altrove), bloccando ingresso in governo, dicasteri e coalizioni nazionali, ma preservando i seggi vinti in regione.
+- **Nomi delle coalizioni (Gruppo 4)**: pool generalisti per grandi coalizioni (`Centrodestra`, `Centrosinistra`, `Terzo Polo`, `Polo Liberista`, `Polo Liberal-Democratico`) e validazione cromatica HSL (`validateCoalitionNameColors`) così i nomi bicolore compaiono solo per coppie di partiti con quei colori reali.
+- **Colori degli indipendenti in zoom regione (Gruppo 5)**: corretto il confronto chiavi (`left`/`right`/`center` oltre a `sinistra`/`destra`/`centro`) e portato il centro indipendente ad ambra (`#d97706`/`#fbbf24`), riservando il grigio (`#64748b`) al solo dato assente.
+- **Equilibrio autoregolante governatori indipendenti (Gruppo 6)**: al massimo 1 candidato indipendente per elezione, regolatore omeostatico verso la banda `1–4/20` regioni e convergenza dei partiti d’area compatibili su passato politico e relazioni bilaterali.
+- **Gradimento del governatore dinamico (Gruppo 7)**: valore iniziale differenziato dopo ogni elezione (rimosso il default fisso `62%`) e aggiornamento giornaliero continuo (`_approvalExact`, passo max `±0,22`/giorno) basato su sondaggi regionali, competenza, sanità, PIL, spread, allineamento nazionale, usura del mandato e trend mensile.
+- **Secondo mandato non automatico (Gruppo 8)**: rielezione dipendente da gradimento, qualità del candidato, logoramento di governo e forza degli avversari, con oscillazione elettorale ampliata.
+- **Affiliazioni governatori regionali (Gruppo 9)**: aggiornati i dati verificati dei presidenti regionali (Marguerettaz in Valle d’Aosta, Bucci ind. destra in Liguria, Stefani in Veneto, Kompatscher SVP fuori coalizioni nazionali, Proietti ind. sinistra in Umbria, Rocca ind. destra nel Lazio, Fico in Campania, Decaro in Puglia, Occhiuto 2025–2030 in Calabria) con migrazione sicura dei salvataggi.
+- **Mappa Regioni (Gruppo 10)**: rimosso il filtro `feGaussianBlur` dalla viewport animata, aggiunti gradiente marino mediterraneo e contorno nazionale come nella mappa principale, badge scuri leggibili e spessori compensati allo zoom.
 
 ## ✨ Novità principali della Versione 1.12 (Stabilità, Quirinale e Categoria Partiti)
 - **Motore & Simulazione (Gruppi A–G)**:
