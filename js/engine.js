@@ -11386,11 +11386,16 @@ export function getRegionalCandidatesForElection(regId) {
         const orgVal = (typeof game.regOrg?.[regId] === 'object' ? game.regOrg[regId]?.[finalParty.id] : 50) ?? 50;
         const orgMult = 0.92 + (Math.max(0, Math.min(100, orgVal)) / 100) * 0.16;
         const nativeBonus = chosenObj.isNative ? (coalPollSum * 0.07 + 1.0) : 0;
+        const chosenPol = POLITICIANS.find(x => x.id === chosenObj.polId || norm(x.name) === norm(chosenObj.name));
+        const candQualityMod = Math.max(-2.2, Math.min(2.6, ((((chosenPol?.comp ?? 76) + (chosenPol?.clout ?? chosenPol?.prestige ?? 76)) / 2) - 78) * 0.14));
+        const natGovDrag = (finalParty.inGov && !game.isTechnicalGov)
+          ? (-Math.max(0, (66 - (game.govStability || 60)) * 0.06) - 0.8)
+          : 0.4;
         const isOutgoingCampSubstitute = Boolean(!chosenObj.isIncumbent && incumbentTermLimitReached && incInCoal);
         const incBonus = chosenObj.isIncumbent
-          ? (((gov?.approval ?? 55) - 50) * 0.16)
-          : (isOutgoingCampSubstitute ? (((gov?.approval ?? 55) - 50) * 0.08) : 0);
-        const baseShare = Math.max(0.4, coalPollSum * orgMult + nativeBonus + incBonus);
+          ? (((gov?.approval ?? 53) - 53) * 0.42 + natGovDrag - 1.2)
+          : (isOutgoingCampSubstitute ? (((gov?.approval ?? 52) - 52) * 0.12) : 0);
+        const baseShare = Math.max(0.4, coalPollSum * orgMult + nativeBonus + candQualityMod + incBonus);
         const coalName = (coalKey && coalKey !== 'none' && sortedList.length > 1) ? getCoalName(coalKey) : null;
 
         return {
@@ -11563,8 +11568,10 @@ export function getRegionalCandidatesForElection(regId) {
         const nativeMod = isNatCand ? 4.2 : -3.0;
         const specialRegBonus = (["Valle d'Aosta", "Sardegna", "Molise", "Basilicata"].includes(regId) && areaKey !== oppPole) ? 3.2 : 0;
         const openOrCrisisBonus = (incumbentTermLimitReached ? 4.8 : 0) + ((gov?.approval ?? 55) < 46 ? (46 - (gov?.approval ?? 55)) * 0.38 : 0) + specialRegBonus;
-        const incIndBonus = isIncCand ? (13.5 + ((gov?.approval ?? 55) - 50) * 0.32) : 0;
-        const strongPartyIncPenalty = (!incumbentTermLimitReached && !isIncCand && gov && !isIndependentGovernor(gov) && (gov.approval ?? 55) >= 52) ? 5.5 : 0;
+        const incIndBonus = isIncCand ? (2.2 + ((gov?.approval ?? 53) - 53) * 0.48) : 0;
+        const strongPartyIncPenalty = (!incumbentTermLimitReached && !isIncCand && gov && !isIndependentGovernor(gov) && (gov.approval ?? 55) >= 58)
+          ? Math.min(4.2, ((gov.approval ?? 55) - 56) * 0.35)
+          : 0;
         const homeoBonus = isPlCand ? 0 : homeo.scoreBonus;
         const rawTarget = Math.max(3.0, (coreCivic * spaceMult) + nativeMod + polarFit + openOrCrisisBonus + incIndBonus + supportedPollSum + homeoBonus - strongPartyIncPenalty);
 
@@ -11586,7 +11593,9 @@ export function getRegionalCandidatesForElection(regId) {
               if (pt) candIdeo = getPartyIdeoScore(pt);
             }
             const prox = Math.max(0.08, 1 - Math.abs(candIdeo - cIdeo) / 1.35);
-            const incShield = (c.isIncumbent && (gov?.approval ?? 55) >= 54) ? 0.55 : 1.0;
+            const incShield = c.isIncumbent
+              ? ((gov?.approval ?? 55) >= 58 ? 0.72 : ((gov?.approval ?? 55) < 48 ? 1.20 : 1.0))
+              : 1.0;
             return Math.max(0.01, (c.baseShare || 0) * prox * incShield);
           });
           const sumW = weights.reduce((s, w) => s + w, 0);
@@ -11814,9 +11823,9 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
 
       let sum = 0;
       const scored = cands.map(c => {
-        // Oscillazione elettorale proporzionale e realistica (±9% civici/indipendenti, ±6% coalizioni partitiche)
-        const varSpan = c.isIndependent ? 0.18 : 0.12;
-        let s = c.baseShare * (1 + (Math.random() * varSpan - (varSpan / 2))) + (Math.random() * 1.4 - 0.7);
+        // Oscillazione elettorale proporzionale e realistica (±10% civici/indipendenti, ±8.5% coalizioni partitiche)
+        const varSpan = c.isIndependent ? 0.20 : 0.17;
+        let s = c.baseShare * (1 + (Math.random() * varSpan - (varSpan / 2))) + (Math.random() * 3.2 - 1.6);
         const matchesPlayer = (game.playerPartyId === 'ind' || game.partyRole === 'independent')
           ? (normPolName(c.name) === normPolName(game.leader.name) || c.polId === 'player_leader_pol')
           : ((c.partyId === game.playerPartyId) || (myCoal && String(c.coalId || '').toLowerCase() === myCoal));
