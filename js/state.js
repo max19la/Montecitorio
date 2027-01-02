@@ -101,7 +101,7 @@ export const game = {
       exileHost:null,
       outlawedParties:[],
       // ALTE CARICHE DELLO STATO: QUIRINALE + PRESIDENTI DI SENATO E CAMERA (PUNTO 20)
-      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Indipendente di Sinistra", indArea:"left", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2 },
+      president:{ name:"Sergio Mattarella", age:85, birthYear:1941, birthMonth:7, birthDay:23, area:"Indipendente di Sinistra", indArea:"left", endDate:new Date(2029,1,2), trust:78, isPlayer:false, termsServed:2, isSupplente:false },
       senateSpeaker:{ id:'larussa', name:"Ignazio La Russa", age:79, partyId:"fdi" },
       chamberSpeaker:{ id:'fontana_l', name:"Lorenzo Fontana", age:46, partyId:"lega" },
       speakerAmbition:null,
@@ -1246,8 +1246,11 @@ export function getPersonCurrentOffice(polOrIdOrName, ignoreSlot = null, useDraf
         return cleanPolDisplayName(otherName) === cleanName;
       };
 
-      // 1. Presidente della Repubblica
+      // 1. Presidente della Repubblica (o supplenza temporanea ex Art. 86 Cost.)
       if (ignoreSlot !== 'president' && !(game.stateForm === 'presidenziale' && ignoreSlot === 'pm') && game.president && matchPerson(null, game.president.name)) {
+        if (isActingPresidentSupplente(game.president)) {
+          return 'Supplente Presidente della Repubblica (Art. 86 Cost.)';
+        }
         const pTerms = Number(game.president.termsServed) || 1;
         const termTag = pTerms >= 2 ? ` (${pTerms}° mandato)` : '';
         return game.stateForm === 'presidenziale'
@@ -1632,7 +1635,7 @@ export function syncAllPoliticianCareersWithCurrentState() {
       const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
       const norm = normPolName;
 
-      const activePres = norm(game.president?.name);
+      const activePres = isActingPresidentSupplente(game.president) ? '' : norm(game.president?.name);
       const activePM = norm(game.currentPM);
       const activeSen = norm(game.senateSpeaker?.name);
       const activeCham = norm(game.chamberSpeaker?.name);
@@ -1778,6 +1781,7 @@ export function enforceSingleOfficeRule() {
       }
 
       // 1. Presidente della Repubblica (Quirinale) ha priorità assoluta
+      const presIsSupplente = isActingPresidentSupplente(game.president);
       const presName = norm(game.president?.name);
       if (presName) seenNames.add(presName);
 
@@ -1797,11 +1801,12 @@ export function enforceSingleOfficeRule() {
         seenNames.add(pmName);
       }
 
-      // 3. Presidente del Senato (Art. 58 Cost.: età minima 40 anni; Art. 63 Cost.: resta in carica per la legislatura anche se cambia la maggioranza)
+      // 3. Presidente del Senato (Art. 58 Cost.: età minima 40 anni; Art. 63 Cost.: resta in carica per la legislatura anche se cambia la maggioranza; Art. 86 Cost.: resta in carica durante la supplenza)
       const senName = norm(game.senateSpeaker?.name);
       const senAge = game.senateSpeaker ? getPoliticianAge(game.senateSpeaker.id || game.senateSpeaker.name) : 50;
       if (senName) {
-        if (seenNames.has(senName) || senAge < 40 || isHolderDeadOrRetired(game.senateSpeaker)) {
+        const senConflict = seenNames.has(senName) && !(presIsSupplente && senName === presName);
+        if (senConflict || senAge < 40 || isHolderDeadOrRetired(game.senateSpeaker)) {
           const govPartyIds = (game.parties || []).filter(pt => pt.inGov).map(pt => pt.id);
           const altSen = POLITICIANS.find(p => (govPartyIds.includes(getEffectivePoliticianPartyId(p)) || getEffectivePoliticianPartyId(p) === 'fdi') && isPoliticianActive(p, { excludePlayer: true }) && getPoliticianAge(p) >= 40 && !seenNames.has(norm(p.name)))
                       || findLiveTech(40, seenNames);
@@ -3057,7 +3062,10 @@ export function loadGame() {
     if (game.speakerAmbition === undefined) game.speakerAmbition = null;
     if (!Number.isFinite(Number(game.quirinalePlayerCampaignBoost))) game.quirinalePlayerCampaignBoost = 0;
     if (!Number.isFinite(Number(game.lastDelegationCheckTurn))) game.lastDelegationCheckTurn = -365;
-    if (game.president && typeof game.president.termsServed !== 'number') {
+    if (game.president && isActingPresidentSupplente(game.president)) {
+      game.president.isSupplente = true;
+      game.president.termsServed = 0;
+    } else if (game.president && typeof game.president.termsServed !== 'number') {
       if (normPolName(game.president.name) === 'sergio mattarella') {
         game.president.termsServed = 2;
       } else if (game.president.isPlayer) {
@@ -3065,6 +3073,9 @@ export function loadGame() {
       } else {
         game.president.termsServed = 1;
       }
+    }
+    if (Array.isArray(game.presidentHistory)) {
+      game.presidentHistory = game.presidentHistory.filter(x => x && !x.isSupplente && !/supplen/i.test(String(x.alignment || '')));
     }
     const playerBio1993 = getPoliticianBiographyHistory('player_leader_pol') || [];
     const playerWasEverPres = Boolean(game.president?.isPlayer) || playerBio1993.some(h => /Presidente della Repubblica/i.test(h));
@@ -3132,7 +3143,7 @@ export function loadGame() {
     }
 
     // Migrazione 1.12 (Gruppo D): identità ideologica coerente del Presidente (compass dinamico 3 fasce, Mattarella 1.65)
-    if (game.president && game.president.name) {
+    if (game.president && game.president.name && !isActingPresidentSupplente(game.president)) {
       const presPol112 = game.president.isPlayer
         ? ensurePlayerInPoliticians()
         : POLITICIANS.find(x => normPolName(x.name) === normPolName(game.president.name));
@@ -3713,7 +3724,19 @@ export function resignPlayerOffice(officeType) {
 
   if (officeType === 'all' || officeType === 'president') {
     if (game.president?.isPlayer || norm(game.president?.name) === lNorm) {
-      recordPoliticianHistory(leaderName, 'Rassegna le dimissioni anticipate da Presidente della Repubblica', 'Presidente della Repubblica');
+      const outgoingPresName = cleanPolDisplayName(leaderName);
+      recordPoliticianHistory(outgoingPresName, 'Rassegna le dimissioni anticipate da Presidente della Repubblica', 'Presidente della Repubblica');
+      if (!Array.isArray(game.pastPresidents)) game.pastPresidents = [];
+      if (outgoingPresName && !game.pastPresidents.includes(outgoingPresName)) {
+        game.pastPresidents.push(outgoingPresName);
+      }
+      const endDateStr = fmtDate(game.date);
+      if (Array.isArray(game.presidentHistory) && game.presidentHistory.length > 0) {
+        const lastPresEntry = game.presidentHistory[game.presidentHistory.length - 1];
+        if (lastPresEntry && !lastPresEntry.endDateStr) lastPresEntry.endDateStr = endDateStr;
+      } else if (norm(outgoingPresName) === 'sergio mattarella') {
+        game.mattarellaEndDateStr = endDateStr;
+      }
       game.president.isPlayer = false;
       const senPol = (game.senateSpeaker && norm(game.senateSpeaker.name) !== lNorm)
         ? game.senateSpeaker
@@ -3721,6 +3744,11 @@ export function resignPlayerOffice(officeType) {
       game.president.name = cleanPolDisplayName(senPol.name);
       game.president.age = getPoliticianAge(senPol.id || senPol.name) || senPol.age || 65;
       game.president.area = 'Supplente Presidente della Repubblica (Art. 86 Cost.)';
+      game.president.indArea = null;
+      game.president.isSupplente = true;
+      game.president.supplenteFor = outgoingPresName;
+      game.president.supplenzaStartDateStr = endDateStr;
+      game.president.termsServed = 0;
       game.president.endDate = new Date(game.date.getTime());
       if (game.partyRole === 'president_rep') {
         game.partyRole = 'independent';
@@ -4407,7 +4435,32 @@ export function classifyPersonAlignment5(polOrName, areaHint = '') {
   return 'Centro';
 }
 
-export function registerNewPresidentTerm({ name, area = '', termNumber = null }) {
+export function isActingPresidentSupplente(pres = game.president) {
+  return Boolean(pres && (pres.isSupplente === true || /supplen/i.test(String(pres.area || ''))));
+}
+
+export function getPersonPresidentialTermsServed(polOrName) {
+  const rawName = (polOrName && typeof polOrName === 'object') ? (polOrName.name || polOrName.id || '') : (polOrName || '');
+  const cleanName = cleanPolDisplayName(rawName);
+  const targetNorm = normPolName(cleanName);
+  if (!targetNorm) return 0;
+  const basePrior = targetNorm === 'sergio mattarella' ? 2 : 0;
+  const histCount = (Array.isArray(game.presidentHistory) ? game.presidentHistory : []).filter(entry => {
+    if (!entry || entry.isSupplente || /supplen/i.test(String(entry.alignment || ''))) return false;
+    return normPolName(entry.name) === targetNorm;
+  }).length;
+  let total = basePrior + histCount;
+  if (game.president && !isActingPresidentSupplente(game.president) && normPolName(game.president.name) === targetNorm) {
+    const hasActiveHist = (Array.isArray(game.presidentHistory) ? game.presidentHistory : []).some(entry => entry && !entry.isSupplente && normPolName(entry.name) === targetNorm);
+    if (!hasActiveHist) {
+      total = Math.max(total, Number(game.president.termsServed) || 1);
+    }
+  }
+  return total;
+}
+
+export function registerNewPresidentTerm({ name, area = '', termNumber = null, isSupplente = false }) {
+  if (isSupplente || /supplen/i.test(String(area || ''))) return;
   const cleanName = cleanPolDisplayName(name || game.president?.name || 'Presidente');
   const surname = extractItalianSurname(cleanName);
   const dateStr = fmtDate(game.date);
@@ -4416,11 +4469,10 @@ export function registerNewPresidentTerm({ name, area = '', termNumber = null })
     const prev = game.presidentHistory[game.presidentHistory.length - 1];
     if (prev && !prev.endDateStr) prev.endDateStr = dateStr;
   }
-  const samePastInGame = game.presidentHistory.filter(x => normPolName(x.name) === normPolName(cleanName)).length;
-  const basePrior = /mattarella/i.test(cleanName) ? 2 : 0;
+  const priorTerms = getPersonPresidentialTermsServed(cleanName);
   const term = Number.isFinite(Number(termNumber)) && Number(termNumber) >= 1
     ? Number(termNumber)
-    : (basePrior + samePastInGame + 1);
+    : (priorTerms + 1);
   const presMeta = getPresidentIdeologyMeta(cleanName);
   const alignment = presMeta?.fullLabel || area || 'Indipendente di Centro';
   game.presidentHistory.push({

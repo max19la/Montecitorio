@@ -313,6 +313,7 @@ export function startGame() {
         endDate: new Date(2029, 1, 2),
         isPlayer: false,
         termsServed: 2,
+        isSupplente: false,
         dissolutionDoneForCurrentCrisis: false
       };
       game.parties = JSON.parse(JSON.stringify(INITIAL_PARTIES));
@@ -735,6 +736,8 @@ targetScope.extractItalianSurname = State.extractItalianSurname;
 targetScope.toRomanNumeral = State.toRomanNumeral;
 targetScope.registerNewSwornCabinet = State.registerNewSwornCabinet;
 targetScope.getCurrentGovernmentDisplayLabel = State.getCurrentGovernmentDisplayLabel;
+targetScope.isActingPresidentSupplente = State.isActingPresidentSupplente;
+targetScope.getPersonPresidentialTermsServed = State.getPersonPresidentialTermsServed;
 
 // Auto-inizializzazione immediata e robusta della schermata di setup
 export function bootstrapApp() {

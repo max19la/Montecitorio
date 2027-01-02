@@ -62,6 +62,8 @@ import {
   draftIsReshuffle, setDraftIsReshuffle,
   registerNewSwornCabinet,
   registerNewPresidentTerm,
+  isActingPresidentSupplente,
+  getPersonPresidentialTermsServed,
   markCurrentCabinetCollapsed,
   getCurrentGovernmentDisplayLabel,
   getP,
@@ -3019,8 +3021,23 @@ export function processDailyGenerationalTurnoverSlice() {
               }
             }
             recordPoliticianHistory(outgoingPres, isDeath ? `Scomparso durante il mandato al Quirinale all'età di ${presAgeNow} anni` : `Rassegna le dimissioni dal Quirinale per motivi d'età (${presAgeNow} anni)`, 'Presidente Emerito della Repubblica');
-            const supplenteName = game.senateSpeaker?.name || 'Il Presidente del Senato';
-            game.president.area = `Supplenza (${supplenteName})`;
+            const endDateStr = fmtDate(game.date);
+            if (Array.isArray(game.presidentHistory) && game.presidentHistory.length > 0) {
+              const lastPresEntry = game.presidentHistory[game.presidentHistory.length - 1];
+              if (lastPresEntry && !lastPresEntry.endDateStr) lastPresEntry.endDateStr = endDateStr;
+            } else if (normPolName(outgoingPres) === 'sergio mattarella') {
+              game.mattarellaEndDateStr = endDateStr;
+            }
+            const supplenteName = cleanPolDisplayName(game.senateSpeaker?.name || 'Il Presidente del Senato');
+            game.president.name = supplenteName;
+            game.president.age = getPoliticianAge(game.senateSpeaker?.id || supplenteName) || game.senateSpeaker?.age || 65;
+            game.president.isPlayer = false;
+            game.president.isSupplente = true;
+            game.president.supplenteFor = outgoingPres;
+            game.president.supplenzaStartDateStr = endDateStr;
+            game.president.termsServed = 0;
+            game.president.indArea = null;
+            game.president.area = 'Supplente Presidente della Repubblica (Art. 86 Cost.)';
             game.president.endDate = new Date(curYear, curMonth - 1, dom);
             quirinaleSuccessionEvent = {
               kind: isDeath ? 'death' : 'resignation',
@@ -5704,13 +5721,14 @@ export function openDirectPresidentialElectionModal() {
       const player = getP();
       const sortedP = [...game.parties].sort((a,b) => b.poll - a.poll);
       const canPlayerRunDirect = isEligibleForPresident('player_leader_pol');
-      const outPresNorm = normPolName(game.president?.name || '');
-      const outPresTerms = Number(game.president?.termsServed) || 1;
+      const presIsSupplente = isActingPresidentSupplente(game.president);
+      const outPresNorm = presIsSupplente ? '' : normPolName(game.president?.name || '');
       const outPresTrust = Number(game.president?.trust) || 80;
       const applyIncDirectWear = (cand) => {
-        const isOut = Boolean(outPresNorm && normPolName(cand.name) === outPresNorm);
-        const wear = (isOut && outPresTerms >= 2) ? (outPresTrust >= 90 ? -6 : -14) : 0;
-        return { ...cand, isOutgoing: isOut, termsAlreadyServed: isOut ? outPresTerms : 0, pollBase: Math.max(4, cand.pollBase + wear) };
+        const priorTerms = getPersonPresidentialTermsServed(cand.name);
+        const isOut = Boolean(!presIsSupplente && outPresNorm && normPolName(cand.name) === outPresNorm);
+        const wear = (isOut && priorTerms >= 2) ? (outPresTrust >= 90 ? -6 : -14) : 0;
+        return { ...cand, isOutgoing: isOut, termsAlreadyServed: priorTerms, pollBase: Math.max(4, cand.pollBase + wear) };
       };
       const topCandidates = [
         ...(canPlayerRunDirect ? [applyIncDirectWear({ name:game.leader.name, age:getPoliticianAge(game.leader), area:player.area, partyName:player.name, pollBase:Math.max(22, player.poll + game.leader.prestige * 0.22), isPlayer:true })] : []),
@@ -5754,11 +5772,14 @@ export function openDirectPresidentialElectionModal() {
           const winner = scoredCands[0].cand;
           const runnerUp = scoredCands[1]?.cand || winner;
           const prevPresName = game.president?.name;
-          const isReelected = Boolean(prevPresName && normPolName(winner.name) === normPolName(prevPresName));
-          if (prevPresName && !isReelected) {
+          const prevWasSupplente = isActingPresidentSupplente(game.president);
+          const priorTerms = getPersonPresidentialTermsServed(winner.name);
+          const isReelected = priorTerms > 0;
+          if (prevPresName && !prevWasSupplente && !isReelected) {
             if (!Array.isArray(game.pastPresidents)) game.pastPresidents = [];
             if (!game.pastPresidents.includes(prevPresName)) game.pastPresidents.push(prevPresName);
           }
+          const newTermsServed = priorTerms + 1;
           vacateOfficesForPresident(winner.name);
           game.president.name = winner.name;
           game.president.age = winner.age;
@@ -5766,12 +5787,16 @@ export function openDirectPresidentialElectionModal() {
           game.president.endDate = new Date(game.date.getFullYear() + 5, game.date.getMonth(), game.date.getDate());
           game.president.trust = 86;
           game.president.isPlayer = !!winner.isPlayer;
-          game.president.termsServed = isReelected ? ((game.president.termsServed || 1) + 1) : 1;
+          game.president.isSupplente = false;
+          delete game.president.supplenteFor;
+          delete game.president.supplenzaStartDateStr;
+          game.president.termsServed = newTermsServed;
           game.currentPM = winner.name;
           game.isTechnicalGov = false;
           game.govStability = 88;
+          registerNewPresidentTerm({ name: winner.name, area: game.president.area, termNumber: newTermsServed });
           if (winner.isPlayer) game.presTermsServed = (game.presTermsServed || 0) + 1;
-          recordPoliticianHistory(winner.name, `Eletto direttamente dai cittadini Presidente della Repubblica e Capo dell'Esecutivo (${game.president.termsServed}° Mandato)`, `Presidente della Repubblica`);
+          recordPoliticianHistory(winner.name, `Eletto direttamente dai cittadini Presidente della Repubblica e Capo dell'Esecutivo (${newTermsServed}° Mandato)`, `Presidente della Repubblica`);
           const supportNote = (!c.isPlayer && winner.name !== c.name) ? ` (nonostante il tuo endorsement per ${c.name})` : '';
           addFeed(`🦅 <strong>Elezioni presidenziali dirette:</strong> Il popolo italiano elegge <strong>${winner.name}</strong> Capo dello Stato davanti a ${runnerUp.name}${supportNote}${winner.isPlayer? ' (SEI SALITO AL QUIRINALE E GUIDI L\'ESECUTIVO!)': ''}!`);
           setTicker(`Quirinale presidenziale: ${winner.name} eletto direttamente dai cittadini italiani!`);
@@ -5861,7 +5886,7 @@ export function buildQuirinaleElectoralCollege() {
       const regionalVotesTotal = regionalDelegations.reduce((s, d) => s + d.votes, 0);
       const totalElectors = parlSeatsTotal + regionalVotesTotal;
 
-      const isPlayerOutgoingPres = Boolean(game.president?.isPlayer || game.partyRole === 'president_rep');
+      const isPlayerOutgoingPres = Boolean(!isActingPresidentSupplente(game.president) && (game.president?.isPlayer || game.partyRole === 'president_rep'));
       const playerGovDel = regionalDelegations.find(d => d.isPlayerControlled) || null;
       let playerControlledElectors = 0;
       let playerElectorRole = 'citizen';
@@ -6314,12 +6339,13 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const isPlayerOutgoingPres = college.playerElectorRole === 'outgoing_president';
       const isExtraParliamentary = college.playerControlledElectors === 0 && !isPlayerOutgoingPres;
 
-      // Verifica se il Presidente uscente è vivo e in carica a scadenza naturale (non morto/dimesso)
-      const outgoingPresName = game.president?.name || null;
+      // Verifica se il Presidente uscente è vivo e in carica a scadenza naturale (non morto/dimesso né supplente temporaneo)
+      const presIsSupplente = isActingPresidentSupplente(game.president);
+      const outgoingPresName = presIsSupplente ? null : (game.president?.name || null);
       const outgoingPresPol = outgoingPresName ? POLITICIANS.find(x => normPolName(x.name) === normPolName(outgoingPresName)) : null;
       const outgoingIsAliveAndNatural = Boolean(
         outgoingPresName &&
-        !String(game.president?.area || '').includes('Supplenza ex Art. 86') &&
+        !presIsSupplente &&
         isEligibleForPresident(outgoingPresPol || outgoingPresName)
       );
 
@@ -6347,6 +6373,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const n = normPolName(pc.name);
         if (!n || seenNorms.has(n)) return;
         seenNorms.add(n);
+        const isOut = Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n);
         candidatePool.push(enrichCandidate({
           id: linkedPol?.id || pc.id,
           name: pc.name,
@@ -6357,8 +6384,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           idealIdeo: pc.idealIdeo ?? linkedPol?.compass?.ideoScore ?? 2.0,
           trust: Math.max(78, Math.min(92, Math.round(pc.trust || 84))),
           isPresetStatesperson: true,
-          isOutgoingPresident: Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n),
-          termsAlreadyServed: (outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n) ? (game.president.termsServed || 1) : 0,
+          isOutgoingPresident: isOut,
+          termsAlreadyServed: getPersonPresidentialTermsServed(pc.name),
           desc: pc.desc || linkedPol?.bio || `${pc.name}, personalità di garanzia della Repubblica.`
         }));
       });
@@ -6374,10 +6401,11 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const isTopInst = (effPid === 'tech' || effPid === 'ind' || pol.isStatesperson || normPolName(game.senateSpeaker?.name) === n || normPolName(game.chamberSpeaker?.name) === n);
         const isSeniorParty = !isTopInst && (pol.clout || 70) >= 86 && getPoliticianAge(pol) >= 56;
         if (!isTopInst && !isSeniorParty) return;
-        if (isTopInst && (pol.clout || 75) < 76 && (pol.comp || 75) < 82 && !pol.isStatesperson && normPolName(outgoingPresName) !== n) return;
+        if (isTopInst && (pol.clout || 75) < 76 && (pol.comp || 75) < 82 && !pol.isStatesperson && (!outgoingPresName || normPolName(outgoingPresName) !== n)) return;
         seenNorms.add(n);
         const ptObj = (game.parties || []).find(pt => pt.id === effPid);
         const indMeta = !ptObj ? getIndependentIdeologyMeta(pol) : null;
+        const isOut = Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n);
         candidatePool.push(enrichCandidate({
           id: pol.id,
           name: pol.name,
@@ -6387,8 +6415,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           area: ptObj ? `${ptObj.name} (${ptObj.short})` : indMeta.fullLabel,
           idealIdeo: pol.compass?.ideoScore ?? 2.0,
           trust: Math.max(75, Math.min(92, Math.round((pol.clout || 80) * 0.50 + (pol.comp || 82) * 0.38 + 8))),
-          isOutgoingPresident: Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n),
-          termsAlreadyServed: (outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n) ? (game.president.termsServed || 1) : 0,
+          isOutgoingPresident: isOut,
+          termsAlreadyServed: getPersonPresidentialTermsServed(pol.name),
           desc: pol.bio || `${pol.name}, personalità istituzionale della Repubblica.`
         }));
       });
@@ -6543,7 +6571,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const canPlayerCandidate = isEligibleForPresident('player_leader_pol') && playerBlockingOffices.length === 0 && !(isPlayerOutgoingPres && qState.playerDeclinedIncumbent);
       const plPartyObj = (game.playerPartyId && game.playerPartyId !== 'ind') ? game.parties.find(x => x.id === game.playerPartyId) : null;
       const plIndMeta = !plPartyObj ? getIndependentIdeologyMeta('player_leader_pol') : null;
-      const plOutTerms = Number(game.president?.termsServed) || 1;
+      const plOutTerms = getPersonPresidentialTermsServed(game.leader?.name);
       const plOutBadge = plOutTerms >= 2
         ? `Presidente uscente (già ${plOutTerms}° mandato · ⚠️ CANDIDATURA AL ${plOutTerms + 1}° MANDATO ECCEZIONALE)`
         : `Presidente uscente (1° mandato · candidato al 2° mandato)`;
@@ -6678,18 +6706,22 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         game.activeQuirinaleElection = null;
         game.quirinalePlayerCampaignBoost = 0;
         const prevPresName = game.president?.name;
-        const prevTerms = game.president?.termsServed || 1;
-        const isReelected = Boolean(prevPresName && normPolName(winnerCand.name) === normPolName(prevPresName));
-        if (prevPresName && !isReelected) {
+        const prevWasSupplente = isActingPresidentSupplente(game.president);
+        const priorTerms = getPersonPresidentialTermsServed(winnerCand.name);
+        const isReelected = priorTerms > 0;
+        if (prevPresName && !prevWasSupplente && !isReelected) {
           if (!Array.isArray(game.pastPresidents)) game.pastPresidents = [];
           if (!game.pastPresidents.includes(prevPresName)) game.pastPresidents.push(prevPresName);
         }
-        const newTermsServed = isReelected ? (prevTerms + 1) : 1;
+        const newTermsServed = priorTerms + 1;
         game.president.name = winnerCand.name;
         game.president.age = winnerCand.age;
         game.president.endDate = new Date(game.date.getFullYear() + 7, game.date.getMonth(), game.date.getDate());
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
+        game.president.isSupplente = false;
+        delete game.president.supplenteFor;
+        delete game.president.supplenzaStartDateStr;
         game.president.termsServed = newTermsServed;
         const vacNotes = vacateOfficesForPresident(winnerCand.name) || [];
         vacNotes.forEach(note => addFeed(note, 'info'));

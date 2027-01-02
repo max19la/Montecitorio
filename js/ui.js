@@ -81,6 +81,7 @@ import {
   getPoliticianCurrentCompass,
   getIndependentIdeologyMeta,
   getPresidentIdeologyMeta,
+  isActingPresidentSupplente,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
   getCurrentGovernmentAlignment5,
@@ -486,7 +487,7 @@ export function renderMapCorners() {
       daysLeft, _countryIndPrev.delta
     ],
     inst: [
-      game.president?.name, game.president?.indArea || '', game.president?.termsServed || 1,
+      game.president?.name, game.president?.indArea || '', game.president?.termsServed || 1, isActingPresidentSupplente(game.president) ? 1 : 0,
       game.currentPM, game.chamberSpeaker?.name, game.senateSpeaker?.name,
       game.leader?.name, stateLabel
     ]
@@ -607,7 +608,9 @@ export function renderMapCorners() {
 
   const holders = [
     {
-      role: (Number(game.president?.termsServed) || 1) >= 2 ? `Pres. Repubblica · ${game.president.termsServed}° mand.` : 'Pres. Repubblica',
+      role: isActingPresidentSupplente(game.president)
+        ? 'Supplente Pres. Rep.'
+        : ((Number(game.president?.termsServed) || 1) >= 2 ? `Pres. Repubblica · ${game.president.termsServed}° mand.` : 'Pres. Repubblica'),
       name: presName,
       clickId: game.president?.isPlayer ? 'player_leader_pol' : presName,
       isMe: Boolean(game.president?.isPlayer || normPolName(presName) === leaderNorm),
@@ -5354,9 +5357,11 @@ export function highlightParlParty(partyId) {
     }
 
 export function buildRepublicPresidentAlboEntries() {
-      const inGameRaw = Array.isArray(game.presidentHistory) ? [...game.presidentHistory] : [];
+      const inGameRaw = (Array.isArray(game.presidentHistory) ? game.presidentHistory : [])
+        .filter(pr => pr && !pr.isSupplente && !/supplen/i.test(String(pr.alignment || '')));
       const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
-      const isInitialMattarella = /mattarella/i.test(curName) && inGameRaw.length === 0;
+      const isSupplenteNow = isActingPresidentSupplente(game.president);
+      const isInitialMattarella = !isSupplenteNow && /mattarella/i.test(curName) && inGameRaw.length === 0;
       const entries = [];
 
       for (let i = inGameRaw.length - 1; i >= 0; i--) {
@@ -5374,7 +5379,7 @@ export function buildRepublicPresidentAlboEntries() {
         });
       }
 
-      if (!isInitialMattarella && inGameRaw.length === 0) {
+      if (!isInitialMattarella && !isSupplenteNow && inGameRaw.length === 0) {
         const curMeta = getPresidentIdeologyMeta(curName);
         entries.push({
           surname: extractItalianSurname(curName),
@@ -5393,7 +5398,9 @@ export function buildRepublicPresidentAlboEntries() {
           if (isInitialMattarella) {
             entries.push({ ...h, end: null, isCurrent: true });
           } else {
-            const firstInGameStart = inGameRaw[0]?.startDateStr ? formatLongItalianDateStr(inGameRaw[0].startDateStr) : formatLongItalianDateStr(fmtDate(game.date));
+            const firstInGameStart = inGameRaw[0]?.startDateStr
+              ? formatLongItalianDateStr(inGameRaw[0].startDateStr)
+              : formatLongItalianDateStr(game.mattarellaEndDateStr || game.president?.supplenzaStartDateStr || fmtDate(game.date));
             entries.push({ ...h, end: firstInGameStart, isCurrent: false });
           }
         } else {
@@ -5409,15 +5416,16 @@ export function renderQuirinaleTab() {
       ensurePlayerInPoliticians();
       const partyById = new Map((game.parties || []).map(pt => [pt.id, pt]));
       const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
+      const isSupplenteNow = isActingPresidentSupplente(game.president);
       const presStyle = resolvePersonVisualStyle(curName, partyById);
-      const presMeta = getPresidentIdeologyMeta(curName);
-      const curAlignLabel = classifyPersonAlignment5(curName, presMeta?.fullLabel || '');
+      const presMeta = isSupplenteNow ? null : getPresidentIdeologyMeta(curName);
+      const curAlignLabel = isSupplenteNow ? 'Supplente ex Art. 86 Cost.' : classifyPersonAlignment5(curName, presMeta?.fullLabel || '');
       const presColor = presMeta?.readableColor || presStyle.color;
       const entries = buildRepublicPresidentAlboEntries();
       const curEntry = entries[0] || { term: /mattarella/i.test(curName) ? 2 : 1 };
-      const curTerm = Number(game.president?.termsServed) || Number(curEntry.term) || 1;
-      const termSuffix = curTerm >= 2 ? ` — ${curTerm}° mandato` : '';
-      const termPillHtml = curTerm >= 3
+      const curTerm = isSupplenteNow ? 0 : (Number(game.president?.termsServed) || Number(curEntry.term) || 1);
+      const termSuffix = isSupplenteNow ? ' — Supplente' : (curTerm >= 2 ? ` — ${curTerm}° mandato` : '');
+      const termPillHtml = (!isSupplenteNow && curTerm >= 3)
         ? ` <span style="display:inline-block; vertical-align:middle; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(245,158,11,0.18); border:1px solid rgba(251,191,36,0.65); color:#fde68a;">${curTerm}° mandato</span>`
         : '';
       const isPresidential = (game.stateForm === 'presidenziale');
@@ -5426,7 +5434,7 @@ export function renderQuirinaleTab() {
       const canQuirinaleCampaign = (canAct && !game.president.isPlayer && !game.isDictatorship && game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120);
 
       const qSig = [
-        curName, curAlignLabel, curTerm,
+        curName, curAlignLabel, curTerm, isSupplenteNow ? 1 : 0,
         Math.round(game.president?.trust || 0),
         game.president?.endDate ? new Date(game.president.endDate).getTime() : 0,
         game.president?.isPlayer ? 1 : 0,
