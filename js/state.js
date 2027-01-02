@@ -4236,9 +4236,9 @@ export function getIndependentIdeologyMeta(polOrIdOrName, opts = {}) {
     ministerLabel: 'Ministro Indipendente di Centro',
     pmLabel: 'Premier Indipendente di Centro',
     shortBadge: 'IND-C',
-    solidColor: '#64748b',
-    readableColor: '#cbd5e1',
-    borderColor: 'rgba(148,163,184,0.55)'
+    solidColor: '#d97706',
+    readableColor: '#fbbf24',
+    borderColor: 'rgba(217,119,6,0.55)'
   };
 }
 
@@ -4308,7 +4308,7 @@ export function getGovernorVisualMeta(gov, surface = 'main') {
     ? { solidColor: '#dc2626', readableColor: '#f87171', areaLabel: 'Indipendente di Sinistra', areaBadge: 'IND-SX', patternId: `${prefix}Left` }
     : (areaKey === 'right'
       ? { solidColor: '#2563eb', readableColor: '#60a5fa', areaLabel: 'Indipendente di Destra', areaBadge: 'IND-DX', patternId: `${prefix}Right` }
-      : { solidColor: '#64748b', readableColor: '#cbd5e1', areaLabel: 'Indipendente di Centro', areaBadge: 'IND-C', patternId: `${prefix}Center` });
+      : { solidColor: '#d97706', readableColor: '#fbbf24', areaLabel: 'Indipendente di Centro', areaBadge: 'IND-C', patternId: `${prefix}Center` });
   const supNote = Array.isArray(gov.supportedByShorts) && gov.supportedByShorts.length > 0
     ? ` (sost. ${gov.supportedByShorts.join(', ')})`
     : '';

@@ -4783,8 +4783,8 @@ function buildIndGovernorSvgDefs(prefix = 'indHatch') {
       <line x1="0" y1="0" x2="0" y2="8" stroke="#f87171" stroke-width="3.0" stroke-opacity="0.82" />
     </pattern>
     <pattern id="${prefix}Center" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
-      <rect width="8" height="8" fill="#64748b" fill-opacity="0.36" />
-      <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3.0" stroke-opacity="0.82" />
+      <rect width="8" height="8" fill="#d97706" fill-opacity="0.36" />
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#fbbf24" stroke-width="3.0" stroke-opacity="0.86" />
     </pattern>
     <pattern id="${prefix}Right" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
       <rect width="8" height="8" fill="#2563eb" fill-opacity="0.34" />
@@ -5058,21 +5058,23 @@ function computeRegionZoomMetrics(reg) {
     }
 
 function getRegionZoomSigla(gm) {
-      if (!gm) return 'IND-C';
+      if (!gm) return 'N/D';
       if (gm.isIndependent) {
-        if (gm.areaKey === 'sinistra') return 'IND-SX';
-        if (gm.areaKey === 'destra') return 'IND-DX';
-        return 'IND-C';
+        if (gm.areaKey === 'left' || gm.areaKey === 'sinistra') return 'IND-SX';
+        if (gm.areaKey === 'right' || gm.areaKey === 'destra') return 'IND-DX';
+        if (gm.areaKey === 'center' || gm.areaKey === 'centro') return 'IND-C';
+        return 'N/D';
       }
       return gm.partyObj?.short || gm.shortBadge || 'N/D';
     }
 
 function getRegionZoomFill(gm) {
-      if (!gm) return 'url(#regZoomHatchCenter)';
+      if (!gm) return '#64748b';
       if (gm.isIndependent) {
-        if (gm.areaKey === 'sinistra') return 'url(#regZoomHatchLeft)';
-        if (gm.areaKey === 'destra') return 'url(#regZoomHatchRight)';
-        return 'url(#regZoomHatchCenter)';
+        if (gm.areaKey === 'left' || gm.areaKey === 'sinistra') return 'url(#regZoomHatchLeft)';
+        if (gm.areaKey === 'right' || gm.areaKey === 'destra') return 'url(#regZoomHatchRight)';
+        if (gm.areaKey === 'center' || gm.areaKey === 'centro') return 'url(#regZoomHatchCenter)';
+        return '#64748b';
       }
       // Garanzia contrasto: nessun colore troppo vicino allo sfondo scuro
       const c = String(gm.solidColor || gm.fill || '#64748b');
@@ -5249,7 +5251,7 @@ export function renderRegionsZoomTab() {
         game.date.getMonth(),
         regions.map(r => {
           const g = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
-          return `${r.id}:${g?.partyId || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}:${isRegionAtVoteNow(g) ? 1 : 0}`;
+          return `${r.id}:${g?.partyId || ''}:${g?.indArea || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}:${isRegionAtVoteNow(g) ? 1 : 0}`;
         }).join('|')
       ].join('#');
       if (renderRegionsZoomTab._lastSig === regSig && root.childElementCount > 0) return;
@@ -5298,8 +5300,8 @@ export function renderRegionsZoomTab() {
                   <line x1="0" y1="0" x2="0" y2="7" stroke="#fca5a5" stroke-width="2.4" stroke-opacity="0.92" />
                 </pattern>
                 <pattern id="regZoomHatchCenter" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-                  <rect width="7" height="7" fill="#64748b" fill-opacity="0.82" />
-                  <line x1="0" y1="0" x2="0" y2="7" stroke="#f1f5f9" stroke-width="2.4" stroke-opacity="0.90" />
+                  <rect width="7" height="7" fill="#d97706" fill-opacity="0.78" />
+                  <line x1="0" y1="0" x2="0" y2="7" stroke="#fde68a" stroke-width="2.4" stroke-opacity="0.92" />
                 </pattern>
                 <pattern id="regZoomHatchRight" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
                   <rect width="7" height="7" fill="#2563eb" fill-opacity="0.72" />
