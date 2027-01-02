@@ -106,6 +106,7 @@ import {
   ensureBirthDateOnEntity,
   getPoliticianAge,
   isRegionalParty,
+  isClosedRegionalParty,
   qualifiesByRegionalConcentration,
   classifyPartyMacroBloc,
   isRelevantBlocParty,
@@ -1017,6 +1018,10 @@ export function initRegOrg() {
       FALLBACK_REGIONS.forEach(r => {
         game.regOrg[r.id] = {}; game.regionPolls[r.id] = {};
         game.parties.forEach(p => {
+          if (isClosedRegionalParty(p) && r.id !== p.regionalBase?.regId) {
+            game.regOrg[r.id][p.id] = 0;
+            return;
+          }
           let org = p.orgStrength * 0.6;
           if (r.lean === "Centro-Sinistra" && ['pd','avs','psi'].includes(p.id)) org += 22;
           if (r.lean === "Destra" && ['fdi','lega'].includes(p.id)) org += 20;
@@ -1176,10 +1181,14 @@ export function updateRegPolls() {
       }
 
       for (let rIdx = 0; rIdx < rLen; rIdx++) {
-        const rPolls = game.regionPolls[_REG_COMPILED[rIdx].id];
+        const rmId = _REG_COMPILED[rIdx].id;
+        const rPolls = game.regionPolls[rmId];
         for (let i = 0; i < pLen; i++) {
-          const pid = parties[i].id;
-          rPolls[pid] = +((rPolls[pid] || 0).toFixed(1));
+          const p = parties[i];
+          const pid = p.id;
+          rPolls[pid] = (isClosedRegionalParty(p) && rmId !== p.regionalBase?.regId)
+            ? 0.0
+            : +((rPolls[pid] || 0).toFixed(1));
         }
       }
 
@@ -1269,6 +1278,9 @@ export function computeCompat(p1, p2) {
     }
 
 export function checkCoalitionAdmissionVote(coalId, applicantParty) {
+      if (isClosedRegionalParty(applicantParty)) {
+        return { approved: false, reason: `La ${applicantParty.short} è un partito regionale chiuso dell'Alto Adige e non entra in coalizioni nazionali.` };
+      }
       const members = game.parties.filter(p => p.coalId === coalId);
       if (members.length === 0) return { approved:true, details:[] };
       let yesWeight = 0, totalWeight = 0;
@@ -4256,6 +4268,7 @@ export function reconcileCoalitionsState(silent = false) {
   if (!game.coalitions.none) game.coalitions.none = { id: 'none', name: 'Non Coalizzati' };
 
   (game.parties || []).forEach(pt => {
+    if (pt && isClosedRegionalParty(pt) && pt.coalId !== 'none') pt.coalId = 'none';
     if (pt && pt.coalId && pt.coalId !== 'none' && !game.coalitions[pt.coalId]) {
       const mems = (game.parties || []).filter(x => x.coalId === pt.coalId);
       const genName = generateRealisticCoalitionName(mems, Object.values(game.coalitions).map(c => c.name));
@@ -4749,7 +4762,7 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
             return;
           }
         }
-      } else if (!game.isTechnicalGov && !game.campaignActive && game.turn >= (game.coalitionCooldowns?.[actor.id] || 0)) {
+      } else if (!isClosedRegionalParty(actor) && !game.isTechnicalGov && !game.campaignActive && game.turn >= (game.coalitionCooldowns?.[actor.id] || 0)) {
         const targetCoalIds = Array.from(new Set(game.parties.map(p=>p.coalId))).filter(c => c !== 'none');
         for (const cid of targetCoalIds) {
           const cLead = getCoalLeaderParty(cid);
@@ -7518,9 +7531,9 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       // Maggioranza di Larga Intesa / Arco Costituzionale (esclude ali antisistema ed estremi 1.9.7)
       const antiSystemIds = new Set(['cpi', 'fnv', 'itx', 'dsp', 'prc', 'pap']);
       const baseBroad = game.parties.filter(p => {
-        if (antiSystemIds.has(p.id) || isExtremeParty(p) || p.seats <= 0) return false;
+        if (antiSystemIds.has(p.id) || isExtremeParty(p) || isClosedRegionalParty(p) || p.seats <= 0) return false;
         const ideo = getPartyIdeoScore(p);
-        return ['fi','pd','azione','iv','piueu','nm','svp','pld'].includes(p.id) || (p.seats >= 25 && ideo >= 0.9 && ideo <= 3.45);
+        return ['fi','pd','azione','iv','piueu','nm','pld'].includes(p.id) || (p.seats >= 25 && ideo >= 0.9 && ideo <= 3.45);
       });
 
       let broadIds = new Set(baseBroad.map(p => p.id));
@@ -7531,7 +7544,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
           broadIds.delete(game.playerPartyId);
         } else {
           // Aggiungi altri gruppi parlamentari moderati per garantire la fiducia senza il giocatore
-          const extras = game.parties.filter(p => p.id !== game.playerPartyId && !broadIds.has(p.id) && p.seats > 0 && !antiSystemIds.has(p.id) && !isExtremeParty(p)).sort((a,b) => b.seats - a.seats);
+          const extras = game.parties.filter(p => p.id !== game.playerPartyId && !broadIds.has(p.id) && p.seats > 0 && !antiSystemIds.has(p.id) && !isExtremeParty(p) && !isClosedRegionalParty(p)).sort((a,b) => b.seats - a.seats);
           let sumS = seatsWithoutPlayer;
           broadIds.delete(game.playerPartyId);
           for (const ex of extras) {
@@ -7542,13 +7555,13 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
         }
       } else if (options?.playerInGov === true && game.playerPartyId !== 'ind') {
         const plParty = game.parties.find(p => p.id === game.playerPartyId);
-        if (plParty && plParty.seats > 0) broadIds.add(plParty.id);
+        if (plParty && plParty.seats > 0 && !isClosedRegionalParty(plParty)) broadIds.add(plParty.id);
       }
 
       // Garantisci almeno 201 seggi di fiducia parlamentare
       let curBroadSeats = game.parties.filter(p => broadIds.has(p.id)).reduce((s, p) => s + p.seats, 0);
       if (curBroadSeats < 201) {
-        const sortedBySeats = [...game.parties].filter(p => !broadIds.has(p.id) && p.seats > 0 && !(options?.playerInGov === false && p.id === game.playerPartyId)).sort((a,b) => b.seats - a.seats);
+        const sortedBySeats = [...game.parties].filter(p => !broadIds.has(p.id) && !isClosedRegionalParty(p) && p.seats > 0 && !(options?.playerInGov === false && p.id === game.playerPartyId)).sort((a,b) => b.seats - a.seats);
         for (const sp of sortedBySeats) {
           broadIds.add(sp.id);
           curBroadSeats += sp.seats;
@@ -8125,9 +8138,10 @@ export function generateCencelliDraft(govParties = draftGovParties, opts = {}) {
       if (!Array.isArray(govParties) || govParties.length === 0) {
         govParties = (Array.isArray(draftGovParties) && draftGovParties.length > 0)
           ? draftGovParties
-          : game.parties.filter(p => p.inGov && p.seats > 0);
+          : game.parties.filter(p => p.inGov && p.seats > 0 && !isClosedRegionalParty(p));
       }
-      if (!govParties || govParties.length === 0) govParties = [game.parties[0]].filter(Boolean);
+      govParties = (govParties || []).filter(p => p && !isClosedRegionalParty(p));
+      if (!govParties || govParties.length === 0) govParties = [game.parties.find(p => !isClosedRegionalParty(p)) || game.parties[0]].filter(Boolean);
       const playerPol = ensurePlayerInPoliticians();
       const ids = new Set(govParties.map(p => p.id));
       const sortedG = [...govParties].sort((a, b) => (b.seats - a.seats) || (b.poll - a.poll));
@@ -8141,6 +8155,7 @@ export function generateCencelliDraft(govParties = draftGovParties, opts = {}) {
         || sortedG[0];
       const pmPartyId = pmPartyObj?.id;
 
+      const closedPartyIds = new Set((game.parties || []).filter(pt => isClosedRegionalParty(pt)).map(pt => pt.id));
       const isForbidden = (x) => !x
         || !isPoliticianActive(x)
         || used.has(x.id)
@@ -8151,7 +8166,9 @@ export function generateCencelliDraft(govParties = draftGovParties, opts = {}) {
         || activeGovNames.has(normName(x.name))
         || x.role === 'president'
         || x.role === 'senatore_a_vita';
-      const isForbiddenForMinistry = (x) => isForbidden(x) || isExcludedAsRecentExPremierFromCabinet(x, x.name, draftPMName);
+      const isForbiddenForMinistry = (x) => isForbidden(x)
+        || closedPartyIds.has(getEffectivePoliticianPartyId(x))
+        || isExcludedAsRecentExPremierFromCabinet(x, x.name, draftPMName);
 
       // PUNTI 3 & 4 (1.9): BILANCIAMENTO D'HONDT DEL MANUALE CENCELLI
       const partyWeight = {};
@@ -9399,6 +9416,10 @@ export function requestJoinExistingCoalition(targetCoalId) {
       }
       if (game.ap < 20) { alert("Servono 20 ⚡ per negoziare l'ingresso al tavolo della coalizione!"); return; }
       const p = getP();
+      if (isClosedRegionalParty(p)) {
+        alert(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+        return;
+      }
       const vote = checkCoalitionAdmissionVote(targetCoalId, p);
       if (!vote.approved) {
         alert(`⛔ Richiesta d'ingresso in ${getCoalName(targetCoalId)} respinta!\nMotivo: ${vote.reason}`);
@@ -9482,11 +9503,15 @@ export function outlawAllOppositionParties() {
 
 function openFoundPlayerCoalitionModal(chosenName) {
       const p = getP();
+      if (isClosedRegionalParty(p)) {
+        alert(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+        return;
+      }
       const cleanName = (chosenName && chosenName.trim() && chosenName.trim().toLowerCase() !== 'non coalizzati')
         ? chosenName.trim()
         : null;
       const eligiblePartners = (game.parties || [])
-        .filter(o => o && o.id !== p.id && o.id !== 'ind')
+        .filter(o => o && o.id !== p.id && o.id !== 'ind' && !isClosedRegionalParty(o))
         .map(o => ({ o, cmp: computeCompat(p, o) }))
         .filter(({ cmp }) => !cmp.vetoed && cmp.score >= 48)
         .sort((a, b) => b.cmp.score - a.cmp.score);
@@ -9632,6 +9657,10 @@ export function diploAct(targetId, mode) {
         recalcPolls(true);
         addFeed(`⚔️ Duro scontro politico tra ${game.leader.name} e ${o.leader} (${o.short}): cala il feeling ma si compatta la base.`);
       } else if (mode === 'invite') {
+        if (isClosedRegionalParty(p) || isClosedRegionalParty(o)) {
+          alert(`❌ Partito regionale chiuso:\n${isClosedRegionalParty(o) ? o.short : p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+          return;
+        }
         if (p.coalId !== 'none' && !isPlayerCoalitionMajoritySecretary(p.coalId)) {
           const cLead = getCoalLeaderParty(p.coalId);
           alert(`❌ PREROGATIVA DEL PARTITO CAPOFILA:\nGli inviti a entrare in "${getCoalName(p.coalId)}" spettano esclusivamente al Segretario del partito di maggioranza della coalizione (${cLead ? `${cLead.leader}, ${cLead.short}` : 'capofila'}).`);
@@ -10625,8 +10654,8 @@ export function tableSfiducia() {
       }
 
       const myCoalParties = (p.id !== 'ind')
-        ? game.parties.filter(x => !x.inGov && x.seats > 0 && (x.id === p.id || (p.coalId !== 'none' && x.coalId === p.coalId) || (!computeCompat(p, x).vetoed && computeCompat(p, x).score >= 58)))
-        : game.parties.filter(x => !x.inGov && x.seats > 0);
+        ? game.parties.filter(x => !x.inGov && x.seats > 0 && !isClosedRegionalParty(x) && (x.id === p.id || (p.coalId !== 'none' && x.coalId === p.coalId) || (!computeCompat(p, x).vetoed && computeCompat(p, x).score >= 58)))
+        : game.parties.filter(x => !x.inGov && x.seats > 0 && !isClosedRegionalParty(x));
       const altSeats = myCoalParties.reduce((s,x)=>s+x.seats, 0);
       const altLead = [...myCoalParties].sort((a,b)=>b.seats-a.seats)[0] || p;
 
@@ -13373,6 +13402,9 @@ export function evaluateNegotiationOffer(leadParty, currentTableMembers, targetG
   let minEffectiveScore = 100;
 
   for (const cand of validCands) {
+    if (isClosedRegionalParty(cand)) {
+      return { accepted: false, reason: `La ${cand.short} è un partito regionale chiuso dell'Alto Adige e non entra in governi nazionali né accetta dicasteri.` };
+    }
     if (brokenByPartyId && leadParty.inGov && cand.id === brokenByPartyId) {
       return { accepted: false, reason: `${cand.short} ha appena aperto la crisi contro la maggioranza uscente` };
     }
@@ -13544,7 +13576,7 @@ export function attemptPoliticalMajorityNegotiation(mandateForce, roundNum = 1, 
   // Costruisce pool di coalizioni esterne intere e singoli partiti esterni
   const evalNextRound = (requireStrongForExtra = false) => {
     const inTableIds = new Set(tableMembers.map(m => m.id));
-    const extParties = (game.parties || []).filter(pt => pt && pt.seats > 0 && !inTableIds.has(pt.id) && !excludedIds.has(pt.id));
+    const extParties = (game.parties || []).filter(pt => pt && pt.seats > 0 && !inTableIds.has(pt.id) && !excludedIds.has(pt.id) && !isClosedRegionalParty(pt));
 
     // 1. Coalizioni esterne intere (senza loyaltyPenalty)
     const extCoalGroups = {};
@@ -13681,11 +13713,12 @@ export function applyNegotiatedConcessions(leadParty, members, concessions = [],
   if (anyCoalChanged) reconcileCoalitionsState();
 
   // Se il partito guida era fuori coalizione (es. Fiamma Sovrana) e forma una maggioranza di >= 2 partiti, fonda la nuova coalizione di governo
+  const coalEligibleMembers = members.filter(pt => pt && !isClosedRegionalParty(pt));
   let finalCoalKey = (coalKey && !String(coalKey).startsWith('SOLO_') && coalKey !== 'none') ? coalKey : leadParty.coalId;
-  if ((!finalCoalKey || finalCoalKey === 'none') && members.length >= 2) {
+  if ((!finalCoalKey || finalCoalKey === 'none') && coalEligibleMembers.length >= 2 && !isClosedRegionalParty(leadParty)) {
     const newCid = `coal_gov_${leadParty.id}_${game.turn}`;
     const usedNames = Object.values(game.coalitions || {}).map(c => c?.name).filter(Boolean);
-    const coalName = generateRealisticCoalitionName(members, usedNames);
+    const coalName = generateRealisticCoalitionName(coalEligibleMembers, usedNames);
     if (!game.coalitions) game.coalitions = { none: { id: 'none', name: 'Non Coalizzati' } };
     game.coalitions[newCid] = {
       id: newCid,
@@ -13697,7 +13730,7 @@ export function applyNegotiatedConcessions(leadParty, members, concessions = [],
       isCustomNamed: false
     };
     leadParty.coalId = newCid;
-    members.forEach(pt => {
+    coalEligibleMembers.forEach(pt => {
       if (pt.id !== leadParty.id && (!pt.coalId || pt.coalId === 'none') && computeCompat(leadParty, pt).score >= 52) {
         pt.coalId = newCid;
       }
@@ -13705,7 +13738,7 @@ export function applyNegotiatedConcessions(leadParty, members, concessions = [],
     finalCoalKey = newCid;
     reconcileCoalitionsState();
     refreshAllCoalitionNames({ structural: true, silent: true });
-    addFeed(`🤝 <strong>Nasce la nuova coalizione "${coalName.toUpperCase()}":</strong> Intesa di governo attorno a <strong>${leadParty.short}</strong> (${members.map(m => m.short).join('-')}).`, 'ok');
+    addFeed(`🤝 <strong>Nasce la nuova coalizione "${coalName.toUpperCase()}":</strong> Intesa di governo attorno a <strong>${leadParty.short}</strong> (${coalEligibleMembers.map(m => m.short).join('-')}).`, 'ok');
   }
   return finalCoalKey || 'none';
 }
@@ -14473,7 +14506,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
 
   // Verifica rara e rigorosa per eventuale convocazione eccezionale del giocatore indipendente (0% in cooldown!)
   if (isIndependentPlayerEligibleForEmergencySummon()) {
-    const broadTop = [...game.parties].filter(x => x.seats > 0).sort((a, b) => b.seats - a.seats).slice(0, 4);
+    const broadTop = [...game.parties].filter(x => x.seats > 0 && !isClosedRegionalParty(x)).sort((a, b) => b.seats - a.seats).slice(0, 4);
     game.lastConsultationsSummary = {
       turn: game.turn,
       dateStr: fmtDate(game.date),

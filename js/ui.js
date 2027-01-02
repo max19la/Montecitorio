@@ -82,6 +82,7 @@ import {
   getIndependentIdeologyMeta,
   getPresidentIdeologyMeta,
   isActingPresidentSupplente,
+  isClosedRegionalParty,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
   getCurrentGovernmentAlignment5,
@@ -4069,7 +4070,7 @@ export function openMinisterReplaceModal(minId) {
       const isPlayerPM = (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
       if (!isPlayerPM || game.isImprisoned || game.isRetired) return;
 
-      const govParties = game.parties.filter(pt => pt.inGov && pt.seats > 0);
+      const govParties = game.parties.filter(pt => pt.inGov && pt.seats > 0 && !isClosedRegionalParty(pt));
       const govPartyIds = new Set(govParties.map(pt => pt.id));
       const partyById = new Map(game.parties.map(pt => [pt.id, pt]));
       const cur = game.cabinet[m.id] || { id: `vacant_${m.id}`, name: 'Vacante' };

@@ -1751,10 +1751,10 @@ export function syncCabinetWithSupportingParties(opts = {}) {
   if (!game.cabinet) return { resignedMinisters, replacedCount: 0, remainingSeats: 0 };
   if (!game.isDictatorship && !game.campaignActive) {
     (game.parties || []).forEach(pt => {
-      if (pt && pt.inGov && (pt.seats || 0) <= 0) pt.inGov = false;
+      if (pt && pt.inGov && ((pt.seats || 0) <= 0 || isClosedRegionalParty(pt))) pt.inGov = false;
     });
   }
-  const supportingParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const supportingParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0 && !isClosedRegionalParty(pt));
   const govPartyIdSet = new Set(supportingParties.map(pt => pt.id));
   const usedNames = new Set();
   if (game.president?.name) usedNames.add(normPolName(game.president.name));
@@ -1932,10 +1932,10 @@ export function enforceSingleOfficeRule() {
       if (game.cabinet) {
         if (!game.isDictatorship && !game.campaignActive) {
           (game.parties || []).forEach(pt => {
-            if (pt && pt.inGov && (pt.seats || 0) <= 0) pt.inGov = false;
+            if (pt && pt.inGov && ((pt.seats || 0) <= 0 || isClosedRegionalParty(pt))) pt.inGov = false;
           });
         }
-        const govPartyIds = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0).map(pt => pt.id);
+        const govPartyIds = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0 && !isClosedRegionalParty(pt)).map(pt => pt.id);
         const govPartyIdSet = new Set(govPartyIds);
         for (const m of MINISTRIES) {
           const holder = game.cabinet[m.id];
@@ -2077,6 +2077,10 @@ export function isExtremeParty(party) {
 
 export function isRegionalParty(party) {
   return Boolean(party && party.regionalBase && party.regionalBase.regId);
+}
+
+export function isClosedRegionalParty(party) {
+  return Boolean(party && (party.id === 'svp' || party.regionalBase?.linguisticRoot === true));
 }
 
 export function qualifiesByRegionalConcentration(party) {
@@ -3203,6 +3207,19 @@ export function loadGame() {
         const regVal = Number(game.regionPolls?.[p.regionalBase.regId]?.[p.id]);
         p.regionalStrength = Number.isFinite(regVal) && regVal > 0 ? Math.max(5, Math.min(45, regVal)) : 22.0;
         p.regionalPeakCap = p.regionalPeakCap || 40.0;
+      }
+      // Migrazione 1.13 (Gruppo 3): partiti regionali chiusi (es. SVP) restano confinati alla regione madre, senza governo né coalizioni nazionali
+      if (isClosedRegionalParty(p)) {
+        p.coalId = 'none';
+        p.inGov = false;
+        const homeReg = p.regionalBase?.regId || (p.id === 'svp' ? 'Trentino-Alto Adige' : null);
+        if (homeReg && game.regionPolls && typeof game.regionPolls === 'object') {
+          Object.keys(game.regionPolls).forEach(rId => {
+            if (rId !== homeReg && game.regionPolls[rId] && p.id in game.regionPolls[rId]) {
+              game.regionPolls[rId][p.id] = 0;
+            }
+          });
+        }
       }
     });
     // Corregge Renzo Testolin in Valle d'Aosta se il salvataggio 1.9.9.3 lo aveva ancora sotto SVP
