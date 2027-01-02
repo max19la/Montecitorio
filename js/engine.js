@@ -5827,23 +5827,72 @@ export function weeklyAIGovernmentAction() {
     }
 
     /* PUNTI 3, 10, 12 & 13: EVENTI SETTIMANALI PROFONDAMENTE CONTESTUALI AL RUOLO E ALLE SCADENZE CHIAVE (MILESTONES) */
-export function triggerWorldEvent(forcedEventId = null) {
-      const p = getP();
-      const myMin = getPlayerMinistry();
-      const isPM = (game.currentPM === game.leader.name || game.currentPM === `${game.leader.name} (Tecnico)`);
-      const isPresident = !!game.president.isPlayer;
-      const isExile = !!game.inExile;
-      const isInd = (game.partyRole === 'independent' || game.playerPartyId === 'ind');
-      const isMember = (game.partyRole === 'member');
-      const isOpp = (!p.inGov && !isPresident);
+export function getPlayerEventContext(g = game) {
+  const p = getP();
+  const myMin = getPlayerMinistry();
+  const myGov = getPlayerGovernorship();
+  const isExile = Boolean(g.inExile);
+  const isPresident = Boolean(g.president?.isPlayer);
+  const isPM = normPolName(g.currentPM) === normPolName(g.leader?.name);
+  const isMinister = Boolean(myMin) && !isPM && !isPresident;
+  const isGovernor = Boolean(myGov) && !isPM && !isPresident && !isMinister;
+  const isIndependent = Boolean(g.partyRole === 'independent' || g.playerPartyId === 'ind' || !p || p.id === 'ind');
+  const hasParty = Boolean(!isIndependent && !isPresident && p && p.id !== 'ind');
+  const isSecretary = Boolean(hasParty && g.partyRole === 'secretary');
+  const isMember = Boolean(hasParty && g.partyRole === 'member');
+  const inParliament = Boolean(hasParty && (p.seats || 0) > 0);
+  const inGov = Boolean(isPM || isMinister || (hasParty && p.inGov));
+  const inOpposition = Boolean(hasParty && !p.inGov && !isPresident);
+  return {
+    p, myMin, myGov, isExile, isPresident, isPM, isMinister, isGovernor,
+    isIndependent, hasParty, isSecretary, isMember, inParliament, inGov, inOpposition,
+    reputation: getPoliticianReputation(g.leader),
+    age: getPoliticianAge(g.leader),
+    campaignActive: Boolean(g.campaignActive),
+    activeReferendum: g.activeReferendum || null,
+    govStability: g.govStability ?? 70
+  };
+}
 
-      // PUNTO 13 (1.7): Priorità assoluta agli Eventi Milestone durante Campagna Elettorale, Referendum, Quirinale imminente o Crisi di Governo!
+export function isWorldEventEligible(ev, ctx, g = game) {
+  if (!ev || !ctx) return false;
+  const roles = Array.isArray(ev.roles) ? ev.roles : (ev.role ? [ev.role] : []);
+  if (roles.length === 0) return false;
+  let roleOk = false;
+  if (ctx.isExile) {
+    roleOk = roles.includes('exile');
+  } else {
+    for (const r of roles) {
+      if (r === 'president_rep' && ctx.isPresident) roleOk = true;
+      else if (r === 'pm' && ctx.isPM && !ctx.isPresident) roleOk = true;
+      else if (r === 'minister' && ctx.isMinister) roleOk = true;
+      else if (r === 'governor' && ctx.isGovernor) roleOk = true;
+      else if (r === 'ind' && ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident) roleOk = true;
+      else if (r === 'secretary' && ctx.isSecretary) roleOk = true;
+      else if (r === 'party_member' && ctx.hasParty) roleOk = true;
+      else if (r === 'opp' && ctx.inOpposition) roleOk = true;
+      else if (r === 'gov_party' && ctx.hasParty && ctx.inGov) roleOk = true;
+      else if (r === 'milestone_election' && ctx.campaignActive) roleOk = true;
+      else if (r === 'milestone_referendum' && Boolean(ctx.activeReferendum)) roleOk = true;
+      else if (r === 'milestone_quirinale') roleOk = true;
+      else if (r === 'milestone_crisis' && !g.isDictatorship && (g.govStability ?? 100) <= 42) roleOk = true;
+    }
+  }
+  if (!roleOk) return false;
+  if (typeof ev.req === 'function') {
+    try { return Boolean(ev.req(ctx, g)); } catch { return false; }
+  }
+  return true;
+}
+
+export function triggerWorldEvent(forcedEventId = null) {
+      const ctx = getPlayerEventContext(game);
       const daysToQuirinale = Math.ceil((game.president.endDate - game.date) / (1000 * 3600 * 24));
       let milestoneRole = null;
-      if (game.campaignActive) milestoneRole = 'milestone_election';
-      else if (game.activeReferendum) milestoneRole = 'milestone_referendum';
+      if (ctx.campaignActive) milestoneRole = 'milestone_election';
+      else if (ctx.activeReferendum) milestoneRole = 'milestone_referendum';
       else if (daysToQuirinale <= 60 && daysToQuirinale >= 0) milestoneRole = 'milestone_quirinale';
-      else if (game.govStability <= 42 && !game.isDictatorship) milestoneRole = 'milestone_crisis';
+      else if ((game.govStability ?? 100) <= 42 && !game.isDictatorship) milestoneRole = 'milestone_crisis';
 
       const escapeEvHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const renderEventNarrative = (bodyText, kicker) => `
@@ -5852,6 +5901,19 @@ export function triggerWorldEvent(forcedEventId = null) {
         <div class="ev-choices-label">Scegli la tua linea d'azione:</div>
       `;
 
+      const makeEventHelpers = (ev) => ({
+        ctx,
+        rep: (d, label) => adjustPlayerReputation(d, label || ev.title),
+        funds: (d) => { game.funds = Math.max(0, Math.round((game.funds || 0) + (Number(d) || 0))); },
+        poll: (d) => { if (ctx.hasParty && game.playerPartyId !== 'ind') applyPersistentPollDelta(game, game.playerPartyId, d); },
+        bloc: (blocId, d) => { if (ctx.hasParty && game.playerPartyId !== 'ind') shiftBloc(game.playerPartyId, blocId, d, true); },
+        ally: (d) => { if (ctx.inGov) adjAllySat(d); },
+        compass: (dE, dS, label) => shiftPoliticianCompass('player_leader_pol', dE, dS, label || ev.title, { maxStep: 0.10 }),
+        cred: (d) => { if (ctx.hasParty && ctx.p) ctx.p.credibility = Math.max(10, Math.min(99, (ctx.p.credibility || 70) + d)); },
+        org: (d) => { if (ctx.hasParty && ctx.p) ctx.p.orgStrength = Math.max(5, Math.min(99, (ctx.p.orgStrength || 50) + d)); },
+        support: (d) => { if (ctx.hasParty) game.leader.internalSupport = Math.max(5, Math.min(98, (game.leader.internalSupport || 50) + d)); }
+      });
+
       const openWorldEventDecision = (ev, kicker, isMilestone) => {
         if (!ev) return;
         const evKey = (game.pendingDecision?.reopenType === 'world_event' && game.pendingDecision?.payload?.eventId === ev.id)
@@ -5859,24 +5921,25 @@ export function triggerWorldEvent(forcedEventId = null) {
           : `world_event:${ev.id}:${game.turn}`;
         if (isEventResolved(evKey)) return;
         game.seenEvents.add(ev.id);
+        const bodyTxt = typeof ev.body === 'function' ? ev.body(ctx, game) : ev.body;
         document.getElementById('mTag').textContent = ev.tag;
         document.getElementById('mTitle').textContent = ev.title;
-        document.getElementById('mBody').innerHTML = renderEventNarrative(ev.body, kicker);
+        document.getElementById('mBody').innerHTML = renderEventNarrative(bodyTxt, kicker);
         const box = document.getElementById('mChoices');
         box.innerHTML = '';
+        const helpers = makeEventHelpers(ev);
         ev.c.forEach(ch => {
           const btn = document.createElement('button');
           btn.className = 'm-btn';
-          btn.innerHTML = `<strong>${escapeEvHtml(ch.l)}</strong><span>${escapeEvHtml(ch.d)}</span>`;
+          const lbl = typeof ch.l === 'function' ? ch.l(ctx, game) : ch.l;
+          const dsc = typeof ch.d === 'function' ? ch.d(ctx, game) : ch.d;
+          btn.innerHTML = `<strong>${escapeEvHtml(lbl)}</strong><span>${escapeEvHtml(dsc)}</span>`;
           btn.onclick = () => {
             clearPendingDecision(evKey);
-            if (isMilestone) {
-              ch.f(game, p);
-              recalcPolls(true);
-            } else {
-              ch.f(game);
-              addFeed(`Evento "${ev.title}": hai scelto <em>${ch.l}</em>.`);
-            }
+            markPlayerPoliticalActivity();
+            ch.f(game, helpers);
+            if (isMilestone || ctx.hasParty) recalcPolls(true);
+            if (!isMilestone) addFeed(`Evento "${ev.title}": hai scelto <em>${lbl}</em>.`);
             closeModal();
             updateAllUI();
           };
@@ -5896,15 +5959,16 @@ export function triggerWorldEvent(forcedEventId = null) {
 
       if (forcedEventId) {
         const forcedEv = WORLD_EVENTS.find(e => e.id === forcedEventId);
-        if (forcedEv) {
+        if (forcedEv && isWorldEventEligible(forcedEv, ctx, game)) {
           const isMs = String(forcedEv.role || '').startsWith('milestone_');
           openWorldEventDecision(forcedEv, isMs ? 'Snodo Istituzionale' : 'Cronaca & Scelte di Governo', isMs);
           return;
         }
+        return;
       }
 
-      if (milestoneRole && !isExile) {
-        const msPool = WORLD_EVENTS.filter(e => e.role === milestoneRole && !game.seenEvents.has(e.id));
+      if (milestoneRole && !ctx.isExile) {
+        const msPool = WORLD_EVENTS.filter(e => e.role === milestoneRole && !game.seenEvents.has(e.id) && isWorldEventEligible(e, ctx, game));
         if (msPool.length > 0) {
           const msEv = msPool[Math.floor(Math.random() * msPool.length)];
           openWorldEventDecision(msEv, 'Snodo Istituzionale', true);
@@ -5912,31 +5976,12 @@ export function triggerWorldEvent(forcedEventId = null) {
         }
       }
 
-      let allowedRoles = [];
-      if (isExile) {
-        allowedRoles = ['exile'];
-      } else if (isPresident) {
-        allowedRoles = ['president_rep'];
-      } else if (isPM) {
-        allowedRoles = ['pm'];
-      } else if (myMin) {
-        allowedRoles = ['minister'];
-      } else if (isInd) {
-        allowedRoles = ['ind'];
-      } else if (isMember) {
-        allowedRoles = ['party_member'];
-      } else if (isOpp) {
-        allowedRoles = ['opp', 'party_member'];
-      } else {
-        allowedRoles = ['party_member', 'gov_ally'];
-      }
-
-      // Filtra rigorosamente solo ed esclusivamente per il ruolo effettivo del giocatore!
-      let pool = WORLD_EVENTS.filter(e => !game.seenEvents.has(e.id) && allowedRoles.includes(e.role));
+      // Filtra rigorosamente solo gli eventi coerenti col ruolo reale del giocatore
+      const eligibleAll = WORLD_EVENTS.filter(e => !String(e.role || '').startsWith('milestone_') && isWorldEventEligible(e, ctx, game));
+      let pool = eligibleAll.filter(e => !game.seenEvents.has(e.id));
       if (pool.length === 0) {
-        // Resetta i visti unicamente per il ruolo del giocatore, evitando di mostrare eventi di altri ruoli
-        WORLD_EVENTS.filter(e => allowedRoles.includes(e.role)).forEach(e => game.seenEvents.delete(e.id));
-        pool = WORLD_EVENTS.filter(e => allowedRoles.includes(e.role));
+        eligibleAll.forEach(e => game.seenEvents.delete(e.id));
+        pool = eligibleAll;
       }
       if (pool.length === 0) return;
       const ev = pool[Math.floor(Math.random() * pool.length)];
