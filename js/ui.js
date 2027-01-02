@@ -81,6 +81,8 @@ import {
   getPoliticianCurrentCompass,
   getIndependentIdeologyMeta,
   getPresidentIdeologyMeta,
+  isActingPresidentSupplente,
+  isClosedRegionalParty,
   getGovernorVisualMeta,
   getCurrentGovernmentDisplayLabel,
   getCurrentGovernmentAlignment5,
@@ -486,7 +488,7 @@ export function renderMapCorners() {
       daysLeft, _countryIndPrev.delta
     ],
     inst: [
-      game.president?.name, game.president?.indArea || '', game.president?.termsServed || 1,
+      game.president?.name, game.president?.indArea || '', game.president?.termsServed || 1, isActingPresidentSupplente(game.president) ? 1 : 0,
       game.currentPM, game.chamberSpeaker?.name, game.senateSpeaker?.name,
       game.leader?.name, stateLabel
     ]
@@ -607,7 +609,9 @@ export function renderMapCorners() {
 
   const holders = [
     {
-      role: (Number(game.president?.termsServed) || 1) >= 2 ? `Pres. Repubblica · ${game.president.termsServed}° mand.` : 'Pres. Repubblica',
+      role: isActingPresidentSupplente(game.president)
+        ? 'Supplente Pres. Rep.'
+        : ((Number(game.president?.termsServed) || 1) >= 2 ? `Pres. Repubblica · ${game.president.termsServed}° mand.` : 'Pres. Repubblica'),
       name: presName,
       clickId: game.president?.isPlayer ? 'player_leader_pol' : presName,
       isMe: Boolean(game.president?.isPlayer || normPolName(presName) === leaderNorm),
@@ -1389,7 +1393,7 @@ export function renderSetupParties() {
 
 
 export function openTutorialModal() {
-      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.12";
+      document.getElementById('mTag').textContent = "Guida a Montecitorio 1.13";
       document.getElementById('mTitle').textContent = "📖 Come Funziona la Simulazione Politica";
       document.getElementById('mBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
@@ -4066,7 +4070,7 @@ export function openMinisterReplaceModal(minId) {
       const isPlayerPM = (normPolName(game.currentPM) === normPolName(game.leader.name) && (p.inGov || game.isTechnicalGov)) || (game.stateForm === 'presidenziale' && game.president.isPlayer) || game.isDictatorship;
       if (!isPlayerPM || game.isImprisoned || game.isRetired) return;
 
-      const govParties = game.parties.filter(pt => pt.inGov && pt.seats > 0);
+      const govParties = game.parties.filter(pt => pt.inGov && pt.seats > 0 && !isClosedRegionalParty(pt));
       const govPartyIds = new Set(govParties.map(pt => pt.id));
       const partyById = new Map(game.parties.map(pt => [pt.id, pt]));
       const cur = game.cabinet[m.id] || { id: `vacant_${m.id}`, name: 'Vacante' };
@@ -4130,7 +4134,7 @@ export function renderMinTab() {
       // Memoizzazione leggera per evitare ridisegni inutili a ogni giorno pseudo-live (scroll/hover intatti)
       const cabSig = MINISTRIES.map(m => {
         const c = game.cabinet[m.id];
-        return c ? `${c.id}:${c.partyId}:${c.comp}:${isVicePremier(c.id) ? 1 : 0}` : 'vac';
+        return c ? `${c.id}:${getEffectivePoliticianPartyId(c)}:${c.comp}:${isVicePremier(c.id) ? 1 : 0}` : 'vac';
       }).join('|');
       const govAlign5 = getCurrentGovernmentAlignment5();
       const govSig = [
@@ -4208,7 +4212,7 @@ export function renderMinTab() {
           </div>
           ${(canReplaceMinisters || canRequestDelegation) ? `
             <div class="gov-v11-support-actions">
-              ${canReplaceMinisters ? `<button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">Rimpasto</button>` : ''}
+              ${canReplaceMinisters ? `<button class="btn btn-w" onclick="openManualGovernmentFormationModal(game.parties.filter(x=>x.inGov && x.seats > 0), game.currentPM, game.currentGovCoalId, { isReshuffle: true })">Rimpasto</button>` : ''}
               ${canRequestDelegation ? `<button class="btn" style="font-size:11.5px;" onclick="requestAlliedDelegationAdjustment()">Verifica delegazione (20 ⚡)</button>` : ''}
             </div>
           ` : ''}
@@ -4779,8 +4783,8 @@ function buildIndGovernorSvgDefs(prefix = 'indHatch') {
       <line x1="0" y1="0" x2="0" y2="8" stroke="#f87171" stroke-width="3.0" stroke-opacity="0.82" />
     </pattern>
     <pattern id="${prefix}Center" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
-      <rect width="8" height="8" fill="#64748b" fill-opacity="0.36" />
-      <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3.0" stroke-opacity="0.82" />
+      <rect width="8" height="8" fill="#d97706" fill-opacity="0.36" />
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#fbbf24" stroke-width="3.0" stroke-opacity="0.86" />
     </pattern>
     <pattern id="${prefix}Right" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
       <rect width="8" height="8" fill="#2563eb" fill-opacity="0.34" />
@@ -5054,21 +5058,23 @@ function computeRegionZoomMetrics(reg) {
     }
 
 function getRegionZoomSigla(gm) {
-      if (!gm) return 'IND-C';
+      if (!gm) return 'N/D';
       if (gm.isIndependent) {
-        if (gm.areaKey === 'sinistra') return 'IND-SX';
-        if (gm.areaKey === 'destra') return 'IND-DX';
-        return 'IND-C';
+        if (gm.areaKey === 'left' || gm.areaKey === 'sinistra') return 'IND-SX';
+        if (gm.areaKey === 'right' || gm.areaKey === 'destra') return 'IND-DX';
+        if (gm.areaKey === 'center' || gm.areaKey === 'centro') return 'IND-C';
+        return 'N/D';
       }
       return gm.partyObj?.short || gm.shortBadge || 'N/D';
     }
 
 function getRegionZoomFill(gm) {
-      if (!gm) return 'url(#regZoomHatchCenter)';
+      if (!gm) return '#64748b';
       if (gm.isIndependent) {
-        if (gm.areaKey === 'sinistra') return 'url(#regZoomHatchLeft)';
-        if (gm.areaKey === 'destra') return 'url(#regZoomHatchRight)';
-        return 'url(#regZoomHatchCenter)';
+        if (gm.areaKey === 'left' || gm.areaKey === 'sinistra') return 'url(#regZoomHatchLeft)';
+        if (gm.areaKey === 'right' || gm.areaKey === 'destra') return 'url(#regZoomHatchRight)';
+        if (gm.areaKey === 'center' || gm.areaKey === 'centro') return 'url(#regZoomHatchCenter)';
+        return '#64748b';
       }
       // Garanzia contrasto: nessun colore troppo vicino allo sfondo scuro
       const c = String(gm.solidColor || gm.fill || '#64748b');
@@ -5084,6 +5090,18 @@ function isRegionAtVoteNow(gov) {
       const nextM = gov.nextElectionMonth || 10;
       const monthsUntilVote = ((nextY - curYear) * 12) + (nextM - curMonth);
       return monthsUntilVote <= 2;
+    }
+
+function applyRegZoomVars(svgEl, scale) {
+      if (!svgEl) return;
+      const s = Math.max(1, Number(scale) || 1);
+      svgEl.style.setProperty('--reg-stroke-w', `${(0.9 / s).toFixed(3)}px`);
+      svgEl.style.setProperty('--reg-stroke-sel-w', `${(1.35 / s).toFixed(3)}px`);
+      svgEl.style.setProperty('--reg-stroke-hover-w', `${(1.25 / s).toFixed(3)}px`);
+      svgEl.style.setProperty('--reg-nat-w', `${(2.6 / s).toFixed(3)}px`);
+      svgEl.style.setProperty('--reg-vote-w', `${(1.5 / s).toFixed(3)}px`);
+      svgEl.style.setProperty('--reg-vote-dash', `${(5 / s).toFixed(2)} ${(3.2 / s).toFixed(2)}`);
+      svgEl.style.setProperty('--reg-badge-scale', `${(1 / Math.pow(s, 0.80)).toFixed(4)}`);
     }
 
 export function selectRegZoom(regId) {
@@ -5105,20 +5123,16 @@ export function selectRegZoom(regId) {
       const metrics = computeRegionZoomMetrics(selReg);
       stage.classList.toggle('is-zoomed', Boolean(selReg));
       vp.style.transform = metrics.transform;
-      if (svgEl) {
-        const lblPx = selReg ? Math.max(4.0, Math.min(8.6, 9.0 / Math.pow(metrics.scale, 0.72))) : 8.6;
-        svgEl.style.setProperty('--reg-lbl-size', `${lblPx.toFixed(2)}px`);
-      }
+      applyRegZoomVars(svgEl, metrics.scale);
 
       const dimGroup = document.getElementById('regZoomDimGroup');
       const selGroup = document.getElementById('regZoomSelGroup');
       if (dimGroup && selGroup) {
-        dimGroup.setAttribute('filter', selReg ? 'url(#regSoftDim)' : '');
         root.querySelectorAll('.reg-v111-node').forEach(node => {
           const isMe = Boolean(selReg && node.dataset.reg === selReg.id);
           const shape = node.querySelector('.reg-v111-shape');
           const voteRing = node.querySelector('.reg-v111-vote-outline');
-          const lbl = node.querySelector('.reg-v111-label');
+          const badge = node.querySelector('.reg-v111-badge');
           if (shape) {
             shape.classList.toggle('is-selected', isMe);
             shape.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
@@ -5126,8 +5140,8 @@ export function selectRegZoom(regId) {
           if (voteRing) {
             voteRing.classList.toggle('is-selected', isMe);
           }
-          if (lbl) {
-            lbl.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
+          if (badge) {
+            badge.classList.toggle('is-dimmed', Boolean(selReg && !isMe));
           }
           if (isMe && node.parentNode !== selGroup) selGroup.appendChild(node);
           else if (!isMe && node.parentNode !== dimGroup) dimGroup.appendChild(node);
@@ -5245,7 +5259,7 @@ export function renderRegionsZoomTab() {
         game.date.getMonth(),
         regions.map(r => {
           const g = game.governors[r.id] || INITIAL_GOVERNORS[r.id];
-          return `${r.id}:${g?.partyId || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}:${isRegionAtVoteNow(g) ? 1 : 0}`;
+          return `${r.id}:${g?.partyId || ''}:${g?.indArea || ''}:${g?.name || ''}:${Math.round(g?.approval || 0)}:${g?.customCandidate?.name || ''}:${isRegionAtVoteNow(g) ? 1 : 0}`;
         }).join('|')
       ].join('#');
       if (renderRegionsZoomTab._lastSig === regSig && root.childElementCount > 0) return;
@@ -5262,23 +5276,31 @@ export function renderRegionsZoomTab() {
         const isMe = Boolean(selReg && selReg.id === r.id);
         const isDim = Boolean(selReg && !isMe);
         const shapeCls = `reg-v111-shape${isMe ? ' is-selected' : (isDim ? ' is-dimmed' : '')}`;
-        const lblCls = `reg-v111-label${isDim ? ' is-dimmed' : ''}${atVote ? ' is-at-vote' : ''}`;
+        const badgeCls = `reg-v111-badge${isDim ? ' is-dimmed' : ''}${atVote ? ' is-at-vote' : ''}`;
         const b = (!Number.isFinite(r.cx) || !Number.isFinite(r.cy)) ? computeSvgPathBounds(r.path) : null;
         const lx = Number.isFinite(r.cx) ? r.cx : ((b.minX + b.maxX) / 2);
         const ly = Number.isFinite(r.cy) ? r.cy : ((b.minY + b.maxY) / 2);
+        const pw = Math.max(20, sigla.length * 5.2 + 7);
         return `
           <g class="reg-v111-node" data-reg="${r.id}">
             <path d="${r.path}" fill="${fillVal}" class="${shapeCls}" data-reg="${r.id}" data-gtip="${tip}" onclick="selectRegZoom('${safeId}')"></path>
             ${atVote ? `<path d="${r.path}" class="reg-v111-vote-outline${isMe ? ' is-selected' : ''}" data-vote-reg="${r.id}"></path>` : ''}
-            <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="${lblCls}">${sigla}</text>
+            <g class="${badgeCls}" transform="translate(${lx.toFixed(1)},${ly.toFixed(1)})">
+              <g class="reg-v111-badge-inner">
+                <rect x="${(-pw / 2).toFixed(1)}" y="-6.2" width="${pw.toFixed(1)}" height="12.4" rx="3.4" class="reg-v111-pill${atVote ? ' is-at-vote' : ''}" />
+                <text x="0" y="0" class="reg-v111-label${atVote ? ' is-at-vote' : ''}">${sigla}</text>
+              </g>
+            </g>
           </g>
         `;
       };
 
+      const nationalOutlineHtml = regions.map(r => `<path d="${r.path}" class="reg-v111-nat-outline" />`).join('');
       const dimNodes = regions.filter(r => !selReg || r.id !== selReg.id).map(buildRegNode).join('');
       const selNode = selReg ? buildRegNode(selReg) : '';
       const metrics = computeRegionZoomMetrics(selReg);
-      const lblPx = selReg ? Math.max(4.0, Math.min(8.6, 9.0 / Math.pow(metrics.scale, 0.72))) : 8.6;
+      const s = Math.max(1, Number(metrics.scale) || 1);
+      const zoomVarsStyle = `--reg-stroke-w:${(0.9 / s).toFixed(3)}px;--reg-stroke-sel-w:${(1.35 / s).toFixed(3)}px;--reg-stroke-hover-w:${(1.25 / s).toFixed(3)}px;--reg-nat-w:${(2.6 / s).toFixed(3)}px;--reg-vote-w:${(1.5 / s).toFixed(3)}px;--reg-vote-dash:${(5 / s).toFixed(2)} ${(3.2 / s).toFixed(2)};--reg-badge-scale:${(1 / Math.pow(s, 0.80)).toFixed(4)};`;
 
       root.innerHTML = `
         <div class="reg-v111-header">
@@ -5287,26 +5309,30 @@ export function renderRegionsZoomTab() {
         <div class="reg-v111-stage ${selReg ? 'is-zoomed' : ''}">
           <div id="regDetailPane" class="reg-v111-detail">${selReg ? buildRegionDetailPanelHtml(selReg) : ''}</div>
           <div class="reg-v111-map-wrap">
-            <svg id="regOnlySvg" class="reg-v111-svg" style="--reg-lbl-size:${lblPx.toFixed(2)}px;" viewBox="35 5 495 605" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa delle 20 regioni italiane">
+            <svg id="regOnlySvg" class="reg-v111-svg" style="${zoomVarsStyle}" viewBox="35 5 495 605" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa delle 20 regioni italiane">
               <defs>
-                <pattern id="regZoomHatchLeft" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-                  <rect width="7" height="7" fill="#dc2626" fill-opacity="0.72" />
-                  <line x1="0" y1="0" x2="0" y2="7" stroke="#fca5a5" stroke-width="2.4" stroke-opacity="0.92" />
+                <radialGradient id="regSeaGrad" cx="50%" cy="48%" r="65%">
+                  <stop offset="0%" stop-color="#0b1d38" />
+                  <stop offset="58%" stop-color="#061124" />
+                  <stop offset="100%" stop-color="#030812" />
+                </radialGradient>
+                <pattern id="regZoomHatchLeft" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill="#dc2626" fill-opacity="0.72" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#fca5a5" stroke-width="2.0" stroke-opacity="0.92" />
                 </pattern>
-                <pattern id="regZoomHatchCenter" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-                  <rect width="7" height="7" fill="#64748b" fill-opacity="0.82" />
-                  <line x1="0" y1="0" x2="0" y2="7" stroke="#f1f5f9" stroke-width="2.4" stroke-opacity="0.90" />
+                <pattern id="regZoomHatchCenter" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill="#d97706" fill-opacity="0.78" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#fde68a" stroke-width="2.0" stroke-opacity="0.92" />
                 </pattern>
-                <pattern id="regZoomHatchRight" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-                  <rect width="7" height="7" fill="#2563eb" fill-opacity="0.72" />
-                  <line x1="0" y1="0" x2="0" y2="7" stroke="#93c5fd" stroke-width="2.4" stroke-opacity="0.92" />
+                <pattern id="regZoomHatchRight" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill="#2563eb" fill-opacity="0.72" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#93c5fd" stroke-width="2.0" stroke-opacity="0.92" />
                 </pattern>
-                <filter id="regSoftDim" x="-5%" y="-5%" width="110%" height="110%">
-                  <feGaussianBlur stdDeviation="1.4" />
-                </filter>
               </defs>
+              <rect x="35" y="5" width="495" height="605" fill="url(#regSeaGrad)" style="pointer-events:none;" />
               <g id="regZoomViewport" class="reg-v111-viewport" style="transform:${metrics.transform};">
-                <g id="regZoomDimGroup" ${selReg ? 'filter="url(#regSoftDim)"' : ''}>${dimNodes}</g>
+                <g id="regZoomNationalOutline">${nationalOutlineHtml}</g>
+                <g id="regZoomDimGroup">${dimNodes}</g>
                 <g id="regZoomSelGroup">${selNode}</g>
               </g>
             </svg>
@@ -5354,9 +5380,11 @@ export function highlightParlParty(partyId) {
     }
 
 export function buildRepublicPresidentAlboEntries() {
-      const inGameRaw = Array.isArray(game.presidentHistory) ? [...game.presidentHistory] : [];
+      const inGameRaw = (Array.isArray(game.presidentHistory) ? game.presidentHistory : [])
+        .filter(pr => pr && !pr.isSupplente && !/supplen/i.test(String(pr.alignment || '')));
       const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
-      const isInitialMattarella = /mattarella/i.test(curName) && inGameRaw.length === 0;
+      const isSupplenteNow = isActingPresidentSupplente(game.president);
+      const isInitialMattarella = !isSupplenteNow && /mattarella/i.test(curName) && inGameRaw.length === 0;
       const entries = [];
 
       for (let i = inGameRaw.length - 1; i >= 0; i--) {
@@ -5374,7 +5402,7 @@ export function buildRepublicPresidentAlboEntries() {
         });
       }
 
-      if (!isInitialMattarella && inGameRaw.length === 0) {
+      if (!isInitialMattarella && !isSupplenteNow && inGameRaw.length === 0) {
         const curMeta = getPresidentIdeologyMeta(curName);
         entries.push({
           surname: extractItalianSurname(curName),
@@ -5393,7 +5421,9 @@ export function buildRepublicPresidentAlboEntries() {
           if (isInitialMattarella) {
             entries.push({ ...h, end: null, isCurrent: true });
           } else {
-            const firstInGameStart = inGameRaw[0]?.startDateStr ? formatLongItalianDateStr(inGameRaw[0].startDateStr) : formatLongItalianDateStr(fmtDate(game.date));
+            const firstInGameStart = inGameRaw[0]?.startDateStr
+              ? formatLongItalianDateStr(inGameRaw[0].startDateStr)
+              : formatLongItalianDateStr(game.mattarellaEndDateStr || game.president?.supplenzaStartDateStr || fmtDate(game.date));
             entries.push({ ...h, end: firstInGameStart, isCurrent: false });
           }
         } else {
@@ -5409,15 +5439,16 @@ export function renderQuirinaleTab() {
       ensurePlayerInPoliticians();
       const partyById = new Map((game.parties || []).map(pt => [pt.id, pt]));
       const curName = cleanPolDisplayName(game.president?.name || 'Sergio Mattarella');
+      const isSupplenteNow = isActingPresidentSupplente(game.president);
       const presStyle = resolvePersonVisualStyle(curName, partyById);
-      const presMeta = getPresidentIdeologyMeta(curName);
-      const curAlignLabel = classifyPersonAlignment5(curName, presMeta?.fullLabel || '');
+      const presMeta = isSupplenteNow ? null : getPresidentIdeologyMeta(curName);
+      const curAlignLabel = isSupplenteNow ? 'Supplente ex Art. 86 Cost.' : classifyPersonAlignment5(curName, presMeta?.fullLabel || '');
       const presColor = presMeta?.readableColor || presStyle.color;
       const entries = buildRepublicPresidentAlboEntries();
       const curEntry = entries[0] || { term: /mattarella/i.test(curName) ? 2 : 1 };
-      const curTerm = Number(game.president?.termsServed) || Number(curEntry.term) || 1;
-      const termSuffix = curTerm >= 2 ? ` — ${curTerm}° mandato` : '';
-      const termPillHtml = curTerm >= 3
+      const curTerm = isSupplenteNow ? 0 : (Number(game.president?.termsServed) || Number(curEntry.term) || 1);
+      const termSuffix = isSupplenteNow ? ' — Supplente' : (curTerm >= 2 ? ` — ${curTerm}° mandato` : '');
+      const termPillHtml = (!isSupplenteNow && curTerm >= 3)
         ? ` <span style="display:inline-block; vertical-align:middle; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(245,158,11,0.18); border:1px solid rgba(251,191,36,0.65); color:#fde68a;">${curTerm}° mandato</span>`
         : '';
       const isPresidential = (game.stateForm === 'presidenziale');
@@ -5426,7 +5457,7 @@ export function renderQuirinaleTab() {
       const canQuirinaleCampaign = (canAct && !game.president.isPlayer && !game.isDictatorship && game.leader.age >= 50 && ((game.president.endDate - game.date) / 86400000) <= 120);
 
       const qSig = [
-        curName, curAlignLabel, curTerm,
+        curName, curAlignLabel, curTerm, isSupplenteNow ? 1 : 0,
         Math.round(game.president?.trust || 0),
         game.president?.endDate ? new Date(game.president.endDate).getTime() : 0,
         game.president?.isPlayer ? 1 : 0,

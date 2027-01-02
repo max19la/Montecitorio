@@ -31,6 +31,7 @@ import {
   COALITION_BAND_ORDER,
   REGIONAL_SPLIT_NAMES,
   getCoalitionNameBand,
+  validateCoalitionNameColors,
   getCoalitionIdeoBand,
   getPartyMaxNationalPoll,
   getAlignmentMeta,
@@ -62,6 +63,8 @@ import {
   draftIsReshuffle, setDraftIsReshuffle,
   registerNewSwornCabinet,
   registerNewPresidentTerm,
+  isActingPresidentSupplente,
+  getPersonPresidentialTermsServed,
   markCurrentCabinetCollapsed,
   getCurrentGovernmentDisplayLabel,
   getP,
@@ -73,6 +76,7 @@ import {
   getPlayerMinistry,
   getPlayerGovernorship,
   getPersonCurrentOffice,
+  syncCabinetWithSupportingParties,
   enforceSingleOfficeRule,
   vacateOfficesForPresident,
   getQuirinaleCandidacyBlockingOffices,
@@ -103,6 +107,7 @@ import {
   ensureBirthDateOnEntity,
   getPoliticianAge,
   isRegionalParty,
+  isClosedRegionalParty,
   qualifiesByRegionalConcentration,
   classifyPartyMacroBloc,
   isRelevantBlocParty,
@@ -1014,6 +1019,10 @@ export function initRegOrg() {
       FALLBACK_REGIONS.forEach(r => {
         game.regOrg[r.id] = {}; game.regionPolls[r.id] = {};
         game.parties.forEach(p => {
+          if (isClosedRegionalParty(p) && r.id !== p.regionalBase?.regId) {
+            game.regOrg[r.id][p.id] = 0;
+            return;
+          }
           let org = p.orgStrength * 0.6;
           if (r.lean === "Centro-Sinistra" && ['pd','avs','psi'].includes(p.id)) org += 22;
           if (r.lean === "Destra" && ['fdi','lega'].includes(p.id)) org += 20;
@@ -1173,10 +1182,14 @@ export function updateRegPolls() {
       }
 
       for (let rIdx = 0; rIdx < rLen; rIdx++) {
-        const rPolls = game.regionPolls[_REG_COMPILED[rIdx].id];
+        const rmId = _REG_COMPILED[rIdx].id;
+        const rPolls = game.regionPolls[rmId];
         for (let i = 0; i < pLen; i++) {
-          const pid = parties[i].id;
-          rPolls[pid] = +((rPolls[pid] || 0).toFixed(1));
+          const p = parties[i];
+          const pid = p.id;
+          rPolls[pid] = (isClosedRegionalParty(p) && rmId !== p.regionalBase?.regId)
+            ? 0.0
+            : +((rPolls[pid] || 0).toFixed(1));
         }
       }
 
@@ -1266,6 +1279,9 @@ export function computeCompat(p1, p2) {
     }
 
 export function checkCoalitionAdmissionVote(coalId, applicantParty) {
+      if (isClosedRegionalParty(applicantParty)) {
+        return { approved: false, reason: `La ${applicantParty.short} è un partito regionale chiuso dell'Alto Adige e non entra in coalizioni nazionali.` };
+      }
       const members = game.parties.filter(p => p.coalId === coalId);
       if (members.length === 0) return { approved:true, details:[] };
       let yesWeight = 0, totalWeight = 0;
@@ -1319,8 +1335,10 @@ export function checkIdeologicalCoherenceAndConsequences(p) {
               p.coalId = 'none';
               setBetrayal(p.id, coalLead.id, 1095, `Svolta ideologica incompatibile di ${p.short} ed espulsione da ${oldCoalName}`);
               if (p.inGov) {
-                p.inGov = false;
-                game.govStability = Math.max(0, game.govStability - 30);
+                handlePartyExitFromGovernment(p, {
+                  reason: `Espulsione di ${p.short} da ${oldCoalName}`,
+                  stabilityHit: 30
+                });
               }
               addFeed(`🚨 <strong>Espulsione dalla coalizione (${oldCoalName.toUpperCase()}):</strong> <strong>${coalLead.leader} (${coalLead.short})</strong> espelle per rottura programmatica <strong>${p.name}</strong> (compatibilità scesa al ${progCompat}%) ed espelle ${p.short} dalla coalizione!`, 'cr');
               setTicker(`Rottura nel ${oldCoalName.toUpperCase()}: ${coalLead.leader} espelle ${p.short} per deriva ideologica!`);
@@ -1329,7 +1347,12 @@ export function checkIdeologicalCoherenceAndConsequences(p) {
               allies.forEach(al => {
                 if (Math.abs(getPartyIdeoScore(p) - getPartyIdeoScore(al)) > 1.25) {
                   al.coalId = 'none';
-                  if (al.inGov) { al.inGov = false; game.govStability = Math.max(0, game.govStability - 20); }
+                  if (al.inGov) {
+                    handlePartyExitFromGovernment(al, {
+                      reason: `Rottura programmatica di ${al.short} in ${oldCoalName}`,
+                      stabilityHit: 20
+                    });
+                  }
                   setBetrayal(p.id, al.id, 1095, `Rottura programmatica in ${oldCoalName}`);
                 }
               });
@@ -1892,6 +1915,10 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {
       if (aiPmNeedsCrisis) {
         game.govStability = Math.min(game.govStability, 10);
       }
+      syncCabinetWithSupportingParties({
+        reason: `Scioglimento di ${deadParty.short}`,
+        fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
+      });
       invalidatePoliticianCache();
       recalcPolls(true);
     }
@@ -1918,7 +1945,13 @@ export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
       const oldCoalParties = game.parties.filter(x => x.coalId === oldParty.coalId && x.seats > 0);
       const newLeadParty = [...oldCoalParties].sort((a,b)=>b.seats-a.seats)[0] || oldParty;
       const curP = getP();
-      if (curP && curP.id !== 'ind' && curP.coalId !== oldParty.coalId) curP.inGov = false;
+      if (curP && curP.id !== 'ind' && curP.coalId !== oldParty.coalId) {
+        handlePartyExitFromGovernment(curP, {
+          reason: `Abbandono di ${oldParty?.short || 'partito'} da parte del Premier`,
+          stabilityHit: 18,
+          silentFeed: true
+        });
+      }
       game.govStability = 15;
       game.currentPM = newLeadParty.leader;
       game.isTechnicalGov = false;
@@ -3019,8 +3052,23 @@ export function processDailyGenerationalTurnoverSlice() {
               }
             }
             recordPoliticianHistory(outgoingPres, isDeath ? `Scomparso durante il mandato al Quirinale all'età di ${presAgeNow} anni` : `Rassegna le dimissioni dal Quirinale per motivi d'età (${presAgeNow} anni)`, 'Presidente Emerito della Repubblica');
-            const supplenteName = game.senateSpeaker?.name || 'Il Presidente del Senato';
-            game.president.area = `Supplenza (${supplenteName})`;
+            const endDateStr = fmtDate(game.date);
+            if (Array.isArray(game.presidentHistory) && game.presidentHistory.length > 0) {
+              const lastPresEntry = game.presidentHistory[game.presidentHistory.length - 1];
+              if (lastPresEntry && !lastPresEntry.endDateStr) lastPresEntry.endDateStr = endDateStr;
+            } else if (normPolName(outgoingPres) === 'sergio mattarella') {
+              game.mattarellaEndDateStr = endDateStr;
+            }
+            const supplenteName = cleanPolDisplayName(game.senateSpeaker?.name || 'Il Presidente del Senato');
+            game.president.name = supplenteName;
+            game.president.age = getPoliticianAge(game.senateSpeaker?.id || supplenteName) || game.senateSpeaker?.age || 65;
+            game.president.isPlayer = false;
+            game.president.isSupplente = true;
+            game.president.supplenteFor = outgoingPres;
+            game.president.supplenzaStartDateStr = endDateStr;
+            game.president.termsServed = 0;
+            game.president.indArea = null;
+            game.president.area = 'Supplente Presidente della Repubblica (Art. 86 Cost.)';
             game.president.endDate = new Date(curYear, curMonth - 1, dom);
             quirinaleSuccessionEvent = {
               kind: isDeath ? 'death' : 'resignation',
@@ -4221,6 +4269,7 @@ export function reconcileCoalitionsState(silent = false) {
   if (!game.coalitions.none) game.coalitions.none = { id: 'none', name: 'Non Coalizzati' };
 
   (game.parties || []).forEach(pt => {
+    if (pt && isClosedRegionalParty(pt) && pt.coalId !== 'none') pt.coalId = 'none';
     if (pt && pt.coalId && pt.coalId !== 'none' && !game.coalitions[pt.coalId]) {
       const mems = (game.parties || []).filter(x => x.coalId === pt.coalId);
       const genName = generateRealisticCoalitionName(mems, Object.values(game.coalitions).map(c => c.name));
@@ -4367,9 +4416,10 @@ export function refreshAllCoalitionNames({ structural = false, silent = false } 
         }
       }
       const leadExited = Boolean(prevLeadId && !members.some(m => m.id === prevLeadId));
-      if (dupCollision || transversalMismatch || leftTransversal || (structural && (bandTooFar || (leadExited && !curBand)))) {
+      const colorMismatch = !validateCoalitionNameColors(oldName, members);
+      if (colorMismatch || dupCollision || transversalMismatch || leftTransversal || (structural && (bandTooFar || (leadExited && !curBand)))) {
         targetName = generateSpecificCoalitionName(members, [...usedLower, oldName], ev.weightedIdeo, { isTransversal: ev.isTransversal });
-        changeReason = ev.isTransversal ? 'transversal' : 'realignment';
+        changeReason = colorMismatch ? 'color_mismatch' : (ev.isTransversal ? 'transversal' : 'realignment');
       }
     }
 
@@ -4409,6 +4459,38 @@ export function checkCoalitionRenameOrLeadershipShift(coalId, prevLeadId = null)
   return refreshAllCoalitionNames({ structural: true, silent: false });
 }
 
+export function handlePartyExitFromGovernment(exitingParty, opts = {}) {
+  if (!exitingParty) return { resignedMinisters: [], replacedCount: 0, remainingSeats: 0, crisisTriggered: false };
+  exitingParty.inGov = false;
+  const reason = opts.reason || `Uscita di ${exitingParty.short} dalla maggioranza di governo`;
+  const syncRes = syncCabinetWithSupportingParties({
+    reason: `Dimissioni da Ministro per uscita di ${exitingParty.short} dal governo`,
+    fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
+  });
+  const remGovParties = (game.parties || []).filter(pt => pt && pt.inGov && (pt.seats || 0) > 0);
+  const remSeats = remGovParties.reduce((s, pt) => s + (pt.seats || 0), 0);
+  const pmNorm = normPolName(game.currentPM);
+  const pmPol = pmNorm ? POLITICIANS.find(x => normPolName(x.name) === pmNorm) : null;
+  const pmFromExitingParty = Boolean(!game.isTechnicalGov && pmPol && getEffectivePoliticianPartyId(pmPol) === exitingParty.id);
+  const isPresOrDict = game.stateForm === 'presidenziale' || game.isDictatorship;
+  const crisisTriggered = !isPresOrDict && (remSeats < 201 || pmFromExitingParty);
+  const resignedCount = syncRes.resignedMinisters.length;
+
+  if (crisisTriggered) {
+    game.govStability = 0;
+    if (!opts.silentFeed && resignedCount > 0) {
+      addFeed(`🚪 <strong>Dimissioni ministeriali (${exitingParty.short}):</strong> ${syncRes.resignedMinisters.map(r => r.name).join(', ')} lasciano il Governo (${remSeats}/400 seggi residui): si apre la crisi di governo.`, 'cr');
+    }
+  } else {
+    const hit = Number.isFinite(Number(opts.stabilityHit)) ? Number(opts.stabilityHit) : 18;
+    game.govStability = Math.max(15, (game.govStability || 50) - hit);
+    if (!opts.silentFeed && resignedCount > 0) {
+      addFeed(`🔄 <strong>Rimpasto dopo l'uscita di ${exitingParty.short}:</strong> Si dimettono ${resignedCount} ministr${resignedCount === 1 ? 'o' : 'i'} (${syncRes.resignedMinisters.map(r => r.name).join(', ')}); la maggioranza conserva ${remSeats}/400 seggi e li sostituisce.`, 'cr');
+    }
+  }
+  return { ...syncRes, remainingSeats: remSeats, crisisTriggered, pmFromExitingParty };
+}
+
 export function executePartyCoalitionExit(party, reasonText = 'Divergenza politica', opts = {}) {
   if (!party || !party.coalId || party.coalId === 'none') return false;
   const oldCoalId = party.coalId;
@@ -4423,9 +4505,10 @@ export function executePartyCoalitionExit(party, reasonText = 'Divergenza politi
 
   if (party.inGov && !game.isTechnicalGov) {
     applyPersistentPollDelta(game, party.id, -0.35);
-    party.inGov = false;
-    const remSeats = game.parties.filter(pt => pt.inGov).reduce((s, pt) => s + pt.seats, 0);
-    game.govStability = remSeats < 201 ? 0 : Math.max(15, game.govStability - 18);
+    handlePartyExitFromGovernment(party, {
+      reason: `Uscita di ${party.short} da ${oldCoalName} (${reasonText})`,
+      stabilityHit: 18
+    });
   } else {
     applyPersistentPollDelta(game, party.id, 0.25);
     if (oldLead && oldLead.id !== party.id) {
@@ -4681,7 +4764,7 @@ export function weeklyAIDynamicsAndCoalitionEvolution() {
             return;
           }
         }
-      } else if (!game.isTechnicalGov && !game.campaignActive && game.turn >= (game.coalitionCooldowns?.[actor.id] || 0)) {
+      } else if (!isClosedRegionalParty(actor) && !game.isTechnicalGov && !game.campaignActive && game.turn >= (game.coalitionCooldowns?.[actor.id] || 0)) {
         const targetCoalIds = Array.from(new Set(game.parties.map(p=>p.coalId))).filter(c => c !== 'none');
         for (const cid of targetCoalIds) {
           const cLead = getCoalLeaderParty(cid);
@@ -5048,7 +5131,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
             }
           }
         } else {
-          // Scissione IA da partito di governo: eventuali ministri defezionati lasciano il dicastero e vengono rimpiazzati dal partito madre
+          // Scissione IA da partito di governo: eventuali ministri defezionati lasciano il dicastero e vengono rimpiazzati dal partito madre o dalla maggioranza
           carriedMins.forEach(({ ministryId }) => {
             const sub = POLITICIANS.find(x =>
               isPoliticianActive(x, { excludePlayer: true }) &&
@@ -5059,6 +5142,10 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
             if (sub) game.cabinet[ministryId] = sub;
           });
           newParty.inGov = false;
+          syncCabinetWithSupportingParties({
+            reason: `Scissione di ${newParty.short} da ${parentParty.short}`,
+            fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
+          });
         }
       }
 
@@ -5129,15 +5216,71 @@ export function weeklyMacroStep() {
       const spreadStep = (targetSpread - game.spread) * 0.065 + (Math.random() - 0.5) * 1.6;
       game.spread = Math.max(65, Math.min(520, Math.round(game.spread + spreadStep)));
 
-      // Aggiornamento giornaliero del gradimento dei Governatori Regionali (PUNTO 10)
+      // Aggiornamento giornaliero dinamico del gradimento dei Governatori Regionali (Gruppo 7 — 1.13)
       if (game.governors) {
+        const curYearGov = game.date.getFullYear();
+        const refreshMonthlyTrend = (game.turn % 30 === 0);
         for (const [regId, gov] of Object.entries(game.governors)) {
           if (!gov) continue;
+          const baseApp = Number.isFinite(Number(gov.approval)) ? Number(gov.approval) : 55;
+          if (!Number.isFinite(Number(gov.initialApproval))) gov.initialApproval = Math.round(baseApp);
+          if (!Number.isFinite(Number(gov._approvalExact))) gov._approvalExact = baseApp;
+          if (!Number.isFinite(Number(gov._approvalTrend))) gov._approvalTrend = +((Math.random() - 0.5) * 4.0).toFixed(2);
+          if (refreshMonthlyTrend) {
+            gov._approvalTrend = Math.max(-11, Math.min(11, gov._approvalTrend * 0.65 + (Math.random() - 0.5) * 11));
+          }
           const rPolls = game.regionPolls?.[regId] || {};
-          const govPartyPoll = rPolls[gov.partyId] || 15;
-          const healthFactor = (b.healthSpend - 6.5) * 0.06;
-          const drift = ((govPartyPoll - 18) * 0.004 + healthFactor + (Math.random() - 0.5) * 0.25);
-          gov.approval = Math.max(22, Math.min(85, Math.round((gov.approval || 55) + drift)));
+          let campPoll = 22;
+          let alignedWithNatGov = false;
+          if (isIndependentGovernor(gov)) {
+            const areaKey = gov.indArea || classifyIndependentCompassArea(getPoliticianById(gov.polId) || gov.name, null);
+            let areaSum = 0;
+            for (const pt of (game.parties || [])) {
+              if (!pt || pt.id === 'ind') continue;
+              const sc = getPartyIdeoScore(pt);
+              if (areaKey === 'left' && sc < 1.75) areaSum += Number(rPolls[pt.id] || 0);
+              else if (areaKey === 'right' && sc > 2.25) areaSum += Number(rPolls[pt.id] || 0);
+              else if (areaKey === 'center' && sc >= 1.65 && sc <= 2.35) areaSum += Number(rPolls[pt.id] || 0);
+            }
+            const supSum = Array.isArray(gov.supportedByShorts)
+              ? gov.supportedByShorts.reduce((s, sh) => {
+                  const sp = (game.parties || []).find(pt => pt && pt.short === sh);
+                  return s + (sp ? Number(rPolls[sp.id] || 0) : 0);
+                }, 0)
+              : 0;
+            campPoll = Math.min(62, areaSum * 0.45 + supSum * 0.35);
+          } else {
+            const gParty = (game.parties || []).find(pt => pt && pt.id === gov.partyId);
+            if (gParty) {
+              alignedWithNatGov = Boolean(gParty.inGov && !game.isTechnicalGov);
+              const ownPoll = Number(rPolls[gParty.id] || gParty.poll || 15);
+              if (gParty.coalId && gParty.coalId !== 'none') {
+                const coalSum = (game.parties || [])
+                  .filter(pt => pt && pt.coalId === gParty.coalId)
+                  .reduce((s, pt) => s + Number(rPolls[pt.id] || 0), 0);
+                campPoll = Math.max(ownPoll, coalSum * 0.55);
+              } else {
+                campPoll = ownPoll;
+              }
+            }
+          }
+          const govPol = getPoliticianById(gov.polId) || getPoliticianById(gov.name);
+          const govComp = Number(govPol?.comp ?? govPol?.competence ?? 78);
+          const termWear = Math.min(7.5, Math.max(0, (curYearGov - (gov.termStartYear || 2024)) * 1.1 + ((gov.termsServed || 1) >= 2 ? 2.2 : 0)));
+          const natDrag = alignedWithNatGov ? Math.max(0, 62 - (game.govStability || 60)) * 0.14 : -1.5;
+          const rawTarget = 52
+            + (campPoll - 22) * 0.36
+            + (govComp - 78) * 0.28
+            + ((b.healthSpend ?? 6.5) - 6.5) * 3.8
+            + ((game.gdp ?? 0.9) - 0.9) * 3.0
+            - Math.max(0, (game.spread ?? 120) - 150) * 0.045
+            - natDrag
+            - termWear
+            + (gov._approvalTrend || 0);
+          const targetApproval = Math.max(26, Math.min(80, rawTarget));
+          const dailyStep = Math.max(-0.22, Math.min(0.22, (targetApproval - gov._approvalExact) * 0.014 + (Math.random() - 0.5) * 0.18));
+          gov._approvalExact = Math.max(20, Math.min(88, gov._approvalExact + dailyStep));
+          gov.approval = Math.round(gov._approvalExact);
         }
       }
 
@@ -5704,13 +5847,14 @@ export function openDirectPresidentialElectionModal() {
       const player = getP();
       const sortedP = [...game.parties].sort((a,b) => b.poll - a.poll);
       const canPlayerRunDirect = isEligibleForPresident('player_leader_pol');
-      const outPresNorm = normPolName(game.president?.name || '');
-      const outPresTerms = Number(game.president?.termsServed) || 1;
+      const presIsSupplente = isActingPresidentSupplente(game.president);
+      const outPresNorm = presIsSupplente ? '' : normPolName(game.president?.name || '');
       const outPresTrust = Number(game.president?.trust) || 80;
       const applyIncDirectWear = (cand) => {
-        const isOut = Boolean(outPresNorm && normPolName(cand.name) === outPresNorm);
-        const wear = (isOut && outPresTerms >= 2) ? (outPresTrust >= 90 ? -6 : -14) : 0;
-        return { ...cand, isOutgoing: isOut, termsAlreadyServed: isOut ? outPresTerms : 0, pollBase: Math.max(4, cand.pollBase + wear) };
+        const priorTerms = getPersonPresidentialTermsServed(cand.name);
+        const isOut = Boolean(!presIsSupplente && outPresNorm && normPolName(cand.name) === outPresNorm);
+        const wear = (isOut && priorTerms >= 2) ? (outPresTrust >= 90 ? -6 : -14) : 0;
+        return { ...cand, isOutgoing: isOut, termsAlreadyServed: priorTerms, pollBase: Math.max(4, cand.pollBase + wear) };
       };
       const topCandidates = [
         ...(canPlayerRunDirect ? [applyIncDirectWear({ name:game.leader.name, age:getPoliticianAge(game.leader), area:player.area, partyName:player.name, pollBase:Math.max(22, player.poll + game.leader.prestige * 0.22), isPlayer:true })] : []),
@@ -5754,11 +5898,14 @@ export function openDirectPresidentialElectionModal() {
           const winner = scoredCands[0].cand;
           const runnerUp = scoredCands[1]?.cand || winner;
           const prevPresName = game.president?.name;
-          const isReelected = Boolean(prevPresName && normPolName(winner.name) === normPolName(prevPresName));
-          if (prevPresName && !isReelected) {
+          const prevWasSupplente = isActingPresidentSupplente(game.president);
+          const priorTerms = getPersonPresidentialTermsServed(winner.name);
+          const isReelected = priorTerms > 0;
+          if (prevPresName && !prevWasSupplente && !isReelected) {
             if (!Array.isArray(game.pastPresidents)) game.pastPresidents = [];
             if (!game.pastPresidents.includes(prevPresName)) game.pastPresidents.push(prevPresName);
           }
+          const newTermsServed = priorTerms + 1;
           vacateOfficesForPresident(winner.name);
           game.president.name = winner.name;
           game.president.age = winner.age;
@@ -5766,12 +5913,16 @@ export function openDirectPresidentialElectionModal() {
           game.president.endDate = new Date(game.date.getFullYear() + 5, game.date.getMonth(), game.date.getDate());
           game.president.trust = 86;
           game.president.isPlayer = !!winner.isPlayer;
-          game.president.termsServed = isReelected ? ((game.president.termsServed || 1) + 1) : 1;
+          game.president.isSupplente = false;
+          delete game.president.supplenteFor;
+          delete game.president.supplenzaStartDateStr;
+          game.president.termsServed = newTermsServed;
           game.currentPM = winner.name;
           game.isTechnicalGov = false;
           game.govStability = 88;
+          registerNewPresidentTerm({ name: winner.name, area: game.president.area, termNumber: newTermsServed });
           if (winner.isPlayer) game.presTermsServed = (game.presTermsServed || 0) + 1;
-          recordPoliticianHistory(winner.name, `Eletto direttamente dai cittadini Presidente della Repubblica e Capo dell'Esecutivo (${game.president.termsServed}° Mandato)`, `Presidente della Repubblica`);
+          recordPoliticianHistory(winner.name, `Eletto direttamente dai cittadini Presidente della Repubblica e Capo dell'Esecutivo (${newTermsServed}° Mandato)`, `Presidente della Repubblica`);
           const supportNote = (!c.isPlayer && winner.name !== c.name) ? ` (nonostante il tuo endorsement per ${c.name})` : '';
           addFeed(`🦅 <strong>Elezioni presidenziali dirette:</strong> Il popolo italiano elegge <strong>${winner.name}</strong> Capo dello Stato davanti a ${runnerUp.name}${supportNote}${winner.isPlayer? ' (SEI SALITO AL QUIRINALE E GUIDI L\'ESECUTIVO!)': ''}!`);
           setTicker(`Quirinale presidenziale: ${winner.name} eletto direttamente dai cittadini italiani!`);
@@ -5861,7 +6012,7 @@ export function buildQuirinaleElectoralCollege() {
       const regionalVotesTotal = regionalDelegations.reduce((s, d) => s + d.votes, 0);
       const totalElectors = parlSeatsTotal + regionalVotesTotal;
 
-      const isPlayerOutgoingPres = Boolean(game.president?.isPlayer || game.partyRole === 'president_rep');
+      const isPlayerOutgoingPres = Boolean(!isActingPresidentSupplente(game.president) && (game.president?.isPlayer || game.partyRole === 'president_rep'));
       const playerGovDel = regionalDelegations.find(d => d.isPlayerControlled) || null;
       let playerControlledElectors = 0;
       let playerElectorRole = 'citizen';
@@ -6314,12 +6465,13 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const isPlayerOutgoingPres = college.playerElectorRole === 'outgoing_president';
       const isExtraParliamentary = college.playerControlledElectors === 0 && !isPlayerOutgoingPres;
 
-      // Verifica se il Presidente uscente è vivo e in carica a scadenza naturale (non morto/dimesso)
-      const outgoingPresName = game.president?.name || null;
+      // Verifica se il Presidente uscente è vivo e in carica a scadenza naturale (non morto/dimesso né supplente temporaneo)
+      const presIsSupplente = isActingPresidentSupplente(game.president);
+      const outgoingPresName = presIsSupplente ? null : (game.president?.name || null);
       const outgoingPresPol = outgoingPresName ? POLITICIANS.find(x => normPolName(x.name) === normPolName(outgoingPresName)) : null;
       const outgoingIsAliveAndNatural = Boolean(
         outgoingPresName &&
-        !String(game.president?.area || '').includes('Supplenza ex Art. 86') &&
+        !presIsSupplente &&
         isEligibleForPresident(outgoingPresPol || outgoingPresName)
       );
 
@@ -6347,6 +6499,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const n = normPolName(pc.name);
         if (!n || seenNorms.has(n)) return;
         seenNorms.add(n);
+        const isOut = Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n);
         candidatePool.push(enrichCandidate({
           id: linkedPol?.id || pc.id,
           name: pc.name,
@@ -6357,8 +6510,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           idealIdeo: pc.idealIdeo ?? linkedPol?.compass?.ideoScore ?? 2.0,
           trust: Math.max(78, Math.min(92, Math.round(pc.trust || 84))),
           isPresetStatesperson: true,
-          isOutgoingPresident: Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n),
-          termsAlreadyServed: (outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n) ? (game.president.termsServed || 1) : 0,
+          isOutgoingPresident: isOut,
+          termsAlreadyServed: getPersonPresidentialTermsServed(pc.name),
           desc: pc.desc || linkedPol?.bio || `${pc.name}, personalità di garanzia della Repubblica.`
         }));
       });
@@ -6374,10 +6527,11 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         const isTopInst = (effPid === 'tech' || effPid === 'ind' || pol.isStatesperson || normPolName(game.senateSpeaker?.name) === n || normPolName(game.chamberSpeaker?.name) === n);
         const isSeniorParty = !isTopInst && (pol.clout || 70) >= 86 && getPoliticianAge(pol) >= 56;
         if (!isTopInst && !isSeniorParty) return;
-        if (isTopInst && (pol.clout || 75) < 76 && (pol.comp || 75) < 82 && !pol.isStatesperson && normPolName(outgoingPresName) !== n) return;
+        if (isTopInst && (pol.clout || 75) < 76 && (pol.comp || 75) < 82 && !pol.isStatesperson && (!outgoingPresName || normPolName(outgoingPresName) !== n)) return;
         seenNorms.add(n);
         const ptObj = (game.parties || []).find(pt => pt.id === effPid);
         const indMeta = !ptObj ? getIndependentIdeologyMeta(pol) : null;
+        const isOut = Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n);
         candidatePool.push(enrichCandidate({
           id: pol.id,
           name: pol.name,
@@ -6387,8 +6541,8 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
           area: ptObj ? `${ptObj.name} (${ptObj.short})` : indMeta.fullLabel,
           idealIdeo: pol.compass?.ideoScore ?? 2.0,
           trust: Math.max(75, Math.min(92, Math.round((pol.clout || 80) * 0.50 + (pol.comp || 82) * 0.38 + 8))),
-          isOutgoingPresident: Boolean(outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n),
-          termsAlreadyServed: (outgoingIsAliveAndNatural && normPolName(outgoingPresName) === n) ? (game.president.termsServed || 1) : 0,
+          isOutgoingPresident: isOut,
+          termsAlreadyServed: getPersonPresidentialTermsServed(pol.name),
           desc: pol.bio || `${pol.name}, personalità istituzionale della Repubblica.`
         }));
       });
@@ -6543,7 +6697,7 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
       const canPlayerCandidate = isEligibleForPresident('player_leader_pol') && playerBlockingOffices.length === 0 && !(isPlayerOutgoingPres && qState.playerDeclinedIncumbent);
       const plPartyObj = (game.playerPartyId && game.playerPartyId !== 'ind') ? game.parties.find(x => x.id === game.playerPartyId) : null;
       const plIndMeta = !plPartyObj ? getIndependentIdeologyMeta('player_leader_pol') : null;
-      const plOutTerms = Number(game.president?.termsServed) || 1;
+      const plOutTerms = getPersonPresidentialTermsServed(game.leader?.name);
       const plOutBadge = plOutTerms >= 2
         ? `Presidente uscente (già ${plOutTerms}° mandato · ⚠️ CANDIDATURA AL ${plOutTerms + 1}° MANDATO ECCEZIONALE)`
         : `Presidente uscente (1° mandato · candidato al 2° mandato)`;
@@ -6678,18 +6832,22 @@ export function openQuirinaleBallotModal(ballotNum = 1) {
         game.activeQuirinaleElection = null;
         game.quirinalePlayerCampaignBoost = 0;
         const prevPresName = game.president?.name;
-        const prevTerms = game.president?.termsServed || 1;
-        const isReelected = Boolean(prevPresName && normPolName(winnerCand.name) === normPolName(prevPresName));
-        if (prevPresName && !isReelected) {
+        const prevWasSupplente = isActingPresidentSupplente(game.president);
+        const priorTerms = getPersonPresidentialTermsServed(winnerCand.name);
+        const isReelected = priorTerms > 0;
+        if (prevPresName && !prevWasSupplente && !isReelected) {
           if (!Array.isArray(game.pastPresidents)) game.pastPresidents = [];
           if (!game.pastPresidents.includes(prevPresName)) game.pastPresidents.push(prevPresName);
         }
-        const newTermsServed = isReelected ? (prevTerms + 1) : 1;
+        const newTermsServed = priorTerms + 1;
         game.president.name = winnerCand.name;
         game.president.age = winnerCand.age;
         game.president.endDate = new Date(game.date.getFullYear() + 7, game.date.getMonth(), game.date.getDate());
         game.president.trust = winnerCand.trust || 85;
         game.president.isPlayer = !!winnerCand.isPlayer;
+        game.president.isSupplente = false;
+        delete game.president.supplenteFor;
+        delete game.president.supplenzaStartDateStr;
         game.president.termsServed = newTermsServed;
         const vacNotes = vacateOfficesForPresident(winnerCand.name) || [];
         vacNotes.forEach(note => addFeed(note, 'info'));
@@ -7431,9 +7589,9 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
       // Maggioranza di Larga Intesa / Arco Costituzionale (esclude ali antisistema ed estremi 1.9.7)
       const antiSystemIds = new Set(['cpi', 'fnv', 'itx', 'dsp', 'prc', 'pap']);
       const baseBroad = game.parties.filter(p => {
-        if (antiSystemIds.has(p.id) || isExtremeParty(p) || p.seats <= 0) return false;
+        if (antiSystemIds.has(p.id) || isExtremeParty(p) || isClosedRegionalParty(p) || p.seats <= 0) return false;
         const ideo = getPartyIdeoScore(p);
-        return ['fi','pd','azione','iv','piueu','nm','svp','pld'].includes(p.id) || (p.seats >= 25 && ideo >= 0.9 && ideo <= 3.45);
+        return ['fi','pd','azione','iv','piueu','nm','pld'].includes(p.id) || (p.seats >= 25 && ideo >= 0.9 && ideo <= 3.45);
       });
 
       let broadIds = new Set(baseBroad.map(p => p.id));
@@ -7444,7 +7602,7 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
           broadIds.delete(game.playerPartyId);
         } else {
           // Aggiungi altri gruppi parlamentari moderati per garantire la fiducia senza il giocatore
-          const extras = game.parties.filter(p => p.id !== game.playerPartyId && !broadIds.has(p.id) && p.seats > 0 && !antiSystemIds.has(p.id) && !isExtremeParty(p)).sort((a,b) => b.seats - a.seats);
+          const extras = game.parties.filter(p => p.id !== game.playerPartyId && !broadIds.has(p.id) && p.seats > 0 && !antiSystemIds.has(p.id) && !isExtremeParty(p) && !isClosedRegionalParty(p)).sort((a,b) => b.seats - a.seats);
           let sumS = seatsWithoutPlayer;
           broadIds.delete(game.playerPartyId);
           for (const ex of extras) {
@@ -7455,13 +7613,13 @@ export function formTechnicalGovernment(techId = null, priority = 'stabilità', 
         }
       } else if (options?.playerInGov === true && game.playerPartyId !== 'ind') {
         const plParty = game.parties.find(p => p.id === game.playerPartyId);
-        if (plParty && plParty.seats > 0) broadIds.add(plParty.id);
+        if (plParty && plParty.seats > 0 && !isClosedRegionalParty(plParty)) broadIds.add(plParty.id);
       }
 
       // Garantisci almeno 201 seggi di fiducia parlamentare
       let curBroadSeats = game.parties.filter(p => broadIds.has(p.id)).reduce((s, p) => s + p.seats, 0);
       if (curBroadSeats < 201) {
-        const sortedBySeats = [...game.parties].filter(p => !broadIds.has(p.id) && p.seats > 0 && !(options?.playerInGov === false && p.id === game.playerPartyId)).sort((a,b) => b.seats - a.seats);
+        const sortedBySeats = [...game.parties].filter(p => !broadIds.has(p.id) && !isClosedRegionalParty(p) && p.seats > 0 && !(options?.playerInGov === false && p.id === game.playerPartyId)).sort((a,b) => b.seats - a.seats);
         for (const sp of sortedBySeats) {
           broadIds.add(sp.id);
           curBroadSeats += sp.seats;
@@ -8038,9 +8196,10 @@ export function generateCencelliDraft(govParties = draftGovParties, opts = {}) {
       if (!Array.isArray(govParties) || govParties.length === 0) {
         govParties = (Array.isArray(draftGovParties) && draftGovParties.length > 0)
           ? draftGovParties
-          : game.parties.filter(p => p.inGov && p.seats > 0);
+          : game.parties.filter(p => p.inGov && p.seats > 0 && !isClosedRegionalParty(p));
       }
-      if (!govParties || govParties.length === 0) govParties = [game.parties[0]].filter(Boolean);
+      govParties = (govParties || []).filter(p => p && !isClosedRegionalParty(p));
+      if (!govParties || govParties.length === 0) govParties = [game.parties.find(p => !isClosedRegionalParty(p)) || game.parties[0]].filter(Boolean);
       const playerPol = ensurePlayerInPoliticians();
       const ids = new Set(govParties.map(p => p.id));
       const sortedG = [...govParties].sort((a, b) => (b.seats - a.seats) || (b.poll - a.poll));
@@ -8054,6 +8213,7 @@ export function generateCencelliDraft(govParties = draftGovParties, opts = {}) {
         || sortedG[0];
       const pmPartyId = pmPartyObj?.id;
 
+      const closedPartyIds = new Set((game.parties || []).filter(pt => isClosedRegionalParty(pt)).map(pt => pt.id));
       const isForbidden = (x) => !x
         || !isPoliticianActive(x)
         || used.has(x.id)
@@ -8064,7 +8224,9 @@ export function generateCencelliDraft(govParties = draftGovParties, opts = {}) {
         || activeGovNames.has(normName(x.name))
         || x.role === 'president'
         || x.role === 'senatore_a_vita';
-      const isForbiddenForMinistry = (x) => isForbidden(x) || isExcludedAsRecentExPremierFromCabinet(x, x.name, draftPMName);
+      const isForbiddenForMinistry = (x) => isForbidden(x)
+        || closedPartyIds.has(getEffectivePoliticianPartyId(x))
+        || isExcludedAsRecentExPremierFromCabinet(x, x.name, draftPMName);
 
       // PUNTI 3 & 4 (1.9): BILANCIAMENTO D'HONDT DEL MANUALE CENCELLI
       const partyWeight = {};
@@ -9312,6 +9474,10 @@ export function requestJoinExistingCoalition(targetCoalId) {
       }
       if (game.ap < 20) { alert("Servono 20 ⚡ per negoziare l'ingresso al tavolo della coalizione!"); return; }
       const p = getP();
+      if (isClosedRegionalParty(p)) {
+        alert(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+        return;
+      }
       const vote = checkCoalitionAdmissionVote(targetCoalId, p);
       if (!vote.approved) {
         alert(`⛔ Richiesta d'ingresso in ${getCoalName(targetCoalId)} respinta!\nMotivo: ${vote.reason}`);
@@ -9341,8 +9507,10 @@ export function expelCoalitionMember(allyId) {
       if (!game.coalitionCooldowns) game.coalitionCooldowns = {};
       game.coalitionCooldowns[ally.id] = game.turn + 180;
       if (ally.inGov && p.inGov) {
-        ally.inGov = false;
-        game.govStability = Math.max(10, game.govStability - 18);
+        handlePartyExitFromGovernment(ally, {
+          reason: `Espulsione di ${ally.short} da ${cName}`,
+          stabilityHit: 18
+        });
       }
       setBetrayal(p.id, ally.id, 730, `Espulsione di ${ally.short} da ${cName} decisa da ${game.leader.name}`);
       addFeed(`🚨 <strong>Espulsione dal polo:</strong> ${game.leader.name} espelle <strong>${ally.name} (${ally.short})</strong> da <strong>${cName}</strong>!`, 'cr');
@@ -9393,11 +9561,15 @@ export function outlawAllOppositionParties() {
 
 function openFoundPlayerCoalitionModal(chosenName) {
       const p = getP();
+      if (isClosedRegionalParty(p)) {
+        alert(`❌ Partito regionale chiuso:\n${p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+        return;
+      }
       const cleanName = (chosenName && chosenName.trim() && chosenName.trim().toLowerCase() !== 'non coalizzati')
         ? chosenName.trim()
         : null;
       const eligiblePartners = (game.parties || [])
-        .filter(o => o && o.id !== p.id && o.id !== 'ind')
+        .filter(o => o && o.id !== p.id && o.id !== 'ind' && !isClosedRegionalParty(o))
         .map(o => ({ o, cmp: computeCompat(p, o) }))
         .filter(({ cmp }) => !cmp.vetoed && cmp.score >= 48)
         .sort((a, b) => b.cmp.score - a.cmp.score);
@@ -9543,6 +9715,10 @@ export function diploAct(targetId, mode) {
         recalcPolls(true);
         addFeed(`⚔️ Duro scontro politico tra ${game.leader.name} e ${o.leader} (${o.short}): cala il feeling ma si compatta la base.`);
       } else if (mode === 'invite') {
+        if (isClosedRegionalParty(p) || isClosedRegionalParty(o)) {
+          alert(`❌ Partito regionale chiuso:\n${isClosedRegionalParty(o) ? o.short : p.short} rappresenta una minoranza territoriale e non partecipa a coalizioni nazionali.`);
+          return;
+        }
         if (p.coalId !== 'none' && !isPlayerCoalitionMajoritySecretary(p.coalId)) {
           const cLead = getCoalLeaderParty(p.coalId);
           alert(`❌ PREROGATIVA DEL PARTITO CAPOFILA:\nGli inviti a entrare in "${getCoalName(p.coalId)}" spettano esclusivamente al Segretario del partito di maggioranza della coalizione (${cLead ? `${cLead.leader}, ${cLead.short}` : 'capofila'}).`);
@@ -10345,14 +10521,18 @@ export function openCrisis() {
       // PUNTO 21 (1.7): Nel Premierato Elettivo vige la clausola "Simul Stabunt, Simul Cadent" (niente ribaltoni né governi tecnici!)
       if (game.stateForm === 'premierato') {
         if (!isPlayerPM) {
-          // Un alleato minore si sfila: se la maggioranza perde i 201 seggi scatta Simul Stabunt, Simul Cadent
-          p.inGov = false;
-          const remSeats = game.parties.filter(x => x.inGov).reduce((s, x) => s + x.seats, 0);
+          // Un alleato minore si sfila: dimissioni ministri e verifica soglia 201 (Simul Stabunt, Simul Cadent)
+          const exitRes = handlePartyExitFromGovernment(p, {
+            reason: `Ritiro della fiducia di ${p.short} nel premierato`,
+            stabilityHit: 15,
+            silentFeed: true
+          });
+          const remSeats = exitRes.remainingSeats;
           if (remSeats < 201) {
             startElectoralCampaign(`Rottura della coalizione eletta (${p.short} ritira la fiducia) — Simul Stabunt, Simul Cadent!`);
           } else {
-            game.govStability = Math.max(25, game.govStability - 15);
-            addFeed(`🚪 <strong>${p.short} Esce dalla maggioranza:</strong> Il Premier eletto ${game.currentPM} conserva comunque ${remSeats} seggi e prosegue la legislatura!`, 'cr');
+            game.govStability = Math.max(25, game.govStability);
+            addFeed(`🚪 <strong>${p.short} Esce dalla maggioranza:</strong> I ministri di ${p.short} si dimettono; il Premier eletto ${game.currentPM} conserva comunque ${remSeats} seggi e prosegue la legislatura!`, 'cr');
           }
           updateAllUI();
           return;
@@ -10389,16 +10569,10 @@ export function openCrisis() {
         if (leadGov && !wasTech) {
           setBetrayal(p.id, leadGov.id, 365, `Ritiro della delegazione di ${p.short} dal Governo ${outgoingPM}`);
         }
-        // Sostituisci i ministri del partito uscito (controllando il partito effettivo post-scissione)
-        Object.keys(game.cabinet || {}).forEach(mId => {
-          if (game.cabinet[mId] && getEffectivePoliticianPartyId(game.cabinet[mId]) === p.id) {
-            const sub = POLITICIANS.find(x => isPoliticianActive(x, { excludePlayer: true }) && (wasTech ? getEffectivePoliticianPartyId(x) === 'tech' : remGovParties.some(gp => gp.id === getEffectivePoliticianPartyId(x))) && !getPersonCurrentOffice(x.name) && !isExcludedAsRecentExPremierFromCabinet(x, x.name, null));
-            if (sub) game.cabinet[mId] = sub;
-          }
-        });
-        game.vicePremiers = (game.vicePremiers || []).filter(vid => {
-          const vp = POLITICIANS.find(x => x.id === vid);
-          return !vp || getEffectivePoliticianPartyId(vp) !== p.id;
+        // Sostituisci o dimetti tutti i ministri del partito uscito (controllando il partito effettivo post-scissione, con fallback tecnico garantito)
+        syncCabinetWithSupportingParties({
+          reason: `Ritiro della delegazione di ${p.short} dal Governo ${outgoingPM}`,
+          fallbackGenerator: () => generateNewPolitician('tech', { pushToRoster: true, minAge: 48, maxAge: 68 })
         });
 
         if (remSeats >= 201) {
@@ -10538,8 +10712,8 @@ export function tableSfiducia() {
       }
 
       const myCoalParties = (p.id !== 'ind')
-        ? game.parties.filter(x => !x.inGov && x.seats > 0 && (x.id === p.id || (p.coalId !== 'none' && x.coalId === p.coalId) || (!computeCompat(p, x).vetoed && computeCompat(p, x).score >= 58)))
-        : game.parties.filter(x => !x.inGov && x.seats > 0);
+        ? game.parties.filter(x => !x.inGov && x.seats > 0 && !isClosedRegionalParty(x) && (x.id === p.id || (p.coalId !== 'none' && x.coalId === p.coalId) || (!computeCompat(p, x).vetoed && computeCompat(p, x).score >= 58)))
+        : game.parties.filter(x => !x.inGov && x.seats > 0 && !isClosedRegionalParty(x));
       const altSeats = myCoalParties.reduce((s,x)=>s+x.seats, 0);
       const altLead = [...myCoalParties].sort((a,b)=>b.seats-a.seats)[0] || p;
 
@@ -11212,11 +11386,16 @@ export function getRegionalCandidatesForElection(regId) {
         const orgVal = (typeof game.regOrg?.[regId] === 'object' ? game.regOrg[regId]?.[finalParty.id] : 50) ?? 50;
         const orgMult = 0.92 + (Math.max(0, Math.min(100, orgVal)) / 100) * 0.16;
         const nativeBonus = chosenObj.isNative ? (coalPollSum * 0.07 + 1.0) : 0;
+        const chosenPol = POLITICIANS.find(x => x.id === chosenObj.polId || norm(x.name) === norm(chosenObj.name));
+        const candQualityMod = Math.max(-2.2, Math.min(2.6, ((((chosenPol?.comp ?? 76) + (chosenPol?.clout ?? chosenPol?.prestige ?? 76)) / 2) - 78) * 0.14));
+        const natGovDrag = (finalParty.inGov && !game.isTechnicalGov)
+          ? (-Math.max(0, (66 - (game.govStability || 60)) * 0.06) - 0.8)
+          : 0.4;
         const isOutgoingCampSubstitute = Boolean(!chosenObj.isIncumbent && incumbentTermLimitReached && incInCoal);
         const incBonus = chosenObj.isIncumbent
-          ? (((gov?.approval ?? 55) - 50) * 0.16)
-          : (isOutgoingCampSubstitute ? (((gov?.approval ?? 55) - 50) * 0.08) : 0);
-        const baseShare = Math.max(0.4, coalPollSum * orgMult + nativeBonus + incBonus);
+          ? (((gov?.approval ?? 53) - 53) * 0.42 + natGovDrag - 1.2)
+          : (isOutgoingCampSubstitute ? (((gov?.approval ?? 52) - 52) * 0.12) : 0);
+        const baseShare = Math.max(0.4, coalPollSum * orgMult + nativeBonus + candQualityMod + incBonus);
         const coalName = (coalKey && coalKey !== 'none' && sortedList.length > 1) ? getCoalName(coalKey) : null;
 
         return {
@@ -11265,6 +11444,54 @@ export function getRegionalCandidatesForElection(regId) {
         for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
         return h >>> 0;
       };
+      // Gruppo 6 (1.13): Equilibrio autoregolante (banda obiettivo 1-4/20), max 1 indipendente per elezione e convergenza partiti d'area
+      const otherIndCount = Object.entries(game.governors || {}).filter(([rid, g]) => rid !== regId && isIndependentGovernor(g)).length;
+      const homeo = otherIndCount === 0
+        ? { openProb: 0.90, contestedProb: 0.78, scoreBonus: 6.5, coalConvProb: 0.42 }
+        : (otherIndCount === 1
+          ? { openProb: 0.72, contestedProb: 0.56, scoreBonus: 2.5, coalConvProb: 0.28 }
+          : (otherIndCount === 2
+            ? { openProb: 0.50, contestedProb: 0.38, scoreBonus: 0.0, coalConvProb: 0.16 }
+            : (otherIndCount === 3
+              ? { openProb: 0.30, contestedProb: 0.20, scoreBonus: -4.0, coalConvProb: 0.0 }
+              : { openProb: 0.10, contestedProb: 0.04, scoreBonus: otherIndCount >= 5 ? -13.0 : -8.5, coalConvProb: 0.0 })));
+      const regElecHash = hashRegElec(`${regId}:${gov?.nextElectionYear || game.date.getFullYear()}`);
+
+      const canPartySupportInd = (pt, polObj, cIdeo) => {
+        if (!pt || pt.id === 'ind' || pt.id === game.playerPartyId || isClosedRegionalParty(pt)) return false;
+        const pIdeo = getPartyIdeoScore(pt);
+        if (Math.abs(pIdeo - cIdeo) > 0.62) return false;
+        // Verifica passato politico del candidato (originPartyId / history / bio)
+        if (polObj?.originPartyId && polObj.originPartyId !== 'ind' && polObj.originPartyId !== 'tech') {
+          const origPt = game.parties.find(x => x.id === polObj.originPartyId);
+          if (origPt && (Math.abs(getPartyIdeoScore(origPt) - pIdeo) > 0.95 || computeCompat(origPt, pt).vetoed)) return false;
+        }
+        const pastText = `${Array.isArray(polObj?.history) ? polObj.history.join(' ') : ''} ${polObj?.bio || ''}`.toLowerCase();
+        if (pastText.trim()) {
+          for (const otherPt of (game.parties || [])) {
+            if (!otherPt || otherPt.id === 'ind' || otherPt.id === pt.id || otherPt.id === 'tech') continue;
+            const oName = String(otherPt.name || '').toLowerCase();
+            if (oName.length >= 6 && pastText.includes(oName)) {
+              if (Math.abs(getPartyIdeoScore(otherPt) - pIdeo) > 1.15 || computeCompat(otherPt, pt).vetoed) return false;
+            }
+          }
+        }
+        return true;
+      };
+
+      const arePartiesCompatibleForIndConvergence = (partyGroup) => {
+        for (let i = 0; i < partyGroup.length; i++) {
+          for (let j = i + 1; j < partyGroup.length; j++) {
+            const pA = partyGroup[i];
+            const pB = partyGroup[j];
+            if (computeCompat(pA, pB).vetoed) return false;
+            if (getPairRel(pA.id, pB.id) < 42) return false;
+            if (Math.abs(getPartyIdeoScore(pA) - getPartyIdeoScore(pB)) > 0.95) return false;
+          }
+        }
+        return true;
+      };
+
       const buildIndependentCandEntry = (polObj, isPlCand, isIncCand, isNatCand) => {
         const cIdeo = getPoliticianCurrentCompass(polObj).ideoScore;
         const indMeta = getIndependentIdeologyMeta(polObj, { prevArea: isIncCand ? (gov?.indArea || null) : null });
@@ -11275,23 +11502,55 @@ export function getRegionalCandidatesForElection(regId) {
         const prest = isPlCand ? (game.leader?.prestige || 65) : (polObj.clout || polObj.prestige || 76);
         const comp = isPlCand ? Math.max(76, game.leader?.prestige || 75) : (polObj.comp || 78);
 
-        // Sostegno esterno opzionale di micro-partiti non coalizzati affini (senza assorbimento partitico)
+        // Convergenza partiti d'area sull'unico candidato indipendente (micro-partiti e, se banda lo consente, eventuale coalizione/lista compatibile)
         const supportedByShorts = [];
+        const supportedPartyObjs = [];
         let supportedPollSum = 0;
-        if (prest >= 78) {
+        const convFactor = 0.78 + ((regElecHash % 9) / 100); // 0.78..0.86
+
+        if (prest >= 74) {
           for (let i = list.length - 1; i >= 0; i--) {
+            if (list.filter(x => !x.isIndependent).length <= 1) break;
             const c = list[i];
             if (c.isIndependent || c.coalId !== 'none') continue;
             const pt = game.parties.find(x => x.id === c.partyId);
-            if (!pt || pt.id === game.playerPartyId || pt.id === gov?.partyId) continue;
-            if (regShare(pt) >= 9.0) continue;
-            if (Math.abs(getPartyIdeoScore(pt) - cIdeo) <= 0.42) {
-              supportedByShorts.push(pt.short);
-              supportedPollSum += regShare(pt);
-              list.splice(i, 1);
-            }
+            if (!pt || (!isIncCand && pt.id === gov?.partyId)) continue;
+            if (regShare(pt) >= 10.0) continue;
+            if (!canPartySupportInd(pt, polObj, cIdeo)) continue;
+            if (!arePartiesCompatibleForIndConvergence([...supportedPartyObjs, pt])) continue;
+            supportedPartyObjs.push(pt);
+            supportedByShorts.push(pt.short);
+            supportedPollSum += regShare(pt) * convFactor;
+            list.splice(i, 1);
           }
         }
+
+        // Eventuale convergenza di una lista/coalizione d'area quando gli indipendenti in carica sono sotto/dentro la banda (<= 2)
+        if (!isPlCand && homeo.coalConvProb > 0 && prest >= 74 && (((regElecHash >>> 12) % 100) / 100) < homeo.coalConvProb) {
+          const coalCandIdx = list.findIndex(c => {
+            if (c.isIndependent) return false;
+            if (!isIncCand && gov && !isIndependentGovernor(gov) && c.partyId === gov.partyId) return false;
+            if (c.coalId === 'none') return false;
+            const members = game.parties.filter(pt => pt.coalId === c.coalId);
+            if (members.length === 0 || members.some(pt => pt.id === game.playerPartyId || isClosedRegionalParty(pt))) return false;
+            const wSum = members.reduce((s, pt) => s + Math.max(0.1, regShare(pt)), 0);
+            const coalIdeo = wSum > 0 ? members.reduce((s, pt) => s + getPartyIdeoScore(pt) * Math.max(0.1, regShare(pt)), 0) / wSum : 2.0;
+            if (Math.abs(coalIdeo - cIdeo) > 0.62) return false;
+            if (!members.every(pt => canPartySupportInd(pt, polObj, cIdeo))) return false;
+            return arePartiesCompatibleForIndConvergence([...supportedPartyObjs, ...members]);
+          });
+          if (coalCandIdx !== -1 && list.filter(x => !x.isIndependent).length >= 2) {
+            const cCoal = list[coalCandIdx];
+            const members = game.parties.filter(pt => pt.coalId === cCoal.coalId);
+            members.forEach(pt => {
+              if (!supportedByShorts.includes(pt.short)) supportedByShorts.push(pt.short);
+              supportedPartyObjs.push(pt);
+            });
+            supportedPollSum += members.reduce((s, pt) => s + regShare(pt), 0) * convFactor;
+            list.splice(coalCandIdx, 1);
+          }
+        }
+
         const coreCivic = 6.2 + Math.max(0, prest - 58) * 0.36 + Math.max(0, comp - 70) * 0.16;
         let spaceMult = 1.0;
         let polarFit = 0;
@@ -11309,10 +11568,12 @@ export function getRegionalCandidatesForElection(regId) {
         const nativeMod = isNatCand ? 4.2 : -3.0;
         const specialRegBonus = (["Valle d'Aosta", "Sardegna", "Molise", "Basilicata"].includes(regId) && areaKey !== oppPole) ? 3.2 : 0;
         const openOrCrisisBonus = (incumbentTermLimitReached ? 4.8 : 0) + ((gov?.approval ?? 55) < 46 ? (46 - (gov?.approval ?? 55)) * 0.38 : 0) + specialRegBonus;
-        const incIndBonus = isIncCand ? (13.5 + ((gov?.approval ?? 55) - 50) * 0.32) : 0;
-        const strongPartyIncPenalty = (!incumbentTermLimitReached && !isIncCand && gov && !isIndependentGovernor(gov) && (gov.approval ?? 55) >= 52) ? 5.5 : 0;
-        const supportShare = 0.72 * supportedPollSum;
-        const rawTarget = Math.max(3.0, (coreCivic * spaceMult) + nativeMod + polarFit + openOrCrisisBonus + incIndBonus + supportShare - strongPartyIncPenalty);
+        const incIndBonus = isIncCand ? (2.2 + ((gov?.approval ?? 53) - 53) * 0.48) : 0;
+        const strongPartyIncPenalty = (!incumbentTermLimitReached && !isIncCand && gov && !isIndependentGovernor(gov) && (gov.approval ?? 55) >= 58)
+          ? Math.min(4.2, ((gov.approval ?? 55) - 56) * 0.35)
+          : 0;
+        const homeoBonus = isPlCand ? 0 : homeo.scoreBonus;
+        const rawTarget = Math.max(3.0, (coreCivic * spaceMult) + nativeMod + polarFit + openOrCrisisBonus + incIndBonus + supportedPollSum + homeoBonus - strongPartyIncPenalty);
 
         // Direttiva F.2 (1.12): voto disgiunto e attrazione civica a somma conservata dalle coalizioni/liste ideologicamente prossime
         const partyCands = list.filter(c => !c.isIndependent && (c.baseShare || 0) > 1.0);
@@ -11332,7 +11593,9 @@ export function getRegionalCandidatesForElection(regId) {
               if (pt) candIdeo = getPartyIdeoScore(pt);
             }
             const prox = Math.max(0.08, 1 - Math.abs(candIdeo - cIdeo) / 1.35);
-            const incShield = (c.isIncumbent && (gov?.approval ?? 55) >= 54) ? 0.55 : 1.0;
+            const incShield = c.isIncumbent
+              ? ((gov?.approval ?? 55) >= 58 ? 0.72 : ((gov?.approval ?? 55) < 48 ? 1.20 : 1.0))
+              : 1.0;
             return Math.max(0.01, (c.baseShare || 0) * prox * incShield);
           });
           const sumW = weights.reduce((s, w) => s + w, 0);
@@ -11370,28 +11633,32 @@ export function getRegionalCandidatesForElection(regId) {
         };
       };
 
+      // Strettamente al massimo 1 candidato indipendente per elezione (priorità: giocatore > uscente IA > nuovo civico IA)
+      let independentAdded = false;
+
       // 1) Giocatore indipendente autocandidato
-      if (gov?.customCandidate?.partyId === 'ind' && isCandidateEligibleForGovernorship(gov.customCandidate, regId) && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
+      if (!independentAdded && gov?.customCandidate?.partyId === 'ind' && isCandidateEligibleForGovernorship(gov.customCandidate, regId) && !list.some(c => norm(c.name) === norm(gov.customCandidate.name))) {
         const plPol = isPlayerPolitician(gov.customCandidate.name) ? ensurePlayerInPoliticians() : (getPoliticianById(gov.customCandidate.polId) || { id: gov.customCandidate.polId, name: gov.customCandidate.name, region: regId });
         const isInc = Boolean(gov && !incumbentTermLimitReached && norm(gov.name) === norm(gov.customCandidate.name));
         list.push(buildIndependentCandEntry(plPol, isPlayerPolitician(plPol), isInc, Boolean(gov.customCandidate.isNative || plPol.region === regId)));
+        independentAdded = true;
       }
 
       // 2) Governatore uscente indipendente IA al 1° mandato
-      let hasAiInd = false;
-      if (gov && isIndependentGovernor(gov) && !incumbentTermLimitReached && !list.some(c => norm(c.name) === norm(gov.name))) {
+      if (!independentAdded && gov && isIndependentGovernor(gov) && !incumbentTermLimitReached && !list.some(c => norm(c.name) === norm(gov.name))) {
         const incPol = getPoliticianById(gov.polId) || getPoliticianById(gov.name);
         if (incPol && isPoliticianActive(incPol, { excludePlayer: true }) && isCandidateEligibleForGovernorship(incPol, regId)) {
           list.push(buildIndependentCandEntry(incPol, false, true, incPol.region === regId));
-          hasAiInd = true;
+          independentAdded = true;
         }
       }
 
-      // 3) Candidato civico indipendente IA (Direttiva F.1: prob. 48%, sale a 75% in crisi, fine 2° mandato o regioni autonome/speciali)
-      if (!hasAiInd) {
-        const h = hashRegElec(`${regId}:${gov?.nextElectionYear || game.date.getFullYear()}`);
+      // 3) Candidato civico indipendente IA regolato omeostaticamente (target 1-4 regioni su 20)
+      if (!independentAdded) {
+        const h = regElecHash;
         const isSpecialOrAuton = ["Valle d'Aosta", "Sardegna", "Friuli-Venezia Giulia", "Sicilia"].includes(regId);
-        const prob = ((gov?.approval ?? 55) <= 42 || incumbentTermLimitReached || isSpecialOrAuton) ? 0.75 : 0.48;
+        const isOpenRace = ((gov?.approval ?? 55) <= 44 || incumbentTermLimitReached || isSpecialOrAuton);
+        const prob = isOpenRace ? homeo.openProb : homeo.contestedProb;
         if ((h % 100) / 100 < prob) {
           const areaRoll = ((h >>> 8) % 100) / 100;
           let desiredArea = 'center';
@@ -11420,7 +11687,7 @@ export function getRegionalCandidatesForElection(regId) {
               : (desiredArea === 'right'
                 ? +(2.46 + ((h % 45) / 100)).toFixed(2)
                 : +(1.85 + ((h % 31) / 100)).toFixed(2));
-            const highProfileProb = ((polIdx >= 0.45 && desiredArea === domPole) || incumbentTermLimitReached) ? 0.46 : 0.32;
+            const highProfileProb = (otherIndCount <= 1 || (polIdx >= 0.45 && desiredArea === domPole) || incumbentTermLimitReached) ? 0.50 : 0.30;
             const isHighProfile = (((h >>> 16) % 100) / 100) < highProfileProb;
             aiIndPol = generateNewPolitician('ind', { pushToRoster: true, region: regId, minAge: 42, maxAge: 66, targetIdeo });
             aiIndPol.clout = isHighProfile ? (85 + (h % 10)) : (74 + (h % 9));
@@ -11430,10 +11697,19 @@ export function getRegionalCandidatesForElection(regId) {
             invalidatePoliticianCache();
           }
           list.push(buildIndependentCandEntry(aiIndPol, false, false, true));
+          independentAdded = true;
         }
       }
 
-      return list.sort((a, b) => b.baseShare - a.baseShare);
+      // Garanzia finale: al massimo 1 candidato indipendente per elezione
+      let seenInd = false;
+      const finalList = list.filter(c => {
+        if (!c.isIndependent) return true;
+        if (seenInd) return false;
+        seenInd = true;
+        return true;
+      });
+      return finalList.sort((a, b) => b.baseShare - a.baseShare);
     }
 
 export function openRegionalElectionModal(regId, isEarly = false) {
@@ -11547,9 +11823,9 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
 
       let sum = 0;
       const scored = cands.map(c => {
-        // Oscillazione elettorale proporzionale e realistica (±9% civici/indipendenti, ±6% coalizioni partitiche)
-        const varSpan = c.isIndependent ? 0.18 : 0.12;
-        let s = c.baseShare * (1 + (Math.random() * varSpan - (varSpan / 2))) + (Math.random() * 1.4 - 0.7);
+        // Oscillazione elettorale proporzionale e realistica (±10% civici/indipendenti, ±8.5% coalizioni partitiche)
+        const varSpan = c.isIndependent ? 0.20 : 0.17;
+        let s = c.baseShare * (1 + (Math.random() * varSpan - (varSpan / 2))) + (Math.random() * 3.2 - 1.6);
         const matchesPlayer = (game.playerPartyId === 'ind' || game.partyRole === 'independent')
           ? (normPolName(c.name) === normPolName(game.leader.name) || c.polId === 'player_leader_pol')
           : ((c.partyId === game.playerPartyId) || (myCoal && String(c.coalId || '').toLowerCase() === myCoal));
@@ -11583,6 +11859,16 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       const sameCamp = Boolean(winner.partyId === oldGovPartyId || (oldGovCoalId && oldGovCoalId !== 'none' && winner.coalId === oldGovCoalId));
 
       const winIsInd = Boolean(winner.isIndependent || winner.partyId === 'ind');
+      const margin = Math.max(0, (winner.finalPct || 45) - (runnerUp?.finalPct || 40));
+      const wComp = wPol?.comp ?? 76;
+      const wClout = wPol?.clout ?? wPol?.prestige ?? 75;
+      const rawStartApp = (isReelected ? 52 : 55)
+        + Math.min(10, margin * 0.48)
+        + ((wComp - 76) * 0.22)
+        + ((wClout - 76) * 0.14)
+        + (winner.isNative ? 2.5 : -2.5)
+        + (Math.random() * 7.0 - 3.5);
+      const startApproval = Math.max(44, Math.min(72, Math.round(rawStartApp)));
       game.governors[regId] = {
         regId,
         polId: winner.polId,
@@ -11593,7 +11879,10 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
         indArea: winIsInd ? classifyIndependentCompassArea(wPol || winner.name, isReelected ? (gov?.indArea || null) : null) : null,
         supportedByShorts: winIsInd ? (winner.supportedByShorts || []) : [],
         coalId: winIsInd ? 'none' : (winner.coalId || 'none'),
-        approval: 62,
+        approval: startApproval,
+        initialApproval: startApproval,
+        _approvalExact: startApproval,
+        _approvalTrend: +((Math.random() - 0.5) * 4.0).toFixed(2),
         termsServed: newTermsServed,
         termLimitedPolId: null,
         termLimitedPolNorm: null,
@@ -11669,6 +11958,7 @@ export function regionalGovAction(regId, mode) {
         if (!useTurnAction(`reg_pact_${regId}`, `Patto Istituzionale in ${regId}`)) return;
         game.ap -= 16;
         gov.approval = Math.min(88, (gov.approval || 55) + 5);
+        gov._approvalExact = gov.approval;
         if (!game.regOrg[regId]) game.regOrg[regId] = {};
         game.regOrg[regId][game.playerPartyId] = Math.min(100, (game.regOrg[regId][game.playerPartyId] || 50) + 3);
         game.govStability = Math.min(100, game.govStability + 2);
@@ -11678,6 +11968,7 @@ export function regionalGovAction(regId, mode) {
         if (!useTurnAction(`reg_chal_${regId}`, `Inchiesta Politica sulla Giunta ${regId}`)) return;
         game.ap -= 18;
         gov.approval = Math.max(18, (gov.approval || 55) - 7);
+        gov._approvalExact = gov.approval;
         if (!game.regOrg[regId]) game.regOrg[regId] = {};
         game.regOrg[regId][game.playerPartyId] = Math.min(100, (game.regOrg[regId][game.playerPartyId] || 50) + 3);
         addFeed(`⚡ <strong>Attacco alla giunta regionale (${regId.toUpperCase()}):</strong> ${game.leader.name} denuncia liste d'attesa e bilanci della Giunta di <strong>${gov.name}</strong> (-7% Gradimento Governatore, +3 Radicamento in ${regId})!`, 'cr');
@@ -13286,6 +13577,9 @@ export function evaluateNegotiationOffer(leadParty, currentTableMembers, targetG
   let minEffectiveScore = 100;
 
   for (const cand of validCands) {
+    if (isClosedRegionalParty(cand)) {
+      return { accepted: false, reason: `La ${cand.short} è un partito regionale chiuso dell'Alto Adige e non entra in governi nazionali né accetta dicasteri.` };
+    }
     if (brokenByPartyId && leadParty.inGov && cand.id === brokenByPartyId) {
       return { accepted: false, reason: `${cand.short} ha appena aperto la crisi contro la maggioranza uscente` };
     }
@@ -13457,7 +13751,7 @@ export function attemptPoliticalMajorityNegotiation(mandateForce, roundNum = 1, 
   // Costruisce pool di coalizioni esterne intere e singoli partiti esterni
   const evalNextRound = (requireStrongForExtra = false) => {
     const inTableIds = new Set(tableMembers.map(m => m.id));
-    const extParties = (game.parties || []).filter(pt => pt && pt.seats > 0 && !inTableIds.has(pt.id) && !excludedIds.has(pt.id));
+    const extParties = (game.parties || []).filter(pt => pt && pt.seats > 0 && !inTableIds.has(pt.id) && !excludedIds.has(pt.id) && !isClosedRegionalParty(pt));
 
     // 1. Coalizioni esterne intere (senza loyaltyPenalty)
     const extCoalGroups = {};
@@ -13594,11 +13888,12 @@ export function applyNegotiatedConcessions(leadParty, members, concessions = [],
   if (anyCoalChanged) reconcileCoalitionsState();
 
   // Se il partito guida era fuori coalizione (es. Fiamma Sovrana) e forma una maggioranza di >= 2 partiti, fonda la nuova coalizione di governo
+  const coalEligibleMembers = members.filter(pt => pt && !isClosedRegionalParty(pt));
   let finalCoalKey = (coalKey && !String(coalKey).startsWith('SOLO_') && coalKey !== 'none') ? coalKey : leadParty.coalId;
-  if ((!finalCoalKey || finalCoalKey === 'none') && members.length >= 2) {
+  if ((!finalCoalKey || finalCoalKey === 'none') && coalEligibleMembers.length >= 2 && !isClosedRegionalParty(leadParty)) {
     const newCid = `coal_gov_${leadParty.id}_${game.turn}`;
     const usedNames = Object.values(game.coalitions || {}).map(c => c?.name).filter(Boolean);
-    const coalName = generateRealisticCoalitionName(members, usedNames);
+    const coalName = generateRealisticCoalitionName(coalEligibleMembers, usedNames);
     if (!game.coalitions) game.coalitions = { none: { id: 'none', name: 'Non Coalizzati' } };
     game.coalitions[newCid] = {
       id: newCid,
@@ -13610,7 +13905,7 @@ export function applyNegotiatedConcessions(leadParty, members, concessions = [],
       isCustomNamed: false
     };
     leadParty.coalId = newCid;
-    members.forEach(pt => {
+    coalEligibleMembers.forEach(pt => {
       if (pt.id !== leadParty.id && (!pt.coalId || pt.coalId === 'none') && computeCompat(leadParty, pt).score >= 52) {
         pt.coalId = newCid;
       }
@@ -13618,7 +13913,7 @@ export function applyNegotiatedConcessions(leadParty, members, concessions = [],
     finalCoalKey = newCid;
     reconcileCoalitionsState();
     refreshAllCoalitionNames({ structural: true, silent: true });
-    addFeed(`🤝 <strong>Nasce la nuova coalizione "${coalName.toUpperCase()}":</strong> Intesa di governo attorno a <strong>${leadParty.short}</strong> (${members.map(m => m.short).join('-')}).`, 'ok');
+    addFeed(`🤝 <strong>Nasce la nuova coalizione "${coalName.toUpperCase()}":</strong> Intesa di governo attorno a <strong>${leadParty.short}</strong> (${coalEligibleMembers.map(m => m.short).join('-')}).`, 'ok');
   }
   return finalCoalKey || 'none';
 }
@@ -14386,7 +14681,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
 
   // Verifica rara e rigorosa per eventuale convocazione eccezionale del giocatore indipendente (0% in cooldown!)
   if (isIndependentPlayerEligibleForEmergencySummon()) {
-    const broadTop = [...game.parties].filter(x => x.seats > 0).sort((a, b) => b.seats - a.seats).slice(0, 4);
+    const broadTop = [...game.parties].filter(x => x.seats > 0 && !isClosedRegionalParty(x)).sort((a, b) => b.seats - a.seats).slice(0, 4);
     game.lastConsultationsSummary = {
       turn: game.turn,
       dateStr: fmtDate(game.date),
