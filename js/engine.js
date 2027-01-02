@@ -165,7 +165,8 @@ import {
   getPoliticianReputation,
   getReputationTier,
   adjustPlayerReputation,
-  markPlayerPoliticalActivity
+  markPlayerPoliticalActivity,
+  recordPoliticianPartyChange
 } from './state.js';
 
 // Safe UI bridge delegators
@@ -638,6 +639,7 @@ function finishFoundPartyWithCustomLogo(pName, pShort, logoCfg) {
     pPol.partyId = newId;
     if (!game.politicianPartyMap) game.politicianPartyMap = {};
     game.politicianPartyMap[pPol.id] = newId;
+          recordPoliticianPartyChange(pPol, newId, mode === 'split' ? `Scissione e fondazione di ${pShort}` : `Fondazione di ${pShort}`);
   }
   syncGovernorsPartyAffiliation();
   const rising = generateNewPolitician(newId);
@@ -692,6 +694,7 @@ export function openDefectionOfferModal(pol, fromParty, toParty) {
           pol.partyId = toParty.id;
           if (!game.politicianPartyMap) game.politicianPartyMap = {};
           game.politicianPartyMap[pol.id] = toParty.id;
+          recordPoliticianPartyChange(pol, toParty.id, `Passaggio a ${toParty.short}`);
           const transfer = Math.min(0.20, Math.max(0.05, (fromParty.poll || 1) * 0.03));
           applyPersistentPollDelta(game, toParty.id, transfer);
           applyPersistentPollDelta(game, fromParty.id, -transfer);
@@ -1831,12 +1834,14 @@ export function dissolveParty(deadParty, reason, mergeIntoParty = null, opts = {
         } else if (heirParty && (hasOffice || (heirActiveCount + movedToHeir < 32 && movedToHeir < 3))) {
           pol.partyId = heirParty.id;
           game.politicianPartyMap[pol.id] = heirParty.id;
+          recordPoliticianPartyChange(pol, heirParty.id, `Confluenza dopo scioglimento di ${deadParty.short}`);
           movedToHeir++;
         } else if (!hasOffice) {
           pol.isRetiredPol = true;
           pol.retiredYear = game.date.getFullYear();
           pol.partyId = 'ind';
           game.politicianPartyMap[pol.id] = 'ind';
+          recordPoliticianPartyChange(pol, 'ind', `Scioglimento di ${deadParty.short}`);
         }
       });
 
@@ -3732,6 +3737,7 @@ export function tryRegionalPartySplit(parentParty) {
       defecting.forEach(dp => {
         dp.partyId = splitId;
         game.politicianPartyMap[dp.id] = splitId;
+            recordPoliticianPartyChange(dp, splitId, `Scissione in ${newParty.short}`);
       });
 
       const newParentWing = selectBestPartyLeaderCandidate(parentParty.id, {
@@ -5163,6 +5169,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
       if (leaderPolObj) {
         leaderPolObj.partyId = newParty.id;
         game.politicianPartyMap[leaderPolObj.id] = newParty.id;
+        recordPoliticianPartyChange(leaderPolObj, newParty.id, `Fondazione ${newParty.short}`);
       }
       recordPoliticianHistory(newLeaderName, `Guida la scissione da ${parentParty.short} e fonda ${newParty.name} (${newParty.short})`, `Segretario Fondatore ${newParty.short}`);
       recordPoliticianHistory(risingWing.name, `Cofondatore e Capocorrente di ${newParty.name} (${newParty.short})`, `Capocorrente ${newParty.short}`);
@@ -5175,6 +5182,7 @@ export function executePartySplit(parentParty, isPlayerSplitting, customStances 
       defectingPols.forEach(dp => {
         dp.partyId = newParty.id;
         game.politicianPartyMap[dp.id] = newParty.id;
+          recordPoliticianPartyChange(dp, newParty.id, `Scissione da ${parentParty.short} in ${newParty.short}`);
         recordPoliticianHistory(dp.name, `Lascia ${parentParty.short} e aderisce alla scissione di ${newParty.name} (${newParty.short})`, `Dirigente Nazionale ${newParty.short}`);
       });
 
@@ -8900,6 +8908,7 @@ export function internalPartyAction(mode) {
         const wasSecOrPM = (game.partyRole === 'secretary' || wasPM);
         detachPlayerFromParty(oldP, (pid) => generateNewPolitician(pid));
         game.leader.lastPartyChangeTurn = game.turn || 0;
+        recordPoliticianPartyChange('player_leader_pol', 'ind', `Restituzione tessera ${oldP.short} (Indipendente)`);
         adjustPlayerReputation(wasSecOrPM ? -7 : -5, `Uscita da ${oldP.short} (Indipendente)`);
         game.partyRole = 'independent';
         game.playerPartyId = 'ind';
@@ -8981,6 +8990,7 @@ export function joinPartyAsMember(targetId) {
       target.wingAge = game.leader.age;
       game.leader.internalSupport = 42;
       ensurePlayerInPoliticians();
+      recordPoliticianPartyChange('player_leader_pol', target.id, oldP ? `Passaggio da ${oldP.short} a ${target.short}` : `Tesseramento in ${target.short}`);
       syncGovernorsPartyAffiliation();
       {
         const t2d = computeStancesCompass2D(target.stances);
@@ -12782,7 +12792,7 @@ export function triggerAiPoliticianDefection() {
   // GARANZIA 20 REGIONI (1.9.5): copre immediatamente eventuale regione scoperta nel vecchio partito
   ensurePartyRegionalCoverage(fromParty.id);
 
-  recordPoliticianHistory(pol.name, `Lascia ${fromParty.short} ed entra in ${toParty.short} per affinità politica`, `Dirigente ${toParty.short}`);
+  recordPoliticianPartyChange(pol, toParty.id, `Passaggio da ${fromParty.short} a ${toParty.short}`);
   addFeed(`🔄 <strong>Transfughismo a Montecitorio:</strong> <strong>${pol.name}</strong> lascia <strong>${fromParty.name}</strong> e passa a <strong>${toParty.name} (${toParty.short})</strong>!`);
   setTicker(`TRANSFUGHI: ${pol.name} (${fromParty.short}) passa a ${toParty.short}!`);
 

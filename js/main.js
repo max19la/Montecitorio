@@ -288,6 +288,7 @@ export function startGame() {
       game.politicianHistoryMap = {};
       game.politicianRoleMap = {};
       game.politicianPartyMap = {};
+      game.politicianPartyHistoryMap = {};
       game.betrayalMemory = {};
       game.allySatisfaction = {};
       game.coalitionCooldowns = {};
@@ -516,6 +517,7 @@ export function startGame() {
           game.personalStances = { ...stances };
           // Assicura che il segretario fondatore sia inserito una sola volta nel roster prima di generare gli altri 17 esponenti
           ensurePlayerInPoliticians();
+      State.ensurePoliticianPartyHistory('player_leader_pol');
       Engine.ensurePartyRegionalCoverage();
       Engine.reconcileCoalitionsState(true);
           const wingPol = Engine.generateNewPolitician('custom');

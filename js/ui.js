@@ -102,7 +102,8 @@ import {
   classifyGovernmentAlignment5,
   classifyPersonAlignment5,
   getPoliticianReputation,
-  getReputationTier
+  getReputationTier,
+  getPoliticianPartyHistory
 } from './state.js';
 
 import {
@@ -2762,11 +2763,52 @@ export function renderPersonalCardTab() {
       `;
     }
 
+function renderCareerAndPartyHistoryBlocks(polOrIdOrName, isInactive = false) {
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const history = getPoliticianBiographyHistory(polOrIdOrName);
+  const partyHist = getPoliticianPartyHistory(polOrIdOrName);
+  const isOngoingRe = /(?:\(Dal\s+\d{4}\)|[–-]in carica\))$/i;
+
+  const cvHtml = (history && history.length > 0)
+    ? history.map(h => {
+        const isCurrent = !isInactive && isOngoingRe.test(String(h));
+        return `<li style="color:${isCurrent ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isCurrent ? '800' : '500'};">${esc(h)}</li>`;
+      }).join('')
+    : `<li style="color:var(--muted); font-style:italic;">Nessun incarico istituzionale registrato.</li>`;
+
+  const partyHtml = (partyHist && partyHist.length > 0)
+    ? partyHist.map(entry => {
+        const period = entry.endDateStr
+          ? `${entry.startDateStr} – ${entry.endDateStr}`
+          : `${entry.startDateStr} – attuale`;
+        const ptObj = (game.parties || []).find(pt => pt.id === entry.partyId);
+        const col = ptObj ? readablePartyColor(ptObj.color) : '#cbd5e1';
+        const isCur = !entry.endDateStr && !isInactive;
+        return `<li style="color:${isCur ? '#f8fafc' : '#cbd5e1'};"><strong style="color:${col};">${esc(entry.partyName)} (${esc(entry.partyShort)})</strong> — <span style="font-size:11px; color:var(--muted);">${esc(period)}</span>${entry.reason ? `<span style="font-size:11px; color:var(--muted);"> · ${esc(entry.reason)}</span>` : ''}</li>`;
+      }).join('')
+    : `<li style="color:var(--muted); font-style:italic;">Nessuna appartenenza registrata.</li>`;
+
+  return {
+    cvHtml,
+    partyHtml,
+    combinedHtml: `
+      <div class="box" style="margin-bottom:8px;">
+        <h4 style="color:var(--gold-lt); margin-bottom:4px;">Curriculum istituzionale</h4>
+        <ul style="margin:0; padding-left:18px; font-size:11.5px; line-height:1.6;">${cvHtml}</ul>
+      </div>
+      <div class="box" style="margin-bottom:8px;">
+        <h4 style="color:var(--gold-lt); margin-bottom:4px;">Storia partitica</h4>
+        <ul style="margin:0; padding-left:18px; font-size:11.5px; line-height:1.6;">${partyHtml}</ul>
+      </div>
+    `
+  };
+}
+
 export function renderCareerHistoryTab() {
       const box = document.getElementById('cCareerHistory');
       if (!box) return;
       const offices = getPlayerOfficesList();
-      const history = getPoliticianBiographyHistory('player_leader_pol');
+      const blocks = renderCareerAndPartyHistoryBlocks('player_leader_pol', Boolean(game.isDead || game.isRetired));
 
       const ambitions = [
         { title: 'Segretario Nazionale', req: 'Vincere Congresso (≥ 51% delegati)', ok: game.partyRole === 'secretary', detail: `Forza corrente: ${game.leader.internalSupport}%` },
@@ -2796,14 +2838,15 @@ export function renderCareerHistoryTab() {
             </div>
           </div>
 
-          <div class="box" style="margin-bottom:0;">
-            <h4 style="color:var(--gold-lt);">Storia Politica &amp; Curriculum</h4>
-            <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.65;">
-              ${history.length > 0 ? history.map(h => {
-                const isOngoing = !game.isDead && !game.isRetired && /\(Dal\s+\d{4}\)$/i.test(h);
-                return `<li style="color:${isOngoing ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isOngoing ? '800' : '500'};">${h}</li>`;
-              }).join('') : `<li>Esponente politico della Repubblica Italiana</li>`}
-            </ul>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="box" style="margin-bottom:0;">
+              <h4 style="color:var(--gold-lt); margin-bottom:4px;">Curriculum istituzionale</h4>
+              <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.65;">${blocks.cvHtml}</ul>
+            </div>
+            <div class="box" style="margin-bottom:0;">
+              <h4 style="color:var(--gold-lt); margin-bottom:4px;">Storia partitica</h4>
+              <ul style="margin:0; padding-left:18px; font-size:12px; line-height:1.65;">${blocks.partyHtml}</ul>
+            </div>
           </div>
         </div>
 
@@ -6322,19 +6365,7 @@ export function openPoliticianCardModal(polId) {
       </div>
     </div>
 
-    <!-- CURRICULUM E STORICO DEGLI INCARICHI (Punto 4: uniforme e sempre aggiornato durante la partita) -->
-    <div class="box" style="margin-bottom:8px;">
-      <h4 style="color:var(--gold-lt); margin-bottom:4px;">📜 Curriculum & Storico Istituzionale</h4>
-      <ul style="margin:0; padding-left:18px; font-size:11.5px; color:var(--muted); line-height:1.6;">
-        ${(displayHistory && displayHistory.length > 0)
-          ? displayHistory.map(h => {
-              const isCurrent = !isInactiveForBadge && /\(Dal\s+\d{4}\)$/i.test(String(h));
-              return `<li><span style="color:${isCurrent ? 'var(--gold-lt)' : '#e2e8f0'}; font-weight:${isCurrent ? '800' : '500'};">${h}</span></li>`;
-            }).join('')
-          : `<li><span style="color:var(--muted); font-style:italic;">Nessun incarico istituzionale registrato nella partita.</span></li>`
-        }
-      </ul>
-    </div>
+    ${renderCareerAndPartyHistoryBlocks(isPlayer ? 'player_leader_pol' : target, isInactiveForBadge).combinedHtml}
 
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       ${pt && !isPlayer ? `<button class="btn btn-w" onclick="closePoliticianModal();openPartyInspectorModal('${pt.id}')">🏛️ Apri Scheda Partito (${pt.short})</button>` : ''}

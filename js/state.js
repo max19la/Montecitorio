@@ -49,6 +49,7 @@ export const game = {
       politicianHistoryMap:{},
       politicianRoleMap:{},
       politicianPartyMap:{},
+      politicianPartyHistoryMap:{},
       governors: JSON.parse(JSON.stringify(INITIAL_GOVERNORS)),
       regionalElectionCooldowns:{},
       playerPartyId:'fdi',
@@ -535,10 +536,10 @@ function closePreviousOngoingEntries(histList, newCategory, curYear) {
   if (!Array.isArray(histList)) return;
   for (let i = 0; i < histList.length; i++) {
     const item = histList[i];
-    const m = item.match(/^(.*?)\s*\(Dal\s+(\d{4})\)$/i);
+    const m = String(item || '').match(/^(.*?)\s*\((?:Dal\s+(\d{4})|(\d{4})[–-]in carica)\)$/i);
     if (!m) continue;
     const baseTitle = m[1].trim();
-    const startYr = parseInt(m[2], 10);
+    const startYr = parseInt(m[2] || m[3], 10);
     const cat = getOfficeCategory(baseTitle);
     // Le cariche esecutive/istituzionali di vertice (Quirinale, Premier, Ministro, Presidenti Camere, Governatore) sono mutuamente esclusive
     const isTopExclusive = ['quirinale', 'pm', 'senate', 'chamber', 'ministry', 'governor'].includes(newCategory)
@@ -584,11 +585,11 @@ export function recordPoliticianHistory(polIdOrName, entry, newRole = null) {
   }
 
   const canonNew = resolveCanonicalCareerEntry(cleanTitle, p?.id || null);
-  const fullEntry = `${canonNew.canonicalTitle || cleanTitle} (Dal ${curYear})`;
+  const fullEntry = `${canonNew.canonicalTitle || cleanTitle} (${curYear}–in carica)`;
   const newCat = getOfficeCategory(cleanTitle);
 
   const hasSameOngoingCanon = (arr) => arr.some(h => {
-    if (!/\(Dal\s+\d{4}\)$/i.test(String(h || ''))) return false;
+    if (!/(?:\(Dal\s+\d{4}\)|[–-]in carica\))$/i.test(String(h || ''))) return false;
     return resolveCanonicalCareerEntry(h, p?.id || null).key === canonNew.key;
   });
 
@@ -598,7 +599,7 @@ export function recordPoliticianHistory(polIdOrName, entry, newRole = null) {
     if (!hasSameOngoingCanon(p.history)) {
       closePreviousOngoingEntries(p.history, newCat, curYear);
       if (!p.history.includes(fullEntry)) {
-        p.history.unshift(fullEntry);
+        p.history.push(fullEntry);
       }
     }
     game.politicianHistoryMap[p.id] = [...p.history];
@@ -617,10 +618,119 @@ export function recordPoliticianHistory(polIdOrName, entry, newRole = null) {
     if (!hasSameOngoingCanon(game.leader.history)) {
       closePreviousOngoingEntries(game.leader.history, newCat, curYear);
       if (!game.leader.history.includes(fullEntry)) {
-        game.leader.history.unshift(fullEntry);
+        game.leader.history.push(fullEntry);
       }
     }
   }
+}
+
+// =========================================================================
+// STORIA PARTITICA SEPARATA (Gruppo 3 — 1.14)
+// =========================================================================
+function resolvePartyMetaForHistory(partyId) {
+  const norm = String(partyId || 'ind').toLowerCase().trim();
+  if (!norm || norm === 'ind' || norm === 'tech' || norm === 'none') {
+    return { partyId: 'ind', partyShort: 'Ind.', partyName: 'Indipendente' };
+  }
+  const all = [...(Array.isArray(game?.parties) ? game.parties : []), ...(Array.isArray(INITIAL_PARTIES) ? INITIAL_PARTIES : [])];
+  const pt = all.find(x => x && String(x.id || '').toLowerCase() === norm);
+  if (pt) return { partyId: pt.id, partyShort: pt.short || pt.id.toUpperCase(), partyName: pt.name || pt.short || pt.id.toUpperCase() };
+  return { partyId: norm, partyShort: norm.toUpperCase(), partyName: norm.toUpperCase() };
+}
+
+export function ensurePoliticianPartyHistory(polOrIdOrName) {
+  const isPl = polOrIdOrName === 'player_leader_pol' || isPlayerPolitician(polOrIdOrName);
+  const pol = isPl
+    ? ensurePlayerInPoliticians()
+    : (typeof polOrIdOrName === 'object' && polOrIdOrName ? polOrIdOrName : getPoliticianById(polOrIdOrName));
+  const polId = isPl ? (pol?.id || 'player_leader_pol') : (pol?.id || null);
+  if (!polId) return [];
+  if (!game.politicianPartyHistoryMap || typeof game.politicianPartyHistoryMap !== 'object') {
+    game.politicianPartyHistoryMap = {};
+  }
+  let list = game.politicianPartyHistoryMap[polId];
+  if (!Array.isArray(list) && isPl && Array.isArray(game.leader?.partyHistory)) {
+    list = [...game.leader.partyHistory];
+  }
+  const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
+  const curDateStr = fmtDate(game.date);
+  if (!Array.isArray(list) || list.length === 0) {
+    const rawPid = isPl
+      ? ((game.partyRole === 'independent' || game.partyRole === 'president_rep' || game.playerPartyId === 'ind') ? 'ind' : game.playerPartyId)
+      : (pol ? getEffectivePoliticianPartyId(pol) : 'ind');
+    const meta = resolvePartyMetaForHistory(rawPid);
+    list = [{
+      partyId: meta.partyId,
+      partyShort: meta.partyShort,
+      partyName: meta.partyName,
+      startDateStr: curDateStr,
+      startYear: curYear,
+      endDateStr: null,
+      endYear: null,
+      reason: meta.partyId === 'ind' ? 'Attività da indipendente' : 'Appartenenza iniziale'
+    }];
+  }
+  game.politicianPartyHistoryMap[polId] = list;
+  if (isPl && game.leader) game.leader.partyHistory = list.map(e => ({ ...e }));
+  return list;
+}
+
+export function recordPoliticianPartyChange(polOrIdOrName, newPartyId, reason = '') {
+  const isPl = polOrIdOrName === 'player_leader_pol' || isPlayerPolitician(polOrIdOrName);
+  const pol = isPl
+    ? ensurePlayerInPoliticians()
+    : (typeof polOrIdOrName === 'object' && polOrIdOrName ? polOrIdOrName : getPoliticianById(polOrIdOrName));
+  const polId = isPl ? (pol?.id || 'player_leader_pol') : (pol?.id || null);
+  if (!polId) return [];
+  const list = ensurePoliticianPartyHistory(pol || polId);
+  const meta = resolvePartyMetaForHistory(newPartyId);
+  const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
+  const curDateStr = fmtDate(game.date);
+  const last = list[list.length - 1];
+  if (last && !last.endDateStr && last.partyId === meta.partyId) {
+    return list;
+  }
+  if (last && !last.endDateStr) {
+    last.endDateStr = curDateStr;
+    last.endYear = curYear;
+  }
+  list.push({
+    partyId: meta.partyId,
+    partyShort: meta.partyShort,
+    partyName: meta.partyName,
+    startDateStr: curDateStr,
+    startYear: curYear,
+    endDateStr: null,
+    endYear: null,
+    reason: String(reason || (meta.partyId === 'ind' ? 'Uscita dal partito (indipendente)' : `Adesione a ${meta.partyShort}`)).trim()
+  });
+  game.politicianPartyHistoryMap[polId] = list;
+  if (isPl && game.leader) game.leader.partyHistory = list.map(e => ({ ...e }));
+  return list;
+}
+
+export function getPoliticianPartyHistory(polOrIdOrName) {
+  const curYear = (game?.date instanceof Date && !isNaN(game.date.getFullYear())) ? game.date.getFullYear() : 2026;
+  const raw = ensurePoliticianPartyHistory(polOrIdOrName);
+  const clean = [];
+  for (const e of raw) {
+    if (!e || !e.partyId) continue;
+    const sYr = Math.min(curYear, Number(e.startYear) || curYear);
+    const eYr = e.endYear != null ? Math.min(curYear, Math.max(sYr, Number(e.endYear) || sYr)) : null;
+    const prev = clean[clean.length - 1];
+    if (prev && prev.partyId === e.partyId && !prev.endDateStr && !e.endDateStr) continue;
+    clean.push({
+      partyId: e.partyId,
+      partyShort: e.partyShort || (e.partyId === 'ind' ? 'Ind.' : e.partyId.toUpperCase()),
+      partyName: e.partyName || (e.partyId === 'ind' ? 'Indipendente' : e.partyId.toUpperCase()),
+      startDateStr: e.startDateStr || String(sYr),
+      startYear: sYr,
+      endDateStr: e.endDateStr || null,
+      endYear: eYr,
+      reason: e.reason || ''
+    });
+  }
+  return clean;
 }
 
 export function getPlayerMinistry() {
@@ -755,6 +865,7 @@ export function vacateOfficesForPresident(target) {
       electedPol.partyId = 'ind';
       if (!game.politicianPartyMap) game.politicianPartyMap = {};
       game.politicianPartyMap[electedPol.id] = 'ind';
+    recordPoliticianPartyChange(electedPol, 'ind', 'Elezione a Presidente della Repubblica (super partes)');
       electedPol.indArea = getIndependentIdeologyMeta(electedPol).areaKey;
     }
     if (!game.politicianRoleMap) game.politicianRoleMap = {};
@@ -1447,6 +1558,7 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
   const list = Array.isArray(histList) ? histList : [];
   const liveByKey = new Map(liveEntries.map(e => [e.canonical.key, e]));
   const hasTopInst = liveEntries.some(e => ['quirinale', 'pm', 'senate', 'chamber', 'ministry', 'governor'].includes(e.canonical.category));
+  const partyOnlyRe = /^(?:Restituisce la tessera|Aderisce a\s|Lascia\s+.*?(?:ed\s+entra|e\s+aderisce)|Personalit[àa]\s+Indipendente|Dirigente\s+\S+\s*\()/i;
 
   const ongoingMap = new Map();
   const closedList = [];
@@ -1454,8 +1566,8 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
   const parseItem = (raw) => {
     const str = String(raw || '').trim();
     if (!str) return null;
-    const mOn = str.match(/^(.*?)\s*\(Dal\s+(\d{4})\)$/i);
-    if (mOn) return { base: mOn[1].trim(), isOngoing: true, startYear: parseInt(mOn[2], 10), endYear: null };
+    const mOn = str.match(/^(.*?)\s*\((?:Dal\s+(\d{4})|(\d{4})[–-]in carica)\)$/i);
+    if (mOn) return { base: mOn[1].trim(), isOngoing: true, startYear: parseInt(mOn[2] || mOn[3], 10), endYear: null };
     const mRange = str.match(/^(.*?)\s*\((\d{4})[–-](\d{4})\)$/);
     if (mRange) return { base: mRange[1].trim(), isOngoing: false, startYear: parseInt(mRange[2], 10), endYear: parseInt(mRange[3], 10) };
     const mSingle = str.match(/^(.*?)\s*\((\d{4})\)$/);
@@ -1464,8 +1576,15 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
   };
 
   for (const raw of list) {
-    const p = parseItem(raw);
-    if (!p || !p.base) continue;
+    const strRaw = String(raw || '').trim();
+    if (!strRaw || partyOnlyRe.test(strRaw)) continue;
+    const p = parseItem(strRaw);
+    if (!p || !p.base || partyOnlyRe.test(p.base)) continue;
+    // Nessuna carica futura
+    if (p.startYear > curYear) continue;
+    if (p.endYear && p.endYear > curYear) p.endYear = curYear;
+    if (p.startYear && p.endYear && p.endYear < p.startYear) p.endYear = p.startYear;
+
     const canon = resolveCanonicalCareerEntry(p.base, polId);
     const liveMatch = liveByKey.get(canon.key) || (canon.category === 'pm' && liveEntries.find(e => e.canonical.category === 'pm'));
 
@@ -1481,14 +1600,14 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
         const rankUse = liveMatch ? liveMatch.canonical.rank : canon.rank;
         const prev = ongoingMap.get(keyUse);
         if (!prev) {
-          ongoingMap.set(keyUse, { key: keyUse, title: titleUse, startYear: p.startYear, rank: rankUse, cat: canon.category });
+          ongoingMap.set(keyUse, { key: keyUse, title: titleUse, startYear: p.startYear || curYear, rank: rankUse, cat: canon.category });
         } else {
           if (p.startYear && (!prev.startYear || p.startYear < prev.startYear)) prev.startYear = p.startYear;
           if (liveMatch && titleUse.length >= prev.title.length) prev.title = titleUse;
         }
       } else {
-        const endYr = curYear;
-        closedList.push({ key: canon.key, title: canon.canonicalTitle || p.base, startYear: p.startYear, endYear: endYr, rank: canon.rank, cat: canon.category });
+        const sYr = p.startYear || curYear;
+        closedList.push({ key: canon.key, title: canon.canonicalTitle || p.base, startYear: sYr, endYear: curYear, rank: canon.rank, cat: canon.category });
       }
     } else {
       closedList.push({ key: canon.key, title: canon.canonicalTitle || p.base, startYear: p.startYear, endYear: p.endYear, rank: canon.rank, cat: canon.category });
@@ -1502,20 +1621,43 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
         ongoingMap.set(le.canonical.key, {
           key: le.canonical.key,
           title: le.canonical.canonicalTitle,
-          startYear: le.sinceYear || curYear,
+          startYear: Math.min(curYear, le.sinceYear || curYear),
           rank: le.canonical.rank,
           cat: le.canonical.category
         });
       } else {
-        // Preferisci sempre il titolo canonico live (es. Governo Meloni)
         existing.title = le.canonical.canonicalTitle;
       }
     }
   }
 
-  // Fusione anti-duplicato:
-  // 1) Se esiste voce chiusa con stessa key sovrapposta/adiacente alla carica in corso (endYear >= ongoing.startYear), fondi nella voce attiva.
-  // 2) Se esistono due voci chiuse con stessa key e periodi sovrapposti/identici, uniscile; preserva invece mandati storici separati da una vera interruzione (endYear < nextStartYear).
+  // Nessuna carica attiva sovrapposta incompatibile
+  const topCats = new Set(['quirinale', 'pm', 'senate', 'chamber', 'ministry', 'governor']);
+  const openTops = Array.from(ongoingMap.values()).filter(o => topCats.has(o.cat));
+  if (openTops.length > 1) {
+    openTops.sort((a, b) => {
+      const aLive = liveByKey.has(a.key) ? 0 : 1;
+      const bLive = liveByKey.has(b.key) ? 0 : 1;
+      return (aLive - bLive) || (a.rank - b.rank) || (b.startYear - a.startYear);
+    });
+    const winner = openTops[0];
+    for (let i = 1; i < openTops.length; i++) {
+      const lose = openTops[i];
+      if (lose.key === winner.key) continue;
+      ongoingMap.delete(lose.key);
+      closedList.push({ key: lose.key, title: lose.title, startYear: lose.startYear, endYear: curYear, rank: lose.rank, cat: lose.cat });
+    }
+  }
+  const hasQuir = Array.from(ongoingMap.values()).some(o => o.cat === 'quirinale');
+  const hasGov = Array.from(ongoingMap.values()).some(o => o.cat === 'governor');
+  for (const [k, o] of Array.from(ongoingMap.entries())) {
+    if ((hasQuir && (o.cat === 'party_leader' || o.cat === 'party_wing')) || (hasGov && o.cat === 'party_leader')) {
+      ongoingMap.delete(k);
+      closedList.push({ key: o.key, title: o.title, startYear: o.startYear, endYear: curYear, rank: o.rank, cat: o.cat });
+    }
+  }
+
+  // Fusione anti-duplicato
   const byKeyClosed = new Map();
   for (const c of closedList) {
     const on = ongoingMap.get(c.key);
@@ -1529,7 +1671,6 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
 
   const filteredClosed = [];
   for (const [, arr] of byKeyClosed.entries()) {
-    // Separa voci senza anno (startYear === 0) da voci con anno
     const dated = arr.filter(x => x.startYear > 0).sort((a, b) => (a.startYear - b.startYear) || (a.endYear - b.endYear));
     const undated = arr.filter(x => !x.startYear);
     if (undated.length > 0 && dated.length === 0) {
@@ -1538,7 +1679,6 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
     const merged = [];
     for (const item of dated) {
       const last = merged[merged.length - 1];
-      // Sovrapposizione reale (es. duplicati con varianti di sigla sullo stesso mandato): fondi
       if (last && item.startYear <= last.endYear) {
         last.endYear = Math.max(last.endYear, item.endYear);
         if (item.title.length > last.title.length) last.title = item.title;
@@ -1549,17 +1689,17 @@ export function sanitizePoliticianHistoryList(histList, liveEntries, curYear, po
     filteredClosed.push(...merged);
   }
 
-  const openOrdered = Array.from(ongoingMap.values()).sort((a, b) => (a.rank - b.rank) || (b.startYear - a.startYear));
-  const closedOrdered = filteredClosed.sort((a, b) => (b.endYear - a.endYear) || (b.startYear - a.startYear));
+  // Ordine cronologico crescente: passati (vecchio -> recente), poi incarichi attuali in fondo
+  const closedOrdered = filteredClosed.sort((a, b) => ((a.startYear || 0) - (b.startYear || 0)) || ((a.endYear || 0) - (b.endYear || 0)) || (a.rank - b.rank));
+  const openOrdered = Array.from(ongoingMap.values()).sort((a, b) => ((a.startYear || 0) - (b.startYear || 0)) || (a.rank - b.rank));
 
-  const out = [
-    ...openOrdered.map(o => `${o.title} (Dal ${o.startYear})`),
+  return [
     ...closedOrdered.map(c => {
       if (!c.startYear) return c.title;
       return (c.endYear && c.endYear > c.startYear) ? `${c.title} (${c.startYear}–${c.endYear})` : `${c.title} (${c.startYear})`;
-    })
+    }),
+    ...openOrdered.map(o => `${o.title} (${o.startYear}–in carica)`)
   ];
-  return out;
 }
 
 // Fonte unica di verità per lo storico biografico di qualsiasi politico (dossier, carriera giocatore e schermata di morte) — 1.9.9.1
@@ -3389,6 +3529,12 @@ export function loadGame() {
         pol.reputation = Math.max(0, Math.min(100, Math.round(Number(pol.reputation))));
       }
     });
+
+    // Migrazione 1.14 (Gruppo 3): inizializza mappa storia partitica
+    if (!game.politicianPartyHistoryMap || typeof game.politicianPartyHistoryMap !== 'object') {
+      game.politicianPartyHistoryMap = {};
+    }
+    ensurePoliticianPartyHistory('player_leader_pol');
 
     enforceSingleOfficeRule();
     reconcilePlayerPartyLeadership();
