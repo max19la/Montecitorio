@@ -1312,7 +1312,7 @@ export function getAlignmentMeta(alignmentOrStance) {
 }
 
 export const PRES_CANDIDATES = [
-      { id:'draghi_p', name:"Mario Draghi", age:79, area:"Super Partes (Area Liberale)", idealIdeo:2.0, trust:88, desc:"Già Presidente BCE e Presidente del Consiglio: autorevolezza internazionale (-20 pt Spread)." },
+      { id:'draghi_p', name:"Mario Draghi", age:79, area:"Super Partes (Area Liberale)", idealIdeo:2.0, trust:88, desc:"Già Presidente BCE e Presidente del Consiglio: credibilità internazionale (-20 pt Spread)." },
       { id:'cartabia_p', name:"Marta Cartabia", age:63, area:"Super Partes (Costituzionalista)", idealIdeo:1.9, trust:86, desc:"Presidente emerita della Corte Costituzionale e già Guardasigilli, profilo bipartisan." },
       { id:'gentiloni_q', name:"Paolo Gentiloni", age:72, area:"Super Partes (Area Riformista)", idealIdeo:1.4, trust:83, desc:"Già Presidente del Consiglio e Commissario Europeo agli Affari Economici." },
       { id:'casini_q', name:"Pier Ferdinando Casini", age:71, area:"Super Partes (Area Moderata)", idealIdeo:2.2, trust:82, desc:"Decano del Parlamento italiano ed ex Presidente della Camera dei Deputati." },
@@ -1382,7 +1382,7 @@ export const POLITICIANS = [
   {"id": "vdeluca", "name": "Vincenzo De Luca", "age": 77, "gender": "M", "region": "Campania", "partyId": "pd", "role": "Ex Presidente Campania / Capocorrente Autonomo", "pref": "salute", "competence": 85, "comp": 85, "clout": 92, "skill": 92, "prestige": 92, "loyalty": 70, "compass": {"economic": -0.4, "social": 0.4, "ideoScore": 1.9}, "ideo": [-0.4, 0.4, 1.9], "bio": "Lo 'Sceriffo': ex Governatore campano (2015–2025), pragmatico e pronto alla sfida congressuale.", "history": ["Presidente Regione Campania (2015–2025)", "Sindaco di Salerno (2006–2015)", "Sindaco di Salerno (1993–2001)"]},
   {"id": "serracchiani", "name": "Debora Serracchiani", "age": 56, "gender": "F", "region": "Friuli-Venezia Giulia", "partyId": "pd", "role": "Capogruppo alla Camera / Giustizia", "pref": "giustizia", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 94, "compass": {"economic": -0.9, "social": -1.2, "ideoScore": 1.3}, "ideo": [-0.9, -1.2, 1.3], "bio": "Responsabile Giustizia del PD, già presidente di Regione e capogruppo a Montecitorio.", "history": ["Capogruppo Camera PD (2021–2023)", "Presidente FVG (2013–2018)", "Europarlamentare (2009–2013)"]},
   {"id": "braga", "name": "Chiara Braga", "age": 47, "gender": "F", "region": "Lombardia", "partyId": "pd", "role": "Capogruppo alla Camera / Ambiente", "pref": "mase", "competence": 86, "comp": 86, "clout": 87, "skill": 87, "prestige": 87, "loyalty": 96, "compass": {"economic": -1.2, "social": -1.4, "ideoScore": 1.2}, "ideo": [-1.2, -1.4, 1.2], "bio": "Capogruppo del Partito Democratico alla Camera dei Deputati, urbanista ed esperta di transizione ecologica.", "history": ["Capogruppo PD Camera (Dal 2023)", "Deputato della Repubblica (Dal 2008)"]},
-  {"id": "boccia", "name": "Francesco Boccia", "age": 58, "gender": "M", "region": "Puglia", "partyId": "pd", "role": "Capogruppo al Senato / Ex Ministro", "pref": "mef", "competence": 88, "comp": 88, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 95, "compass": {"economic": -1.3, "social": -1.1, "ideoScore": 1.1}, "ideo": [-1.3, -1.1, 1.1], "bio": "Capogruppo del PD al Senato della Repubblica, economista ed ex Ministro per gli Affari Regionali.", "history": ["Capogruppo PD Senato (Dal 2023)", "Ministro Affari Regionali (2019–2021)", "Presidente Commissione Bilancio Camera (2013–2018)"]},
+  {"id": "boccia", "name": "Francesco Boccia", "age": 58, "gender": "M", "region": "Puglia", "partyId": "pd", "role": "Capogruppo Parlamentare / Ex Ministro", "pref": "mef", "competence": 88, "comp": 88, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 95, "compass": {"economic": -1.3, "social": -1.1, "ideoScore": 1.1}, "ideo": [-1.3, -1.1, 1.1], "bio": "Capogruppo del PD al Senato della Repubblica, economista ed ex Ministro per gli Affari Regionali.", "history": ["Capogruppo PD Senato (Dal 2023)", "Ministro Affari Regionali (2019–2021)", "Presidente Commissione Bilancio Camera (2013–2018)"]},
   {"id": "sala_b", "name": "Beppe Sala", "age": 68, "gender": "M", "region": "Lombardia", "partyId": "pd", "role": "Sindaco di Milano / Riformisti Ecologisti", "pref": "mimit", "competence": 91, "comp": 91, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 84, "compass": {"economic": -0.3, "social": -1.2, "ideoScore": 1.8}, "ideo": [-0.3, -1.2, 1.8], "bio": "Sindaco di Milano ed ex Commissario Unico di Expo 2015, riferimento nazionale dei sindaci riformisti e verdi.", "history": ["Sindaco di Milano (Dal 2016)"]},
   {"id": "provenzano", "name": "Peppe Provenzano", "age": 44, "gender": "M", "region": "Sicilia", "partyId": "pd", "role": "Responsabile Esteri / Ex Ministro Sud", "pref": "esteri", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 94, "compass": {"economic": -1.4, "social": -1.3, "ideoScore": 1.1}, "ideo": [-1.4, -1.3, 1.1], "bio": "Responsabile Esteri nella Segreteria PD, già Vicedirettore SVIMEZ e Ministro per il Sud e la Coesione Territoriale.", "history": ["Deputato della Repubblica (Dal 2022)", "Vicesegretario PD (2021–2023)", "Ministro per il Sud (2019–2021)"]},
   {"id": "picierno", "name": "Pina Picierno", "age": 45, "gender": "F", "region": "Campania", "partyId": "pd", "role": "Vicepresidente Parlamento Europeo / Riformista", "pref": "esteri", "competence": 87, "comp": 87, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": -0.7, "social": -1.1, "ideoScore": 1.5}, "ideo": [-0.7, -1.1, 1.5], "bio": "Vicepresidente del Parlamento Europeo, esponente dell'ala riformista ed euro-atlantica del Partito Democratico.", "history": ["Vicepresidente Parlamento UE (Dal 2022)", "Europarlamentare (Dal 2014)", "Deputato della Repubblica (2008–2014)"]},
@@ -1392,7 +1392,7 @@ export const POLITICIANS = [
   {"id": "appendino", "name": "Chiara Appendino", "age": 42, "gender": "F", "region": "Piemonte", "partyId": "m5s", "role": "Vicepresidente / Ala Economica", "pref": "mef", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 94, "compass": {"economic": -0.9, "social": -1.2, "ideoScore": 1.1}, "ideo": [-0.9, -1.2, 1.1], "bio": "Vicepresidente M5S, già sindaca di Torino, economista d'azienda.", "history": ["Vicepresidente M5S (Dal 2022)", "Deputato della Repubblica (Dal 2022)", "Sindaca di Torino (2016–2021)"]},
   {"id": "raggi", "name": "Virginia Raggi", "age": 48, "gender": "F", "region": "Lazio", "partyId": "m5s", "role": "Capocorrente Civica e Legalità", "pref": "mase", "competence": 79, "comp": 79, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 78, "compass": {"economic": -0.8, "social": -0.7, "ideoScore": 1.3}, "ideo": [-0.8, -0.7, 1.3], "bio": "Presidente della Commissione Expo a Roma, già prima donna Sindaca della Capitale.", "history": ["Sindaca di Roma Capitale (2016–2021)"]},
   {"id": "fico", "name": "Roberto Fico", "age": 52, "gender": "M", "region": "Campania", "partyId": "m5s", "role": "Presidente della Regione Campania / Ala Sinistra", "pref": "lavoro", "competence": 87, "comp": 87, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 93, "compass": {"economic": -1.4, "social": -1.5, "ideoScore": 0.9}, "ideo": [-1.4, -1.5, 0.9], "bio": "Presidente della Regione Campania (eletto nel novembre 2025), già Presidente della Camera.", "history": ["Presidente della Regione Campania (Dal 2025)", "Presidente della Camera dei Deputati (2018–2022)", "Presidente Vigilanza RAI (2013–2018)"]},
-  {"id": "patuanelli", "name": "Stefano Patuanelli", "age": 59, "gender": "M", "region": "Friuli-Venezia Giulia", "partyId": "m5s", "role": "Capogruppo al Senato / Ex Ministro", "pref": "mimit", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 95, "compass": {"economic": -1.0, "social": -0.8, "ideoScore": 1.2}, "ideo": [-1.0, -0.8, 1.2], "bio": "Capogruppo M5S al Senato, già Ministro dello Sviluppo Economico e dell'Agricoltura.", "history": ["Capogruppo Senato M5S (Dal 2022)", "Ministro dell'Agricoltura (2021–2022)", "Ministro Sviluppo Economico (2019–2021)"]},
+  {"id": "patuanelli", "name": "Stefano Patuanelli", "age": 59, "gender": "M", "region": "Friuli-Venezia Giulia", "partyId": "m5s", "role": "Capogruppo Parlamentare / Ex Ministro", "pref": "mimit", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 95, "compass": {"economic": -1.0, "social": -0.8, "ideoScore": 1.2}, "ideo": [-1.0, -0.8, 1.2], "bio": "Capogruppo M5S al Senato, già Ministro dello Sviluppo Economico e dell'Agricoltura.", "history": ["Capogruppo Senato M5S (Dal 2022)", "Ministro dell'Agricoltura (2021–2022)", "Ministro Sviluppo Economico (2019–2021)"]},
   {"id": "ricciardi", "name": "Riccardo Ricciardi", "age": 44, "gender": "M", "region": "Toscana", "partyId": "m5s", "role": "Capogruppo alla Camera / Vicepresidente", "pref": "cultura", "competence": 84, "comp": 84, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 96, "compass": {"economic": -1.4, "social": -1.4, "ideoScore": 0.8}, "ideo": [-1.4, -1.4, 0.8], "bio": "Capogruppo del Movimento 5 Stelle alla Camera dei Deputati e Vicepresidente del Movimento, regista teatrale.", "history": ["Capogruppo M5S Camera (Dal 2022)", "Vicepresidente M5S (Dal 2021)", "Deputato della Repubblica (Dal 2018)"]},
   {"id": "todde", "name": "Alessandra Todde", "age": 57, "gender": "F", "region": "Sardegna", "partyId": "m5s", "role": "Presidente Regione Sardegna / Ex Viceministra", "pref": "mimit", "competence": 90, "comp": 90, "clout": 91, "skill": 91, "prestige": 91, "loyalty": 92, "compass": {"economic": -1.0, "social": -1.1, "ideoScore": 1.1}, "ideo": [-1.0, -1.1, 1.1], "bio": "Prima donna Presidente della Regione Autonoma della Sardegna, ingegnera, manager ed ex Viceministra allo Sviluppo Economico.", "history": ["Presidente Regione Sardegna (Dal 2024)", "Vicepresidente M5S (Dal 2022)", "Sottosegretario e Viceministra MISE (2019–2022)"]},
   {"id": "licheri", "name": "Ettore Licheri", "age": 62, "gender": "M", "region": "Sardegna", "partyId": "m5s", "role": "Membro Comitato Garanzia / Ex Capogruppo", "pref": "giustizia", "competence": 84, "comp": 84, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 95, "compass": {"economic": -1.2, "social": -1.1, "ideoScore": 1.0}, "ideo": [-1.2, -1.1, 1.0], "bio": "Senatore sardo e avvocato, già Presidente del gruppo parlamentare M5S a Palazzo Madama.", "history": ["Senatore della Repubblica (Dal 2018)", "Capogruppo M5S Senato (2020–2021)"]},
@@ -1404,7 +1404,7 @@ export const POLITICIANS = [
   {"id": "ronzulli", "name": "Licia Ronzulli", "age": 51, "gender": "F", "region": "Lombardia", "partyId": "fi", "role": "Capocorrente Territoriale", "pref": "salute", "competence": 80, "comp": 80, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 91, "compass": {"economic": 1.2, "social": 0.6, "ideoScore": 2.6}, "ideo": [1.2, 0.6, 2.6], "bio": "Vicepresidente del Senato, organizzatrice storica sul territorio lombardo.", "history": ["Vicepresidente del Senato della Repubblica (Dal 2023)", "Capogruppo Senato (2022–2023)", "Europarlamentare (2009–2014)"]},
   {"id": "barelli", "name": "Paolo Barelli", "age": 72, "gender": "M", "region": "Lazio", "partyId": "fi", "role": "Capogruppo alla Camera", "pref": "cultura", "competence": 82, "comp": 82, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 96, "compass": {"economic": 1.0, "social": 0.7, "ideoScore": 2.6}, "ideo": [1.0, 0.7, 2.6], "bio": "Capogruppo di Forza Italia a Montecitorio, dirigente sportivo nazionale.", "history": ["Capogruppo Camera FI (Dal 2023)", "Deputato della Repubblica (Dal 2006)"]},
   {"id": "mberlusconi", "name": "Marina Berlusconi", "age": 60, "gender": "F", "region": "Lombardia", "partyId": "fi", "role": "Presidente Onoraria d'Area", "pref": "mimit", "competence": 89, "comp": 89, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 92, "compass": {"economic": 1.4, "social": -0.3, "ideoScore": 2.3}, "ideo": [1.4, -0.3, 2.3], "bio": "Guida industriale della famiglia, garante dell'eredità liberale del fondatore.", "history": ["Presidente Fininvest e Mondadori (Dal 2022)"]},
-  {"id": "gasparri", "name": "Maurizio Gasparri", "age": 70, "gender": "M", "region": "Lazio", "partyId": "fi", "role": "Capogruppo al Senato / Decano", "pref": "mimit", "competence": 84, "comp": 84, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 96, "compass": {"economic": 1.0, "social": 1.1, "ideoScore": 2.8}, "ideo": [1.0, 1.1, 2.8], "bio": "Capogruppo di Forza Italia al Senato, autore della storica Legge Gasparri sulle TV.", "history": ["Capogruppo Senato (Dal 2022)", "Vicepresidente del Senato della Repubblica (2013–2018)", "Ministro Comunicazioni (2001–2005)"]},
+  {"id": "gasparri", "name": "Maurizio Gasparri", "age": 70, "gender": "M", "region": "Lazio", "partyId": "fi", "role": "Capogruppo Parlamentare / Decano", "pref": "mimit", "competence": 84, "comp": 84, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 96, "compass": {"economic": 1.0, "social": 1.1, "ideoScore": 2.8}, "ideo": [1.0, 1.1, 2.8], "bio": "Capogruppo di Forza Italia al Senato, autore della storica Legge Gasparri sulle TV.", "history": ["Capogruppo Senato (Dal 2022)", "Vicepresidente del Senato della Repubblica (2013–2018)", "Ministro Comunicazioni (2001–2005)"]},
   {"id": "occhiuto", "name": "Roberto Occhiuto", "age": 57, "gender": "M", "region": "Calabria", "partyId": "fi", "role": "Governatore Calabria / Vicesegretario", "pref": "mit", "competence": 89, "comp": 89, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 91, "compass": {"economic": 1.1, "social": 0.2, "ideoScore": 2.4}, "ideo": [1.1, 0.2, 2.4], "bio": "Presidente della Regione Calabria e Vicesegretario Nazionale di Forza Italia, leader dell'ala riformista e meridionalista.", "history": ["Vicesegretario FI (Dal 2024)", "Presidente Regione Calabria (Dal 2021)", "Capogruppo FI Camera (2021)"]},
   {"id": "zangrillo", "name": "Paolo Zangrillo", "age": 64, "gender": "M", "region": "Piemonte", "partyId": "fi", "role": "Ministro Pubblica Amministrazione", "pref": "lavoro", "competence": 86, "comp": 86, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 95, "compass": {"economic": 1.3, "social": 0.3, "ideoScore": 2.4}, "ideo": [1.3, 0.3, 2.4], "bio": "Ministro per la Pubblica Amministrazione e segretario regionale di Forza Italia in Piemonte, manager d'azienda.", "history": ["Ministro Pubblica Amministrazione (Dal 2022)", "Deputato della Repubblica e Senatore della Repubblica (Dal 2018)"]},
   {"id": "casellati", "name": "Elisabetta Casellati", "age": 79, "gender": "F", "region": "Veneto", "partyId": "fi", "role": "Ministro Riforme Istituzionali / Ex Presidente del Senato della Repubblica", "pref": "giustizia", "competence": 87, "comp": 87, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 95, "compass": {"economic": 1.1, "social": 0.9, "ideoScore": 2.7}, "ideo": [1.1, 0.9, 2.7], "bio": "Ministro per le Riforme Istituzionali e la Semplificazione Normativa, già prima donna Presidente del Senato della Repubblica.", "history": ["Ministro Riforme (Dal 2022)", "Presidente del Senato della Repubblica (2018–2022)", "Membro CSM (2014–2018)"]},
@@ -1459,7 +1459,7 @@ export const POLITICIANS = [
   {"id": "faraone", "name": "Davide Faraone", "age": 51, "gender": "M", "region": "Sicilia", "partyId": "iv", "role": "Capogruppo e Responsabile Territorio", "pref": "lavoro", "competence": 83, "comp": 83, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 95, "compass": {"economic": 1.1, "social": -0.7, "ideoScore": 2.0}, "ideo": [1.1, -0.7, 2.0], "bio": "Capogruppo alla Camera, dirigente storico e tessitore politico in Sicilia.", "history": ["Capogruppo Senato IV (2019–2022)", "Sottosegretario MIUR e Salute (2014–2018)"]},
   {"id": "scalfarotto", "name": "Ivan Scalfarotto", "age": 60, "gender": "M", "region": "Lombardia", "partyId": "iv", "role": "Responsabile Esteri e Diritti Civili", "pref": "esteri", "competence": 87, "comp": 87, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 95, "compass": {"economic": 1.3, "social": -1.5, "ideoScore": 1.8}, "ideo": [1.3, -1.5, 1.8], "bio": "Senatore di Italia Viva, già Sottosegretario agli Esteri, al Commercio Internazionale e all'Interno.", "history": ["Senatore della Repubblica (Dal 2022)", "Sottosegretario Esteri e Interno (2019–2022)", "Sottosegretario Riforme (2014–2016)"]},
   {"id": "migliore", "name": "Gennaro Migliore", "age": 58, "gender": "M", "region": "Campania", "partyId": "iv", "role": "Responsabile Esteri e Sicurezza", "pref": "esteri", "competence": 86, "comp": 86, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 94, "compass": {"economic": 1.1, "social": -1.0, "ideoScore": 1.8}, "ideo": [1.1, -1.0, 1.8], "bio": "Presidente emerito dell'Assemblea Parlamentare del Mediterraneo, diplomatico ed ex sottosegretario.", "history": ["Presidente PAM (2021–2023)", "Sottosegretario Giustizia (2016–2018)"]},
-  {"id": "borghi_e", "name": "Enrico Borghi", "age": 58, "gender": "M", "region": "Piemonte", "partyId": "iv", "role": "Capogruppo al Senato / Sicurezza e Copasir", "pref": "difesa", "competence": 87, "comp": 87, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 94, "compass": {"economic": 1.0, "social": -0.5, "ideoScore": 2.0}, "ideo": [1.0, -0.5, 2.0], "bio": "Capogruppo di Italia Viva al Senato e membro del Copasir, esperto di intelligence, difesa e politiche della montagna.", "history": ["Senatore della Repubblica (Dal 2022)", "Capogruppo IV Senato (Dal 2022)", "Deputato della Repubblica (2013–2022)"]},
+  {"id": "borghi_e", "name": "Enrico Borghi", "age": 58, "gender": "M", "region": "Piemonte", "partyId": "iv", "role": "Capogruppo Parlamentare / Sicurezza e Copasir", "pref": "difesa", "competence": 87, "comp": 87, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 94, "compass": {"economic": 1.0, "social": -0.5, "ideoScore": 2.0}, "ideo": [1.0, -0.5, 2.0], "bio": "Capogruppo di Italia Viva al Senato e membro del Copasir, esperto di intelligence, difesa e politiche della montagna.", "history": ["Senatore della Repubblica (Dal 2022)", "Capogruppo IV Senato (Dal 2022)", "Deputato della Repubblica (2013–2022)"]},
   {"id": "noja", "name": "Lisa Noja", "age": 51, "gender": "F", "region": "Lombardia", "partyId": "iv", "role": "Responsabile Diritti e Inclusione", "pref": "lavoro", "competence": 85, "comp": 85, "clout": 81, "skill": 81, "prestige": 81, "loyalty": 94, "compass": {"economic": 1.1, "social": -1.2, "ideoScore": 1.8}, "ideo": [1.1, -1.2, 1.8], "bio": "Avvocato e consigliera regionale in Lombardia, già deputata, impegnata per i diritti delle persone con disabilità e il welfare.", "history": ["Deputato della Repubblica (2018–2022)"]},
   {"id": "nobili_l", "name": "Luciano Nobili", "age": 48, "gender": "M", "region": "Lazio", "partyId": "iv", "role": "Coordinatore Roma e Lazio", "pref": "cultura", "competence": 81, "comp": 81, "clout": 80, "skill": 80, "prestige": 80, "loyalty": 95, "compass": {"economic": 1.1, "social": -0.8, "ideoScore": 1.9}, "ideo": [1.1, -0.8, 1.9], "bio": "Consigliere regionale del Lazio ed ex deputato, organizzatore storico della Leopolda e di Italia Viva nella Capitale.", "history": ["Deputato della Repubblica (2018–2022)"]},
   {"id": "magi_p", "name": "Riccardo Magi", "age": 50, "gender": "M", "region": "Lazio", "partyId": "piueu", "role": "Segretario Nazionale", "pref": "interni", "competence": 85, "comp": 85, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 97, "compass": {"economic": 1.0, "social": -1.9, "ideoScore": 1.2}, "ideo": [1.0, -1.9, 1.2], "bio": "Segretario Nazionale di +Europa, storico militante per i diritti civili e l'antiproibizionismo.", "history": ["Presidente Radicali Italiani (Dal 2022)", "Segretario +Europa (Dal 2022)", "Deputato della Repubblica (Dal 2018)"]},
@@ -1478,7 +1478,7 @@ export const POLITICIANS = [
   {"id": "bicchielli", "name": "Pino Bicchielli", "age": 58, "gender": "M", "region": "Campania", "partyId": "nm", "role": "Capogruppo alla Camera", "pref": "difesa", "competence": 80, "comp": 80, "clout": 78, "skill": 78, "prestige": 78, "loyalty": 93, "compass": {"economic": 1.0, "social": 0.8, "ideoScore": 2.6}, "ideo": [1.0, 0.8, 2.6], "bio": "Capogruppo di Noi Moderati alla Camera, membro della Commissione Difesa.", "history": ["Deputato della Repubblica (Dal 2022)", "Vicecapogruppo (Dal 2022)"]},
   {"id": "toti_g", "name": "Giovanni Toti", "age": 58, "gender": "M", "region": "Liguria", "partyId": "nm", "role": "Capocorrente Territoriale Riformista", "pref": "mimit", "competence": 83, "comp": 83, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 85, "compass": {"economic": 1.3, "social": 0.3, "ideoScore": 2.4}, "ideo": [1.3, 0.3, 2.4], "bio": "Ex Governatore della Liguria, giornalista e leader riformatore centrista.", "history": ["Presidente Regione Liguria (2015–2024)", "Europarlamentare (2014–2015)"]},
   {"id": "colucci", "name": "Alessandro Colucci", "age": 52, "gender": "M", "region": "Lombardia", "partyId": "nm", "role": "Responsabile Organizzazione", "pref": "lavoro", "competence": 79, "comp": 79, "clout": 76, "skill": 76, "prestige": 76, "loyalty": 92, "compass": {"economic": 1.1, "social": 0.7, "ideoScore": 2.5}, "ideo": [1.1, 0.7, 2.5], "bio": "Deputato e responsabile organizzativo dei collegi lombardi e del Nord.", "history": ["Deputato della Repubblica (Dal 2018)"]},
-  {"id": "biancofiore", "name": "Michaela Biancofiore", "age": 56, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "nm", "role": "Capogruppo al Senato / Popolare", "pref": "interni", "competence": 82, "comp": 82, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 94, "compass": {"economic": 1.2, "social": 0.8, "ideoScore": 2.6}, "ideo": [1.2, 0.8, 2.6], "bio": "Presidente del Gruppo Civici d'Italia-Noi Moderati al Senato, storica parlamentare altoatesina.", "history": ["Senatore della Repubblica (Dal 2022)", "Deputato della Repubblica (2006–2022)", "Sottosegretario PA (2013)"]},
+  {"id": "biancofiore", "name": "Michaela Biancofiore", "age": 56, "gender": "F", "region": "Trentino-Alto Adige", "partyId": "nm", "role": "Capogruppo Parlamentare / Popolare", "pref": "interni", "competence": 82, "comp": 82, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 94, "compass": {"economic": 1.2, "social": 0.8, "ideoScore": 2.6}, "ideo": [1.2, 0.8, 2.6], "bio": "Presidente del Gruppo Civici d'Italia-Noi Moderati al Senato, storica parlamentare altoatesina.", "history": ["Senatore della Repubblica (Dal 2022)", "Deputato della Repubblica (2006–2022)", "Sottosegretario PA (2013)"]},
   {"id": "semenzato", "name": "Martina Semenzato", "age": 52, "gender": "F", "region": "Veneto", "partyId": "nm", "role": "Presidente Commissione Femminicidio / Deputata", "pref": "giustizia", "competence": 83, "comp": 83, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 95, "compass": {"economic": 1.1, "social": 0.6, "ideoScore": 2.5}, "ideo": [1.1, 0.6, 2.5], "bio": "Deputata veneta di Noi Moderati e Presidente della Commissione parlamentare di inchiesta sul femminicidio e la violenza di genere.", "history": ["Deputato della Repubblica e Presidente Commissione (Dal 2022)"]},
   {"id": "pisano_c", "name": "Calogero Pisano", "age": 45, "gender": "M", "region": "Sicilia", "partyId": "nm", "role": "Vicecapogruppo Camera / Mezzogiorno", "pref": "mit", "competence": 80, "comp": 80, "clout": 78, "skill": 78, "prestige": 78, "loyalty": 93, "compass": {"economic": 1.1, "social": 0.8, "ideoScore": 2.6}, "ideo": [1.1, 0.8, 2.6], "bio": "Deputato agrigentino di Noi Moderati, attivo sulle infrastrutture siciliane e il sostegno alle PMI del Sud.", "history": ["Coordinatore provinciale (Dal 2022)", "Deputato della Repubblica (Dal 2022)"]},
   {"id": "brambilla_mv", "name": "Michela Vittoria Brambilla", "age": 58, "gender": "F", "region": "Lombardia", "partyId": "nm", "role": "Responsabile Tutela Animali e Ambiente / Ex Ministra", "pref": "turismo", "competence": 83, "comp": 83, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 90, "compass": {"economic": 1.2, "social": 0.3, "ideoScore": 2.5}, "ideo": [1.2, 0.3, 2.5], "bio": "Deputata di Noi Moderati, già Ministro del Turismo, fondatrice della Lega Italiana per la Difesa degli Animali e dell'Ambiente.", "history": ["Deputato della Repubblica per 5 legislature (Dal 2022)", "Ministro del Turismo (2009–2011)"]},
@@ -1488,7 +1488,7 @@ export const POLITICIANS = [
   {"id": "pastorella", "name": "Giulia Pastorella", "age": 39, "gender": "F", "region": "Lombardia", "partyId": "pld", "role": "Responsabile Digitale e Innovazione", "pref": "mur", "competence": 84, "comp": 84, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 95, "compass": {"economic": 1.4, "social": -0.9, "ideoScore": 1.9}, "ideo": [1.4, -0.9, 1.9], "bio": "Deputata e vicepresidente, esperta europea di cybersicurezza e Big Tech.", "history": ["Deputato della Repubblica (Dal 2022)"]},
   {"id": "subranni", "name": "Paola Subranni", "age": 48, "gender": "F", "region": "Sicilia", "partyId": "pld", "role": "Responsabile Giustizia", "pref": "giustizia", "competence": 80, "comp": 80, "clout": 77, "skill": 77, "prestige": 77, "loyalty": 93, "compass": {"economic": 1.3, "social": -0.5, "ideoScore": 2.1}, "ideo": [1.3, -0.5, 2.1], "bio": "Avvocato cassazionista, portavoce dei principi della responsabilità civile dei magistrati.", "history": ["Coordinatrice regionale PLD (Dal 2022)"]},
   {"id": "camilli", "name": "Nicola Camilli", "age": 43, "gender": "M", "region": "Toscana", "partyId": "pld", "role": "Responsabile Economia e PMI", "pref": "mimit", "competence": 81, "comp": 81, "clout": 78, "skill": 78, "prestige": 78, "loyalty": 94, "compass": {"economic": 1.5, "social": -0.4, "ideoScore": 2.1}, "ideo": [1.5, -0.4, 2.1], "bio": "Dottore commercialista, curatore del programma sulle detrazioni fiscali per gli investimenti privati.", "history": ["Responsabile Economia e PMI PLD (Dal 2022)"]},
-  {"id": "marcucci", "name": "Andrea Marcucci", "age": 60, "gender": "M", "region": "Toscana", "partyId": "pld", "role": "Presidente Fondazione Riformista / Ex Capogruppo", "pref": "cultura", "competence": 87, "comp": 87, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 93, "compass": {"economic": 1.3, "social": -0.7, "ideoScore": 2.1}, "ideo": [1.3, -0.7, 2.1], "bio": "Presidente di Liberali Democratici Europei, già capogruppo al Senato e sottosegretario ai Beni Culturali.", "history": ["Capogruppo Senato PD (2018–2021)", "Sottosegretario Beni Culturali (2006–2008)"]},
+  {"id": "marcucci", "name": "Andrea Marcucci", "age": 60, "gender": "M", "region": "Toscana", "partyId": "pld", "role": "Presidente Fondazione Riformista / Ex Capogruppo", "pref": "cultura", "competence": 87, "comp": 87, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 93, "compass": {"economic": 1.3, "social": -0.7, "ideoScore": 2.1}, "ideo": [1.3, -0.7, 2.1], "bio": "Presidente di Liberali Democratici Europei, già capogruppo parlamentare e sottosegretario ai Beni Culturali.", "history": ["Capogruppo Parlamentare PD (2018–2021)", "Sottosegretario Beni Culturali (2006–2008)"]},
   {"id": "giannino", "name": "Oscar Giannino", "age": 65, "gender": "M", "region": "Piemonte", "partyId": "pld", "role": "Economista e Giornalista Liberale", "pref": "mef", "competence": 87, "comp": 87, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 91, "compass": {"economic": 1.7, "social": -0.9, "ideoScore": 2.1}, "ideo": [1.7, -0.9, 2.1], "bio": "Giornalista economico e divulgatore liberista, storico alfiere del taglio della spesa pubblica e delle liberalizzazioni.", "history": ["Economista e Giornalista Liberale PLD (Dal 2022)"]},
   {"id": "stagnaro", "name": "Carlo Stagnaro", "age": 48, "gender": "M", "region": "Liguria", "partyId": "pld", "role": "Responsabile Energia, Mercato e Concorrenza", "pref": "mase", "competence": 88, "comp": 88, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 94, "compass": {"economic": 1.6, "social": -0.7, "ideoScore": 2.1}, "ideo": [1.6, -0.7, 2.1], "bio": "Ingegnere ed economista dell'Istituto Bruno Leoni, già capo della segreteria tecnica al Ministero dello Sviluppo Economico.", "history": ["Capo Segreteria Tecnica MISE (2016–2018)"]},
   {"id": "ichino", "name": "Pietro Ichino", "age": 77, "gender": "M", "region": "Lombardia", "partyId": "pld", "role": "Giuslavorista / Padre Nobile Riformista", "pref": "lavoro", "competence": 91, "comp": 91, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 94, "compass": {"economic": 1.4, "social": -0.6, "ideoScore": 2.0}, "ideo": [1.4, -0.6, 2.0], "bio": "Giurista del lavoro di fama internazionale, già professore alla Statale di Milano e senatore riformista.", "history": ["Senatore della Repubblica (2008–2018)", "Deputato della Repubblica (1979–1983)"]},
@@ -1671,7 +1671,7 @@ export const POLITICIANS = [
   {"id": "fdi_fidanza", "name": "Carlo Fidanza", "age": 49, "gender": "M", "region": "Lombardia", "partyId": "fdi", "role": "Capodelegazione al Parlamento Europeo", "pref": "esteri", "competence": 85, "comp": 85, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": 1.1, "social": 1.4, "ideoScore": 3.3}, "ideo": [1.1, 1.4, 3.3], "bio": "Capodelegazione al Parlamento Europeo (FDI), esponente radicato in Lombardia.", "history": ["Europarlamentare (Dal 2019)", "Deputato della Repubblica (2013–2014)"]},
   {"id": "fdi_mantovani", "name": "Lucrezia Mantovani", "age": 39, "gender": "F", "region": "Lombardia", "partyId": "fdi", "role": "Deputata Commissione Esteri", "pref": "esteri", "competence": 81, "comp": 81, "clout": 80, "skill": 80, "prestige": 80, "loyalty": 88, "compass": {"economic": 1.0, "social": 1.3, "ideoScore": 3.2}, "ideo": [1.0, 1.3, 3.2], "bio": "Deputata Commissione Esteri (FDI), esponente radicato in Lombardia.", "history": ["Deputato della Repubblica (Dal 2018)"]},
   {"id": "fdi_kelany", "name": "Sara Kelany", "age": 46, "gender": "F", "region": "Lazio", "partyId": "fdi", "role": "Responsabile Nazionale Immigrazione", "pref": "interni", "competence": 83, "comp": 83, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 88, "compass": {"economic": 1.0, "social": 1.5, "ideoScore": 3.4}, "ideo": [1.0, 1.5, 3.4], "bio": "Responsabile Nazionale Immigrazione (FDI), esponente radicato in Lazio.", "history": ["Deputato della Repubblica (Dal 2022)"]},
-  {"id": "fdi_malan", "name": "Lucio Malan", "age": 65, "gender": "M", "region": "Piemonte", "partyId": "fdi", "role": "Capogruppo al Senato della Repubblica", "pref": "cultura", "competence": 86, "comp": 86, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 88, "compass": {"economic": 1.2, "social": 1.5, "ideoScore": 3.3}, "ideo": [1.2, 1.5, 3.3], "bio": "Capogruppo al Senato della Repubblica (FDI), esponente radicato in Piemonte.", "history": ["Capogruppo FdI Senato (Dal 2022)", "Senatore della Repubblica (Dal 2001)"]},
+  {"id": "fdi_malan", "name": "Lucio Malan", "age": 65, "gender": "M", "region": "Piemonte", "partyId": "fdi", "role": "Capogruppo Parlamentare", "pref": "cultura", "competence": 86, "comp": 86, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 88, "compass": {"economic": 1.2, "social": 1.5, "ideoScore": 3.3}, "ideo": [1.2, 1.5, 3.3], "bio": "Capogruppo Parlamentare della Repubblica (FDI), esponente radicato in Piemonte.", "history": ["Capogruppo FdI Senato (Dal 2022)", "Senatore della Repubblica (Dal 2001)"]},
   {"id": "fdi_gemmato", "name": "Marcello Gemmato", "age": 53, "gender": "M", "region": "Puglia", "partyId": "fdi", "role": "Sottosegretario alla Salute", "pref": "salute", "competence": 84, "comp": 84, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 88, "compass": {"economic": 1.0, "social": 1.3, "ideoScore": 3.2}, "ideo": [1.0, 1.3, 3.2], "bio": "Sottosegretario alla Salute (FDI), esponente radicato in Puglia.", "history": ["Sottosegretario alla Salute (Dal 2022)", "Deputato della Repubblica (Dal 2018)"]},
   {"id": "fdi_delmastro", "name": "Andrea Delmastro Delle Vedove", "age": 49, "gender": "M", "region": "Piemonte", "partyId": "fdi", "role": "Sottosegretario alla Giustizia", "pref": "giustizia", "competence": 83, "comp": 83, "clout": 85, "skill": 85, "prestige": 85, "loyalty": 88, "compass": {"economic": 0.9, "social": 1.6, "ideoScore": 3.4}, "ideo": [0.9, 1.6, 3.4], "bio": "Sottosegretario alla Giustizia (FDI), esponente radicato in Piemonte.", "history": ["Sottosegretario alla Giustizia (Dal 2022)", "Deputato della Repubblica (Dal 2018)"]},
   {"id": "fdi_leo", "name": "Maurizio Leo", "age": 70, "gender": "M", "region": "Lazio", "partyId": "fdi", "role": "Viceministro dell'Economia e Finanze", "pref": "mef", "competence": 91, "comp": 91, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 88, "compass": {"economic": 1.3, "social": 1.0, "ideoScore": 3.0}, "ideo": [1.3, 1.0, 3.0], "bio": "Viceministro dell'Economia e Finanze (FDI), esponente radicato in Lazio.", "history": ["Viceministro MEF (Dal 2022)", "Deputato della Repubblica (2001–2013)"]},
@@ -1713,7 +1713,7 @@ export const POLITICIANS = [
   {"id": "m5s_gubitosa", "name": "Michele Gubitosa", "age": 46, "gender": "M", "region": "Campania", "partyId": "m5s", "role": "Vicepresidente Nazionale del Movimento 5 Stelle", "pref": "mimit", "competence": 83, "comp": 83, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 88, "compass": {"economic": -1.0, "social": -0.9, "ideoScore": 1.1}, "ideo": [-1.0, -0.9, 1.1], "bio": "Vicepresidente Nazionale del Movimento 5 Stelle (M5S), esponente radicato in Campania.", "history": ["Vicepresidente M5S (Dal 2021)", "Deputato della Repubblica (Dal 2018)"]},
   {"id": "m5s_antoci", "name": "Giuseppe Antoci", "age": 57, "gender": "M", "region": "Sicilia", "partyId": "m5s", "role": "Eurodeputato e Simbolo Antimafia", "pref": "interni", "competence": 87, "comp": 87, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": -1.1, "social": -1.0, "ideoScore": 1.0}, "ideo": [-1.1, -1.0, 1.0], "bio": "Eurodeputato e Simbolo Antimafia (M5S), esponente radicato in Sicilia.", "history": ["Europarlamentare (Dal 2024)", "Presidente Parco dei Nebrodi (2013–2018)"]},
   {"id": "m5s_tridico", "name": "Pasquale Tridico", "age": 50, "gender": "M", "region": "Calabria", "partyId": "m5s", "role": "Capodelegazione UE ed Ex Presidente INPS", "pref": "lavoro", "competence": 90, "comp": 90, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 88, "compass": {"economic": -1.3, "social": -1.1, "ideoScore": 0.9}, "ideo": [-1.3, -1.1, 0.9], "bio": "Capodelegazione UE ed Ex Presidente INPS (M5S), esponente radicato in Calabria.", "history": ["Europarlamentare (Dal 2024)", "Presidente dell'INPS (2019–2023)"]},
-  {"id": "m5s_maiorino", "name": "Alessandra Maiorino", "age": 51, "gender": "F", "region": "Lazio", "partyId": "m5s", "role": "Vicecapogruppo al Senato e Diritti Civili", "pref": "giustizia", "competence": 83, "comp": 83, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 88, "compass": {"economic": -1.3, "social": -1.5, "ideoScore": 0.9}, "ideo": [-1.3, -1.5, 0.9], "bio": "Vicecapogruppo al Senato e Diritti Civili (M5S), esponente radicato in Lazio.", "history": ["Senatore della Repubblica (Dal 2018)"]},
+  {"id": "m5s_maiorino", "name": "Alessandra Maiorino", "age": 51, "gender": "F", "region": "Lazio", "partyId": "m5s", "role": "Vicecapogruppo Parlamentare e Diritti Civili", "pref": "giustizia", "competence": 83, "comp": 83, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 88, "compass": {"economic": -1.3, "social": -1.5, "ideoScore": 0.9}, "ideo": [-1.3, -1.5, 0.9], "bio": "Vicecapogruppo Parlamentare e Diritti Civili (M5S), esponente radicato in Lazio.", "history": ["Senatore della Repubblica (Dal 2018)"]},
   {"id": "m5s_appendino_b", "name": "Antonino Iaria", "age": 57, "gender": "M", "region": "Piemonte", "partyId": "m5s", "role": "Capogruppo Infrastrutture Camera ed Ex Assessore Torino", "pref": "mit", "competence": 82, "comp": 82, "clout": 80, "skill": 80, "prestige": 80, "loyalty": 88, "compass": {"economic": -1.1, "social": -1.1, "ideoScore": 1.0}, "ideo": [-1.1, -1.1, 1.0], "bio": "Capogruppo Infrastrutture Camera ed Ex Assessore Torino (M5S), esponente radicato in Piemonte.", "history": ["Deputato della Repubblica (Dal 2022)"]},
   {"id": "m5s_greco", "name": "Roberto Gravina", "age": 48, "gender": "M", "region": "Molise", "partyId": "m5s", "role": "Consigliere Regionale Molise ed Ex Sindaco Campobasso", "pref": "interni", "competence": 84, "comp": 84, "clout": 83, "skill": 83, "prestige": 83, "loyalty": 88, "compass": {"economic": -1.1, "social": -1.0, "ideoScore": 1.1}, "ideo": [-1.1, -1.0, 1.1], "bio": "Consigliere Regionale Molise ed Ex Sindaco Campobasso (M5S), esponente radicato in Molise.", "history": ["Consigliere Regionale del Molise (Dal 2023)", "Sindaco di Campobasso (2019–2023)"]},
   {"id": "m5s_lomuti", "name": "Arnaldo Lomuti", "age": 51, "gender": "M", "region": "Basilicata", "partyId": "m5s", "role": "Deputato e Coordinatore Regionale Basilicata", "pref": "agricoltura", "competence": 81, "comp": 81, "clout": 81, "skill": 81, "prestige": 81, "loyalty": 88, "compass": {"economic": -1.2, "social": -1.0, "ideoScore": 1.0}, "ideo": [-1.2, -1.0, 1.0], "bio": "Deputato e Coordinatore Regionale Basilicata (M5S), esponente radicato in Basilicata.", "history": ["Deputato della Repubblica (Dal 2022)"]},
@@ -1733,7 +1733,7 @@ export const POLITICIANS = [
   {"id": "fi_silli", "name": "Giorgio Silli", "age": 48, "gender": "M", "region": "Toscana", "partyId": "fi", "role": "Sottosegretario agli Affari Esteri", "pref": "esteri", "competence": 84, "comp": 84, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 88, "compass": {"economic": 1.1, "social": 0.4, "ideoScore": 2.5}, "ideo": [1.1, 0.4, 2.5], "bio": "Sottosegretario agli Affari Esteri (FI), esponente radicato in Toscana.", "history": ["Sottosegretario agli Esteri (Dal 2022)", "Deputato della Repubblica (Dal 2018)"]},
   {"id": "fi_tosi", "name": "Flavio Tosi", "age": 56, "gender": "M", "region": "Veneto", "partyId": "fi", "role": "Europarlamentare ed Ex Sindaco di Verona", "pref": "interni", "competence": 85, "comp": 85, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": 1.2, "social": 0.7, "ideoScore": 2.6}, "ideo": [1.2, 0.7, 2.6], "bio": "Europarlamentare ed Ex Sindaco di Verona (FI), esponente radicato in Veneto.", "history": ["Europarlamentare (Dal 2024)", "Sindaco di Verona (2007–2017)"]},
   {"id": "fi_chatrian", "name": "Emily Rini", "age": 44, "gender": "F", "region": "Valle d'Aosta", "partyId": "fi", "role": "Coordinatrice Regionale Forza Italia Valle d'Aosta", "pref": "mim", "competence": 81, "comp": 81, "clout": 80, "skill": 80, "prestige": 80, "loyalty": 88, "compass": {"economic": 1.0, "social": 0.3, "ideoScore": 2.4}, "ideo": [1.0, 0.3, 2.4], "bio": "Coordinatrice Regionale Forza Italia Valle d'Aosta (FI), esponente radicato in Valle d'Aosta.", "history": ["Presidente Consiglio Regionale Valle d'Aosta (2018–2020)"]},
-  {"id": "lega_romeo", "name": "Massimiliano Romeo", "age": 55, "gender": "M", "region": "Lombardia", "partyId": "lega", "role": "Capogruppo al Senato e Segretario Lega Lombarda", "pref": "interni", "competence": 86, "comp": 86, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 88, "compass": {"economic": 1.1, "social": 1.3, "ideoScore": 3.3}, "ideo": [1.1, 1.3, 3.3], "bio": "Capogruppo al Senato e Segretario Lega Lombarda (LEGA), esponente radicato in Lombardia.", "history": ["Capogruppo Lega Senato (Dal 2018)", "Senatore della Repubblica (Dal 2018)"]},
+  {"id": "lega_romeo", "name": "Massimiliano Romeo", "age": 55, "gender": "M", "region": "Lombardia", "partyId": "lega", "role": "Capogruppo Parlamentare e Segretario Lega Lombarda", "pref": "interni", "competence": 86, "comp": 86, "clout": 88, "skill": 88, "prestige": 88, "loyalty": 88, "compass": {"economic": 1.1, "social": 1.3, "ideoScore": 3.3}, "ideo": [1.1, 1.3, 3.3], "bio": "Capogruppo Parlamentare e Segretario Lega Lombarda (LEGA), esponente radicato in Lombardia.", "history": ["Capogruppo Lega Senato (Dal 2018)", "Senatore della Repubblica (Dal 2018)"]},
   {"id": "lega_rirenzi", "name": "Edoardo Rixi", "age": 51, "gender": "M", "region": "Liguria", "partyId": "lega", "role": "Viceministro delle Infrastrutture e Trasporti", "pref": "mit", "competence": 86, "comp": 86, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": 1.2, "social": 1.1, "ideoScore": 3.2}, "ideo": [1.2, 1.1, 3.2], "bio": "Viceministro delle Infrastrutture e Trasporti (LEGA), esponente radicato in Liguria.", "history": ["Viceministro MIT (Dal 2022)", "Deputato della Repubblica (Dal 2018)"]},
   {"id": "lega_garavaglia", "name": "Massimo Garavaglia", "age": 57, "gender": "M", "region": "Lombardia", "partyId": "lega", "role": "Presidente Commissione Finanze Senato ed Ex Ministro", "pref": "turismo", "competence": 88, "comp": 88, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": 1.3, "social": 0.8, "ideoScore": 2.9}, "ideo": [1.3, 0.8, 2.9], "bio": "Presidente Commissione Finanze Senato ed Ex Ministro (LEGA), esponente radicato in Lombardia.", "history": ["Senatore della Repubblica (Dal 2022)", "Ministro del Turismo (2021–2022)"]},
   {"id": "lega_bitonci", "name": "Massimo Bitonci", "age": 60, "gender": "M", "region": "Veneto", "partyId": "lega", "role": "Sottosegretario alle Imprese ed Ex Sindaco di Padova", "pref": "mimit", "competence": 85, "comp": 85, "clout": 84, "skill": 84, "prestige": 84, "loyalty": 88, "compass": {"economic": 1.3, "social": 1.2, "ideoScore": 3.2}, "ideo": [1.3, 1.2, 3.2], "bio": "Sottosegretario alle Imprese ed Ex Sindaco di Padova (LEGA), esponente radicato in Veneto.", "history": ["Sottosegretario MIMIT (Dal 2022)", "Sindaco di Padova (2014–2016)"]},
@@ -1764,7 +1764,7 @@ export const POLITICIANS = [
   {"id": "svp_marquis", "name": "Pierluigi Marquis", "age": 61, "gender": "M", "region": "Valle d'Aosta", "partyId": "svp", "role": "Ex Presidente della Regione Valle d'Aosta e Autonomista", "pref": "turismo", "competence": 83, "comp": 83, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 88, "compass": {"economic": 0.4, "social": -0.1, "ideoScore": 2.1}, "ideo": [0.4, -0.1, 2.1], "bio": "Ex Presidente della Regione Valle d'Aosta e Autonomista (SVP), esponente radicato in Valle d'Aosta.", "history": ["Presidente della Regione Valle d'Aosta (2017)"]},
   {"id": "svp_bertin", "name": "Alberto Bertin", "age": 63, "gender": "M", "region": "Valle d'Aosta", "partyId": "svp", "role": "Presidente del Consiglio Regionale della Valle d'Aosta", "pref": "cultura", "competence": 83, "comp": 83, "clout": 82, "skill": 82, "prestige": 82, "loyalty": 88, "compass": {"economic": 0.1, "social": -0.4, "ideoScore": 1.9}, "ideo": [0.1, -0.4, 1.9], "bio": "Presidente del Consiglio Regionale della Valle d'Aosta (SVP), esponente radicato in Valle d'Aosta.", "history": ["Presidente Consiglio Regionale Valle d'Aosta (Dal 2020)"]},
   {"id": "tech_amato", "name": "Giuliano Amato", "age": 87, "gender": "M", "region": "Toscana", "partyId": "tech", "role": "Presidente Emerito Corte Costituzionale ed Ex Premier", "pref": "giustizia", "competence": 96, "comp": 96, "clout": 92, "skill": 92, "prestige": 92, "loyalty": 88, "compass": {"economic": 0.3, "social": -0.5, "ideoScore": 1.9}, "ideo": [0.3, -0.5, 1.9], "bio": "Presidente Emerito Corte Costituzionale ed Ex Premier (TECH), esponente radicato in Toscana.", "history": ["Presidente della Corte Costituzionale (2022)", "Presidente del Consiglio dei Ministri (2000–2001)", "Presidente del Consiglio dei Ministri (1992–1993)"]},
-  {"id": "tech_monti", "name": "Mario Monti", "age": 83, "gender": "M", "region": "Lombardia", "partyId": "tech", "role": "Senatore a Vita, Economista ed Ex Presidente del Consiglio", "pref": "mef", "competence": 95, "comp": 95, "clout": 91, "skill": 91, "prestige": 91, "loyalty": 88, "compass": {"economic": 1.4, "social": -0.4, "ideoScore": 2.2}, "ideo": [1.4, -0.4, 2.2], "bio": "Senatore a Vita, Economista ed Ex Presidente del Consiglio (TECH), esponente radicato in Lombardia.", "history": ["Senatore a Vita (Dal 2011)", "Presidente del Consiglio dei Ministri (2011–2013)", "Commissario Europeo Concorrenza (1999–2004)"]},
+  {"id": "tech_monti", "name": "Mario Monti", "age": 83, "gender": "M", "region": "Lombardia", "partyId": "tech", "role": "Economista ed Ex Presidente del Consiglio", "pref": "mef", "competence": 95, "comp": 95, "clout": 91, "skill": 91, "prestige": 91, "loyalty": 88, "compass": {"economic": 1.4, "social": -0.4, "ideoScore": 2.2}, "ideo": [1.4, -0.4, 2.2], "bio": "Economista ed Ex Presidente del Consiglio (TECH), esponente radicato in Lombardia.", "history": ["Commissario Europeo Concorrenza (1999–2004)", "Presidente del Consiglio dei Ministri (2011–2013)"]},
   {"id": "tech_barbera", "name": "Augusto Barbera", "age": 87, "gender": "M", "region": "Emilia-Romagna", "partyId": "tech", "role": "Presidente Emerito della Corte Costituzionale", "pref": "giustizia", "competence": 96, "comp": 96, "clout": 90, "skill": 90, "prestige": 90, "loyalty": 88, "compass": {"economic": 0.1, "social": -0.6, "ideoScore": 1.8}, "ideo": [0.1, -0.6, 1.8], "bio": "Presidente Emerito della Corte Costituzionale (TECH), esponente radicato in Emilia-Romagna.", "history": ["Presidente della Corte Costituzionale (2023–2024)", "Ministro Rapporti col Parlamento (1993)"]},
   {"id": "tech_sciarrone", "name": "Silvana Sciarra", "age": 77, "gender": "F", "region": "Puglia", "partyId": "tech", "role": "Presidente Emerita della Corte Costituzionale e Giuslavorista", "pref": "lavoro", "competence": 95, "comp": 95, "clout": 89, "skill": 89, "prestige": 89, "loyalty": 88, "compass": {"economic": -0.2, "social": -0.8, "ideoScore": 1.7}, "ideo": [-0.2, -0.8, 1.7], "bio": "Presidente Emerita della Corte Costituzionale e Giuslavorista (TECH), esponente radicato in Puglia.", "history": ["Presidente della Corte Costituzionale (2022–2023)", "Giudice della Corte Costituzionale (2014–2023)"]},
   {"id": "tech_busia", "name": "Giuseppe Busia", "age": 56, "gender": "M", "region": "Sardegna", "partyId": "tech", "role": "Presidente dell'Autorità Nazionale Anticorruzione (ANAC)", "pref": "giustizia", "competence": 93, "comp": 93, "clout": 86, "skill": 86, "prestige": 86, "loyalty": 88, "compass": {"economic": 0.4, "social": -0.4, "ideoScore": 1.9}, "ideo": [0.4, -0.4, 1.9], "bio": "Presidente dell'Autorità Nazionale Anticorruzione (ANAC) (TECH), esponente radicato in Sardegna.", "history": ["Presidente dell'ANAC (Dal 2020)"]},
@@ -2377,514 +2377,554 @@ export function applyPersistentPollDelta(g, pid, deltaPts) {
 }
 
 export const WORLD_EVENTS = [
+  // ===================== PRESIDENTE DEL CONSIGLIO (9) =====================
   {
-    id: 'pm_budget_clash', role: 'pm', tag: "Palazzo chigi · Legge di bilancio",
+    id: 'pm_budget_clash', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Palazzo Chigi · Legge di bilancio",
     title: "Assalto dei Capigruppo alla Manovra di Bilancio",
-    body: "I partiti della coalizione hanno depositato oltre 900 emendamenti alla Finanziaria. I leader chiedono mance elettorali e bonus, minacciando il voto di fiducia.",
+    body: "I partiti della maggioranza hanno depositato oltre 900 emendamenti alla Finanziaria, chiedendo nuove spese e minacciando il voto di fiducia.",
     c: [
-      { l: "Poni la fiducia sul testo blindato del Governo", d: "Stabilità +10% · Prestigio +6% · Alleati -8%", f: (g) => { g.govStability=Math.min(100,g.govStability+10); g.leader.prestige=Math.min(100,g.leader.prestige+6); (window.adjAllySat||adjAllySat)(-8); } },
-      { l: "Concedi un tesoretto da 1.2 miliardi per gli emendamenti degli alleati", d: "Alleati +12% · Stabilità +4% · Deficit +0.2%", f: (g) => { (window.adjAllySat||adjAllySat)(12); g.govStability=Math.min(100,g.govStability+4); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); } }
+      { l: "Poni la fiducia sul testo blindato del Governo", d: "Stabilità +8% · Reputazione +2 · Alleati -6%", f: (g, h) => { g.govStability = Math.min(100, g.govStability + 8); h.rep(2, 'Fiducia sulla Manovra'); h.ally(-6); h.compass(0.04, 0, 'Linea di rigore sulla Manovra'); } },
+      { l: "Concedi 1.2 miliardi per gli emendamenti degli alleati", d: "Alleati +10% · Stabilità +4% · Deficit +0.2%", f: (g, h) => { h.ally(10); g.govStability = Math.min(100, g.govStability + 4); g.budget.deficit = +(g.budget.deficit + 0.2).toFixed(1); h.compass(-0.04, 0, 'Compromesso di spesa in Manovra'); } }
     ]
   },
   {
-    id: 'pm_eu_summit', role: 'pm', tag: "Consiglio europeo · BRUXELLES",
+    id: 'pm_eu_summit', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Consiglio europeo · Bruxelles",
     title: "Scontro sui Vincoli del Patto di Stabilità",
-    body: "A Bruxelles i Paesi frugali chiedono all'Italia di accelerare il rientro del debito con tagli alla spesa sociale, paventando una procedura d'infrazione.",
+    body: "A Bruxelles alcuni Paesi chiedono all'Italia di accelerare il rientro del debito con tagli alla spesa, paventando una procedura d'infrazione.",
     c: [
-      { l: "Firma il compromesso e accetta clausole di bilancio più restrittive", d: "Spread -20pt · Prestigio estero +8% · Malcontento +5%", f: (g) => { g.spread=Math.max(60,g.spread-20); g.leader.prestige=Math.min(100,g.leader.prestige+8); g.revoltRisk=Math.min(100,g.revoltRisk+5); } },
-      { l: "Punta i piedi e minaccia il veto italiano sul bilancio comunitario", d: "Consenso Sovranista/Nazionalista +8% · Prestigio estero -5% · Spread +15pt", f: (g) => { g.spread=Math.min(350,g.spread+15); g.leader.prestige=Math.max(10,g.leader.prestige-5); } }
+      { l: "Firma il compromesso e accetta clausole più restrittive", d: "Spread -18pt · Reputazione +2 · Rischio rivolta +4%", f: (g, h) => { g.spread = Math.max(60, g.spread - 18); h.rep(2, 'Accordo europeo sul Patto di Stabilità'); g.revoltRisk = Math.min(100, g.revoltRisk + 4); h.compass(0.05, -0.04, 'Compromesso UE sui conti pubblici'); } },
+      { l: "Punta i piedi e minaccia il veto italiano sul bilancio UE", d: "Spread +15pt · Reputazione -2 · Deficit invariato", f: (g, h) => { g.spread = Math.min(350, g.spread + 15); h.rep(-2, 'Scontro al Consiglio europeo'); h.compass(-0.03, 0.06, 'Linea dura contro i vincoli UE'); } }
     ]
   },
   {
-    id: 'pm_general_strike', role: 'pm', tag: "Palazzo chigi · Relazioni industriali",
+    id: 'pm_general_strike', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Palazzo Chigi · Relazioni industriali",
     title: "Sciopero Generale Proclamato dai Sindacati",
-    body: "CGIL e UIL proclamano 24 ore di sciopero generale contro le misure sul lavoro e l'inflazione. Trasporti e scuole a rischio paralisi.",
+    body: "I sindacati proclamano 24 ore di sciopero generale contro le misure sul lavoro e l'inflazione. Trasporti e scuole a rischio paralisi.",
     c: [
-      { l: "Convoca d'urgenza i sindacati a Palazzo Chigi e apri un tavolo permanente", d: "Prestigio +5% · Consenso Operai +6% · Spesa +€ 400M", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); g.budget.deficit=+(g.budget.deficit+0.05).toFixed(2); } },
-      { l: "Firma la precettazione dei lavoratori dei servizi essenziali", d: "Fermezza +6% · Tensione Sociale e Rivolta +7%", f: (g) => { g.revoltRisk=Math.min(100,g.revoltRisk+7); g.govStability=Math.min(100,g.govStability+5); } }
+      { l: "Convoca i sindacati a Palazzo Chigi e apri un tavolo permanente", d: (ctx) => `Reputazione +2 · Deficit +0.05%${ctx.hasParty ? ' · Sondaggi +0.3%' : ''}`, f: (g, h) => { h.rep(2, 'Dialogo coi sindacati'); g.budget.deficit = +(g.budget.deficit + 0.05).toFixed(2); h.poll(0.3); h.compass(-0.05, 0, 'Apertura ai sindacati'); } },
+      { l: "Firma la precettazione dei servizi essenziali", d: "Stabilità +4% · Rischio rivolta +6%", f: (g, h) => { g.revoltRisk = Math.min(100, g.revoltRisk + 6); g.govStability = Math.min(100, g.govStability + 4); h.compass(0.05, 0.04, 'Precettazione dello sciopero'); } }
     ]
   },
   {
-    id: 'pm_energy_crisis', role: 'pm', tag: "Consiglio dei ministri · ENERGIA",
+    id: 'pm_energy_crisis', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Consiglio dei ministri · Energia",
     title: "Picco Straordinario dei Prezzi del Gas",
-    body: "Tensioni geopolitiche nel Mediterraneo fanno impennare le bollette del 35%. Imprese e famiglie chiedono aiuti immediati di Stato.",
+    body: "Tensioni nel Mediterraneo fanno salire le bollette del 35%. Imprese e famiglie chiedono misure urgenti.",
     c: [
-      { l: "Vara un Decreto Taglia-Bollette da 3 miliardi a carico del bilancio", d: "Deficit +0.4% · Consenso Imprese e Famiglie +10% · Rivolta -6%", f: (g) => { g.budget.deficit=+(g.budget.deficit+0.4).toFixed(1); g.revoltRisk=Math.max(0,g.revoltRisk-6); } },
-      { l: "Tassa gli extraprofitti delle società energetiche al 25%", d: "Entrate +€ 2.5mld · Tensione con Confindustria · Consenso Progressista +8%", f: (g) => { g.budget.deficit=+(g.budget.deficit-0.2).toFixed(1); } }
+      { l: "Vara un Decreto Taglia-Bollette da 3 miliardi", d: "Deficit +0.4% · Rischio rivolta -6% · Reputazione +1", f: (g, h) => { g.budget.deficit = +(g.budget.deficit + 0.4).toFixed(1); g.revoltRisk = Math.max(0, g.revoltRisk - 6); h.rep(1, 'Decreto Taglia-Bollette'); h.compass(-0.05, 0, 'Sostegni pubblici contro il caro-energia'); } },
+      { l: "Tassa gli extraprofitti energetici al 25%", d: (ctx) => `Deficit -0.2% · Spread +4pt${ctx.hasParty ? ' · Sondaggi +0.3%' : ''}`, f: (g, h) => { g.budget.deficit = +(g.budget.deficit - 0.2).toFixed(1); g.spread = Math.min(350, g.spread + 4); h.poll(0.3); h.compass(-0.06, 0, 'Prelievo sugli extraprofitti energetici'); } }
     ]
   },
   {
-    id: 'pm_reshuffle_demand', role: 'pm', tag: "Palazzo chigi · MAGGIORANZA",
-    title: "Ultimatum del Vicepremier per un Rimpasto",
-    body: "Il leader del secondo partito di coalizione chiede la sostituzione di due ministri 'troppo tecnici' con figure politiche del suo partito.",
+    id: 'pm_reshuffle_demand', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Palazzo Chigi · Maggioranza",
+    title: "Ultimatum di un Alleato per un Rimpasto",
+    body: "Un partner di coalizione chiede di sostituire due ministri tecnici con figure di partito.",
     c: [
-      { l: "Accetta il rimpasto politico per blindare la maggioranza parlamentare", d: "Stabilità +8% · Alleati +14% · Reputazione Tecnica -6%", f: (g) => { g.govStability=Math.min(100,g.govStability+8); (window.adjAllySat||adjAllySat)(14); g.leader.prestige=Math.max(10,g.leader.prestige-4); } },
-      { l: "Rifiuta e dichiara la fiducia intoccabile: 'Non si cede a ricatti'", d: "Prestigio +8% · Alleati -12% e Rischio Crisi", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); (window.adjAllySat||adjAllySat)(-12); g.govStability=Math.max(20,g.govStability-10); } }
+      { l: "Accetta il rimpasto per blindare la maggioranza", d: "Stabilità +8% · Alleati +12% · Reputazione -3", f: (g, h) => { g.govStability = Math.min(100, g.govStability + 8); h.ally(12); h.rep(-3, 'Cessione al rimpasto'); } },
+      { l: "Rifiuta e difendi l'attuale squadra di governo", d: "Reputazione +2 · Alleati -10% · Stabilità -8%", f: (g, h) => { h.rep(2, 'Rifiuto del rimpasto sotto pressione'); h.ally(-10); g.govStability = Math.max(20, g.govStability - 8); } }
     ]
   },
   {
-    id: 'pm_infrastructure_disaster', role: 'pm', tag: "Protezione civile · Stato D'EMERGENZA",
+    id: 'pm_infrastructure_disaster', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Protezione civile · Emergenza",
     title: "Alluvione Devastante nel Centro-Nord",
-    body: "Un'eccezionale ondata di maltempo distrugge ponti e argini fluviali. Centinaia di sfollati e miliardi di euro di danni infrastrutturali.",
+    body: "Un'ondata di maltempo distrugge ponti e argini fluviali. Centinaia di sfollati e gravi danni alle infrastrutture.",
     c: [
-      { l: "Dichiara lo Stato d'Emergenza Nazionale e stanzia 1.5 miliardi dal Fondo Riserva", d: "Prestigio +8% · Consenso Territoriale +12% · Deficit +0.2%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.2).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.2).toFixed(1); applyPersistentPollDelta(g,g.playerPartyId,0.5); } },
-      { l: "Visita le zone colpite in stivali da fango con la Protezione Civile", d: "Prestigio Popolare +10% · Popolarità nei Sondaggi +1.5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
+      { l: "Dichiara lo Stato d'Emergenza e stanzia 1.5 miliardi", d: (ctx) => `Reputazione +2 · Deficit +0.2%${ctx.hasParty ? ' · Sondaggi +0.4%' : ''}`, f: (g, h) => { h.rep(2, 'Gestione emergenza alluvione'); g.fiscalAdjustment = +((g.fiscalAdjustment || 0) + 0.2).toFixed(2); g.budget.deficit = +(g.budget.deficit + 0.2).toFixed(1); h.poll(0.4); } },
+      { l: "Visita subito le zone colpite con la Protezione Civile", d: (ctx) => `Reputazione +2${ctx.hasParty ? ' · Sondaggi +0.5%' : ''}`, f: (g, h) => { h.rep(2, 'Presenza nelle zone alluvionate'); h.poll(0.5); } }
     ]
   },
   {
-    id: 'pm_intelligence_leak', role: 'pm', tag: "Servizi segreti · DIS",
+    id: 'pm_intelligence_leak', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Servizi segreti · Scandalo",
     title: "Dossieraggio e Fughe di Notizie Istituzionali",
-    body: "Una fuga di notizie riservate rivela intercettazioni su nomine pubbliche e appalti militari. L'opposizione grida allo scandalo di Stato.",
+    body: "Una fuga di notizie rivela intercettazioni su nomine pubbliche e appalti. L'opposizione chiede risposte immediate.",
     c: [
-      { l: "Istituisci una commissione d'inchiesta indipendente e rimuovi i vertici dei servizi", d: "Prestigio Etico +8% · Trasparenza +10% · Tensione con gli Apparati", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.militaryLoyalty=Math.max(15,(g.militaryLoyalty||30)-4); } },
-      { l: "Derubrica le carte a 'fango mediatico strumentale' e fai quadrato", d: "Stabilità di Facciata +4% · Opposizione all'Attacco e Sondaggi -1.0%", f: (g) => { g.govStability=Math.min(100,g.govStability+4); applyPersistentPollDelta(g,g.playerPartyId,-0.9); } }
+      { l: "Apri un'indagine indipendente e rimuovi i vertici coinvolti", d: "Reputazione +2 · Fedeltà apparati -4%", f: (g, h) => { h.rep(2, 'Trasparenza sullo scandalo intercettazioni'); g.militaryLoyalty = Math.max(15, (g.militaryLoyalty || 30) - 4); } },
+      { l: "Minimizza le carte e fai quadrato sui vertici", d: (ctx) => `Stabilità +3% · Reputazione -8${ctx.hasParty ? ' · Sondaggi -0.8%' : ''}`, f: (g, h) => { g.govStability = Math.min(100, g.govStability + 3); h.rep(-8, 'Copertura dello scandalo intercettazioni'); h.poll(-0.8); } }
     ]
   },
   {
-    id: 'pm_g7_summit', role: 'pm', tag: "Summit internazionale · G7",
+    id: 'pm_g7_summit', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Summit internazionale · G7",
     title: "L'Italia al Centro del Vertice dei Grandi",
-    body: "L'Italia ospita il vertice dei leader mondiali. Sei chiamato a mediare un accordo storico sulle catene di fornitura e la transizione energetica.",
+    body: "L'Italia ospita il vertice dei leader mondiali su catene di fornitura e transizione energetica.",
     c: [
-      { l: "Conduci la mediazione tra USA e UE siglando la 'Dichiarazione di Roma'", d: "Prestigio estero +14% · Credibilità Paese +10% · Spread -15pt", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); g.spread=Math.max(60,g.spread-15); } },
-      { l: "Privilegia l'accordo bilaterale sul Piano Mattei per l'energia dal Mediterraneo", d: "Sicurezza Energetica +10% · Prestigio Nazionale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Conduci la mediazione tra USA e UE siglando la dichiarazione finale", d: "Reputazione +3 · Spread -12pt", f: (g, h) => { h.rep(3, 'Mediazione al vertice G7'); g.spread = Math.max(60, g.spread - 12); h.compass(0.02, -0.04, 'Cooperazione multilaterale al G7'); } },
+      { l: "Punta sugli accordi bilaterali per l'energia nel Mediterraneo", d: "Reputazione +2 · Spread -5pt", f: (g, h) => { h.rep(2, 'Accordi energetici mediterranei al G7'); g.spread = Math.max(60, g.spread - 5); } }
     ]
   },
   {
-    id: 'min_rgs_clash', role: 'minister', tag: "Il tuo ministero · Scontro col MEF",
-    title: "La Ragioneria Generale Blocca la Tua Riforma",
-    body: "La Ragioneria Generale dello Stato ha espresso parere negativo di copertura finanziaria sul tuo decreto ministeriale di punta.",
-    c: [
-      { l: "Vai allo scontro frontale col Ministro dell'Economia in governo", d: "Autorità Ministeriale +10% · Prestigio +5% · attrito col MEF", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } },
-      { l: "Rimodula la spesa trovando coperture interne al tuo dicastero", d: "Efficienza Ministeriale +8% · Decreto Approvato senza deficit", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
-    ]
-  },
-  {
-    id: 'min_question_time', role: 'minister', tag: "Camera dei deputati · Question time",
-    title: "Agguato dell'Opposizione in Aula",
-    body: "L'opposizione presenta un'interrogazione urgente su presunte irregolarità nelle consulenze esterne del tuo ministero.",
-    c: [
-      { l: "Rispondi punto su punto con dati tecnici in diretta televisiva", d: "Competenza Percepita +8% · Prestigio +6% · Polemica Chiusa", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
-      { l: "Attacca politicamente l'opposizione accusandola di sciacallaggio", d: "Entusiasmo della Base di Partito +8% · Critica dei Moderati", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
-    ]
-  },
-  {
-    id: 'min_foreign_counterpart', role: 'minister', tag: "Diplomazia di settore · BRUXELLES",
-    title: "Accordo Bilaterale con il Tuo Omologo Europeo",
-    body: "Il ministro del principale Paese partner europeo propone un'alleanza strategica sui fondi UE dedicati al tuo settore.",
-    c: [
-      { l: "Sigla il protocollo congiunto portando fondi europei all'Italia", d: "Prestigio Ministeriale +10% · Finanziamenti +€ 600M", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Chiedi più tempo per tutelare gli standard delle imprese italiane", d: "Consenso Imprese Locali +8% · Profilo Sovranista Rinforzato", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+5); } }
-    ]
-  },
-  {
-    id: 'min_crisis_table', role: 'minister', tag: "Tavolo di crisi · MINISTERO",
-    title: "Vertice Sindacale su una Crisi Aziendale Strategica",
-    body: "Una multinazionale annuncia la chiusura di due stabilimenti e 2.500 licenziamenti. I lavoratori presidiano il tuo ministero.",
-    c: [
-      { l: "Trova un nuovo acquirente industriale offrendo incentivi mirati", d: "Posti Salvi · Prestigio Personale +12% · Consenso Lavoratori +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Attiva gli ammortizzatori sociali d'urgenza e proroga la cassa integrazione", d: "Tregua Sociale Garantita · Costo Pubblico +€ 150M", f: (g) => { g.budget.deficit=+(g.budget.deficit+0.05).toFixed(2); } }
-    ]
-  },
-  {
-    id: 'min_reform_bill', role: 'minister', tag: "Gazzetta ufficiale · DECRETO",
-    title: "Firma del Decreto Ministeriale di Semplificazione",
-    body: "Hai pronto un testo che taglia decine di adempimenti burocratici nel tuo settore di competenza. Le categorie plaudono.",
-    c: [
-      { l: "Promulga il testo e lancia una campagna informativa nazionale", d: "Prestigio +8% · Gradimento Categorie Produttive +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Condividi il merito con i parlamentari della commissione competente", d: "Rapporti col Parlamento +8% · Soddisfazione Maggioranza +6%", f: (g) => { g.govStability=Math.min(100,g.govStability+4); } }
-    ]
-  },
-  {
-    id: 'pres_art74_veto', role: 'president_rep', tag: "Colle del quirinale · Art. 74 cost.",
-    title: "Decreto Controverso con Dubbi di Costituzionalità",
-    body: "Il Parlamento approva in via definitiva una legge con evidenti profili di incostituzionalità e carenza di copertura finanziaria (Art. 81 Cost.).",
-    c: [
-      { l: "Rinvio alle Camere con messaggio motivato di incostituzionalità", d: "Prestigio Morale e Garanzia Costituzionale +12% · Tensione col Governo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,g.president.trust+10); } },
-      { l: "Promulga la legge accompagnandola con una lettera di rilievi interpretativi", d: "Evita lo scontro frontale col Governo · Stabilità Istituzionale mantenuta", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
-    ]
-  },
-  {
-    id: 'pres_csm_clash', role: 'president_rep', tag: "Palazzo dei marescialli · CSM",
-    title: "Scontro Magistratura-Governo al Plenum del CSM",
-    body: "In qualità di Premier Superiore della Magistratura, devi presiedere un plenum infuocato dopo duri attacchi del Guardasigilli ai giudici.",
-    c: [
-      { l: "Pronuncia un discorso solenne in difesa dell'indipendenza della Magistratura", d: "Plauso delle Toghe · Prestigio Istituzionale +10% · Raffreddamento Tensioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
-      { l: "Esorta entrambe le parti alla leale collaborazione tra poteri dello Stato", d: "Equidistanza Super Partes Riconosciuta · Fiducia Cittadini +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.president.trust=Math.min(100,g.president.trust+6); } }
-    ]
-  },
-  {
-    id: 'pres_life_senator', role: 'president_rep', tag: "Colle del quirinale · Art. 59 cost.",
-    title: "Nomina di un Senatore a Vita per Altissimi Meriti",
-    body: "Si è liberato un seggio di Senatore a Vita. Hai la facoltà costituzionale di nominare un cittadino che ha illustrato la Patria per altissimi meriti.",
-    c: [
-      { l: "Nomina un illustre scienziato e ricercatore di fama mondiale", d: "Plauso Unanime della Società Civile · Prestigio della Repubblica +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.president.trust=Math.min(100,g.president.trust+8); } },
-      { l: "Nomina un decano dell'economia e della finanza pubblica", d: "Rassicurazione dei Mercati Finanziari · Spread -10pt", f: (g) => { g.spread=Math.max(60,g.spread-10); g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
-    ]
-  },
-  {
-    id: 'pres_state_visit', role: 'president_rep', tag: "Diplomazia di stato · Visita ufficiale",
-    title: "Visita di Stato e Ricevimento al Quirinale",
-    body: "Accogli al Quirinale il Presidente degli Stati Uniti e i leader europei per un solenne vertice di cooperazione e sicurezza.",
-    c: [
-      { l: "Riafferma l'ancoraggio atlantico ed europeo con una storica prolusione", d: "Prestigio estero +12% · Consenso delle Cancellerie Occidentali", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Poni l'accento sulla pace nel Mediterraneo e la cooperazione culturale", d: "Prestigio Umanitario +10% · Accoglienza Entusiasta della Stampa", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
-    ]
-  },
-  {
-    id: 'pres_gov_crisis_consult', role: 'president_rep', tag: "QUIRINALE · Studio alla vetrata",
-    title: "Consultazioni per la Risoluzione della Crisi",
-    body: "Il Governo si è dimesso e i partiti sono divisi. Salgono al Quirinale le delegazioni di tutti i gruppi parlamentari per le consultazioni.",
-    c: [
-      { l: "Affida un mandato esplorativo al Presidente del Senato per verificare una maggioranza politica", d: "Procedura Istituzionale Impeccabile · Prestigio +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Indirizza i partiti verso un Governo Istituzionale di Salvezza Nazionale", d: "Fiducia dei Mercati · Spread -20pt · Prestigio Colle +10%", f: (g) => { g.spread=Math.max(60,g.spread-20); g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
-    ]
-  },
-  {
-    id: 'ind_editorial_debate', role: 'ind', tag: "Corriere della sera · EDITORIALE",
-    title: "Il Tuo Editoriale di Prima Pagina Infiamma il Dibattito",
-    body: "Il principale quotidiano italiano pubblica in prima pagina la tua analisi sullo stato del Paese. Tutti i telegiornali riprendono le tue tesi.",
-    c: [
-      { l: "Rincara la dose con un manifesto civico per le riforme e la trasparenza", d: "Prestigio +12% · Gradimento Popolare +10% · Notorietà alle Stelle", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Mantieni un profilo distaccato ed equidistante da tutti i partiti", d: "Autorevolezza Super Partes +10% · Riconoscimento Istituzionale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
-    ]
-  },
-  {
-    id: 'ind_referendum_committee', role: 'ind', tag: "Società civile · Comitato promotore",
-    title: "Offerta di Presidenza del Comitato Referendario",
-    body: "Un vasto cartello di associazioni, costituzionalisti e sindacati ti chiede di guidare come figura di garanzia la campagna per un referendum nazionale.",
-    c: [
-      { l: "Accetta la presidenza guidando la mobilitazione pubblica", d: "Prestigio +14% · Visibilità Mediatica Enorme · Consenso Cittadini +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Declina cortesemente per tutelare la tua indipendenza assoluta", d: "Reputazione di Imparzialità Rafforzata · Rispetto delle Istituzioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
-    ]
-  },
-  {
-    id: 'ind_cernobbio_speech', role: 'ind', tag: "Forum ambrosetti di cernobbio",
-    title: "Keynote Speech davanti a Imprenditori e Capi di Stato",
-    body: "Sei il relatore d'onore a Villa d'Este. La platea dei grandi industriali e banchieri internazionali ascolta la tua visione economica per l'Italia.",
-    c: [
-      { l: "Proponi un patto per la produttività, il merito e la riduzione del debito", d: "Plauso di Confindustria e Mercati · Prestigio Economico +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Fustiga la rendita finanziaria chiedendo salari equi e investimenti sui giovani", d: "Entusiasmo della Società Civile · Prestigio Popolare +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
-    ]
-  },
-  {
-    id: 'ind_court_by_coalitions', role: 'ind', tag: "Retroscena politici · Sirene elettorali",
-    title: "I Leader di Coalizione Ti Offrono una Candidatura",
-    body: "In vista dei prossimi passaggi elettorali, sia il polo di governo che l'opposizione ti sondano per guidare una lista civica di alto profilo.",
-    c: [
-      { l: "Ribadisci la tua autonomia: 'La mia voce resta libera e indipendente'", d: "Prestigio Etico +10% · Ruolo di Garante Riconosciuto da Tutti", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Dichiara disponibilità a un impegno pubblico solo per Governi di Alto Profilo", d: "Profilo da Premier Tecnico / Riserva della Repubblica Sbloccato (+12%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
-    ]
-  },
-  {
-    id: 'ind_tv_talk_clash', role: 'ind', tag: "Prima serata TV · DIMARTEDÌ",
-    title: "Duello Televisivo in Prima Serata: Record di Ascolti",
-    body: "Ospite d'onore in prima serata televisiva, smonti punto su punto le promesse irrealizzabili della classe politica con numeri inoppugnabili.",
-    c: [
-      { l: "Difendi con passione i diritti dei cittadini comuni e dei contribuenti onesti", d: "Popolarità +15% · Consenso di Massa +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } },
-      { l: "Spiega con rigore scientifico il piano per rilanciare la sanità e la scuola", d: "Prestigio Tecnico +12% · Riconoscimento degli Esperti", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
-    ]
-  },
-  {
-    id: 'ind_bestseller_book', role: 'ind', tag: "Editoria & cultura · BESTSELLER",
-    title: "Il Tuo Libro Balza al Primo Posto delle Vendite Nazionali",
-    body: "Il tuo saggio-denuncia sul futuro dell'Italia vende oltre 100.000 copie nelle prime tre settimane, diventando il caso culturale dell'anno.",
-    c: [
-      { l: "Gira l'Italia in un tour di presentazioni affollate nei teatri", d: "Rete Civica sul Territorio Fortissima · Prestigio +12% · Risorse Personali +€ 30k", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.funds=Math.round((g.funds||0)+30); } },
-      { l: "Destina tutti i proventi a borse di studio per giovani ricercatori", d: "Ammirazione Nazionale Straordinaria · Prestigio Morale +15%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } }
-    ]
-  },
-  {
-    id: 'opp_no_confidence_motion', role: 'opp', tag: "Aula di montecitorio · MOZIONE",
-    title: "Mozione di Sfiducia Individuale a un Ministro Chiave",
-    body: "Un grave conflitto d'interessi travolge un ministro del Governo. Hai raccolto le firme per depositare la mozione di sfiducia.",
-    c: [
-      { l: "Guida l'attacco parlamentare chiedendo le dimissioni immediate", d: "Prestigio Opposizione +10% · Stabilità del Governo -8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.max(10,g.govStability-8); } },
-      { l: "Cerca la sponda dei franchi tiratori della maggioranza per affondare il ministro", d: "Tensione Massima nella Maggioranza · Stabilità -12% · Rischio Boomerang se respinta", f: (g) => { g.govStability=Math.max(10,g.govStability-12); } },
-      { l: "Ritira la mozione in cambio di una riforma bipartisan sulle regole di trasparenza", d: "Opposizione Costruttiva: Prestigio Istituzionale +10% · Stabilità +4%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.min(100,g.govStability+4); } }
-    ]
-  },
-  {
-    id: 'opp_mass_rally', role: 'opp', tag: "Piazza del popolo · MANIFESTAZIONE",
-    title: "Grande Manifestazione Nazionale dell'Opposizione",
-    body: "Centomila cittadini riempiono la piazza a Roma contro i decreti del Governo. Prendi la parola dal palco tra bandiere e applausi.",
-    c: [
-      { l: "Lancia una sfida elettorale diretta al Governo invocando le urne", d: "Mobilitazione della Base +12% · Sondaggi Partito +1.8% · Rivolta +5%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.revoltRisk=Math.min(100,g.revoltRisk+5); applyPersistentPollDelta(g,g.playerPartyId,1.4); } },
-      { l: "Presenta una piattaforma di governo alternativa seria e credibile", d: "Credibilità Istituzionale +10% · Attrazione Elettori Moderati +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+6); applyPersistentPollDelta(g,g.playerPartyId,0.7); } }
-    ]
-  },
-  {
-    id: 'opp_shadow_cabinet', role: 'opp', tag: "Stati generali · OPPOSIZIONI",
-    title: "Cantiere per il Patto di Alternativa di Governo",
-    body: "I leader delle opposizioni si riuniscono per superare i rancori del passato e costruire una coalizione competitiva per le prossime elezioni.",
-    c: [
-      { l: "Proponiti come federatore della coalizione con un programma comune", d: "Prestigio da Leader del Polo +12% · Relazioni con gli Alleati d'Opposizione +15", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Mantieni l'identità autonoma del tuo partito senza farti imbrigliare", d: "Identità Partitica Blindata · Fedeltà della Base +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
-    ]
-  },
-  {
-    id: 'opp_filibuster_battle', role: 'opp', tag: "Notturna alla camera · OSTRUZIONISMO",
-    title: "Maratona Ostruzionistica sul Decreto Blindato",
-    body: "Il Governo vuole far passare un decreto liberticida prima della pausa estiva. I tuoi deputati occupano i banchi e intervengono a oltranza tutta la notte.",
-    c: [
-      { l: "Mantieni l'ostruzionismo fino all'esaurimento dei tempi di legge", d: "Governo Costretto a Trattare Modifiche · Prestigio Parlamentare +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.max(10,g.govStability-6); } },
-      { l: "Negozia un pacchetto di emendamenti qualificanti in cambio della fine dei lavori", d: "Vittoria Concreta di Merito · Prestigio Riformista +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
-    ]
-  },
-  {
-    id: 'pmem_congress_challenge', role: 'party_member', tag: "Congresso nazionale · ASSISE",
-    title: "Resa dei Conti Congressuale tra le Correnti",
-    body: "L'ala minoritaria del partito presenta una mozione alternativa alla tua segreteria, criticando la linea strategica e la gestione del potere.",
-    c: [
-      { l: "Accetta la sfida a viso aperto con un discorso di fuoco ai delegati", d: "Vittoria Congressuale Netta · Leadership Blindata (+10%) · Minori Fuori Gioco", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Tratta un accordo unitario integrando la minoranza nella segreteria nazionale", d: "Unità Interna Salvata · Soddisfazione Correnti +14% · Rischio Scissione Azzerato", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
-    ]
-  },
-  {
-    id: 'pmem_territorial_tour', role: 'party_member', tag: "TERRITORIO · Campagna D'ASCOLTO",
-    title: "Viaggio tra i Circoli e le Sezioni sul Territorio",
-    body: "I militanti chiedono più presenza sui territori per contrastare il distacco tra la base e i vertici romani.",
-    c: [
-      { l: "Organizza una serie di assemblee aperte in 10 regioni in due settimane", d: "Entusiasmo della Base +12% · Forza Organizzativa Partito +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Lancia una consultazione digitale tra tutti gli iscritti sulle priorità programmatiche", d: "Coinvolgimento Iscritti +10% · Modernizzazione Partito +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
-    ]
-  },
-  {
-    id: 'ex_memoirs_impact', role: 'exile', tag: "Londra & parigi · Memorie DALL'ESILIO",
-    title: "Pubblicazione delle Memorie Politiche all'Estero",
-    body: "Dall'esilio all'estero pubblichi un memoriale clamoroso che svela i retroscena della congiura politica che ti ha estromesso dalla scena nazionale.",
-    c: [
-      { l: "Rilascia un'intervista esclusiva a BBC e Le Monde denunciando il regime", d: "Prestigio estero +14% · Imbarazzo per il Governo Italiano", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Inizia a costruire una rete di contatti con diplomatici per preparare il rientro", d: "Pressioni Diplomatiche sul Governo · Possibilità di Rientro +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
-    ]
-  },
-  {
-    id: 'ex_strasbourg_appeal', role: 'exile', tag: "Corte di strasburgo · Diritti umani",
-    title: "Ricorso Accolto dalla Corte Europea",
-    body: "La Corte dei Diritti Umani di Strasburgo dichiara illegittimi i provvedimenti punitivi emessi nei tuoi confronti.",
-    c: [
-      { l: "Chiedi il ripristino immediato di tutti i tuoi diritti civili e politici", d: "Vittoria Legale Storica · Prestigio +16% · Ritorno in Patria Vicino", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+16); } },
-      { l: "Usa la sentenza per isolare politicamente i tuoi rivali al Governo", d: "Forte Danno Reputazionale per i Tuoi Oppositori", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
-    ]
-  },
-  {
-    id: 'pm_bank_stability', role: 'pm', tag: "Palazzo chigi · Stabilità finanziaria",
+    id: 'pm_bank_stability', role: 'pm', roles: ['pm'], req: (ctx) => ctx.isPM && !ctx.isPresident,
+    tag: "Palazzo Chigi · Stabilità finanziaria",
     title: "Banca Regionale in Crisi di Liquidità",
     body: "Un istituto di credito di medie dimensioni rischia il default a causa di sofferenze creditizie. Bankitalia chiede un intervento urgente di garanzia pubblica.",
     c: [
-      { l: "Vara un decreto salva-risparmiatori con garanzia statale", d: "Tutela Depositi · Panico Sventato · Deficit +0.1%", f: (g) => { g.fiscalAdjustment=+((g.fiscalAdjustment||0)+0.1).toFixed(2); g.budget.deficit=+(g.budget.deficit+0.1).toFixed(1); g.spread=Math.max(65,g.spread-5); } },
-      { l: "Lascia che scatti il bail-in europeo a carico di azionisti e obbligazionisti", d: "Nessun Debito Pubblico · Proteste dei Risparmiatori e Sondaggi -1%", f: (g) => { g.revoltRisk=Math.min(100,g.revoltRisk+4); applyPersistentPollDelta(g,g.playerPartyId,-0.9); } }
+      { l: "Vara un decreto salva-risparmiatori con garanzia statale", d: "Deficit +0.1% · Spread -5pt · Reputazione +1", f: (g, h) => { g.fiscalAdjustment = +((g.fiscalAdjustment || 0) + 0.1).toFixed(2); g.budget.deficit = +(g.budget.deficit + 0.1).toFixed(1); g.spread = Math.max(65, g.spread - 5); h.rep(1, 'Garanzia pubblica salva-risparmiatori'); h.compass(-0.03, 0, 'Intervento pubblico su crisi bancaria'); } },
+      { l: "Lascia scattare il bail-in europeo a carico di azionisti e obbligazionisti", d: (ctx) => `Rischio rivolta +4%${ctx.hasParty ? ' · Sondaggi -0.9%' : ''}`, f: (g, h) => { g.revoltRisk = Math.min(100, g.revoltRisk + 4); h.poll(-0.9); h.compass(0.04, -0.02, 'Applicazione del bail-in bancario'); } }
+    ]
+  },
+
+  // ===================== MINISTRO (8) =====================
+  {
+    id: 'min_rgs_clash', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Il tuo ministero · Scontro col MEF",
+    title: "La Ragioneria Generale Blocca il Tuo Decreto",
+    body: "La Ragioneria Generale dello Stato esprime parere negativo di copertura finanziaria sul tuo provvedimento di punta.",
+    c: [
+      { l: "Insisti sul testo chiedendo un confronto in Consiglio dei Ministri", d: "Reputazione +1 · Stabilità -4%", f: (g, h) => { h.rep(1, 'Difesa del decreto ministeriale'); g.govStability = Math.max(15, g.govStability - 4); } },
+      { l: "Rimodula la spesa con coperture interne al dicastero", d: "Reputazione +2 · Deficit invariato", f: (g, h) => { h.rep(2, 'Coperture interne trovate dal ministero'); h.compass(0.04, 0, 'Disciplina di bilancio al ministero'); } }
     ]
   },
   {
-    id: 'pm_referendum_gamble', role: 'pm', tag: "Palazzo chigi · Sfida politica",
-    title: "La Scommessa Referendaria sulle Riforme",
-    body: "La riforma costituzionale del Governo è approdata alle urne referendarie. I consiglieri discutono se personalizzare la campagna legando il destino dell'esecutivo all'esito del voto.",
+    id: 'min_question_time', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Camera dei deputati · Question time",
+    title: "Interrogazione Urgente sul Tuo Ministero",
+    body: "L'opposizione presenta un'interrogazione urgente sulle consulenze esterne affidate dal tuo dicastero.",
     c: [
-      { l: "Personalizza la sfida: 'Se vince il NO, mi dimetto il giorno dopo'", d: "Mobilitazione Massima · se vinci Prestigio +20% · se perdi Crisi di Governo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Mantieni il referendum sul piano tecnico-istituzionale senza legarvi la permanenza a Chigi", d: "Rischio Politico Neutralizzato · Dibattito Sereno", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+4); } }
+      { l: "Rispondi punto su punto con dati e delibere in Aula", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Risposta tecnica al Question time'); } },
+      { l: "Contrattacca politicamente accusando l'opposizione", d: (ctx) => `Reputazione +1${ctx.hasParty ? ' · Forza corrente +3%' : ''}`, f: (g, h) => { h.rep(1, 'Scontro al Question time'); h.support(3); } }
     ]
   },
   {
-    id: 'min_procurement_scandal', role: 'minister', tag: "ANTICORRUZIONE · Appalti pubblici",
-    title: "Sospetto di Turbativa d'Asta in una Direzione Generale",
-    body: "L'ANAC invia una segnalazione su un bando milionario gestito da un alto dirigente del tuo ministero. La stampa prepara l'inchiesta.",
+    id: 'min_foreign_counterpart', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Diplomazia di settore · Bruxelles",
+    title: "Accordo Bilaterale col Tuo Omologo Europeo",
+    body: "Un partner europeo propone un'intesa operativa sui fondi UE dedicati al tuo settore.",
     c: [
-      { l: "Revoca il bando in autotutela e solleva il dirigente", d: "Trasparenza Riconosciuta · Prestigio Etico +10% · Stop Infiltrazioni", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Attendi gli esiti formali delle indagini giudiziarie prima di agire", d: "Continuità Amministrativa Garantita · Attacco dei Media", f: (g) => { g.leader.prestige=Math.max(10,g.leader.prestige-4); } }
+      { l: "Firma il protocollo congiunto sui fondi europei", d: "Reputazione +2 · Spread -4pt", f: (g, h) => { h.rep(2, 'Intesa europea di settore'); g.spread = Math.max(60, g.spread - 4); h.compass(0.02, -0.04, 'Cooperazione europea di settore'); } },
+      { l: "Chiedi più tempo per rinegoziare gli standard nazionali", d: "Reputazione +1", f: (g, h) => { h.rep(1, 'Tutela filiere nazionali a Bruxelles'); h.compass(-0.02, 0.04, 'Difesa standard nazionali'); } }
     ]
   },
   {
-    id: 'min_budget_bonus', role: 'minister', tag: "Il tuo ministero · RENDICONTO",
-    title: "Efficienza di Spesa: Tesoretto Risparmiato",
-    body: "Una razionalizzazione dei contratti di fornitura del tuo ministero ha generato 180 milioni di euro di risparmi non previsti a bilancio.",
+    id: 'min_crisis_table', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Tavolo di crisi · Ministero",
+    title: "Vertice su una Crisi Aziendale Strategica",
+    body: "Un gruppo industriale annuncia la chiusura di due stabilimenti e 2.500 esuberi. I sindacati chiedono un tavolo immediato.",
     c: [
-      { l: "Reinvesti subito i fondi nel potenziamento dei servizi e personale del ministero", d: "Efficienza dei Servizi +12% · Gradimento Utenti +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Restituisci i risparmi al MEF per ridurre il debito pubblico nazionale", d: "Elogio del Ministro dell'Economia · Prestigio Istituzionale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.budget.deficit=Math.max(0,+(g.budget.deficit-0.05).toFixed(2)); } }
+      { l: "Cerca un nuovo acquirente con incentivi mirati", d: "Reputazione +3 · Deficit +0.05%", f: (g, h) => { h.rep(3, 'Salvataggio industriale al ministero'); g.budget.deficit = +(g.budget.deficit + 0.05).toFixed(2); } },
+      { l: "Proroga subito la cassa integrazione straordinaria", d: "Reputazione +1 · Deficit +0.05% · Rischio rivolta -2%", f: (g, h) => { h.rep(1, 'Ammortizzatori sociali d\'urgenza'); g.budget.deficit = +(g.budget.deficit + 0.05).toFixed(2); g.revoltRisk = Math.max(0, g.revoltRisk - 2); h.compass(-0.04, 0, 'Intervento sociale sulla crisi aziendale'); } }
     ]
   },
   {
-    id: 'min_territory_inauguration', role: 'minister', tag: "Opere pubbliche · INAUGURAZIONE",
-    title: "Taglio del Nastro per una Grande Infrastruttura",
-    body: "Viene completata in anticipo sui tempi un'opera pubblica strategica promossa dal tuo dicastero. Tutta la stampa locale e nazionale è presente.",
+    id: 'min_reform_bill', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Gazzetta ufficiale · Decreto",
+    title: "Firma di un Decreto di Semplificazione",
+    body: "È pronto un testo che riduce gli adempimenti burocratici nel tuo settore di competenza.",
     c: [
-      { l: "Inaugura l'opera sottolineando l'eccellenza del lavoro italiano", d: "Prestigio +10% · Consenso Popolare Locale +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Ringrazia i lavoratori e le imprese dedicando l'opera alle future generazioni", d: "Profilo da Statista Consolidato · Stima Trasversale +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Firma subito il decreto rivendicandone il merito", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Decreto di semplificazione ministeriale'); h.compass(0.03, 0, 'Semplificazione amministrativa'); } },
+      { l: "Coinvolgi la commissione parlamentare sul testo finale", d: "Stabilità +4% · Reputazione +1", f: (g, h) => { g.govStability = Math.min(100, g.govStability + 4); h.rep(1, 'Condivisione in commissione'); } }
     ]
   },
   {
-    id: 'pres_new_year_speech', role: 'president_rep', tag: "QUIRINALE · Discorso di fine anno",
-    title: "Messaggio di Fine Anno agli Italiani a Reti Unificate",
-    body: "La sera del 31 dicembre parli alla Nazione. Dieci milioni di famiglie italiane sono collegate in diretta televisiva per ascoltare il tuo messaggio.",
+    id: 'min_procurement_scandal', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Anticorruzione · Appalti pubblici",
+    title: "Sospetto di Turbativa d'Asta nel Dicastero",
+    body: "L'ANAC segnala anomalie su un bando gestito da un dirigente del tuo ministero. La stampa prepara l'inchiesta.",
     c: [
-      { l: "Poni al centro la coesione sociale, la difesa dei deboli e la speranza dei giovani", d: "Fiducia Popolare al Quirinale +14% · Unità della Repubblica Consolidata", f: (g) => { g.president.trust=Math.min(100,g.president.trust+10); g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Fai un richiamo severo alla classe politica sulla responsabilità e il debito", d: "Monito Storico ai Partiti · Autorevolezza Morale Super Partes +15%", f: (g) => { g.president.trust=Math.min(100,g.president.trust+12); g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Revoca il bando in autotutela e solleva il dirigente", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Revoca bando per trasparenza'); } },
+      { l: "Attendi l'esito delle indagini prima di intervenire", d: (ctx) => `Reputazione -8${ctx.hasParty ? ' · Sondaggi -0.5%' : ''}`, f: (g, h) => { h.rep(-8, 'Inerzia sullo scandalo appalti'); h.poll(-0.5); } }
     ]
   },
   {
-    id: 'pres_constitutional_reform', role: 'president_rep', tag: "QUIRINALE · Equilibrio dei poteri",
-    title: "Progetto di Riforma Costituzionale sul Premierato",
-    body: "Il Governo avanza una proposta di riforma che tocca le prerogative presidenziali di nomina e scioglimento. I giuristi attendono un tuo segnale.",
+    id: 'min_budget_bonus', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Il tuo ministero · Rendiconto",
+    title: "Risparmi di Spesa nel Dicastero",
+    body: "Una revisione dei contratti di fornitura ha liberato 180 milioni di euro non previsti.",
     c: [
-      { l: "Richiama pubblicamente al rispetto della Costituzione e del bilanciamento tra poteri", d: "Difesa delle Prerogative del Colle · Prestigio della Consulta +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,g.president.trust+10); } },
-      { l: "Ribadisci la sovranità del Parlamento pur raccomandando massima cautela istituzionale", d: "Nessuna Invasione di Campo · Saggezza Istituzionale Esemplare", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Reinvesti i fondi nei servizi del ministero", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Potenziamento servizi ministeriali'); h.compass(-0.03, 0, 'Reinvestimento in servizi pubblici'); } },
+      { l: "Restituisci i risparmi al MEF per ridurre il deficit", d: "Reputazione +2 · Deficit -0.05%", f: (g, h) => { h.rep(2, 'Restituzione risparmi al MEF'); g.budget.deficit = Math.max(0, +(g.budget.deficit - 0.05).toFixed(2)); h.compass(0.04, 0, 'Riduzione deficit ministeriale'); } }
     ]
   },
   {
-    id: 'ind_academic_lecture', role: 'ind', tag: "Ateneo accademico · Lectio magistralis",
-    title: "Lectio Magistralis all'Università Bocconi / Sapienza",
-    body: "Invitato a tenere la prolusione accademica inaugurale davanti a mille studenti e docenti internazionali, affronti le sfide dell'Italia nel 2030.",
+    id: 'min_territory_inauguration', role: 'minister', roles: ['minister'], req: (ctx) => ctx.isMinister,
+    tag: "Opere pubbliche · Inaugurazione",
+    title: "Completamento di un'Opera Strategica",
+    body: "Viene ultimata in anticipo un'opera pubblica seguita dal tuo dicastero.",
     c: [
-      { l: "Ispira i giovani laureati esortandoli a restare in Italia e lottare per il merito", d: "Entusiasmo della Comunità Accademica · Prestigio Intellettuale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } },
-      { l: "Presenta un piano di defiscalizzazione totale per i brevetti e le startup giovanili", d: "Attenzione di Startup e Fondi di Venture Capital · Credibilità +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Inaugura l'opera sottolineando il lavoro del dicastero", d: (ctx) => `Reputazione +2${ctx.hasParty ? ' · Sondaggi +0.2%' : ''}`, f: (g, h) => { h.rep(2, 'Inaugurazione opera pubblica'); h.poll(0.2); } },
+      { l: "Ringrazia i tecnici e le imprese in una nota sobria", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Profilo sobrio all\'inaugurazione'); } }
+    ]
+  },
+
+  // ===================== PRESIDENTE DELLA REPUBBLICA (6) =====================
+  {
+    id: 'pres_art74_veto', role: 'president_rep', roles: ['president_rep'], req: (ctx) => ctx.isPresident,
+    tag: "Colle del Quirinale · Art. 74 Cost.",
+    title: "Legge con Dubbi di Costituzionalità",
+    body: "Il Parlamento approva in via definitiva una legge con profili critici di copertura finanziaria e compatibilità costituzionale.",
+    c: [
+      { l: "Rinvia la legge alle Camere con messaggio motivato", d: "Reputazione +3 · Fiducia Quirinale +6% · Stabilità -4%", f: (g, h) => { h.rep(3, 'Rinvio alle Camere'); g.president.trust = Math.min(100, g.president.trust + 6); g.govStability = Math.max(15, g.govStability - 4); } },
+      { l: "Promulga con lettera di rilievi al Parlamento", d: "Reputazione +1 · Stabilità invariata", f: (g, h) => { h.rep(1, 'Promulgazione con rilievi'); } }
     ]
   },
   {
-    id: 'ind_petition_success', role: 'ind', tag: "Campagna digitale · PETIZIONE",
-    title: "Un Milione di Firme per la Tua Iniziativa Civica",
-    body: "La campagna civica lanciata dalla tua associazione per la tutela del patrimonio naturale raggiunge un milione di sottoscrizioni online in 10 giorni.",
+    id: 'pres_csm_clash', role: 'president_rep', roles: ['president_rep'], req: (ctx) => ctx.isPresident,
+    tag: "Palazzo dei Marescialli · CSM",
+    title: "Scontro Magistratura-Governo al CSM",
+    body: "Presiedi un plenum teso dopo duri attacchi del Governo ad alcune decisioni giudiziarie.",
     c: [
-      { l: "Deposita solennemente le firme a Montecitorio chiedendo una legge d'iniziativa popolare", d: "Trionfo della Cittadinanza Attiva · Prestigio Civico +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Trasforma il comitato in un think-tank permanente di controllo civico", d: "Struttura Civica Consolidata · Riconoscimento Internazionale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Difendi apertamente l'autonomia della Magistratura", d: "Reputazione +2 · Fiducia Quirinale +5%", f: (g, h) => { h.rep(2, 'Difesa autonomia della Magistratura'); g.president.trust = Math.min(100, g.president.trust + 5); } },
+      { l: "Richiama entrambe le parti alla leale collaborazione", d: "Reputazione +2 · Fiducia Quirinale +4%", f: (g, h) => { h.rep(2, 'Equilibrio istituzionale al CSM'); g.president.trust = Math.min(100, g.president.trust + 4); } }
     ]
   },
   {
-    id: 'ind_foreign_thinktank', role: 'ind', tag: "Geopolitica globale · DAVOS",
-    title: "Invitato al World Economic Forum di Davos",
-    body: "Sei invitato come personalità indipendente al summit mondiale di Davos per discutere di sostenibilità del debito sovrano e intelligenza artificiale.",
+    id: 'pres_state_visit', role: 'president_rep', roles: ['president_rep'], req: (ctx) => ctx.isPresident,
+    tag: "Diplomazia di Stato · Visita ufficiale",
+    title: "Visita di Stato al Quirinale",
+    body: "Accogli al Quirinale capi di Stato alleati per un vertice di cooperazione e sicurezza.",
     c: [
-      { l: "Rappresenta le istanze della manifattura e della cultura mediterranea", d: "Prestigio estero +12% · Stima dei Grandi Leader Mondiali", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Denuncia i rischi dell'oligopolio delle Big Tech sui mercati europei", d: "Leadership nel Dibattito sui Diritti Digitali · Notorietà Globale +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Ribadisci l'ancoraggio europeo e atlantico", d: "Reputazione +2 · Spread -4pt", f: (g, h) => { h.rep(2, 'Visita di Stato al Quirinale'); g.spread = Math.max(60, g.spread - 4); } },
+      { l: "Richiama il dialogo e la pace nel Mediterraneo", d: "Reputazione +2 · Fiducia Quirinale +3%", f: (g, h) => { h.rep(2, 'Appello al dialogo nel Mediterraneo'); g.president.trust = Math.min(100, g.president.trust + 3); } }
     ]
   },
   {
-    id: 'ind_nobel_nomination', role: 'ind', tag: "Società civile · RICONOSCIMENTO",
-    title: "Candidatura a un Prestigioso Premio Internazionale",
-    body: "Una prestigiosa accademia europea annuncia di aver candidato il tuo nome per un alto riconoscimento internazionale alle scienze e alla pace.",
+    id: 'pres_gov_crisis_consult', role: 'president_rep', roles: ['president_rep'], req: (ctx) => ctx.isPresident,
+    tag: "Quirinale · Consultazioni",
+    title: "Consultazioni per la Crisi di Governo",
+    body: "Il Governo si è dimesso e i gruppi parlamentari sono divisi. Salgono al Quirinale le delegazioni.",
     c: [
-      { l: "Accogli la notizia dedicando l'onore al popolo italiano e ai diritti fondamentali", d: "Orgoglio Nazionale · Prestigio al Massimo (+15%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+15); } },
-      { l: "Approfitta della visibilità per lanciare un fondo di solidarietà per le periferie", d: "Impatto Sociale Straordinario · Stima di Tutta la Popolazione +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Affida un mandato esplorativo prima di decidere", d: "Reputazione +2 · Fiducia Quirinale +3%", f: (g, h) => { h.rep(2, 'Mandato esplorativo in crisi'); g.president.trust = Math.min(100, g.president.trust + 3); } },
+      { l: "Esorta i partiti a un esecutivo istituzionale di garanzia", d: "Reputazione +2 · Spread -12pt", f: (g, h) => { h.rep(2, 'Richiesta di governo di garanzia'); g.spread = Math.max(60, g.spread - 12); } }
     ]
   },
   {
-    id: 'opp_tv_primetime_debate', role: 'opp', tag: "DUELLO TV · Porta A porta",
-    title: "Confronto Televisivo con il Segretario di Maggioranza",
-    body: "In prima serata tv ti trovi faccia a faccia col leader del principale partito di governo. Due milioni di spettatori seguono lo scontro.",
+    id: 'pres_new_year_speech', role: 'president_rep', roles: ['president_rep'], req: (ctx) => ctx.isPresident,
+    tag: "Quirinale · Discorso di fine anno",
+    title: "Messaggio di Fine Anno agli Italiani",
+    body: "La sera del 31 dicembre parli alla Nazione a reti unificate.",
     c: [
-      { l: "Incalza il rivale sulle promesse elettorali tradite e sull'aumento delle tasse", d: "Vittoria nel Duello TV (+10%) · Spostamento di Voti dall'Elettorato Indeciso (+1.2%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.1); } },
-      { l: "Esponi con calma e autorevolezza il tuo contro-piano per il Paese", d: "Profilo di Statista Accreditato · Stima dei Moderati +8%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+5); applyPersistentPollDelta(g,g.playerPartyId,0.6); } }
+      { l: "Centra il messaggio sulla coesione sociale e i giovani", d: "Reputazione +2 · Fiducia Quirinale +5%", f: (g, h) => { h.rep(2, 'Discorso di fine anno'); g.president.trust = Math.min(100, g.president.trust + 5); } },
+      { l: "Richiama la politica al rigore e al debito pubblico", d: "Reputazione +2 · Fiducia Quirinale +6%", f: (g, h) => { h.rep(2, 'Monito di fine anno sul debito'); g.president.trust = Math.min(100, g.president.trust + 6); } }
     ]
   },
   {
-    id: 'opp_whistleblower_leak', role: 'opp', tag: "Dossier segreto · INCHIESTA",
-    title: "Una Talpa dei Ministeri Ti Consegna Documenti Esplosivi",
-    body: "Un funzionario statale ti recapita le prove di uno spreco da 500 milioni di euro nascosto tra le pieghe del bilancio dei ministeri.",
+    id: 'pres_constitutional_reform', role: 'president_rep', roles: ['president_rep'], req: (ctx) => ctx.isPresident,
+    tag: "Quirinale · Equilibrio dei poteri",
+    title: "Progetto di Riforma sugli Equilibri Istituzionali",
+    body: "Il Governo avanza una proposta di riforma che incide sui poteri presidenziali di nomina e scioglimento.",
     c: [
-      { l: "Convoca una conferenza stampa d'urgenza denunciando lo scandalo alla Corte dei Conti", d: "Terremoto Mediatico sul Governo (-10% Stabilità) · Prestigio Opposizione +12%", f: (g) => { g.govStability=Math.max(10,g.govStability-10); g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Usa le carte in aula per costringere il Governo a cancellare lo spreco", d: "Vittoria Concreta Parlamentare · Risparmio per i Cittadini Riconosciuto", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Richiama pubblicamente il bilanciamento tra poteri", d: "Reputazione +2 · Fiducia Quirinale +5%", f: (g, h) => { h.rep(2, 'Richiamo al bilanciamento dei poteri'); g.president.trust = Math.min(100, g.president.trust + 5); } },
+      { l: "Ribadisci la sovranità parlamentare con invito alla cautela", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Nota prudente sulla riforma'); } }
+    ]
+  },
+
+  // ===================== INDIPENDENTE (9) =====================
+  {
+    id: 'ind_editorial_debate', role: 'ind', roles: ['ind', 'governor'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident,
+    tag: "Stampa nazionale · Editoriale",
+    title: "Un Tuo Editoriale Anima il Dibattito",
+    body: "Un quotidiano nazionale pubblica il tuo commento sui conti pubblici e sulla qualità delle riforme.",
+    c: [
+      { l: "Sostieni un manifesto civico per la trasparenza", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Editoriale sulla trasparenza'); } },
+      { l: "Mantieni un profilo sobrio ed equidistante", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Editoriale equidistante'); } }
     ]
   },
   {
-    id: 'pmem_fundraising_gala', role: 'party_member', tag: "FINANZIAMENTO · Cena elettorale",
-    title: "Cena di Autofinanziamento con Imprenditori e Sostenitori",
-    body: "Ottocento sostenitori partecipano alla cena annuale di sottoscrizione per la campagna elettorale del tuo partito.",
+    id: 'ind_referendum_committee', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident,
+    tag: "Società civile · Comitato",
+    title: "Proposta di Guidare un Comitato Referendario",
+    body: "Alcune associazioni ti chiedono di presiedere una raccolta firme per un quesito referendario.",
     c: [
-      { l: "Tieni un discorso galvanizzante e raccogli 120.000 euro per la cassa del partito", d: "Fondi Partito +€ 120k · Entusiasmo dei Finanziatori", f: (g) => { g.funds=Math.round((g.funds||0)+120); g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
-      { l: "Rifiuta le grandi donazioni e fissa un tetto etico di 50 euro a testa", d: "Trasparenza Esemplare · Prestigio Etico +10% · Risorse Ridotte (+€ 25k)", f: (g) => { g.funds=Math.round((g.funds||0)+25); g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Accetta il ruolo nel comitato promotore", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Guida del comitato referendario'); } },
+      { l: "Declina per conservare piena autonomia", d: "Reputazione +1", f: (g, h) => { h.rep(1, 'Autonomia dal comitato referendario'); } }
     ]
   },
   {
-    id: 'pmem_youth_camp', role: 'party_member', tag: "Scuola politica · GIOVANI",
-    title: "Campo Estivo dei Giovani Militanti",
-    body: "Cinquecento giovani militanti si riuniscono per tre giorni di seminari e formazione politica. Ti chiedono di tenere la lezione conclusiva.",
+    id: 'ind_cernobbio_speech', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident && (ctx.reputation >= 58 || ctx.age >= 28),
+    tag: "Forum economico · Cernobbio",
+    title: "Intervento Invitato a un Forum Economico",
+    body: "Sei invitato come relatore indipendente a un convegno di economisti e imprese sul debito italiano.",
     c: [
-      { l: "Forma la futura classe dirigente trasmettendo i valori storici del movimento", d: "Nuova Leva Entusiasta · Rinnovamento Partito +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.orgStrength=Math.min(99,(p.orgStrength||60)+4); } },
-      { l: "Dai spazio ai giovani affidando loro la gestione della comunicazione social del partito", d: "Svolta Digitale della Comunicazione · Sondaggi Giovani +6%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); if(typeof shiftBloc==='function') shiftBloc(g.playerPartyId,'studenti',6,true); else applyPersistentPollDelta(g,g.playerPartyId,0.5); } }
+      { l: "Proponi riduzione del debito e riforme per la produttività", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Relazione pro-produttività a Cernobbio'); h.compass(0.05, 0, 'Proposta pro-mercato al forum'); } },
+      { l: "Chiedi salari più alti e interventi sulle rendite", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Relazione sociale a Cernobbio'); h.compass(-0.05, 0, 'Proposta su salari e rendite'); } }
     ]
   },
   {
-    id: 'ex_foreign_parliament', role: 'exile', tag: "BRUXELLES · Audizione parlamentare",
-    title: "Audizione Ufficiale al Parlamento Europeo",
-    body: "Il Parlamento Europeo ti invita a tenere una testimonianza sullo stato della democrazia e dello stato di diritto in Italia.",
+    id: 'ind_court_by_coalitions', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident && (ctx.reputation >= 58 || ctx.age >= 28),
+    tag: "Retroscena · Sondaggi informali",
+    title: "Alcune Coalizioni Valutano il Tuo Profilo",
+    body: "In vista delle prossime scadenze elettorali, alcuni dirigenti ti chiedono se saresti disponibile a una candidatura indipendente.",
     c: [
-      { l: "Denuncia l'involuzione democratica chiedendo l'attivazione delle clausole di salvaguardia", d: "Pressione Internazionale Massima sull'Italia · Prestigio Globale +14%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+14); } },
-      { l: "Difendi l'onore del popolo italiano distinguendo i cittadini dai governanti di turno", d: "Patriottismo Riconosciuto anche dagli Avversari · Prestigio +12%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } }
+      { l: "Ribadisci la tua indipendenza da tutti i poli", d: "Reputazione +1", f: (g, h) => { h.rep(1, 'Conferma di indipendenza'); } },
+      { l: "Apri a un impegno solo per governi di garanzia", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Disponibilità a incarichi di garanzia'); } }
     ]
   },
   {
-    id: 'opp_bipartisan_pact', role: 'opp', tag: "MONTECITORIO · Opposizione costruttiva",
-    title: "Proposta di Dialogo Bipartisan sulle Riforme Strutturali",
-    body: "Il Governo apre un tavolo formale con le opposizioni per scrivere insieme una legge condivisa su sicurezza sul lavoro, sanità territoriale e semplificazione fiscale.",
+    id: 'ind_tv_talk_clash', role: 'ind', roles: ['ind', 'governor'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident,
+    tag: "Televisione · Dibattito",
+    title: "Confronto Televisivo in Prima Serata",
+    body: "Ospite di un talk politico serale, ti confronti con un esponente di partito sui conti pubblici e i servizi.",
     c: [
-      { l: "Siediti al tavolo e vota un testo bipartisan nell'interesse della Nazione", d: "Opposizione Responsabile: Prestigio +10% · Credibilità +8% · Stabilità Istituzionale +6%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); g.govStability=Math.min(100,g.govStability+6); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p) p.credibility=Math.min(99,(p.credibility||75)+6); } },
-      { l: "Condiziona il tuo voto favorevole all'inserimento di due emendamenti sociali", d: "Vittoria Riformista Concreta: Prestigio +8% · Consenso Moderati e Lavoratori", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.govStability=Math.min(100,g.govStability+3); } },
-      { l: "Rifiuta ogni sponda al Governo e rilancia l'opposizione dura in Aula", d: "Linea Intransigente: Fedeltà Militanti +8% · Stabilità Governo -6%", f: (g) => { g.govStability=Math.max(10,g.govStability-6); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+6); } }
+      { l: "Incalza il politico sulle coperture finanziarie mancanti", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Dibattito TV sulle coperture'); } },
+      { l: "Illustra con dati una proposta su sanità e scuola", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Proposta tecnica in TV'); h.compass(-0.03, 0, 'Priorità a sanità e scuola in TV'); } }
     ]
   },
   {
-    id: 'opp_national_security_vote', role: 'opp', tag: "Copasir & difesa · Unità nazionale",
-    title: "Voto Parlamentare sulle Missioni Internazionali dell'Italia",
-    body: "Approda in Aula il decreto di rifinanziamento delle missioni diplomatiche e di pace delle Forze Armate italiane. Il Capo dello Stato auspica coesione istituzionale.",
+    id: 'ind_bestseller_book', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident,
+    tag: "Editoria · Saggio",
+    title: "Il Tuo Saggio Ottiene Buone Vendite",
+    body: "Il tuo libro di analisi politica entra in classifica e genera diritti d'autore.",
     c: [
-      { l: "Annuncia il voto favorevole per senso dello Stato e tutela dell'interesse nazionale", d: "Profilo da Statista: Prestigio +12% · Stima del Quirinale e delle Cancellerie +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); g.president.trust=Math.min(100,(g.president.trust||78)+5); } },
-      { l: "Astensione tecnica costruttiva chiedendo un'informativa urgente del Ministro", d: "Equilibrio Parlamentare: Prestigio +6% · Nessuna Frattura Interna", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+6); } },
-      { l: "Vota contro denunciando l'impostazione di politica estera dell'esecutivo", d: "Mobilitazione Ala Radicale · Critiche dei Moderati (-4% Credibilità)", f: (g) => { g.govStability=Math.max(10,g.govStability-4); } }
+      { l: "Incassa i diritti e presenta il libro in alcune città", d: "Reputazione +1 · Fondi +€ 30k", f: (g, h) => { h.rep(1, 'Tour di presentazione del saggio'); h.funds(30, 'Diritti d\'autore saggio'); } },
+      { l: "Destina i proventi a borse di studio", d: "Reputazione +3", f: (g, h) => { h.rep(3, 'Proventi del libro in borse di studio'); } }
     ]
   },
   {
-    id: 'ms_elec_tv_debate', role: 'milestone_election', tag: "Campagna elettorale · Confronto TV A reti unificate",
-    title: "Il Grande Confronto Finale dei Leader prima del Voto",
-    body: "A pochi giorni dall'apertura delle urne, i leader delle coalizioni e dei partiti si sfidano in diretta televisiva davanti a 12 milioni di elettori ancora indecisi.",
+    id: 'ind_academic_lecture', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident,
+    tag: "Università · Conferenza",
+    title: "Invito a una Lezione Universitaria",
+    body: "Un ateneo italiano ti invita a discutere con studenti e docenti di economia e istituzioni.",
     c: [
-      { l: "Punta su fisco, lavoro e sanità con proposte concrete e cifrate", d: "Boom tra gli Indecisi: Sondaggi Partito +1.6% · Prestigio +10%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); applyPersistentPollDelta(g,g.playerPartyId,1.4); } },
-      { l: "Scaglia un attacco frontale agli avversari chiedendo un voto utile contro il polo rivale", d: "Polarizzazione Elettorale: Mobilitazione Base +12% · Sondaggi +1.1%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+7); applyPersistentPollDelta(g,g.playerPartyId,1.0); } },
-      { l: "Assumi un tono istituzionale e rassicurante da guida sicura del Paese", d: "Attrazione Elettorato Moderato e Ceti Produttivi (+1.2% Sondaggi)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+9); applyPersistentPollDelta(g,g.playerPartyId,1.1); } }
+      { l: "Concentrati su merito, ricerca e fuga dei cervelli", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Lezione universitaria'); } },
+      { l: "Proponi sgravi mirati per startup e brevetti", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Proposte per innovazione e startup'); h.compass(0.04, 0, 'Sostegno alle startup'); } }
     ]
   },
   {
-    id: 'ms_elec_closing_rally', role: 'milestone_election', tag: "Campagna elettorale · Comizio di chiusura",
-    title: "Piazza Piena per la Chiusura della Campagna Elettorale",
-    body: "Prima che scatti il silenzio elettorale della vigilia, tieni il comizio conclusivo davanti a una marea di bandiere e televisioni internazionali.",
+    id: 'ind_petition_success', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident,
+    tag: "Iniziativa civica · Firme",
+    title: "Successo di una Tua Petizione Civica",
+    body: "La raccolta firme lanciata dal tuo gruppo su ambiente e servizi locali raggiunge un ampio seguito.",
     c: [
-      { l: "Chiama i cittadini a una mobilitazione storica contro l'astensionismo", d: "Spinta Finale alle Urne: Sondaggi +1.2% · Entusiasmo Militanti al Massimo", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); applyPersistentPollDelta(g,g.playerPartyId,1.1); } },
-      { l: "Presenta la squadra dei futuri ministri e i primi 100 giorni di governo", d: "Credibilità di Governo +10% · Sondaggi +1.0%", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+9); const p=g.parties.find(x=>x.id===g.playerPartyId); if(p){ p.credibility=Math.min(99,(p.credibility||75)+6); } applyPersistentPollDelta(g,g.playerPartyId,0.9); } }
+      { l: "Consegna le firme in Parlamento", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Consegna firme in Parlamento'); } },
+      { l: "Trasforma il comitato in un osservatorio stabile", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Nascita osservatorio civico'); } }
     ]
   },
   {
-    id: 'ms_ref_mobilization', role: 'milestone_referendum', tag: "Campagna referendaria · Scontro sul quorum",
-    title: "Sprint Finale sul Referendum: La Battaglia dell'Affluenza",
-    body: "I sondaggi sul Referendum Nazionale danno i due schieramenti testa a testa e il quorum sul filo del rasoio. I comitati chiedono una mossa decisiva.",
+    id: 'ind_foreign_thinktank', role: 'ind', roles: ['ind'], req: (ctx) => ctx.isIndependent && !ctx.isPM && !ctx.isMinister && !ctx.isPresident && (ctx.reputation >= 58 || ctx.age >= 28),
+    tag: "Analisi internazionale · Forum",
+    title: "Tavola Rotonda Europea sul Debito",
+    body: "Un centro studi europeo ti invita a una discussione su debito sovrano e transizione digitale.",
     c: [
-      { l: "Mobilita tutte le sezioni territoriali per portare gli elettori ai seggi", d: "Slancio Referendario (+6% Spinta SÌ & Quorum) · Prestigio +8%", f: (g) => { if(g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) + 6).toFixed(1))); g.activeReferendum.campaignMod=(g.activeReferendum.campaignMod||0)+6; } g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Invita gli elettori al voto di merito o all'astensione strategica contro il quesito", d: "Frenata sul Quesito (-6% Spinta Referendaria) · Compattezza di Partito", f: (g) => { if(g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) - 6).toFixed(1))); g.activeReferendum.campaignMod=(g.activeReferendum.campaignMod||0)-6; } g.leader.prestige=Math.min(100,g.leader.prestige+6); } }
+      { l: "Difendi la manifattura europea e il commercio aperto", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Intervento al centro studi europeo'); h.compass(0.04, -0.02, 'Difesa manifattura e mercato aperto'); } },
+      { l: "Chiedi regole più rigide sulle piattaforme digitali", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Proposta sulle piattaforme digitali'); h.compass(-0.04, 0, 'Regolazione Big Tech'); } }
+    ]
+  },
+
+  // ===================== OPPOSIZIONE (8) =====================
+  {
+    id: 'opp_no_confidence_motion', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition && ctx.inParliament,
+    tag: "Montecitorio · Mozione",
+    title: "Ipotesi di Mozione Individuale contro un Ministro",
+    body: "Un caso di conflitto d'interessi coinvolge un ministro in carica. Puoi raccogliere firme in Aula.",
+    c: [
+      { l: "Chiedi apertamente le dimissioni del ministro", d: "Reputazione +2 · Stabilità -6%", f: (g, h) => { h.rep(2, 'Mozione contro un ministro'); g.govStability = Math.max(10, g.govStability - 6); } },
+      { l: "Lavora su un accordo trasversale per regole di trasparenza", d: "Reputazione +2 · Stabilità +3%", f: (g, h) => { h.rep(2, 'Riforma trasparenza condivisa'); g.govStability = Math.min(100, g.govStability + 3); } }
     ]
   },
   {
-    id: 'ms_quirinale_summit', role: 'milestone_quirinale', tag: "Verso il quirinale · Conclave dei grandi elettori",
-    title: "Notte dei Lunghi Coltelli prima della Chiama per il Quirinale",
-    body: "Alla vigilia delle votazioni del Parlamento in seduta comune per il Capo dello Stato, i capigruppo trattano nel Transatlantico per evitare i franchi tiratori.",
+    id: 'opp_mass_rally', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition,
+    tag: "Piazza · Manifestazione",
+    title: "Manifestazione Nazionale dell'Opposizione",
+    body: "Migliaia di simpatizzanti si ritrovano in piazza contro le ultime scelte economiche del Governo.",
     c: [
-      { l: "Promuovi un candidato di alto profilo super partes condiviso da un largo arco costituzionale", d: "Autorevolezza Istituzionale +12% · Fiducia tra i Gruppi Parlamentari", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Blinda la disciplina di voto dei tuoi Grandi Elettori su un candidato politico d'area", d: "Forza Negoziale di Partito +10% · Controllo della Delegazione", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+8); g.leader.internalSupport=Math.min(100,(g.leader.internalSupport||80)+8); } }
+      { l: "Chiedi subito elezioni anticipate", d: "Reputazione +1 · Sondaggi +0.8% · Rischio rivolta +4%", f: (g, h) => { h.rep(1, 'Comizio di opposizione'); g.revoltRisk = Math.min(100, g.revoltRisk + 4); h.poll(0.8); } },
+      { l: "Presenta una proposta di bilancio alternativa", d: "Reputazione +2 · Credibilità +5% · Sondaggi +0.5%", f: (g, h) => { h.rep(2, 'Proposta alternativa in piazza'); h.cred(5); h.poll(0.5); } }
     ]
   },
   {
-    id: 'ms_crisis_verification', role: 'milestone_crisis', tag: "Tensione di maggioranza · Rischio crisi",
-    title: "Fibrillazione a Palazzo Chigi: Maggioranza Sotto Pressione",
-    body: "La stabilità dell'esecutivo è scesa a livelli di guardia. I retroscena parlamentari parlano di una verifica di governo imminente o di un possibile rimpasto.",
+    id: 'opp_shadow_cabinet', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition && ctx.isSecretary,
+    tag: "Alleanze · Opposizione",
+    title: "Tavolo per un Programma Comune d'Opposizione",
+    body: "I segretari delle opposizioni discutono un'intesa per presentarsi uniti alle prossime elezioni.",
     c: [
-      { l: "Lavora per ricucire lo strappo e garantire la stabilità istituzionale del Paese", d: "Stabilità Governo +12% · Spread -8pt · Prestigio Responsabile +8%", f: (g) => { g.govStability=Math.min(100,g.govStability+12); g.spread=Math.max(60,g.spread-8); g.leader.prestige=Math.min(100,g.leader.prestige+8); } },
-      { l: "Alza la posta politica chiedendo un cambio di passo netto sul programma", d: "Prestigio Identitario +8% · Stabilità Governo -8%", f: (g) => { g.govStability=Math.max(5,g.govStability-8); g.leader.prestige=Math.min(100,g.leader.prestige+8); } }
+      { l: "Proponiti per coordinare una piattaforma condivisa", d: "Reputazione +2 · Forza corrente +4%", f: (g, h) => { h.rep(2, 'Coordinamento piattaforma d\'opposizione'); h.support(4); } },
+      { l: "Mantieni piena autonomia del tuo partito", d: "Forza corrente +6% · Reputazione +1", f: (g, h) => { h.support(6); h.rep(1, 'Difesa autonomia di partito'); } }
     ]
   },
   {
-    id: 'ex_clandestine_broadcast', role: 'exile', tag: "Onde corte & streaming · Rete clandestina",
-    title: "Discorso Clandestino Trasmesso in Streaming Nazionale",
-    body: "Una rete di volontari pirata ritrasmette il tuo messaggio audio-video che raggiunge centinaia di migliaia di schermi in tutta Italia.",
+    id: 'opp_filibuster_battle', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition && ctx.inParliament,
+    tag: "Aula · Ostruzionismo",
+    title: "Scontro Notturno su un Decreto Contestato",
+    body: "Il Governo chiede l'approvazione rapida di un decreto molto divisivo alla Camera.",
     c: [
-      { l: "Lancia un appello alla resistenza civile e democratica", d: "Fiammata di Speranza nella Base · Notorietà Inalterata (+12%)", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+12); } },
-      { l: "Annuncia la preparazione del tuo manifesto per la Repubblica del Futuro", d: "Guida Politica Riconfermata a Distanza · Speranza nel Futuro", f: (g) => { g.leader.prestige=Math.min(100,g.leader.prestige+10); } }
+      { l: "Prosegui l'ostruzionismo fino alla scadenza", d: "Reputazione +2 · Stabilità -5%", f: (g, h) => { h.rep(2, 'Ostruzionismo parlamentare'); g.govStability = Math.max(10, g.govStability - 5); } },
+      { l: "Negozia emendamenti in cambio della chiusura dei lavori", d: "Reputazione +2 · Credibilità +3%", f: (g, h) => { h.rep(2, 'Accordo sugli emendamenti'); h.cred(3); } }
     ]
   },
+  {
+    id: 'opp_tv_primetime_debate', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition,
+    tag: "Televisione · Confronto",
+    title: "Confronto TV con un Leader di Maggioranza",
+    body: "In prima serata ti confronti in diretta col rappresentante del principale partito di governo.",
+    c: [
+      { l: "Attacca sulle tasse e sulle mancate promesse", d: "Reputazione +2 · Sondaggi +0.8%", f: (g, h) => { h.rep(2, 'Confronto TV d\'opposizione'); h.poll(0.8); } },
+      { l: "Esponi un programma dettagliato e prudente", d: "Reputazione +2 · Credibilità +4% · Sondaggi +0.4%", f: (g, h) => { h.rep(2, 'Contro-piano esposto in TV'); h.cred(4); h.poll(0.4); } }
+    ]
+  },
+  {
+    id: 'opp_whistleblower_leak', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition,
+    tag: "Dossier · Inchiesta",
+    title: "Segnalazione su Sprechi di Bilancio",
+    body: "Un funzionario ti segnala un presunto spreco da 500 milioni in appalti pubblici.",
+    c: [
+      { l: "Denuncia il caso in conferenza stampa e alla Corte dei Conti", d: "Stabilità -8% · Reputazione +2", f: (g, h) => { g.govStability = Math.max(10, g.govStability - 8); h.rep(2, 'Denuncia sprechi di bilancio'); } },
+      { l: "Chiedi un'audizione in commissione per bloccare la spesa", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Iniziativa in commissione sugli sprechi'); } }
+    ]
+  },
+  {
+    id: 'opp_bipartisan_pact', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition && ctx.inParliament,
+    tag: "Montecitorio · Dialogo",
+    title: "Tavolo Bipartisan su Sanità e Sicurezza sul Lavoro",
+    body: "Il Governo propone alle opposizioni un testo condiviso su sanità territoriale e sicurezza sul lavoro.",
+    c: [
+      { l: "Sostieni il testo condiviso", d: "Reputazione +2 · Credibilità +5% · Stabilità +5%", f: (g, h) => { h.rep(2, 'Accordo bipartisan su sanità e lavoro'); g.govStability = Math.min(100, g.govStability + 5); h.cred(5); } },
+      { l: "Chiedi due emendamenti sociali per votare a favore", d: "Reputazione +2 · Stabilità +2%", f: (g, h) => { h.rep(2, 'Mediazione parlamentare'); g.govStability = Math.min(100, g.govStability + 2); h.compass(-0.04, 0, 'Emendamenti sociali sul testo bipartisan'); } },
+      { l: "Rifiuta il dialogo e vota contro", d: "Forza corrente +5% · Stabilità -5%", f: (g, h) => { g.govStability = Math.max(10, g.govStability - 5); h.support(5); } }
+    ]
+  },
+  {
+    id: 'opp_national_security_vote', role: 'opp', roles: ['opp'], req: (ctx) => ctx.inOpposition && ctx.inParliament,
+    tag: "Difesa · Voto in Aula",
+    title: "Voto sulle Missioni Internazionali",
+    body: "Arriva alla Camera il decreto di rinnovo delle missioni internazionali italiane.",
+    c: [
+      { l: "Vota a favore per responsabilità istituzionale", d: "Reputazione +2 · Fiducia Quirinale +4%", f: (g, h) => { h.rep(2, 'Voto sulle missioni internazionali'); g.president.trust = Math.min(100, (g.president.trust || 78) + 4); } },
+      { l: "Scegli un'astensione tecnica chiedendo un'informativa", d: "Reputazione +1", f: (g, h) => { h.rep(1, 'Astensione tecnica sulle missioni'); } },
+      { l: "Vota contro contestando la linea estera", d: "Stabilità -4% · Forza corrente +4% · Credibilità -3%", f: (g, h) => { g.govStability = Math.max(10, g.govStability - 4); h.support(4); h.cred(-3); h.compass(-0.03, -0.05, 'Voto contrario alle missioni'); } }
+    ]
+  },
+
+  // ===================== VITA DI PARTITO (4) =====================
+  {
+    id: 'pmem_congress_challenge', role: 'secretary', roles: ['secretary'], req: (ctx) => ctx.isSecretary,
+    tag: "Congresso nazionale · Correnti",
+    title: "Mozione Alternativa alla Tua Segreteria",
+    body: "La minoranza interna presenta un documento critico contro la linea strategica della tua segreteria.",
+    c: [
+      { l: "Respingi la mozione andando al voto dei delegati", d: "Forza corrente +6% · Reputazione +1", f: (g, h) => { h.support(6); h.rep(1, 'Vittoria sulla mozione interna'); } },
+      { l: "Apri a un accordo unitario includendo la minoranza", d: "Reputazione +2 · Forza corrente +3%", f: (g, h) => { h.rep(2, 'Accordo unitario nel partito'); h.support(3); } }
+    ]
+  },
+  {
+    id: 'pmem_territorial_tour', role: 'party_member', roles: ['party_member', 'governor'], req: (ctx) => ctx.hasParty,
+    tag: "Territorio · Circoli",
+    title: "Assemblee nei Circoli Locali",
+    body: "I militanti chiedono più incontri territoriali per rafforzare il radicamento del partito.",
+    c: [
+      { l: "Organizza assemblee aperte in 10 regioni", d: "Forza organizzativa +4% · Reputazione +1", f: (g, h) => { h.org(4); h.rep(1, 'Incontri nei circoli regionali'); } },
+      { l: "Avvia una consultazione online degli iscritti", d: "Forza organizzativa +3% · Forza corrente +3%", f: (g, h) => { h.org(3); h.support(3); } }
+    ]
+  },
+  {
+    id: 'pmem_fundraising_gala', role: 'party_member', roles: ['party_member'], req: (ctx) => ctx.hasParty,
+    tag: "Tesoreria · Raccolta fondi",
+    title: "Cena di Autofinanziamento",
+    body: "Sostenitori del partito partecipano alla sottoscrizione annuale per la struttura politica.",
+    c: [
+      { l: "Raccogli donazioni ampie per la campagna", d: "Fondi +€ 90k · Reputazione +1", f: (g, h) => { h.funds(90, 'Cena di autofinanziamento'); h.rep(1, 'Sottoscrizione pubblica'); } },
+      { l: "Fissa un tetto etico di 50 euro a persona", d: "Fondi +€ 25k · Reputazione +2", f: (g, h) => { h.funds(25, 'Raccolta con tetto etico'); h.rep(2, 'Raccolta trasparente'); } }
+    ]
+  },
+  {
+    id: 'pmem_youth_camp', role: 'party_member', roles: ['party_member'], req: (ctx) => ctx.hasParty,
+    tag: "Formazione · Giovani",
+    title: "Scuola Estiva dei Giovani Militanti",
+    body: "Cinquecento giovani iscritti partecipano a tre giorni di incontri e ti invitano alla chiusura.",
+    c: [
+      { l: "Tieni una lezione sui valori del movimento", d: "Forza organizzativa +4% · Reputazione +1", f: (g, h) => { h.org(4); h.rep(1, 'Lezione alla scuola estiva'); } },
+      { l: "Affida ai giovani la comunicazione digitale", d: "Sondaggi +0.4% · Forza corrente +3%", f: (g, h) => { h.bloc('studenti', 5); h.support(3); } }
+    ]
+  },
+
+  // ===================== ESILIO (4) =====================
+  {
+    id: 'ex_memoirs_impact', role: 'exile', roles: ['exile'], req: (ctx) => ctx.isExile,
+    tag: "Estero · Memorie",
+    title: "Pubblicazione delle Memorie dall'Esilio",
+    body: "Dall'estero pubblichi un libro sui retroscena della vicenda che ti ha costretto a lasciare l'Italia.",
+    c: [
+      { l: "Concedi un'intervista alla stampa internazionale", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Intervista internazionale dall\'esilio'); } },
+      { l: "Costruisci contatti diplomatici per il rientro", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Contatti diplomatici dall\'esilio'); } }
+    ]
+  },
+  {
+    id: 'ex_strasbourg_appeal', role: 'exile', roles: ['exile'], req: (ctx) => ctx.isExile,
+    tag: "Strasburgo · Ricorso",
+    title: "Ricorso Accolto dalla Corte Europea",
+    body: "La Corte europea riconosce irregolarità nei provvedimenti presi contro di te.",
+    c: [
+      { l: "Chiedi il ripristino dei diritti politici", d: "Reputazione +4", f: (g, h) => { h.rep(4, 'Sentenza favorevole di Strasburgo'); } },
+      { l: "Denuncia gli abusi subiti davanti alla stampa", d: "Reputazione +3", f: (g, h) => { h.rep(3, 'Presa di posizione dopo la sentenza'); } }
+    ]
+  },
+  {
+    id: 'ex_foreign_parliament', role: 'exile', roles: ['exile'], req: (ctx) => ctx.isExile,
+    tag: "Bruxelles · Audizione",
+    title: "Audizione al Parlamento Europeo",
+    body: "Vieni invitato a riferire sullo stato del diritto in Italia.",
+    c: [
+      { l: "Chiedi l'attivazione delle verifiche europee", d: "Reputazione +2 · Spread +6pt", f: (g, h) => { h.rep(2, 'Audizione a Bruxelles'); g.spread = Math.min(350, g.spread + 6); } },
+      { l: "Distingui con misura i cittadini dal governo in carica", d: "Reputazione +3", f: (g, h) => { h.rep(3, 'Audizione equilibrata a Bruxelles'); } }
+    ]
+  },
+  {
+    id: 'ex_clandestine_broadcast', role: 'exile', roles: ['exile'], req: (ctx) => ctx.isExile,
+    tag: "Streaming · Rete",
+    title: "Messaggio Video Trasmesso in Italia",
+    body: "Un gruppo di sostenitori ritrasmette in diretta un tuo intervento rivolto al Paese.",
+    c: [
+      { l: "Lancia un appello alla mobilitazione civile", d: "Reputazione +2 · Rischio rivolta +3%", f: (g, h) => { h.rep(2, 'Appello video dall\'esilio'); g.revoltRisk = Math.min(100, g.revoltRisk + 3); } },
+      { l: "Presenta una proposta per la fase democratica futura", d: "Reputazione +2", f: (g, h) => { h.rep(2, 'Manifesto dall\'esilio'); } }
+    ]
+  },
+
+  // ===================== MILESTONES (5) =====================
+  {
+    id: 'ms_elec_tv_debate', role: 'milestone_election', roles: ['milestone_election'], req: (ctx) => ctx.campaignActive && ctx.hasParty,
+    tag: "Campagna elettorale · Confronto TV",
+    title: "Confronto Finale dei Leader prima del Voto",
+    body: "A pochi giorni dal voto, i leader dei partiti si sfidano in diretta televisiva.",
+    c: [
+      { l: "Punta su fisco, lavoro e sanità con proposte concrete", d: "Sondaggi +1.0% · Reputazione +2", f: (g, h) => { h.rep(2, 'Confronto TV elettorale'); h.poll(1.0); } },
+      { l: "Chiedi il voto utile contro lo schieramento avversario", d: "Sondaggi +0.8% · Reputazione +1", f: (g, h) => { h.rep(1, 'Confronto TV polarizzato'); h.poll(0.8); } },
+      { l: "Usa un tono istituzionale e rassicurante", d: "Sondaggi +0.8% · Credibilità +3% · Reputazione +2", f: (g, h) => { h.rep(2, 'Profilo istituzionale in TV'); h.cred(3); h.poll(0.8); } }
+    ]
+  },
+  {
+    id: 'ms_elec_closing_rally', role: 'milestone_election', roles: ['milestone_election'], req: (ctx) => ctx.campaignActive && ctx.hasParty,
+    tag: "Campagna elettorale · Chiusura",
+    title: "Comizio di Chiusura della Campagna",
+    body: "Prima del silenzio elettorale chiudi la campagna davanti ai tuoi elettori.",
+    c: [
+      { l: "Lancia un appello contro l'astensionismo", d: "Sondaggi +0.9% · Reputazione +1", f: (g, h) => { h.rep(1, 'Appello finale al voto'); h.poll(0.9); } },
+      { l: "Presenta le priorità dei primi 100 giorni", d: "Credibilità +5% · Sondaggi +0.7% · Reputazione +2", f: (g, h) => { h.rep(2, 'Piano per i primi 100 giorni'); h.cred(5); h.poll(0.7); } }
+    ]
+  },
+  {
+    id: 'ms_ref_mobilization', role: 'milestone_referendum', roles: ['milestone_referendum'], req: (ctx) => Boolean(ctx.activeReferendum),
+    tag: "Referendum · Ultime battute",
+    title: "Sprint Finale sul Referendum",
+    body: "I sondaggi sul referendum mostrano uno scontro equilibrato prima dell'apertura delle urne.",
+    c: [
+      { l: (ctx) => ctx.hasParty ? "Mobilita il partito a favore del SÌ" : "Esprimi pubblicamente sostegno al SÌ", d: "Sì +5% nel referendum · Reputazione +1", f: (g, h) => { if (g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) + 5).toFixed(1))); g.activeReferendum.campaignMod = (g.activeReferendum.campaignMod || 0) + 5; } h.rep(1, 'Appello per il SÌ al referendum'); } },
+      { l: (ctx) => ctx.hasParty ? "Invita la base a votare NO" : "Esprimi pubblicamente sostegno al NO", d: "Sì -5% nel referendum · Reputazione +1", f: (g, h) => { if (g.activeReferendum) { g.activeReferendum.yesPct = Math.max(10, Math.min(88, +((g.activeReferendum.yesPct ?? 50) - 5).toFixed(1))); g.activeReferendum.campaignMod = (g.activeReferendum.campaignMod || 0) - 5; } h.rep(1, 'Appello per il NO al referendum'); } }
+    ]
+  },
+  {
+    id: 'ms_quirinale_summit', role: 'milestone_quirinale', roles: ['milestone_quirinale'], req: (ctx) => ctx.hasParty && ctx.inParliament,
+    tag: "Verso il Quirinale · Trattative",
+    title: "Incontri tra Capigruppo prima della Chiama",
+    body: "Alla vigilia del voto parlamentare per il Capo dello Stato, i gruppi parlamentari cercano un nome condiviso.",
+    c: [
+      { l: "Promuovi un candidato di garanzia condiviso", d: "Reputazione +2 · Fiducia Quirinale +3%", f: (g, h) => { h.rep(2, 'Mediazione sul Quirinale'); g.president.trust = Math.min(100, (g.president.trust || 78) + 3); } },
+      { l: "Difendi la disciplina del tuo gruppo su un nome d'area", d: "Forza corrente +6% · Reputazione +1", f: (g, h) => { h.support(6); h.rep(1, 'Linea compatta al Quirinale'); } }
+    ]
+  },
+  {
+    id: 'ms_crisis_verification', role: 'milestone_crisis', roles: ['milestone_crisis'], req: (ctx) => (ctx.inGov || (ctx.hasParty && ctx.inParliament)) && ctx.govStability <= 42,
+    tag: "Tensione di maggioranza · Verifica",
+    title: "Verifica Politica con Maggioranza sotto Pressione",
+    body: "La stabilità del governo è scesa sotto la soglia di guardia e si apre una verifica tra i gruppi parlamentari.",
+    c: [
+      { l: "Lavora per ricucire lo strappo e tenere in piedi il quadro", d: "Stabilità +10% · Spread -8pt · Reputazione +2", f: (g, h) => { g.govStability = Math.min(100, g.govStability + 10); g.spread = Math.max(60, g.spread - 8); h.rep(2, 'Mediazione nella verifica di governo'); } },
+      { l: "Chiedi un cambio netto di linea programmatica", d: "Stabilità -8% · Reputazione +1", f: (g, h) => { g.govStability = Math.max(5, g.govStability - 8); h.rep(1, 'Richiesta di svolta nella verifica'); } }
+    ]
+  }
 ];
 
 export const NEW_FIRST_NAMES = ["Alessandro", "Lorenzo", "Matteo", "Davide", "Federico", "Simone", "Gabriele", "Valerio", "Edoardo", "Tommaso", "Giulia", "Chiara", "Francesca", "Elena", "Beatrice", "Martina", "Sofia", "Camilla", "Arianna", "Caterina", "Stefano", "Marco", "Andrea", "Luca", "Filippo", "Nicola", "Riccardo", "Emanuele", "Giacomo", "Daniele", "Roberto", "Paolo", "Giovanni", "Fabio", "Massimo", "Enrico", "Alberto", "Vincenzo", "Giuseppe", "Antonio", "Valentina", "Silvia", "Laura", "Roberta", "Alessia", "Federica", "Paola", "Claudia", "Monica", "Serena", "Ilaria", "Veronica", "Giorgia", "Elisa", "Miriam", "Eleonora", "Ludovica", "Vittoria", "Benedetta", "Margherita"];
@@ -2925,8 +2965,8 @@ export const EXEC_DECREES = [
         run:(g, pid = g.playerPartyId)=>{ g.gdp=Math.min(3.2,+(g.gdp+0.18).toFixed(2)); g.fiscalAdjustment=+((g.fiscalAdjustment||0)-0.15).toFixed(2); g.budget.debtToGDP=+(Math.max(60,g.budget.debtToGDP-0.45)).toFixed(2); g.spread=Math.max(68,g.spread-14); g.foreignRels.eu_com=Math.min(100,(g.foreignRels.eu_com||72)+8); shiftBloc(pid,'manager',5); shiftBloc(pid,'studenti',4); }
       },
       { id:'dec_fiducia', icon:'🏛️', title:'Questione di Fiducia sul Programma di Governo in Aula', costAP:25, costFunds:0, deficitImpact:0,
-        desc:'Compatta la maggioranza parlamentare attorno a Palazzo Chigi a saldo invariato (+12% Stabilità di Governo, +4% Prestigio Personale, ma logora la pazienza degli alleati -3%).',
-        run:(g, pid = g.playerPartyId)=>{ g.govStability=Math.min(100,g.govStability+12); g.leader.prestige=Math.min(100,g.leader.prestige+4); if(Array.isArray(g.parties)) g.parties.filter(pt=>pt.inGov && pt.id!==pid).forEach(pt=>{ g.allySatisfaction[pt.id]=Math.max(15,(g.allySatisfaction[pt.id]||75)-3); }); }
+        desc:'Compatta la maggioranza parlamentare attorno a Palazzo Chigi a saldo invariato (+12% Stabilità di Governo, +1 Reputazione, ma logora la pazienza degli alleati -3%).',
+        run:(g, pid = g.playerPartyId)=>{ g.govStability=Math.min(100,g.govStability+12); if (g.leader) { const nextR = Math.min(100, Math.round((g.leader.reputation ?? 50) + 1)); g.leader.reputation = nextR; g.leader._reputationExact = nextR; } if(Array.isArray(g.parties)) g.parties.filter(pt=>pt.inGov && pt.id!==pid).forEach(pt=>{ g.allySatisfaction[pt.id]=Math.max(15,(g.allySatisfaction[pt.id]||75)-3); }); }
       }
     ];
 

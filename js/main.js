@@ -47,6 +47,7 @@ import {
   reconcilePlayerPartyLeadership,
   classifyInitialPoliticianSetupProfile,
   getPlayerPartyRoleLabel,
+  computeInitialReputation,
   normPolName
 } from './state.js';
 
@@ -190,6 +191,9 @@ export function startGame() {
       resetBasePoliticians();
       invalidatePoliticianCache();
       game.turn = 1;
+      game.searchHistory = [];
+      try { if (typeof localStorage !== 'undefined') localStorage.removeItem('montecitorio_search_history_v1'); } catch (_) {}
+      if (typeof UI.clearGlobalSearch === 'function') UI.clearGlobalSearch();
       game.date = new Date(2026, 10, 3);
       game.timeSpeed = 1;
       game.timeUserRunning = false;
@@ -226,7 +230,8 @@ export function startGame() {
         endDateStr: null,
         endReason: null
       }];
-      game.funds = 450;
+      game.funds = Math.min(State.MAX_PERSONAL_FUNDS_K, 450);
+      game._fundsCapNotified = false;
       game.ap = 100;
       game.govStability = 76;
       game.spread = 126;
@@ -287,6 +292,7 @@ export function startGame() {
       game.politicianHistoryMap = {};
       game.politicianRoleMap = {};
       game.politicianPartyMap = {};
+      game.politicianPartyHistoryMap = {};
       game.betrayalMemory = {};
       game.allySatisfaction = {};
       game.coalitionCooldowns = {};
@@ -366,9 +372,11 @@ export function startGame() {
           hist.push(`${chosenPol.role || 'Esponente politico della Repubblica Italiana'} (Dal 2022)`);
         }
 
-        const initPrestige = prof.isPresidentRep
-          ? 92
-          : Math.max(55, Math.min(98, Math.round(chosenPol.prestige || chosenPol.clout || 75)));
+        const initRep = computeInitialReputation({
+          ...chosenPol,
+          history: hist,
+          isPresidentRep: prof.isPresidentRep
+        });
         const initSupport = prof.isSecretary
           ? 82
           : (prof.isWingLeader
@@ -388,7 +396,14 @@ export function startGame() {
           gender: chosenPol.gender || 'M',
           region: chosenPol.region || 'Lazio',
           personalIdeo: ideoVal,
-          prestige: initPrestige,
+          reputation: initRep,
+          _reputationExact: initRep,
+          lastPlayerActionTurn: 0,
+          lastPartyChangeTurn: 0,
+          reputationLog: [],
+          _stableGovDays: 0,
+          _govHadCrisisInLeg: false,
+          _ministryTracker: null,
           internalSupport: initSupport,
           compass: { ...initCompReal },
           baseCompass: { ...initCompReal },
@@ -438,9 +453,12 @@ export function startGame() {
           const ideo = parseFloat(document.getElementById('inIndIdeo').value);
           const safeIdeo = Number.isFinite(ideo) ? ideo : 2.0;
           const initC = buildLeaderCompass(safeIdeo);
+          const initRepInd = computeInitialReputation({ isUnknown: true, role: 'independent' });
           game.leader = {
             polId: 'player_leader_pol',
-            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: safeIdeo, prestige: 74, internalSupport: 50,
+            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: safeIdeo,
+            reputation: initRepInd, _reputationExact: initRepInd, lastPlayerActionTurn: 0, lastPartyChangeTurn: 0, reputationLog: [], _stableGovDays: 0, _govHadCrisisInLeg: false, _ministryTracker: null,
+            internalSupport: 50,
             compass: { ...initC },
             baseCompass: { ...initC },
             anchorCompass: { economic: initC.economic, social: initC.social },
@@ -483,11 +501,14 @@ export function startGame() {
           game.parties.push(customP);
           game.playerPartyId = 'custom';
           game.partyRole = 'secretary';
-          game.funds = 120;
+          game.funds = Math.min(State.MAX_PERSONAL_FUNDS_K, 120);
           const initCF = buildLeaderCompass(defVal);
+          const initRepF = computeInitialReputation({ isUnknown: true, role: 'founder' });
           game.leader = {
             polId: 'player_leader_pol',
-            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: defVal, prestige: 65, internalSupport: 85,
+            name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: defVal,
+            reputation: initRepF, _reputationExact: initRepF, lastPlayerActionTurn: 0, lastPartyChangeTurn: 0, reputationLog: [], _stableGovDays: 0, _govHadCrisisInLeg: false, _ministryTracker: null,
+            internalSupport: 85,
             compass: { ...initCF },
             baseCompass: { ...initCF },
             anchorCompass: { economic: initCF.economic, social: initCF.social },
@@ -500,6 +521,7 @@ export function startGame() {
           game.personalStances = { ...stances };
           // Assicura che il segretario fondatore sia inserito una sola volta nel roster prima di generare gli altri 17 esponenti
           ensurePlayerInPoliticians();
+      State.ensurePoliticianPartyHistory('player_leader_pol');
       Engine.ensurePartyRegionalCoverage();
       Engine.reconcileCoalitionsState(true);
           const wingPol = Engine.generateNewPolitician('custom');
@@ -524,9 +546,11 @@ export function startGame() {
                 `Capocorrente ${p.short} (Dal 2026)`
               ];
           const initCP = buildLeaderCompass(ideo);
+          const initRepP = computeInitialReputation({ isUnknown: true, role });
           game.leader = {
             polId: 'player_leader_pol', name, age, birthYear: 2026 - age, birthMonth: 1, birthDay: 1, gender, region, personalIdeo: ideo,
-            prestige: role === 'secretary' ? 82 : 70, internalSupport: role === 'secretary' ? 80 : 52,
+            reputation: initRepP, _reputationExact: initRepP, lastPlayerActionTurn: 0, lastPartyChangeTurn: 0, reputationLog: [], _stableGovDays: 0, _govHadCrisisInLeg: false, _ministryTracker: null,
+            internalSupport: role === 'secretary' ? 80 : 52,
             compass: { ...initCP },
             baseCompass: { ...initCP },
             anchorCompass: { economic: initCP.economic, social: initCP.social },
@@ -545,6 +569,11 @@ export function startGame() {
           game.personalStances = { ...p.stances };
         }
       }
+
+      POLITICIANS.forEach(pol => {
+        if (!pol) return;
+        pol.reputation = computeInitialReputation(pol);
+      });
 
       game.selectedMapRegion = game.leader.region;
       game.selectedDossierPartyId = game.playerPartyId === 'ind' ? 'fdi' : game.playerPartyId;
@@ -731,6 +760,7 @@ targetScope.resumePseudoLive = UI.resumePseudoLive;
 targetScope.setPseudoLiveSpeed = UI.setPseudoLiveSpeed;
 targetScope.getEffectiveSchedulerState = UI.getEffectiveSchedulerState;
 targetScope.isAnyBlockingModalOpen = UI.isAnyBlockingModalOpen;
+targetScope.showGameNotice = UI.showGameNotice;
 targetScope.getPseudoLivePerfStats = UI.getPseudoLivePerfStats;
 targetScope.isIndependentGovernor = State.isIndependentGovernor;
 targetScope.getGovernorVisualMeta = State.getGovernorVisualMeta;
