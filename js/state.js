@@ -3290,6 +3290,18 @@ export function loadGame() {
       }
     }
 
+    // Migrazione 1.13 (Gruppo 7): inizializza campi dinamici del gradimento governatori senza sovrascrivere i valori salvati
+    if (game.governors && typeof game.governors === 'object') {
+      Object.values(game.governors).forEach(gov => {
+        if (!gov) return;
+        const curApp = Number.isFinite(Number(gov.approval)) ? Number(gov.approval) : 55;
+        gov.approval = Math.max(20, Math.min(88, Math.round(curApp)));
+        if (!Number.isFinite(Number(gov.initialApproval))) gov.initialApproval = gov.approval;
+        if (!Number.isFinite(Number(gov._approvalExact))) gov._approvalExact = gov.approval;
+        if (!Number.isFinite(Number(gov._approvalTrend))) gov._approvalTrend = 0;
+      });
+    }
+
     // Migrazione 1.12 (Gruppo G): inizializza contatori scaglionati partiti sotto soglia minima (<0.3% / <0.1%) senza estinzioni simultanee
     if (Array.isArray(game.parties)) {
       game.parties.forEach(p => {

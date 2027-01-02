@@ -5216,15 +5216,71 @@ export function weeklyMacroStep() {
       const spreadStep = (targetSpread - game.spread) * 0.065 + (Math.random() - 0.5) * 1.6;
       game.spread = Math.max(65, Math.min(520, Math.round(game.spread + spreadStep)));
 
-      // Aggiornamento giornaliero del gradimento dei Governatori Regionali (PUNTO 10)
+      // Aggiornamento giornaliero dinamico del gradimento dei Governatori Regionali (Gruppo 7 — 1.13)
       if (game.governors) {
+        const curYearGov = game.date.getFullYear();
+        const refreshMonthlyTrend = (game.turn % 30 === 0);
         for (const [regId, gov] of Object.entries(game.governors)) {
           if (!gov) continue;
+          const baseApp = Number.isFinite(Number(gov.approval)) ? Number(gov.approval) : 55;
+          if (!Number.isFinite(Number(gov.initialApproval))) gov.initialApproval = Math.round(baseApp);
+          if (!Number.isFinite(Number(gov._approvalExact))) gov._approvalExact = baseApp;
+          if (!Number.isFinite(Number(gov._approvalTrend))) gov._approvalTrend = +((Math.random() - 0.5) * 4.0).toFixed(2);
+          if (refreshMonthlyTrend) {
+            gov._approvalTrend = Math.max(-11, Math.min(11, gov._approvalTrend * 0.65 + (Math.random() - 0.5) * 11));
+          }
           const rPolls = game.regionPolls?.[regId] || {};
-          const govPartyPoll = rPolls[gov.partyId] || 15;
-          const healthFactor = (b.healthSpend - 6.5) * 0.06;
-          const drift = ((govPartyPoll - 18) * 0.004 + healthFactor + (Math.random() - 0.5) * 0.25);
-          gov.approval = Math.max(22, Math.min(85, Math.round((gov.approval || 55) + drift)));
+          let campPoll = 22;
+          let alignedWithNatGov = false;
+          if (isIndependentGovernor(gov)) {
+            const areaKey = gov.indArea || classifyIndependentCompassArea(getPoliticianById(gov.polId) || gov.name, null);
+            let areaSum = 0;
+            for (const pt of (game.parties || [])) {
+              if (!pt || pt.id === 'ind') continue;
+              const sc = getPartyIdeoScore(pt);
+              if (areaKey === 'left' && sc < 1.75) areaSum += Number(rPolls[pt.id] || 0);
+              else if (areaKey === 'right' && sc > 2.25) areaSum += Number(rPolls[pt.id] || 0);
+              else if (areaKey === 'center' && sc >= 1.65 && sc <= 2.35) areaSum += Number(rPolls[pt.id] || 0);
+            }
+            const supSum = Array.isArray(gov.supportedByShorts)
+              ? gov.supportedByShorts.reduce((s, sh) => {
+                  const sp = (game.parties || []).find(pt => pt && pt.short === sh);
+                  return s + (sp ? Number(rPolls[sp.id] || 0) : 0);
+                }, 0)
+              : 0;
+            campPoll = Math.min(62, areaSum * 0.45 + supSum * 0.35);
+          } else {
+            const gParty = (game.parties || []).find(pt => pt && pt.id === gov.partyId);
+            if (gParty) {
+              alignedWithNatGov = Boolean(gParty.inGov && !game.isTechnicalGov);
+              const ownPoll = Number(rPolls[gParty.id] || gParty.poll || 15);
+              if (gParty.coalId && gParty.coalId !== 'none') {
+                const coalSum = (game.parties || [])
+                  .filter(pt => pt && pt.coalId === gParty.coalId)
+                  .reduce((s, pt) => s + Number(rPolls[pt.id] || 0), 0);
+                campPoll = Math.max(ownPoll, coalSum * 0.55);
+              } else {
+                campPoll = ownPoll;
+              }
+            }
+          }
+          const govPol = getPoliticianById(gov.polId) || getPoliticianById(gov.name);
+          const govComp = Number(govPol?.comp ?? govPol?.competence ?? 78);
+          const termWear = Math.min(7.5, Math.max(0, (curYearGov - (gov.termStartYear || 2024)) * 1.1 + ((gov.termsServed || 1) >= 2 ? 2.2 : 0)));
+          const natDrag = alignedWithNatGov ? Math.max(0, 62 - (game.govStability || 60)) * 0.14 : -1.5;
+          const rawTarget = 52
+            + (campPoll - 22) * 0.36
+            + (govComp - 78) * 0.28
+            + ((b.healthSpend ?? 6.5) - 6.5) * 3.8
+            + ((game.gdp ?? 0.9) - 0.9) * 3.0
+            - Math.max(0, (game.spread ?? 120) - 150) * 0.045
+            - natDrag
+            - termWear
+            + (gov._approvalTrend || 0);
+          const targetApproval = Math.max(26, Math.min(80, rawTarget));
+          const dailyStep = Math.max(-0.22, Math.min(0.22, (targetApproval - gov._approvalExact) * 0.014 + (Math.random() - 0.5) * 0.18));
+          gov._approvalExact = Math.max(20, Math.min(88, gov._approvalExact + dailyStep));
+          gov.approval = Math.round(gov._approvalExact);
         }
       }
 
@@ -11794,6 +11850,16 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
       const sameCamp = Boolean(winner.partyId === oldGovPartyId || (oldGovCoalId && oldGovCoalId !== 'none' && winner.coalId === oldGovCoalId));
 
       const winIsInd = Boolean(winner.isIndependent || winner.partyId === 'ind');
+      const margin = Math.max(0, (winner.finalPct || 45) - (runnerUp?.finalPct || 40));
+      const wComp = wPol?.comp ?? 76;
+      const wClout = wPol?.clout ?? wPol?.prestige ?? 75;
+      const rawStartApp = (isReelected ? 52 : 55)
+        + Math.min(10, margin * 0.48)
+        + ((wComp - 76) * 0.22)
+        + ((wClout - 76) * 0.14)
+        + (winner.isNative ? 2.5 : -2.5)
+        + (Math.random() * 7.0 - 3.5);
+      const startApproval = Math.max(44, Math.min(72, Math.round(rawStartApp)));
       game.governors[regId] = {
         regId,
         polId: winner.polId,
@@ -11804,7 +11870,10 @@ export function runRegionalElectionVote(regId, cands = null, playerBoost = 0, ha
         indArea: winIsInd ? classifyIndependentCompassArea(wPol || winner.name, isReelected ? (gov?.indArea || null) : null) : null,
         supportedByShorts: winIsInd ? (winner.supportedByShorts || []) : [],
         coalId: winIsInd ? 'none' : (winner.coalId || 'none'),
-        approval: 62,
+        approval: startApproval,
+        initialApproval: startApproval,
+        _approvalExact: startApproval,
+        _approvalTrend: +((Math.random() - 0.5) * 4.0).toFixed(2),
         termsServed: newTermsServed,
         termLimitedPolId: null,
         termLimitedPolNorm: null,
@@ -11880,6 +11949,7 @@ export function regionalGovAction(regId, mode) {
         if (!useTurnAction(`reg_pact_${regId}`, `Patto Istituzionale in ${regId}`)) return;
         game.ap -= 16;
         gov.approval = Math.min(88, (gov.approval || 55) + 5);
+        gov._approvalExact = gov.approval;
         if (!game.regOrg[regId]) game.regOrg[regId] = {};
         game.regOrg[regId][game.playerPartyId] = Math.min(100, (game.regOrg[regId][game.playerPartyId] || 50) + 3);
         game.govStability = Math.min(100, game.govStability + 2);
@@ -11889,6 +11959,7 @@ export function regionalGovAction(regId, mode) {
         if (!useTurnAction(`reg_chal_${regId}`, `Inchiesta Politica sulla Giunta ${regId}`)) return;
         game.ap -= 18;
         gov.approval = Math.max(18, (gov.approval || 55) - 7);
+        gov._approvalExact = gov.approval;
         if (!game.regOrg[regId]) game.regOrg[regId] = {};
         game.regOrg[regId][game.playerPartyId] = Math.min(100, (game.regOrg[regId][game.playerPartyId] || 50) + 3);
         addFeed(`⚡ <strong>Attacco alla giunta regionale (${regId.toUpperCase()}):</strong> ${game.leader.name} denuncia liste d'attesa e bilanci della Giunta di <strong>${gov.name}</strong> (-7% Gradimento Governatore, +3 Radicamento in ${regId})!`, 'cr');

@@ -302,6 +302,14 @@ export function startGame() {
       game.flagshipIssues = new Set(['tax', 'work', 'welfare']);
       game.lawCategoryFilter = 'all';
       game.governors = JSON.parse(JSON.stringify(INITIAL_GOVERNORS));
+      Object.values(game.governors).forEach(g => {
+        if (!g) return;
+        const base = Number.isFinite(Number(g.approval)) ? Number(g.approval) : 55;
+        g.approval = Math.max(20, Math.min(88, Math.round(base)));
+        g.initialApproval = g.approval;
+        g._approvalExact = g.approval;
+        g._approvalTrend = +((Math.random() - 0.5) * 4.0).toFixed(2);
+      });
       const feedBoxEl = document.getElementById('feedBox');
       if (feedBoxEl) feedBoxEl.innerHTML = '';
       game.president = {
