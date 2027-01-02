@@ -4123,17 +4123,16 @@
     }
     .reg-v111-shape {
       cursor: pointer;
-      stroke: rgba(15, 23, 42, 0.92);
-      stroke-width: 1.15;
+      stroke: rgba(15, 23, 42, 0.90);
+      stroke-width: var(--reg-stroke-w, 0.9px);
       stroke-linejoin: round;
       stroke-linecap: round;
-      vector-effect: non-scaling-stroke;
       transition: opacity 200ms ease;
     }
     .reg-v111-shape:hover {
       opacity: 0.95;
       stroke: #fde68a;
-      stroke-width: 1.75;
+      stroke-width: var(--reg-stroke-hover-w, 1.25px);
     }
     .reg-v111-shape.is-dimmed {
       opacity: 0.24;
@@ -4141,39 +4140,59 @@
     .reg-v111-shape.is-selected {
       opacity: 1;
       stroke: #fde68a;
-      stroke-width: 2.1;
+      stroke-width: var(--reg-stroke-sel-w, 1.35px);
+    }
+    .reg-v111-nat-outline {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.42);
+      stroke-width: var(--reg-nat-w, 2.6px);
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      pointer-events: none;
     }
     .reg-v111-vote-outline {
       fill: none;
       stroke: #facc15;
-      stroke-width: 2.2;
-      stroke-dasharray: 6 4;
+      stroke-width: var(--reg-vote-w, 1.5px);
+      stroke-dasharray: var(--reg-vote-dash, 5 3.2);
       stroke-linejoin: round;
       stroke-linecap: round;
-      vector-effect: non-scaling-stroke;
       pointer-events: none;
     }
     .reg-v111-vote-outline.is-selected {
       stroke: #38bdf8;
-      stroke-width: 2.4;
-      stroke-dasharray: 6 4;
+      stroke-width: var(--reg-vote-w, 1.5px);
+      stroke-dasharray: var(--reg-vote-dash, 5 3.2);
     }
-    .reg-v111-label {
-      fill: #ffffff;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: var(--reg-lbl-size, 8.6px);
-      font-weight: 800;
-      text-anchor: middle;
-      dominant-baseline: central;
-      paint-order: stroke;
-      stroke: rgba(5, 8, 17, 0.94);
-      stroke-width: 2.6px;
-      stroke-linejoin: round;
+    .reg-v111-badge {
       pointer-events: none;
       transition: opacity 180ms ease;
     }
-    .reg-v111-label.is-dimmed {
-      opacity: 0.18;
+    .reg-v111-badge.is-dimmed {
+      opacity: 0.16;
+    }
+    .reg-v111-badge-inner {
+      transform: scale(var(--reg-badge-scale, 1));
+      transform-origin: 0 0;
+    }
+    .reg-v111-pill {
+      fill: rgba(5, 8, 17, 0.84);
+      stroke: rgba(255, 255, 255, 0.22);
+      stroke-width: 0.7;
+    }
+    .reg-v111-pill.is-at-vote {
+      stroke: #facc15;
+      stroke-width: 1.0;
+    }
+    .reg-v111-label {
+      fill: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 7.4px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      stroke: none;
+      pointer-events: none;
     }
     .reg-v111-label.is-at-vote {
       fill: #fde047;
