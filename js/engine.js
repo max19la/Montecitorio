@@ -1976,7 +1976,7 @@ export function checkAndTriggerPremierDefectionCrisis(oldParty, actionDesc) {
       openModal(`💥 Cade il Governo ${defectedName} dopo l'addio a ${oldParty.name}!`,
         `<div style="font-size:13px; line-height:1.55; color:var(--text);">
           Avendo lasciato <strong>${oldParty.name}</strong> (${actionDesc}), i gruppi parlamentari di maggioranza ti hanno <strong>immediatamente sfiduciato</strong>.<br><br>
-          Il Presidente della Repubblica <strong>${game.president.name}</strong> prende atto della tua decadenza da Presidente del Consiglio (blocco reincarico per <strong>2 anni</strong>) e convoca i capigruppo al Quirinale per decidere il futuro del Governo secondo la Costituzione.
+          Il Presidente della Repubblica <strong>${game.president.name}</strong> prende atto della tua decadenza da Presidente del Consiglio (blocco reincarico per <strong>2 anni</strong>) e convoca i capigruppo al Quirinale per decidere il futuro del Governo.
         </div>`,
         [{
           label: `🏛️ Assisti alle Consultazioni al Quirinale →`,
@@ -2660,7 +2660,7 @@ export function resolveActiveReferendumModal(ref, hasVotedCitizen = false) {
           </div>
         </div>
         ${playerSide ? `<div style="font-size:12px; margin-bottom:8px; font-weight:700; color:${playerWonSide ? '#34d399' : '#f87171'};">${playerWonSide ? `🏆 Il fronte del ${playerSide === 'yes' ? 'SÌ' : 'NO'} da te sostenuto ha vinto nelle urne!` : `⚠️ Il fronte del ${playerSide === 'yes' ? 'SÌ' : 'NO'} da te sostenuto è uscito sconfitto.`}</div>` : ''}
-        <p style="font-size:12px; color:var(--muted);">🔒 Per legge costituzionale, questo stesso tema non potrà essere oggetto di un nuovo referendum prima di <strong>365 giorni (1 anno)</strong>.</p>
+        <p style="font-size:12px; color:var(--muted);">🔒 Non è possibile riproporre lo stesso referendum prima di <strong>365 giorni (1 anno)</strong>.</p>
       `;
       openModal(`${won? '✅ VITTORIA DEL SÌ': '❌ VITTORIA DEL NO'} — ${ref.title}`,
         resBody,
@@ -3001,7 +3001,7 @@ export function openPremierCessationAnnouncementModal(ev) {
         <div style="font-size:16px; font-weight:900; color:#fca5a5;">${isDeath ? 'CADUTA DEL GOVERNO PER DECESSO DEL PREMIER' : 'CADUTA DEL GOVERNO PER RITIRO DEL PREMIER'}</div>
         <div style="font-size:12px; color:var(--muted); margin-top:3px;">${dateStr} • ${ev.ceasedName} (${ev.age} anni)</div>
       </div>
-      • <strong>Effetto Costituzionale (Artt. 92–95 Cost.):</strong> Con la cessazione del Presidente del Consiglio <strong>${ev.ceasedName}</strong> l'Esecutivo decade immediatamente.<br>
+      • <strong>Caduta del Governo:</strong> Con la cessazione del Presidente del Consiglio <strong>${ev.ceasedName}</strong> l'Esecutivo decade immediatamente.<br>
       • <strong>Reggenza per gli Affari Correnti:</strong> Assume la guida temporanea di Palazzo Chigi <strong>${ev.regentName}</strong> in qualità di <strong>${ev.regentRole}</strong> (incarico esclusivamente ad interim, distinto dalla segreteria di partito).<br>
       ${ev.partySuccessionNote ? `• <strong>Successione interna di partito (separata):</strong> ${ev.partySuccessionNote}<br>` : ''}
       <br>Il Presidente della Repubblica <strong>${game.president.name}</strong> apre ora le consultazioni al Quirinale per formare un nuovo Governo o sciogliere le Camere.
@@ -8250,7 +8250,7 @@ export function proposeSelfForChamberSpeaker(chamberType = 'chamber', mode = 'am
       if (game.isImprisoned || game.isRetired || game.inExile) return;
       const p = getP();
       if (!p || p.id === 'ind' || (p.seats || 0) <= 0) {
-        notifyGame('❌ Art. 63 Cost.: per presiedere Camera o Senato occorre far parte di un gruppo parlamentare con seggi.');
+        notifyGame('Per presiedere Camera o Senato serve far parte di un gruppo parlamentare con seggi.');
         return;
       }
       const isSen = chamberType === 'senate';
@@ -8923,7 +8923,7 @@ export function internalPartyAction(mode) {
         const turnsSinceLastCong = game.turn - (game.lastCongressTurn || -365);
         const isCrisis = ((p.leaderTrust || 75) <= 42 || game.leader.internalSupport >= 68);
         if (curY < nextCongY && !isCrisis) {
-          notifyGame(`⏳ Congresso ordinario non ancora convocabile (Art. 12 Statuto):`);
+          notifyGame(`Congresso ordinario non ancora convocabile:`);
           return;
         }
         if (turnsSinceLastCong < 180) {
@@ -8984,7 +8984,7 @@ export function joinPartyAsMember(targetId) {
         return;
       }
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        notifyGame("❌ IncompatibilitÀ costituzionale (Artt. 84 e 87 Cost.):");
+        notifyGame("Incompatibilità con il Quirinale:");
         return;
       }
       if (game.inExile) {
@@ -9544,7 +9544,7 @@ export function launchHotLawReferendum(lawId, targetIdx) {
       }
       const cdLeft = Math.max(0, (game.referendumCooldowns[lawId] || 0) - game.turn);
       if (cdLeft > 0) {
-        notifyGame(`⛔ Non puoi indire un nuovo referendum su questo stesso tema subito dopo averne celebrato uno! Per legge costituzionale devono trascorrere almeno 365 giorni (ancora ${cdLeft} giorni).`);
+        notifyGame(`Devi attendere 365 giorni prima di riproporre un referendum sullo stesso tema (mancano ${cdLeft} giorni).`);
         return;
       }
       const law = HOT_LAWS.find(l => l.id === lawId);
@@ -10226,12 +10226,12 @@ export function executeGovDecree(decreeId) {
 export function proposeConstitutionalReform(targetFormId) {
       if (game.isImprisoned || game.isRetired) return;
       if (game.president.isPlayer && game.stateForm !== 'presidenziale') {
-        notifyGame("❌ Prerogativa costituzionale (Artt. 87 e 138 Cost.):\nIl Capo dello Stato è garante della Costituzione vigente e non ha iniziativa di revisione costituzionale in Parlamento!");
+        notifyGame("Il Capo dello Stato non può presentare riforme costituzionali in Parlamento.");
         return;
       }
       const pCheck = getP();
       if (!game.isDictatorship && pCheck.seats === 0 && normPolName(game.currentPM) !== normPolName(game.leader.name) && !getPlayerMinistry()) {
-        notifyGame("❌ Prerogativa parlamentare (Artt. 71 e 138 Cost.):\nPer depositare un Disegno di Legge Costituzionale in Parlamento occorre disporre di rappresentanza parlamentare o far parte del Governo!");
+        notifyGame("Per presentare una riforma costituzionale servono seggi in Parlamento o un incarico di Governo.");
         return;
       }
       if (!game.isDictatorship && game.partyRole === 'member' && normPolName(game.currentPM) !== normPolName(game.leader.name) && !getPlayerMinistry()) {
@@ -10534,7 +10534,7 @@ export function openFailedCoupTrialModal(whyFailed) {
       // 1) IL PARTITO CHE HA TENTATO IL GOLPE VIENE IMMEDIATAMENTE MESSO FUORI LEGGE E SCIOLTO!
       if (oldP && oldP.id !== 'ind') {
         game.outlawedParties.push({ id: oldP.id, name: oldP.name, short: oldP.short, leader: game.leader.name });
-        dissolveParty(oldP, `Messo fuori legge e sciolto per tentato Colpo di Stato (Art. 283 c.p.) da parte di ${game.leader.name}`);
+        dissolveParty(oldP, `Messo fuori legge e sciolto per tentato colpo di Stato da parte di ${game.leader.name}`);
       }
       game.partyRole = 'independent';
       game.playerPartyId = 'ind';
@@ -10546,7 +10546,7 @@ export function openFailedCoupTrialModal(whyFailed) {
           <div style="background:rgba(239,68,68,0.16); border:1px solid #ef4444; border-radius:8px; padding:10px; margin-bottom:10px;">
             🚓 <strong>GOLPE SVENTATO E PARTITO SCIOLTO:</strong> ${whyFailed}<br><br>
             🚫 Con decreto d'urgenza e sentenza della Magistratura, <strong>${oldPartyName} è stato dichiarato organizzazione eversiva, messo fuori legge e sciolto</strong> (sedi e tesoreria confiscate dallo Stato).<br><br>
-            ⛓️ <strong>TU (${game.leader.name})</strong> sei stato arrestato in flagranza per <strong>Attentato contro la Costituzione dello Stato (Art. 283 c.p.)</strong> e <strong>Insurrezione armata (Art. 284 c.p.)</strong>. Il gioco resta legato alla tua persona:
+            ⛓️ <strong>TU (${game.leader.name})</strong> sei stato arrestato in flagranza per <strong>Tentato golpe e insurrezione armata</strong>. Il gioco resta legato alla tua persona:
           </div>
           Quale linea adotti davanti alla Corte d'Assise di Roma?
         </div>`,
@@ -10556,7 +10556,7 @@ export function openFailedCoupTrialModal(whyFailed) {
             fn: () => {
               game.isImprisoned = true;
               game.prisonDaysLeft = 1460;
-              game.prisonReason = `Art. 283 c.p. — Tentato Golpe alla guida del disciolto ${oldPartyName}`;
+              game.prisonReason = `Tentato colpo di Stato alla guida del disciolto ${oldPartyName}`;
               adjustPlayerReputation(-18, 'Tentato golpe fallito');
               closeModal();
               addFeed(`⛓️ <strong>Condanna e detenzione a Rebibbia:</strong> <strong>${game.leader.name}</strong> viene tradotto nel carcere di Rebibbia (1.460 giorni di pena) mentre ${oldPartyName} è messo fuori legge!`, 'cr');
@@ -10569,7 +10569,7 @@ export function openFailedCoupTrialModal(whyFailed) {
             fn: () => {
               game.isImprisoned = true;
               game.prisonDaysLeft = 540;
-              game.prisonReason = `Art. 283 c.p. (Patteggiamento e dissociazione) — Ex ${oldPartyName}`;
+              game.prisonReason = `Tentato colpo di Stato (patteggiamento) — Ex ${oldPartyName}`;
               adjustPlayerReputation(-20, 'Condanna per tentato golpe (patteggiamento)');
               closeModal();
               addFeed(`⚖️ <strong>Patteggiamento in corte D'ASSISE:</strong> <strong>${game.leader.name}</strong> ripudia il tentativo eversivo ottenendo una condanna ridotta a 540 giorni di detenzione (-20 Reputazione).`, 'cr');
@@ -12421,7 +12421,7 @@ export function proposeRegionalCandidateModal(regId) {
       document.getElementById('mBody').innerHTML = `
         <div style="font-size:13px; line-height:1.5;">
           In qualità di <strong>Segretario Nazionale di ${p.name}</strong>, scegli il candidato ufficiale del tuo partito per le prossime <strong>Elezioni Regionali in ${regId}</strong> (scadenza naturale: <strong>${gov?.nextElectionYear || 2028}</strong>).<br>
-          • <strong>Regola Costituzionale:</strong> I candidati possono appartenere esclusivamente al tuo partito (<strong>${p.short}</strong>). I Segretari Nazionali di partito non possono candidarsi a Governatore.<br>
+          • <strong>Regola di candidatura:</strong> I candidati possono appartenere esclusivamente al tuo partito (<strong>${p.short}</strong>). I Segretari Nazionali di partito non possono candidarsi a Governatore.<br>
           • <em>I dirigenti nativi di ${regId} godono del <strong>Bonus Radicamento Nativo (+4.5%)</strong> alle urne!</em>
         </div>
       `;
@@ -12541,7 +12541,7 @@ export function quirinalePlayerAction(mode) {
         }
         const govSeatsNow = game.parties.filter(pt => pt.inGov).reduce((s, pt) => s + pt.seats, 0);
         if (govSeatsNow >= 201 && game.govStability > 38) {
-          notifyGame(`❌ LIMITE COSTITUZIONALE DEL QUIRINALE (Artt. 92 e 94 Cost.):\n` +
+          notifyGame(`Limite del Quirinale:\n` +
                 `Nella Repubblica Parlamentare il Presidente della Repubblica NON può imporre un rimpasto ministeriale a un Governo che gode della piena fiducia delle Camere (${govSeatsNow}/400 seggi, Stabilità: ${game.govStability}%)!\n\n` +
                 `Il Capo dello Stato può rinviare il Governo alle Camere per una verifica di fiducia solo quando l'Esecutivo entra in crisi politica (Stabilità <= 38% o perdita della maggioranza di 201 seggi).`);
           return;
@@ -13152,7 +13152,7 @@ export function openResignationModal() {
 
   openModal("📜 Rassegna Dimissioni da Incarichi Istituzionali o di Partito",
     `<div style="font-size:13px; line-height:1.55; color:var(--text);">
-      La Costituzione garantisce la facoltà di rimettere il proprio mandato in qualsiasi momento.<br>
+      Puoi dimetterti dall'incarico in qualsiasi momento.<br>
       Seleziona la carica istituzionale o partitica da cui intendi <strong>rassegnare formalmente le dimissioni</strong>:
     </div>`,
     actions
@@ -13264,7 +13264,7 @@ export function registerExSecretaryCabinetPressure(party, oldSecName, newSecName
 
   const mObj = MINISTRIES.find(m => m.id === minIdFound);
   const mLabel = mObj ? mObj.name.split(' (')[0] : minIdFound;
-  addFeed(`⚖️ <strong>Nodo delegazione ${party.short.toUpperCase()} al governo:</strong> Dopo l'elezione di <strong>${newSecPol.name}</strong> alla segreteria, l'ex segretario <strong>${oldSecPol.name}</strong> resta per ora ${wasVicePremier? '<strong>Vicepremier e Ministro</strong>': '<strong>Ministro</strong>'} (${mLabel}, Art. 92 Cost.). Si apre un confronto politico sulla delegazione (pressione: <strong>${pressureScore}/100</strong>).`, 'ai');
+  addFeed(`⚖️ <strong>Nodo delegazione ${party.short.toUpperCase()} al governo:</strong> Dopo l'elezione di <strong>${newSecPol.name}</strong> alla segreteria, l'ex segretario <strong>${oldSecPol.name}</strong> resta per ora ${wasVicePremier? '<strong>Vicepremier e Ministro</strong>': '<strong>Ministro</strong>'} (${mLabel}). Si apre un confronto politico sulla delegazione (pressione: <strong>${pressureScore}/100</strong>).`, 'ai');
   return rec;
 }
 
@@ -13512,7 +13512,7 @@ export function openExSecretaryCabinetPressureModal(rec) {
         }
       },
       {
-        label: `🛡️ Resisti in Consiglio dei Ministri appellandoti all'Art. 92 Cost. (decide ${game.currentPM})`,
+        label: `🛡️ Resisti in Consiglio dei Ministri (decide ${game.currentPM})`,
         fn: () => {
           closeModal();
           if (Math.random() < pmShieldProb) {
@@ -13545,7 +13545,7 @@ export function openExSecretaryCabinetPressureModal(rec) {
         }
       },
       {
-        label: `🔒 Respingi il rimpasto (Art. 92 Cost.: i Ministri non decadono coi congressi)`,
+        label: `🔒 Respingi il rimpasto (i Ministri restano in carica)`,
         fn: () => { closeModal(); applyExSecretaryPressureOutcome(rec, 'coalition_crisis_strain'); }
       }
     ];
@@ -14230,7 +14230,7 @@ function openUnityGovPartyChoiceForPlayerModal(context, reasonLabel, onDecision)
         fn: () => { clearPendingDecision(unityKey); closeModal(); onDecision(true); }
       },
       {
-        label: `⚔️ Scegli l'Opposizione Costituzionale (${player.short} resta fuori dal Governo)`,
+        label: `⚔️ Scegli l'Opposizione Parlamentare (${player.short} resta fuori dal Governo)`,
         fn: () => { clearPendingDecision(unityKey); closeModal(); onDecision(false); }
       }
     ],
@@ -14573,7 +14573,7 @@ function openQuirinalePresidentPlayerDeskModal(context, forces) {
   }
   if (canDissolve) {
     actions.push({
-      label: `🗳️ Firma il Decreto di Scioglimento delle Camere (Art. 88 Cost., elezioni in 45g)`,
+      label: `🗳️ Firma il Decreto di Scioglimento delle Camere (elezioni in 45 giorni)`,
       fn: () => {
         closeModal();
         startElectoralCampaign(`Scioglimento anticipato delle Camere firmato dal Presidente della Repubblica ${game.leader.name}.`);
@@ -14585,7 +14585,7 @@ function openQuirinalePresidentPlayerDeskModal(context, forces) {
   openModal(`👑 Studio alla Vetrata — Decisione Presidenziale di ${game.leader.name}`,
     `<div style="font-size:13px; line-height:1.55; color:var(--text);">
       ${elecHtml}
-      In qualità di <strong>Presidente della Repubblica Italiana</strong>, eserciti le prerogative costituzionali degli Artt. 88 e 92 Cost.<br>
+      In qualità di <strong>Presidente della Repubblica</strong>, guidi le consultazioni per formare un nuovo Governo o sciogliere le Camere.<br>
       <em>${context.reasonText || `Crisi dopo il Governo ${context.fallenPM || game.currentPM}`}</em>
     </div>`,
     actions.map(a => ({ ...a, fn: () => { clearPendingDecision(deskKey); a.fn(); } })),
@@ -14649,7 +14649,7 @@ export function runQuirinaleConsultationsFlow(context = {}) {
     if (origin === 'elections' && f1.seats >= 201) {
       const r1 = attemptPoliticalMajorityNegotiation(f1, 1, ctx);
       const art92Key = `consultations:pres_art92:${game.turn}`;
-      openModal(`👑 Prassi Costituzionale — Incarico alla Maggioranza`,
+      openModal(`👑 Incarico alla Maggioranza`,
         `<div style="font-size:13px; line-height:1.55; color:var(--text);">
           ${buildElectionSeatsTableHtml(ctx.electionSortedParties)}
           La coalizione <strong>${f1.label}</strong> ha raggiunto la maggioranza assoluta (<strong>${f1.seats}/400 seggi</strong>). Per prassi costituzionale conferisci l'incarico a <strong>${r1.formateurName}</strong>.
@@ -15050,7 +15050,7 @@ export function triggerDramaticGovFallModal(reason = "Crollo irreversibile della
       Il Governo presieduto da <strong>${pmDisplayName}</strong> ${isPlayerPM ? '(il tuo Esecutivo)' : ''} non ha più la maggioranza parlamentare alla Camera e al Senato!<br><br>
       • <strong>Stabilità dell'Esecutivo:</strong> <span style="color:#f87171; font-weight:800;">0% (Crollo Totale)</span><br>
       • <strong>Tensione sui Mercati:</strong> Spread a <strong>${game.spread} pt</strong> (Debito Pubblico al <strong>${debtDisplay}%</strong>)<br>
-      • <strong>Passaggio Istituzionale:</strong> Il Presidente della Repubblica <strong>${game.president.name}</strong> prende atto della fine del Governo e apre formalmente le <strong>Consultazioni al Quirinale</strong> (Artt. 88-92 Costituzione).<br><br>
+      • <strong>Passaggio Istituzionale:</strong> Il Presidente della Repubblica <strong>${game.president.name}</strong> prende atto della fine del Governo e apre le <strong>Consultazioni al Quirinale</strong>.<br><br>
       <em>Tutti i leader di partito e i capigruppo sono convocati al Colle per verificare se sia possibile formare un nuovo governo politico, un Governo di Unità Nazionale o un Governo Tecnico del Presidente.</em>
     </div>`,
     [

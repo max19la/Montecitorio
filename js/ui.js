@@ -2709,7 +2709,7 @@ export function renderPersonalCardTab() {
           <div class="box" style="border:2px solid #ef4444; background:rgba(153,27,27,0.25); margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <strong style="color:#fca5a5;">STATO DI DETENZIONE — CARCERE DI REBIBBIA</strong>
-              <div style="font-size:12px; color:#e2e8f0;">Pena residua: <strong>${game.prisonDaysLeft} giorni</strong> (${game.prisonReason || 'Art. 283 c.p.'}).</div>
+              <div style="font-size:12px; color:#e2e8f0;">Pena residua: <strong>${game.prisonDaysLeft} giorni</strong> (${game.prisonReason || 'Tentato colpo di Stato'}).</div>
             </div>
             <button type="button" class="btn btn-w" onclick="showTab('tActions')">Apri Azioni da Rebibbia</button>
           </div>
@@ -2979,7 +2979,7 @@ export function renderActionsTab() {
               </span>
             </div>
             <p style="margin-bottom:12px;">
-              Detenuto per <strong>${game.prisonReason || 'Art. 283 c.p. — Tentato Colpo di Stato'}</strong>. Capitale politico disponibile: <strong>${Math.round(game.ap)} / 100</strong>.
+              Detenuto per <strong>${game.prisonReason || 'Tentato colpo di Stato'}</strong>. Capitale politico disponibile: <strong>${Math.round(game.ap)} / 100</strong>.
             </p>
             <div class="grid2">
               <button type="button" class="btn btn-m" onclick="prisonAction('memoir')">Scrivi "Memoriale Politico da Rebibbia" (20 Cap. pol. → +2 Rep., -120g)</button>
@@ -3105,7 +3105,7 @@ function _legacyRenderCareerTabUnused() {
               </span>
             </div>
             <p style="margin-bottom:10px;">
-              Sei personalmente detenuto a Rebibbia per <strong>${game.prisonReason || 'Art. 283 c.p. — Tentato Colpo di Stato'}</strong>. Il tuo precedente partito è stato <strong>messo fuori legge e sciolto dalla Magistratura</strong>.<br>
+              Sei personalmente detenuto a Rebibbia per <strong>${game.prisonReason || 'Tentato colpo di Stato'}</strong>. Il tuo precedente partito è stato <strong>messo fuori legge e sciolto dalla Magistratura</strong>.<br>
               Non assumi il controllo di nessun altro personaggio: <strong>resti sempre tu (${game.leader.name})</strong>! Fai scorrere il tempo col Cronometro in alto per scontare la pena oppure usa le azioni qui sotto dalla tua cella:
             </p>
             <div class="grid2">
@@ -3180,7 +3180,7 @@ function _legacyRenderCareerTabUnused() {
               </div>
             ` : (isSuperPartesPres ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Messaggio &amp; Saggio Costituzionale (20 ⚡ → +1 Reputazione)</button>
+                <button class="btn btn-m" onclick="indAction('saggio')">📘 Pubblica Saggio Politico (20 ⚡ → +1 Reputazione)</button>
                 <button class="btn" onclick="indAction('cernobbio')">🎙️ Lectio Magistralis Istituzionale (25 ⚡ → +2 Reputazione)</button>
                 <div style="width:100%; font-size:11px; color:var(--gold-lt); background:rgba(212,175,55,0.10); border:1px solid var(--gold-bd); border-radius:6px; padding:6px 9px; margin-top:2px;">
                   ⚖️ <strong>Incompatibilità Assoluta:</strong> come Presidente della Repubblica neutrale non puoi fondare o dirigere partiti politici finché siedi al Quirinale.
@@ -3231,7 +3231,7 @@ function _legacyRenderCareerTabUnused() {
         </div>
 
         <div class="box" style="margin-bottom:10px;">
-          <h4>${isSuperPartesPres ? '⚖️ Incompatibilità Costituzionale con l’Iscrizione ai Partiti' : '🔄 Passaggio a un Altro Partito & Effetto sui Partiti Personali'}</h4>
+          <h4>${isSuperPartesPres ? '⚖️ Incompatibilità con l'iscrizione ai partiti' : '🔄 Passaggio a un Altro Partito & Effetto sui Partiti Personali'}</h4>
           <p>${isSuperPartesPres
             ? 'Finché ricopri l’ufficio di <strong>Presidente della Repubblica neutrale</strong> non puoi tesserarti o assumere ruoli di corrente nei partiti politici. Puoi comunque cliccare su qualsiasi partito qui sotto per ispezionarne struttura, segreteria, correnti e programma.'
             : 'Quando entri in un altro partito, entri come <strong>Capocorrente interno</strong> e devi vincere il Congresso per diventarne Segretario. Se lasci un partito che dipendeva dalla tua leadership (es. <em>Renzi lascia Italia Viva per il PD</em>), potrai scegliere se <strong>sciogliere il tuo vecchio partito facendolo confluire</strong> nel nuovo (+seggi e +forza corrente) o lasciarlo trasformare/crollare! E se sei Presidente del Consiglio e cambi casacca, si aprirà immediatamente la <strong>Crisi di Governo al Quirinale</strong>!'}</p>
@@ -6213,7 +6213,7 @@ export function openPoliticianCardModal(polId) {
   }).join('');
 
   const econLabel = econ <= -0.5 ? 'Sinistra (Welfare, Spesa & Intervento Statale)' : (econ >= 0.5 ? 'Destra (Libero Mercato, Deregulation & Meno Tasse)' : 'Centro / Riformismo Pragmatico');
-  const socLabel = soc <= -0.5 ? 'Progressista, Laico & Diritti Civili' : (soc >= 0.5 ? 'Conservatore, Tradizionalista & Sovranista' : 'Moderato / Difesa della Costituzione');
+  const socLabel = soc <= -0.5 ? 'Progressista, Laico & Diritti Civili' : (soc >= 0.5 ? 'Conservatore, Tradizionalista & Sovranista' : 'Moderato / Istituzionale');
 
   const bodyEl = document.getElementById('polModalBody');
   if (!bodyEl) return;
